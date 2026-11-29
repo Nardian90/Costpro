@@ -48,6 +48,15 @@ const chain = {
   in: vi.fn(() => chain),
   gte: vi.fn(() => chain),
   order: vi.fn(() => chain),
+  // CP-FX-UX-REDESIGN-002: el route pagina con .range(from, to) — el mock
+  // simula el tope real de PostgREST devolviendo SOLO el segmento pedido
+  // (slice), emulando db-max-rows=1000: así la prueba de >1000 filas
+  // reproduce el truncado silencioso que causó el bug 910 vs 980.
+  range: vi.fn((from: number, to: number) =>
+    Promise.resolve({
+      data: (queryResult.data ?? []).slice(from, to + 1),
+      error: queryResult.error,
+    })),
   then: (resolve: any, reject: any) =>
     Promise.resolve({ data: queryResult.data, error: queryResult.error }).then(resolve, reject),
 };
@@ -481,3 +490,136 @@ describe('GET /api/exchange-rates — serie informal UNIFICADA del Histórico (I
 function virtuellesTodosDeFuentesActivas(virtuales: Row[]): boolean {
   return virtuales.every(r => r.source === 'BCC' || r.source === 'Diviza');
 }
+
+// ═══════════════════════════════════════════════════════════════════════
+// CP-FX-UX-REDESIGN-002 (2026-11-29) — REGRESIÓN DEL TRUNCADO SILENCIOSO
+//
+// Caso real de producción: `exchange_rates` (seg 3) tiene 1075 filas;
+// PostgREST limita CADA respuesta a 1000 (db-max-rows, incluso pidiendo
+// limit=2000 — verificado contra el proyecto real). La consulta ASC del
+// Histórico (days=all&source=all) recibía SOLO las 1000 más antiguas y la
+// fila #1000 era exactamente 2026-11-13 · Diviza · USD · 910: la gráfica
+// terminaba en 910 mientras la tarjeta (days=90) mostraba 980 (2026-11-28).
+//
+// El route ahora PAGINA con .range() hasta agotar el conjunto. El mock
+// emula el tope: cada página devuelve solo su segmento (slice).
+// ═══════════════════════════════════════════════════════════════════════
+describe('GET /api/exchange-rates — paginación contra el tope de 1000 filas de PostgREST (causa raíz 910→980)', () => {
+  const LAST_DAY = TODAY; // fecha operativa de Cuba (2026-11-28 en el caso real)
+  const BOUNDARY_DAY = addDaysToDateString(LAST_DAY, -15); // fila #1000 (2026-11-13 real)
+
+  // Serie de referencia del usuario (2026-11-20 → 2026-11-28):
+  // 950, 955, 960, 970, 970, 975, 980, 980, 980 — el último punto DEBE
+  // ser 980, jamás 910 ni otro valor histórico.
+  const REFERENCE_SERIES = [950, 955, 960, 970, 970, 975, 980, 980, 980];
+
+  function buildProductionShapedDataset(): Row[] {
+    const rows: Row[] = [];
+    // 199 días de relleno (5 filas/día) = 995 filas
+    for (let i = 0; i < 199; i++) {
+      const date = addDaysToDateString(BOUNDARY_DAY, -1 - i);
+      rows.push(
+        bccRow(date, 320 + i),
+        bccRow(date, 340 + i, 'EUR'),
+        divizaRow(date, 400 + i),
+        divizaRow(date, 420 + i, 'EUR'),
+        divizaRow(date, 410 + i, 'MLC'),
+      );
+    }
+    // Día previo al corte: 4 filas (BCC USD/EUR + Diviza EUR/MLC) → 999
+    const preBoundary = addDaysToDateString(BOUNDARY_DAY, -1);
+    rows.push(
+      bccRow(preBoundary, 818),
+      bccRow(preBoundary, 839, 'EUR'),
+      divizaRow(preBoundary, 908, 'EUR'),
+      divizaRow(preBoundary, 812, 'MLC'),
+    );
+    // FILA #1000 (índice 999): Diviza USD 910 el día del corte — el valor
+    // en el que TERMINABA la gráfica antes del fix.
+    rows.push(divizaRow(BOUNDARY_DAY, 910));
+    // 15 días post-corte (5 filas/día) = 75 filas — las que se perdían.
+    for (let d = 14; d >= 0; d--) {
+      const date = addDaysToDateString(LAST_DAY, -d);
+      const seriesIdx = 14 - d; // 0..14 (0 = día más antiguo post-corte)
+      // Serie de referencia del usuario en los últimos 9 días; valores
+      // reales del histórico (915→935) en los 6 días previos.
+      const usdValue =
+        seriesIdx >= 6 ? REFERENCE_SERIES[seriesIdx - 6] : [915, 920, 925, 930, 935, 935][seriesIdx];
+      rows.push(
+        bccRow(date, 844 + seriesIdx),
+        bccRow(date, 909 + seriesIdx, 'EUR'),
+        divizaRow(date, usdValue),
+        divizaRow(date, 1000, 'EUR'),
+        divizaRow(date, 813 + seriesIdx, 'MLC'),
+      );
+    }
+    return rows;
+  }
+
+  it('days=all sirve las 1075 filas completas: la última es Diviza 980 de la fecha operativa, no la 910 del corte', async () => {
+    const dataset = buildProductionShapedDataset();
+    expect(dataset).toHaveLength(1075); // estructura del caso real
+    expect(dataset[999]).toMatchObject({ rate_date: BOUNDARY_DAY, source: 'Diviza', currency: 'USD', rate: 910 });
+    queryResult.data = dataset;
+
+    const res = await GET(makeRequest('?days=all&source=all&segment=3'));
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    // El conjunto servido es COMPLETO: 1075 filas (antes: 1000).
+    expect(json.count).toBe(1075);
+    expect((json.rates as Row[])).toHaveLength(1075);
+    // La gráfica puede terminar en la última observación válida: 980 HOY.
+    const divizaUsd = (json.rates as Row[]).filter(r => r.source === 'Diviza' && r.currency === 'USD');
+    const last = divizaUsd[divizaUsd.length - 1];
+    expect(last.rate_date).toBe(LAST_DAY);
+    expect(last.rate).toBe(980);
+    expect(last.capture_method).toBe('real');
+    // La serie de referencia llega ÍNTEGRA (2026-11-20→28: 950..980).
+    const referenceDates = divizaUsd.filter(r => r.rate >= 950).map(r => r.rate);
+    expect(referenceDates).toEqual(REFERENCE_SERIES);
+    // El rango servido lo confirma: newest = fecha operativa.
+    expect(json.newest_rate_date).toBe(LAST_DAY);
+    expect(json.oldest_rate_date).toBe(addDaysToDateString(BOUNDARY_DAY, -1 - 198));
+  });
+
+  it('la paginación pide explícitamente las páginas (.range) hasta agotar el conjunto', async () => {
+    queryResult.data = buildProductionShapedDataset();
+
+    await GET(makeRequest('?days=all&source=all&segment=3'));
+
+    // Página 0 = filas 0..999 (tope PostgREST); página 1 = 1000..1074.
+    expect(chain.range).toHaveBeenNthCalledWith(1, 0, 999);
+    expect(chain.range).toHaveBeenNthCalledWith(2, 1000, 1999);
+    expect(chain.range).toHaveBeenCalledTimes(2);
+  });
+
+  it('conjuntos pequeños (< 1000 filas) completan en UNA sola página (days=90 sin costo extra)', async () => {
+    queryResult.data = [bccRow(TODAY, 879), divizaRow(TODAY, 980)];
+
+    const res = await GET(makeRequest('?days=90&segment=3'));
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect((json.rates as Row[]).filter(r => r.capture_method !== 'carry_forward')).toHaveLength(2);
+    expect(chain.range).toHaveBeenCalledTimes(1);
+    expect(chain.range).toHaveBeenCalledWith(0, 999);
+  });
+
+  it('error en CUALQUIER página → 500 honesto (nunca un histórico parcial como completo)', async () => {
+    // Primera página bien, segunda página con error de conexión.
+    let callCount = 0;
+    chain.range.mockImplementationOnce(() =>
+      Promise.resolve({ data: (queryResult.data ?? []).slice(0, 1000), error: null }));
+    chain.range.mockImplementationOnce(() =>
+      Promise.resolve({ data: null, error: { message: 'connection reset mid-pagination' } }));
+    queryResult.data = buildProductionShapedDataset();
+
+    const res = await GET(makeRequest('?days=all&source=all&segment=3'));
+    const json = await res.json();
+
+    expect(res.status).toBe(500);
+    expect(json.error).toBe('connection reset mid-pagination');
+    expect(json.rates).toBeUndefined();
+  });
+});

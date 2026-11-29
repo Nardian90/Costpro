@@ -129,8 +129,29 @@ async function getHandler(req: NextRequest, session: AuthenticatedSession) {
 
     query = query.order('rate_date', { ascending: true });
 
-    const { data, error } = await query;
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    // CP-FX-UX-REDESIGN-002 (2026-11-29) — CORRECCIÓN DE CAUSA RAÍZ:
+    // PostgREST limita CADA respuesta a 1000 filas (db-max-rows del proyecto
+    // Supabase; verificado en producción: content-range 0-999/1075 incluso
+    // pidiendo limit=2000). El listado ASC sin límite explícito devolvía las
+    // 1000 filas MÁS ANTIGUAS y truncaba silenciosamente las más recientes:
+    // con 1075 filas reales, la gráfica del Histórico terminaba en la fila
+    // #1000 (2026-11-13 · Diviza · 910 CUP) en lugar del último dato real
+    // (2026-11-28 · Diviza · 980 CUP). Fix: recuperación PAGINADA por páginas
+    // de 1000 filas (offset) hasta agotar el conjunto, con tope de seguridad.
+    // Las peticiones pequeñas (days=90 ≈ 450 filas) completan en UNA página:
+    // cero costo adicional; days=all (archivo completo) necesita 2+ páginas.
+    const PAGE_SIZE = 1000;
+    const MAX_PAGES = 10; // 10 000 filas — tope de seguridad del conjunto servido
+    let data: any[] = [];
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const { data: pageData, error: pageError } = await query.range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+      if (pageError) {
+        return NextResponse.json({ error: pageError.message }, { status: 500 });
+      }
+      if (!pageData || pageData.length === 0) break;
+      data = data.concat(pageData);
+      if (pageData.length < PAGE_SIZE) break; // última página parcial → conjunto completo
+    }
 
     // FIX-CARRY-FORWARD (solo fuentes ACTIVAS): si la fecha operativa no
     // tiene tasa para alguna combinación source/currency/segment de una
