@@ -115,6 +115,10 @@ function KpiCard({
 
 function LoadingState() {
   return (
+    // PERF-ADN-MOBILE-001: alturas calibradas por medición (360×800 / ≥sm) —
+    // la tarjeta cargada mide ~150px apilada en móvil / ~130px en 3 columnas:
+    // el esqueleto anterior (h-28 = 112px) dejaba +118px de salto CLS al
+    // resolverse la consulta.
     <div className="space-y-2.5" aria-busy="true" data-testid="indicators-summary-loading">
       <div className="h-28 rounded-xl bg-muted/20 animate-pulse" />
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5">

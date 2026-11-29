@@ -17,6 +17,9 @@ import { isAdminLevel } from '@/lib/roles';
 import { useProducts } from '@/hooks/api/useProducts';
 import { useStores } from '@/hooks/api/useStores';
 import { StateRenderer } from '@/components/ui/StateRenderer';
+// PERF-ADN-MOBILE-001: esqueleto con la composición real del Inicio (alturas
+// calibradas por medición) — ver DashboardLoadingSkeleton.tsx.
+import { DashboardLoadingSkeleton } from './DashboardLoadingSkeleton';
 import type { Product } from '@/types';
 import { useDashboardView } from './useDashboardView';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -252,6 +255,10 @@ function DashboardViewImpl({ embedded = false, aside = undefined }: { embedded?:
         error={dashboardError}
         onRetry={dashboardError ? refetchDashboard : undefined}
         data={summary && kpis ? [{ kpis, summary }] : []}
+        /* PERF-ADN-MOBILE-001: esqueleto con la composición real en lugar del
+           splash por defecto (~200px) — elimina el desplazamiento CLS del
+           contenido inferior (chat de Darian). Ver DashboardLoadingSkeleton. */
+        loadingComponent={<DashboardLoadingSkeleton />}
       >
         {(data) => {
           // MISIÓN REDISEÑO EJECUTIVO: los KPIs financieros del selector
@@ -265,7 +272,7 @@ function DashboardViewImpl({ embedded = false, aside = undefined }: { embedded?:
           const totalTransfer = summary?.total_transfer || 0;
 
           return (
-            <div className="flex flex-col gap-8">
+            <div className="flex flex-col gap-8" data-perf-marker="dashboard-ready">
               {/* §3 — Resumen de Indicadores: composición ejecutiva de KPI
                   (ventas netas del mes en curso vs mismo tramo del mes
                   anterior, transacciones, ticket promedio, unidades) junto a

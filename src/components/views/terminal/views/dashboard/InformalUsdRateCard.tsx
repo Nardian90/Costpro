@@ -238,6 +238,10 @@ export function InformalUsdRateCard() {
         aria-label="Dólar informal"
         data-testid="fx-card-loading"
       >
+        {/* PERF-ADN-MOBILE-001: huella de la tarjeta CARGADA (medida ~290px:
+            strip + encabezado + tasa + 3 filas de metadatos + botón de
+            evolución) — el esqueleto anterior (~130px) dejaba +158px de
+            salto CLS al resolverse la consulta. */}
         <div className="h-1 w-full bg-gradient-to-r from-primary/50 via-primary/20 to-transparent" />
         <div className="flex items-center gap-3 p-4">
           <div className="h-10 w-10 rounded-xl bg-muted/40 animate-pulse" />
@@ -246,6 +250,12 @@ export function InformalUsdRateCard() {
             <div className="h-7 w-44 rounded bg-muted/40 animate-pulse" />
           </div>
           <div className="h-6 w-24 rounded-full bg-muted/40 animate-pulse" />
+        </div>
+        <div className="px-4 pb-4 space-y-1.5" aria-hidden="true">
+          <div className="h-2.5 w-full rounded bg-muted/40 animate-pulse" />
+          <div className="h-2.5 w-full rounded bg-muted/40 animate-pulse" />
+          <div className="h-2.5 w-3/4 rounded bg-muted/40 animate-pulse" />
+          <div className="h-8 w-full rounded-lg bg-muted/40 animate-pulse" />
         </div>
       </section>
     );
