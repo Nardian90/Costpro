@@ -1,0 +1,183 @@
+{
+ "generated": "2026-11-29T16:03:00.505609+00:00",
+ "modo": "read-only PRE §11g (superficie afectada migración 20261129120000)",
+ "trigger_fin_trg_issue_slips": [
+  {
+   "def": "CREATE TRIGGER fin_trg_issue_slips AFTER INSERT OR UPDATE OF status ON public.issue_slips FOR EACH ROW EXECUTE FUNCTION fin_trg_issue_slips()"
+  }
+ ],
+ "fin_post_document_def": [
+  {
+   "def": "CREATE OR REPLACE FUNCTION public.fin_post_document(p_doctype text, p_document_id uuid, p_event text, p_payment_ref uuid DEFAULT NULL::uuid, p_actor uuid DEFAULT NULL::uuid, p_generation_id uuid DEFAULT NULL::uuid)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\nDECLARE\n  v_rule public.fin_rule_versions%ROWTYPE;\n  v_metrics jsonb; v_movs jsonb; t jsonb;\n  v_entry_id uuid; v_debit numeric := 0; v_credit numeric := 0;\n  v_store uuid; v_docnum text; v_date date;\n  v_gen uuid;\nBEGIN\n  IF p_document_id IS NULL THEN RAISE EXCEPTION 'ERR_NO_DOCUMENT'; END IF;\n  PERFORM pg_advisory_xact_lock(hashtext('fin:' || p_doctype || ':' || p_document_id::text));\n\n  v_metrics := public.fin_compute_metrics(p_doctype, p_document_id, p_event, p_payment_ref);\n  v_store := (v_metrics ->> 'store_id')::uuid;\n  v_docnum := v_metrics ->> 'doc_number';\n  v_date := (v_metrics ->> 'economic_date')::date;\n\n  -- Generación destino: explícita (construcción de candidata) o la ACTIVA.\n  v_gen := coalesce(p_generation_id, public.fin_active_generation(v_store));\n\n  -- Idempotencia (doble clic, reintento, concurrencia) DENTRO de la generación\n  IF EXISTS (\n    SELECT 1 FROM public.fin_entries e\n    WHERE e.document_type = p_doctype AND e.document_id = p_document_id\n      AND e.event = p_event AND e.payment_ref IS NOT DISTINCT FROM p_payment_ref\n      AND e.generation_id IS NOT DISTINCT FROM v_gen\n  ) THEN\n    RETURN NULL;\n  END IF;\n\n  v_rule := public.fin_resolve_rule(p_doctype, v_store);\n  IF v_rule.id IS NULL THEN RETURN NULL; END IF;               -- sin regla activa: no contabiliza\n\n  v_movs := public.fin_apply_templates(v_rule.movements, p_event, v_metrics);\n  IF v_movs = '[]'::jsonb THEN RETURN NULL; END IF;            -- regla sin efectos para este doc\n\n  SELECT coalesce(sum(CASE WHEN m ->> 'sentido' = 'debito' THEN (m ->> 'amount')::numeric ELSE 0 END), 0),\n         coalesce(sum(CASE WHEN m ->> 'sentido' = 'credito' THEN (m ->> 'amount')::numeric ELSE 0 END), 0)\n    INTO v_debit, v_credit\n  FROM jsonb_array_elements(v_movs) m;\n\n  IF p_event NOT IN ('apertura', 'ajuste_manual') AND abs(v_debit - v_credit) > 0.01 THEN\n    RAISE EXCEPTION 'ERR_UNBALANCED: débitos=% créditos=% (tipo=% doc=%)',\n      v_debit, v_credit, p_doctype, p_document_id;\n  END IF;\n\n  INSERT INTO public.fin_entries (\n    store_id, document_type, document_id, document_number, event, payment_ref,\n    economic_date, rule_version_id, movements_snapshot, description, created_by,\n    generation_id)\n  VALUES (\n    v_store, p_doctype, p_document_id, v_docnum, p_event, p_payment_ref,\n    v_date, v_rule.id, v_movs,\n    v_metrics ->> 'descripcion_documento', p_actor, v_gen)\n  RETURNING id INTO v_entry_id;\n\n  FOR t IN SELECT * FROM jsonb_array_elements(v_movs) LOOP\n    INSERT INTO public.fin_movements (\n      entry_id, store_id, category_code, sense, amount, currency, exchange_rate,\n      economic_date, document_number, description, currency_origin, amount_origin, traza)\n    VALUES (\n      v_entry_id, v_store, t ->> 'categoria', t ->> 'sentido', (t ->> 'amount')::numeric,\n      'CUP', 1, v_date, v_docnum, v_metrics ->> 'descripcion_documento',\n      t ->> 'currency_origin', (t ->> 'amount_origin')::numeric, t -> 'traza');\n  END LOOP;\n\n  RETURN v_entry_id;\nEND $function$\n"
+  }
+ ],
+ "fin_record_skip_existe": [
+  {
+   "n": 0
+  }
+ ],
+ "vales_241_244": [
+  {
+   "id": "f4ad7162-c22d-4241-807d-8eaca8f8ef8a",
+   "store_id": "5e6fe821-5465-48b1-b3f1-3aa3182edc38",
+   "slip_number": "VS-000241-2026",
+   "status": "completed",
+   "total_cost": "16801.00",
+   "created_by": "a1111111-1111-1111-1111-111111111111",
+   "created_at": "2026-11-23 17:04:01.901525+00",
+   "notes": "Salida para la tienda del Ferrocarril. Transferencia.",
+   "confirmed_at": null
+  },
+  {
+   "id": "0b7e64f4-f4ec-45ab-b374-e3ea269a93a6",
+   "store_id": "5e6fe821-5465-48b1-b3f1-3aa3182edc38",
+   "slip_number": "VS-000242-2026",
+   "status": "completed",
+   "total_cost": "1.00",
+   "created_by": "a1111111-1111-1111-1111-111111111111",
+   "created_at": "2026-11-24 15:24:42.586463+00",
+   "notes": "Mantenimiento de la orden del Pastor en Lico Cruz entre 24 Febrero y Ramon Ortuño.",
+   "confirmed_at": null
+  },
+  {
+   "id": "af2e1d44-649f-4ea3-8969-f5b060f02e48",
+   "store_id": "5e6fe821-5465-48b1-b3f1-3aa3182edc38",
+   "slip_number": "VS-000243-2026",
+   "status": "completed",
+   "total_cost": "1.00",
+   "created_by": "a1111111-1111-1111-1111-111111111111",
+   "created_at": "2026-11-24 18:13:35.365511+00",
+   "notes": "Transferencia al Ferrocarril.",
+   "confirmed_at": null
+  },
+  {
+   "id": "1e2089a1-7a71-4d07-881e-5c3e5edafd7a",
+   "store_id": "5e6fe821-5465-48b1-b3f1-3aa3182edc38",
+   "slip_number": "VS-000244-2026",
+   "status": "completed",
+   "total_cost": "5.00",
+   "created_by": "a1111111-1111-1111-1111-111111111111",
+   "created_at": "2026-11-24 18:16:07.812296+00",
+   "notes": "Transferencia para el Ferrocarril",
+   "confirmed_at": null
+  }
+ ],
+ "vales_lineas": [
+  {
+   "slip_number": "VS-000241-2026",
+   "sku": "273",
+   "producto": "Cable para Ecoflow",
+   "quantity": "1.0000",
+   "unit_cost": "1.0000",
+   "total_cost": "1.0000"
+  },
+  {
+   "slip_number": "VS-000241-2026",
+   "sku": "88",
+   "producto": "Cable Solar Rojo 4mm",
+   "quantity": "20.0000",
+   "unit_cost": "840.0000",
+   "total_cost": "16800.0000"
+  },
+  {
+   "slip_number": "VS-000242-2026",
+   "sku": "154",
+   "producto": "Breckera de 12 posiciones",
+   "quantity": "1.0000",
+   "unit_cost": "1.0000",
+   "total_cost": "1.0000"
+  },
+  {
+   "slip_number": "VS-000243-2026",
+   "sku": "133",
+   "producto": "Ventiladores recargables",
+   "quantity": "1.0000",
+   "unit_cost": "1.0000",
+   "total_cost": "1.0000"
+  },
+  {
+   "slip_number": "VS-000244-2026",
+   "sku": "133",
+   "producto": "Ventiladores recargables",
+   "quantity": "5.0000",
+   "unit_cost": "1.0000",
+   "total_cost": "5.0000"
+  }
+ ],
+ "vales_asientos": [
+  {
+   "slip_number": "VS-000240-2026",
+   "asientos": 3
+  },
+  {
+   "slip_number": "VS-000241-2026",
+   "asientos": 0
+  },
+  {
+   "slip_number": "VS-000242-2026",
+   "asientos": 0
+  },
+  {
+   "slip_number": "VS-000243-2026",
+   "asientos": 0
+  },
+  {
+   "slip_number": "VS-000244-2026",
+   "asientos": 0
+  }
+ ],
+ "conteos": [
+  {
+   "t": "sales",
+   "n": 0
+  },
+  {
+   "t": "transactions",
+   "n": 1044
+  },
+  {
+   "t": "issue_slips",
+   "n": 250
+  },
+  {
+   "t": "fin_entries",
+   "n": 4423
+  },
+  {
+   "t": "fin_movements",
+   "n": 14890
+  },
+  {
+   "t": "fin_posting_errors",
+   "n": 0
+  },
+  {
+   "t": "products",
+   "n": 453
+  },
+  {
+   "t": "inventory",
+   "n": 349
+  },
+  {
+   "t": "receipts",
+   "n": 102
+  },
+  {
+   "t": "received_services",
+   "n": 68
+  },
+  {
+   "t": "audit_logs",
+   "n": 12910
+  }
+ ],
+ "firmas": [
+  {
+   "sig": "create_vale_salida(uuid,jsonb,uuid,text,text,uuid,timestamp with time zone)"
+  },
+  {
+   "sig": "fin_post_document(text,uuid,text,uuid,uuid,uuid)"
+  }
+ ]
+}

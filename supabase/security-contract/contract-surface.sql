@@ -1,9 +1,9 @@
 -- =====================================================================
 -- GENERATED FILE — DO NOT EDIT BY HAND
 -- Generator : scripts/export-contract-surface.cjs
--- Captured  : 2026-11-27T21:41:19.476Z
+-- Captured  : 2026-11-29T16:08:05.889Z
 -- Project   : wthkddeleylijmonclxg
--- Functions : 233 (SECURITY DEFINER write functions, public schema)
+-- Functions : 235 (SECURITY DEFINER write functions, public schema)
 -- Source    : same census query as scripts/security-contract-test.cjs (LIVE)
 -- =====================================================================
 -- scripts/security-contract-test-static.cjs (CI, no secrets) replays this
@@ -6317,145 +6317,6 @@ END;
 $function$
 
 
--- @contract-function name=create_received_service_v2 args="p_store_id uuid, p_supplier text, p_total_amount numeric, p_service_type_id uuid, p_service_type_name text, p_service_date date, p_currency text, p_exchange_rate numeric, p_payment_terms_days integer, p_distribution_method text, p_reference_doc text, p_observations text, p_receipt_ids jsonb, p_created_by uuid, p_production_order_ids jsonb" owner=postgres proacl={postgres=X/postgres,service_role=X/postgres}
-CREATE OR REPLACE FUNCTION public.create_received_service_v2(p_store_id uuid, p_supplier text, p_total_amount numeric, p_service_type_id uuid DEFAULT NULL::uuid, p_service_type_name text DEFAULT 'Otro'::text, p_service_date date DEFAULT NULL::date, p_currency text DEFAULT 'CUP'::text, p_exchange_rate numeric DEFAULT 1.0, p_payment_terms_days integer DEFAULT 30, p_distribution_method text DEFAULT 'amount'::text, p_reference_doc text DEFAULT NULL::text, p_observations text DEFAULT NULL::text, p_receipt_ids jsonb DEFAULT '[]'::jsonb, p_created_by uuid DEFAULT NULL::uuid, p_production_order_ids jsonb DEFAULT '[]'::jsonb)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public', 'extensions'
-AS $function$
-DECLARE
-  v_service_id uuid;
-  v_service_number text;
-  v_receipt_id uuid;
-  v_order_id uuid;
-  v_count integer;
-  v_allocated_per_receipt numeric;
-  v_link_count integer;
-  v_ot_count integer := 0;
-  -- Doctrina actor-explícito (create_sale_v2 §3.1 / v2.17.0): bajo
-  -- service_role el actor llega EXPLÍCITO por parámetro derivado server-side
-  -- de la sesión verificada; bajo JWT de usuario manda auth.uid().
-  v_caller_uid uuid := CASE
-    WHEN auth.role() = 'service_role' THEN COALESCE(p_created_by, auth.uid())
-    ELSE auth.uid()
-  END;
-BEGIN
-  PERFORM pg_advisory_xact_lock(hashtext(p_store_id::text));
-
-  -- FIX D1: autorización del ACTOR (no de auth.uid() del contexto service_role).
-  IF v_caller_uid IS NULL THEN
-    RAISE EXCEPTION 'ERR_UNAUTHORIZED';
-  END IF;
-  IF NOT public.has_store_access_as(v_caller_uid, p_store_id) THEN
-    RAISE EXCEPTION 'ERR_UNAUTHORIZED';
-  END IF;
-
-  IF p_supplier IS NULL OR p_supplier = '' THEN
-    RAISE EXCEPTION 'ERR_SUPPLIER_REQUIRED';
-  END IF;
-
-  IF p_total_amount <= 0 THEN
-    RAISE EXCEPTION 'ERR_INVALID_AMOUNT: total_amount must be > 0';
-  END IF;
-
-  IF p_exchange_rate < 0.01 OR p_exchange_rate > 10000 THEN
-    RAISE EXCEPTION 'ERR_INVALID_EXCHANGE_RATE: % out of range [0.01, 10000]', p_exchange_rate;
-  END IF;
-
-  IF p_payment_terms_days < 1 OR p_payment_terms_days > 365 THEN
-    RAISE EXCEPTION 'ERR_INVALID_PAYMENT_TERMS: % out of range [1, 365]', p_payment_terms_days;
-  END IF;
-
-  IF p_distribution_method NOT IN ('amount', 'quantity', 'manual') THEN
-    RAISE EXCEPTION 'ERR_INVALID_DISTRIBUTION_METHOD';
-  END IF;
-
-  -- 20261015000001: el catálogo de tipos es GLOBAL (store_id IS NULL) con
-  -- soporte de variantes por tienda. Se acepta el tipo si pertenece a la
-  -- tienda activa O es global, y está activo. (Antes: solo store_id =
-  -- p_store_id, lo que excluía a todos los tipos del catálogo oficial.)
-  IF p_service_type_id IS NOT NULL THEN
-    SELECT COUNT(*) INTO v_count FROM service_types
-    WHERE id = p_service_type_id
-      AND (store_id = p_store_id OR store_id IS NULL)
-      AND is_active = true;
-    IF v_count = 0 THEN
-      RAISE EXCEPTION 'ERR_SERVICE_TYPE_NOT_FOUND';
-    END IF;
-  END IF;
-
-  PERFORM public.validate_operation_date(COALESCE(p_service_date, CURRENT_DATE)::timestamp with time zone, p_store_id);
-
-  SELECT 'SRV-' || to_char(COALESCE(p_service_date, CURRENT_DATE), 'YYYYMMDD') || '-' ||
-         LPAD(nextval('service_number_seq')::text, 5, '0')
-  INTO v_service_number;
-
-  INSERT INTO received_services (
-    store_id, service_number, service_date, service_type_id, service_type_name,
-    supplier, reference_doc, currency, exchange_rate, total_amount,
-    observations, status, distribution_method, created_by,
-    payment_terms_days, due_date
-  ) VALUES (
-    p_store_id, v_service_number, COALESCE(p_service_date, CURRENT_DATE),
-    p_service_type_id, p_service_type_name, p_supplier, p_reference_doc,
-    p_currency, p_exchange_rate, p_total_amount, p_observations,
-    'draft', p_distribution_method, v_caller_uid,
-    p_payment_terms_days, (COALESCE(p_service_date, CURRENT_DATE) + p_payment_terms_days)::date
-  ) RETURNING id INTO v_service_id;
-
-  -- Vinculación documental con recepciones (validación server-side: misma
-  -- tienda + recepción activa). NO distribuye costos ni toca inventario.
-  v_link_count := jsonb_array_length(p_receipt_ids);
-  IF v_link_count > 0 THEN
-    v_allocated_per_receipt := p_total_amount / v_link_count;
-    FOR v_receipt_id IN SELECT value::uuid FROM jsonb_array_elements_text(p_receipt_ids) LOOP
-      IF NOT EXISTS (SELECT 1 FROM receipts WHERE id = v_receipt_id AND store_id = p_store_id AND status = 'active') THEN
-        RAISE EXCEPTION 'ERR_RECEIPT_INVALID: % no pertenece a la store o no esta activo', v_receipt_id;
-      END IF;
-      INSERT INTO service_reception_links (service_id, receipt_id, allocation_percentage, allocated_amount)
-      VALUES (v_service_id, v_receipt_id, 100.0 / v_link_count, v_allocated_per_receipt);
-    END LOOP;
-  END IF;
-
-  -- FIX D2: vinculación documental con Órdenes de Trabajo/Producción.
-  -- Validación: la OT debe existir, pertenecer a la MISMA tienda y no estar
-  -- anulada ni cerrada (draft/approved/in_progress/paused/completed ok).
-  IF jsonb_array_length(p_production_order_ids) > 0 THEN
-    FOR v_order_id IN SELECT value::uuid FROM jsonb_array_elements_text(p_production_order_ids) LOOP
-      IF NOT EXISTS (
-        SELECT 1 FROM production_orders
-        WHERE id = v_order_id
-          AND store_id = p_store_id
-          AND status NOT IN ('voided', 'closed')
-      ) THEN
-        RAISE EXCEPTION 'ERR_PRODUCTION_ORDER_INVALID: % no pertenece a la tienda o su estado no admite vinculación', v_order_id;
-      END IF;
-      INSERT INTO service_production_order_links (service_id, production_order_id)
-      VALUES (v_service_id, v_order_id)
-      ON CONFLICT (service_id, production_order_id) DO NOTHING;
-      v_ot_count := v_ot_count + 1;
-    END LOOP;
-  END IF;
-
-  INSERT INTO audit_logs (user_id, store_id, action, table_name, record_id, metadata)
-  VALUES (v_caller_uid, p_store_id, 'SERVICE_CREATED', 'received_services', v_service_id,
-    jsonb_build_object(
-      'service_number', v_service_number, 'supplier', p_supplier,
-      'total_amount', p_total_amount, 'currency', p_currency,
-      'receipt_ids_linked', v_link_count,
-      'production_order_ids_linked', v_ot_count
-    ));
-
-  RETURN jsonb_build_object(
-    'status', 'success', 'service_id', v_service_id,
-    'service_number', v_service_number, 'link_count', v_link_count,
-    'production_order_link_count', v_ot_count
-  );
-END;
-$function$
-
-
 -- @contract-function name=create_received_service_v2 args="p_store_id uuid, p_supplier text, p_total_amount numeric, p_service_type_id uuid, p_service_type_name text, p_service_date date, p_currency text, p_exchange_rate numeric, p_payment_terms_days integer, p_distribution_method text, p_reference_doc text, p_observations text, p_receipt_ids jsonb, p_created_by uuid, p_production_order_ids jsonb, p_creation_key text" owner=postgres proacl={postgres=X/postgres,service_role=X/postgres}
 CREATE OR REPLACE FUNCTION public.create_received_service_v2(p_store_id uuid, p_supplier text, p_total_amount numeric, p_service_type_id uuid, p_service_type_name text, p_service_date date, p_currency text, p_exchange_rate numeric, p_payment_terms_days integer, p_distribution_method text, p_reference_doc text, p_observations text, p_receipt_ids jsonb, p_created_by uuid, p_production_order_ids jsonb, p_creation_key text DEFAULT NULL::text)
  RETURNS jsonb
@@ -6597,6 +6458,145 @@ BEGIN
       'receipt_ids_linked', v_link_count,
       'production_order_ids_linked', v_ot_count,
       'creation_key', v_key
+    ));
+
+  RETURN jsonb_build_object(
+    'status', 'success', 'service_id', v_service_id,
+    'service_number', v_service_number, 'link_count', v_link_count,
+    'production_order_link_count', v_ot_count
+  );
+END;
+$function$
+
+
+-- @contract-function name=create_received_service_v2 args="p_store_id uuid, p_supplier text, p_total_amount numeric, p_service_type_id uuid, p_service_type_name text, p_service_date date, p_currency text, p_exchange_rate numeric, p_payment_terms_days integer, p_distribution_method text, p_reference_doc text, p_observations text, p_receipt_ids jsonb, p_created_by uuid, p_production_order_ids jsonb" owner=postgres proacl={postgres=X/postgres,service_role=X/postgres}
+CREATE OR REPLACE FUNCTION public.create_received_service_v2(p_store_id uuid, p_supplier text, p_total_amount numeric, p_service_type_id uuid DEFAULT NULL::uuid, p_service_type_name text DEFAULT 'Otro'::text, p_service_date date DEFAULT NULL::date, p_currency text DEFAULT 'CUP'::text, p_exchange_rate numeric DEFAULT 1.0, p_payment_terms_days integer DEFAULT 30, p_distribution_method text DEFAULT 'amount'::text, p_reference_doc text DEFAULT NULL::text, p_observations text DEFAULT NULL::text, p_receipt_ids jsonb DEFAULT '[]'::jsonb, p_created_by uuid DEFAULT NULL::uuid, p_production_order_ids jsonb DEFAULT '[]'::jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions'
+AS $function$
+DECLARE
+  v_service_id uuid;
+  v_service_number text;
+  v_receipt_id uuid;
+  v_order_id uuid;
+  v_count integer;
+  v_allocated_per_receipt numeric;
+  v_link_count integer;
+  v_ot_count integer := 0;
+  -- Doctrina actor-explícito (create_sale_v2 §3.1 / v2.17.0): bajo
+  -- service_role el actor llega EXPLÍCITO por parámetro derivado server-side
+  -- de la sesión verificada; bajo JWT de usuario manda auth.uid().
+  v_caller_uid uuid := CASE
+    WHEN auth.role() = 'service_role' THEN COALESCE(p_created_by, auth.uid())
+    ELSE auth.uid()
+  END;
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext(p_store_id::text));
+
+  -- FIX D1: autorización del ACTOR (no de auth.uid() del contexto service_role).
+  IF v_caller_uid IS NULL THEN
+    RAISE EXCEPTION 'ERR_UNAUTHORIZED';
+  END IF;
+  IF NOT public.has_store_access_as(v_caller_uid, p_store_id) THEN
+    RAISE EXCEPTION 'ERR_UNAUTHORIZED';
+  END IF;
+
+  IF p_supplier IS NULL OR p_supplier = '' THEN
+    RAISE EXCEPTION 'ERR_SUPPLIER_REQUIRED';
+  END IF;
+
+  IF p_total_amount <= 0 THEN
+    RAISE EXCEPTION 'ERR_INVALID_AMOUNT: total_amount must be > 0';
+  END IF;
+
+  IF p_exchange_rate < 0.01 OR p_exchange_rate > 10000 THEN
+    RAISE EXCEPTION 'ERR_INVALID_EXCHANGE_RATE: % out of range [0.01, 10000]', p_exchange_rate;
+  END IF;
+
+  IF p_payment_terms_days < 1 OR p_payment_terms_days > 365 THEN
+    RAISE EXCEPTION 'ERR_INVALID_PAYMENT_TERMS: % out of range [1, 365]', p_payment_terms_days;
+  END IF;
+
+  IF p_distribution_method NOT IN ('amount', 'quantity', 'manual') THEN
+    RAISE EXCEPTION 'ERR_INVALID_DISTRIBUTION_METHOD';
+  END IF;
+
+  -- 20261015000001: el catálogo de tipos es GLOBAL (store_id IS NULL) con
+  -- soporte de variantes por tienda. Se acepta el tipo si pertenece a la
+  -- tienda activa O es global, y está activo. (Antes: solo store_id =
+  -- p_store_id, lo que excluía a todos los tipos del catálogo oficial.)
+  IF p_service_type_id IS NOT NULL THEN
+    SELECT COUNT(*) INTO v_count FROM service_types
+    WHERE id = p_service_type_id
+      AND (store_id = p_store_id OR store_id IS NULL)
+      AND is_active = true;
+    IF v_count = 0 THEN
+      RAISE EXCEPTION 'ERR_SERVICE_TYPE_NOT_FOUND';
+    END IF;
+  END IF;
+
+  PERFORM public.validate_operation_date(COALESCE(p_service_date, CURRENT_DATE)::timestamp with time zone, p_store_id);
+
+  SELECT 'SRV-' || to_char(COALESCE(p_service_date, CURRENT_DATE), 'YYYYMMDD') || '-' ||
+         LPAD(nextval('service_number_seq')::text, 5, '0')
+  INTO v_service_number;
+
+  INSERT INTO received_services (
+    store_id, service_number, service_date, service_type_id, service_type_name,
+    supplier, reference_doc, currency, exchange_rate, total_amount,
+    observations, status, distribution_method, created_by,
+    payment_terms_days, due_date
+  ) VALUES (
+    p_store_id, v_service_number, COALESCE(p_service_date, CURRENT_DATE),
+    p_service_type_id, p_service_type_name, p_supplier, p_reference_doc,
+    p_currency, p_exchange_rate, p_total_amount, p_observations,
+    'draft', p_distribution_method, v_caller_uid,
+    p_payment_terms_days, (COALESCE(p_service_date, CURRENT_DATE) + p_payment_terms_days)::date
+  ) RETURNING id INTO v_service_id;
+
+  -- Vinculación documental con recepciones (validación server-side: misma
+  -- tienda + recepción activa). NO distribuye costos ni toca inventario.
+  v_link_count := jsonb_array_length(p_receipt_ids);
+  IF v_link_count > 0 THEN
+    v_allocated_per_receipt := p_total_amount / v_link_count;
+    FOR v_receipt_id IN SELECT value::uuid FROM jsonb_array_elements_text(p_receipt_ids) LOOP
+      IF NOT EXISTS (SELECT 1 FROM receipts WHERE id = v_receipt_id AND store_id = p_store_id AND status = 'active') THEN
+        RAISE EXCEPTION 'ERR_RECEIPT_INVALID: % no pertenece a la store o no esta activo', v_receipt_id;
+      END IF;
+      INSERT INTO service_reception_links (service_id, receipt_id, allocation_percentage, allocated_amount)
+      VALUES (v_service_id, v_receipt_id, 100.0 / v_link_count, v_allocated_per_receipt);
+    END LOOP;
+  END IF;
+
+  -- FIX D2: vinculación documental con Órdenes de Trabajo/Producción.
+  -- Validación: la OT debe existir, pertenecer a la MISMA tienda y no estar
+  -- anulada ni cerrada (draft/approved/in_progress/paused/completed ok).
+  IF jsonb_array_length(p_production_order_ids) > 0 THEN
+    FOR v_order_id IN SELECT value::uuid FROM jsonb_array_elements_text(p_production_order_ids) LOOP
+      IF NOT EXISTS (
+        SELECT 1 FROM production_orders
+        WHERE id = v_order_id
+          AND store_id = p_store_id
+          AND status NOT IN ('voided', 'closed')
+      ) THEN
+        RAISE EXCEPTION 'ERR_PRODUCTION_ORDER_INVALID: % no pertenece a la tienda o su estado no admite vinculación', v_order_id;
+      END IF;
+      INSERT INTO service_production_order_links (service_id, production_order_id)
+      VALUES (v_service_id, v_order_id)
+      ON CONFLICT (service_id, production_order_id) DO NOTHING;
+      v_ot_count := v_ot_count + 1;
+    END LOOP;
+  END IF;
+
+  INSERT INTO audit_logs (user_id, store_id, action, table_name, record_id, metadata)
+  VALUES (v_caller_uid, p_store_id, 'SERVICE_CREATED', 'received_services', v_service_id,
+    jsonb_build_object(
+      'service_number', v_service_number, 'supplier', p_supplier,
+      'total_amount', p_total_amount, 'currency', p_currency,
+      'receipt_ids_linked', v_link_count,
+      'production_order_ids_linked', v_ot_count
     ));
 
   RETURN jsonb_build_object(
@@ -10377,7 +10377,8 @@ BEGIN
   -- Generación destino: explícita (construcción de candidata) o la ACTIVA.
   v_gen := coalesce(p_generation_id, public.fin_active_generation(v_store));
 
-  -- Idempotencia (doble clic, reintento, concurrencia) DENTRO de la generación
+  -- Idempotencia (doble clic, reintento, concurrencia) DENTRO de la generación.
+  -- NOTA: idempotencia legítima → NO registra skip (el asiento ya existe).
   IF EXISTS (
     SELECT 1 FROM public.fin_entries e
     WHERE e.document_type = p_doctype AND e.document_id = p_document_id
@@ -10388,10 +10389,22 @@ BEGIN
   END IF;
 
   v_rule := public.fin_resolve_rule(p_doctype, v_store);
-  IF v_rule.id IS NULL THEN RETURN NULL; END IF;               -- sin regla activa: no contabiliza
+  IF v_rule.id IS NULL THEN
+    -- CP-MASTER-001 §12: sin fallo silencioso — queda evidencia investigable.
+    PERFORM public.fin_record_skip(p_doctype, p_document_id, p_event, v_store,
+      'SKIP_SIN_REGLA',
+      'Sin regla contable activa para ' || p_doctype || ' (doc ' || coalesce(v_docnum, p_document_id::text) || ')');
+    RETURN NULL;
+  END IF;
 
   v_movs := public.fin_apply_templates(v_rule.movements, p_event, v_metrics);
-  IF v_movs = '[]'::jsonb THEN RETURN NULL; END IF;            -- regla sin efectos para este doc
+  IF v_movs = '[]'::jsonb THEN
+    -- CP-MASTER-001 §5.5: el motivo (p.ej. importe 0) queda registrado.
+    PERFORM public.fin_record_skip(p_doctype, p_document_id, p_event, v_store,
+      'SKIP_SIN_EFECTOS',
+      'Regla sin efectos para el documento (importe/métrica 0): ' || coalesce(v_docnum, p_document_id::text));
+    RETURN NULL;
+  END IF;
 
   SELECT coalesce(sum(CASE WHEN m ->> 'sentido' = 'debito' THEN (m ->> 'amount')::numeric ELSE 0 END), 0),
          coalesce(sum(CASE WHEN m ->> 'sentido' = 'credito' THEN (m ->> 'amount')::numeric ELSE 0 END), 0)
@@ -10423,8 +10436,16 @@ BEGIN
       t ->> 'currency_origin', (t ->> 'amount_origin')::numeric, t -> 'traza');
   END LOOP;
 
+  -- CP-MASTER-001 §12: el asiento creado resuelve los skips pendientes del
+  -- mismo documento+evento (trazabilidad skip → resuelto, sin filas huérfanas).
+  UPDATE public.fin_posting_errors
+     SET resolved_at = now()
+   WHERE document_type = p_doctype AND document_id = p_document_id
+     AND event = p_event AND resolved_at IS NULL;
+
   RETURN v_entry_id;
-END $function$
+END
+$function$
 
 
 -- @contract-function name=fin_post_document_annulment args="p_doctype text, p_document_id uuid, p_generation_id uuid" owner=postgres proacl={postgres=X/postgres,service_role=X/postgres}
@@ -10875,6 +10896,35 @@ BEGIN
   RETURN jsonb_build_object('run_id', v_id, 'ejecutado_en', now(),
                             'resumen', v_res -> 'resumen');
 END $function$
+
+
+-- @contract-function name=fin_record_skip args="p_doctype text, p_document_id uuid, p_event text, p_store_id uuid, p_code text, p_detail text" owner=postgres proacl={postgres=X/postgres,service_role=X/postgres}
+CREATE OR REPLACE FUNCTION public.fin_record_skip(p_doctype text, p_document_id uuid, p_event text, p_store_id uuid, p_code text, p_detail text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  -- Idempotente por (doc, evento, código, pendiente): incrementa attempts.
+  -- Concurrencia serializada por el advisory lock de fin_post_document.
+  IF EXISTS (
+    SELECT 1 FROM public.fin_posting_errors
+    WHERE document_type = p_doctype AND document_id = p_document_id
+      AND event = p_event AND error_code = p_code AND resolved_at IS NULL
+  ) THEN
+    UPDATE public.fin_posting_errors
+       SET attempts = attempts + 1, last_attempt_at = now()
+     WHERE document_type = p_doctype AND document_id = p_document_id
+       AND event = p_event AND error_code = p_code AND resolved_at IS NULL;
+  ELSE
+    INSERT INTO public.fin_posting_errors
+      (store_id, document_type, document_id, event, error_code, error_detail, attempts)
+    VALUES
+      (p_store_id, p_doctype, p_document_id, p_event, p_code, p_detail, 1);
+  END IF;
+END
+$function$
 
 
 -- @contract-function name=fin_rectification_apply args="p_store_id uuid, p_document_number text, p_document_type text, p_economic_date date, p_description text, p_movements jsonb, p_generation_id uuid, p_user_id uuid, p_repair boolean" owner=postgres proacl={postgres=X/postgres,service_role=X/postgres}
@@ -11345,6 +11395,32 @@ BEGIN
   END LOOP;
   RETURN jsonb_build_object('resueltos', v_ok, 'fallidos', v_fail);
 END $function$
+
+
+-- @contract-function name=fin_trg_issue_slips args="" owner=postgres proacl={postgres=X/postgres,service_role=X/postgres}
+CREATE OR REPLACE FUNCTION public.fin_trg_issue_slips()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+BEGIN
+  IF NEW.status = 'completed' AND (
+       TG_OP = 'INSERT'
+       OR OLD.status <> 'completed'
+       OR OLD.total_cost IS DISTINCT FROM NEW.total_cost
+     ) THEN
+    -- El INSERT de create_vale_salida lleva total_cost=0 (el costo real llega
+    -- en el UPDATE final): ese primer intento suele salir por SKIP_SIN_EFECTOS;
+    -- el reintento por cambio de total_cost contabiliza el costo definitivo.
+    PERFORM public.fin_post_document_safe('VALE_SALIDA', NEW.id, 'reconocimiento');
+  ELSIF TG_OP = 'UPDATE' AND NEW.status IN ('voided', 'reversed')
+        AND OLD.status NOT IN ('voided', 'reversed') THEN
+    PERFORM public.fin_post_annulment_safe('VALE_SALIDA', NEW.id);
+  END IF;
+  RETURN COALESCE(NEW, OLD);
+END
+$function$
 
 
 -- @contract-function name=fn_log_system_health args="p_payload jsonb" owner=postgres proacl={postgres=X/postgres,service_role=X/postgres}

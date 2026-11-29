@@ -128,12 +128,17 @@ describe('CP-MASTER-001 P1 — 20261129120000_cp_fin_fix_vale_posting.sql', () =
     expect(batSrc).toContain('ROLLBACK;');
   });
 
-  it('9. manifiesto replay: la migración está registrada al final del tramo (idempotente con el conteo dinámico)', () => {
+  it('9. manifiesto replay: migración registrada con posición estable (conteo dinámico; la convergencia ACL 20261129130000 va detrás)', () => {
     const incluidos = MANIFEST.archivos.filter((e) => e.estado === 'incluido');
     expect(MANIFEST.total_incluidos).toBe(incluidos.length);
     const mine = incluidos.find((e) => e.nombre === '20261129120000_cp_fin_fix_vale_posting.sql');
     expect(mine).toBeDefined();
-    expect(mine?.posicion).toBe(incluidos.length);
+    // Tras el cierre de superficie del Ciclo 2 (convergencia ACL) la última
+    // del tramo es 20261129130000_cp_master_acl_convergence.sql → la del fix
+    // queda inmediatamente antes (posición = total − 1).
+    expect(mine?.posicion).toBe(incluidos.length - 1);
+    const acl = incluidos.find((e) => e.nombre === '20261129130000_cp_master_acl_convergence.sql');
+    expect(acl?.posicion).toBe(incluidos.length);
     // Append-only: las posiciones previas quedan intactas (la 235 sigue siendo la fx backup)
     const fx = incluidos.find((e) => e.nombre === '20261128173000_cpsec_fx_backup_private.sql');
     expect(fx?.posicion).toBe(235);
