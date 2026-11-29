@@ -1,0 +1,128 @@
+[
+  {
+    "id": "D1",
+    "desc": "El componente aparece en el Inicio",
+    "ok": true,
+    "detail": "count=1"
+  },
+  {
+    "id": "D2",
+    "desc": "Acciones recientes presente en la columna derecha",
+    "ok": true,
+    "detail": "{\"x\":880,\"y\":187,\"width\":511,\"height\":241}"
+  },
+  {
+    "id": "D3",
+    "desc": "El núcleo ADN queda DEBAJO de Acciones recientes",
+    "ok": true,
+    "detail": "recents.bottom=428 adn.top=452"
+  },
+  {
+    "id": "D4",
+    "desc": "Misma columna (solape horizontal con Acciones recientes)",
+    "ok": true,
+    "detail": "overlapX=511px"
+  },
+  {
+    "id": "D5",
+    "desc": "La moneda ADN se renderiza en canvas 3D (contexto WebGL vivo)",
+    "ok": true,
+    "detail": "{\"w\":509,\"h\":538,\"ew\":511,\"eh\":540,\"gl\":true}"
+  },
+  {
+    "id": "D6",
+    "desc": "El canvas se adapta al tamaño del contenedor",
+    "ok": true,
+    "detail": "canvas=509x538 contenedor=511x540"
+  },
+  {
+    "id": "D7",
+    "desc": "Animación en curso (fotogramas distintos)",
+    "ok": true,
+    "detail": "bytes=109598/109575"
+  },
+  {
+    "id": "D8",
+    "desc": "Interacción (hover+clic) sin errores de consola",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "D9",
+    "desc": "Tarjeta financiera intacta: Ventas netas",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "D10",
+    "desc": "Tarjeta financiera intacta: Transacciones",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "D11",
+    "desc": "Tarjeta financiera intacta: Ticket promedio",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "D12",
+    "desc": "Tarjeta financiera intacta: Unidades vendidas",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "D13",
+    "desc": "Tarjeta financiera intacta: Dólar informal",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "D14",
+    "desc": "Sin barra de desplazamiento horizontal (1440px)",
+    "ok": true,
+    "detail": "delta=0px"
+  },
+  {
+    "id": "D15",
+    "desc": "Tras 3 remontajes: exactamente 1 canvas del núcleo (sin fugas de contextos)",
+    "ok": true,
+    "detail": "canvas=1"
+  },
+  {
+    "id": "D16",
+    "desc": "Memoria estable tras remontajes (proxy usedJSHeapSize)",
+    "ok": true,
+    "detail": "before=92MB after=92MB"
+  },
+  {
+    "id": "D17",
+    "desc": "Ciclos de navegación sin errores de consola nuevos",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "id": "D18",
+    "desc": "Móvil 390px: el núcleo ADN renderiza",
+    "ok": true,
+    "detail": "count=1"
+  },
+  {
+    "id": "D19",
+    "desc": "Móvil 390px: sin scroll horizontal",
+    "ok": true,
+    "detail": "delta=0px"
+  },
+  {
+    "id": "D20",
+    "desc": "Móvil: el contenedor ocupa el ancho disponible sin deformarse",
+    "ok": true,
+    "detail": "{\"w\":340,\"h\":420,\"vw\":390}"
+  },
+  {
+    "id": "D21",
+    "desc": "Sin errores de consola ni hidratación (sesión completa)",
+    "ok": true,
+    "detail": ""
+  }
+]
