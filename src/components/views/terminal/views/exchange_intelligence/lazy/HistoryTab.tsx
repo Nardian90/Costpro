@@ -967,7 +967,7 @@ function HistoryTab({
               <div className={cn(
                 'mt-2 px-3 py-2 rounded-lg border text-xs flex items-start gap-2',
                 reliabilityInfo.level === 'alta' ? 'bg-green-500/10 border-green-500/30 text-green-700 dark:text-green-400'
-                : reliabilityInfo.level === 'media' ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-400'
+                : reliabilityInfo.level === 'media' ? 'bg-warning/10 border-warning/30 text-warning'
                 : 'bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-400'
               )}>
                 <span className="font-black uppercase shrink-0">

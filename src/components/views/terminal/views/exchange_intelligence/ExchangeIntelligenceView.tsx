@@ -902,7 +902,7 @@ export function ExchangeIntelligenceView() {
               </div>
               {uploadResult.errors.length > 0 ? (
                 <details className="text-xs">
-                  <summary className="cursor-pointer text-amber-600 font-bold">
+                  <summary className="cursor-pointer text-warning font-bold">
                     {uploadResult.errors.length} error(es) — click para ver
                   </summary>
                   <ul className="mt-2 space-y-1 max-h-40 overflow-y-auto">
@@ -1748,51 +1748,74 @@ function DashboardTab({
 // TAB 5: Alertas Estratégicas — calculadas desde datos reales
 // ════════════════════════════════════════════════════════════════════
 function AlertsTab({ diffPct, historyData }: any) {
+  // CP-FX-UX-REDESIGN-002 (FASE 6): CONSISTENCIA de Alertas con el resto
+  // del módulo — antes usaba umbrales de brecha absolutos propios
+  // (300/400%) que contradecían la escala FMI del Dashboard (5/15/30/50%)
+  // y ventanas «slice(-N)» por FILAS (30 observaciones ≠ 30 días cuando
+  // hay huecos o duplicados). Ahora: serie deduplicada por fecha, ventanas
+  // de CALENDARIO y la MISMA escala FMI que la tarjeta de brecha.
   const informalData = historyData.filter((d: any) => d.informal != null);
-  const last30 = informalData.slice(-30);
-  const startRate = last30[0]?.informal ?? 0;
-  const endRate = last30[last30.length - 1]?.informal ?? 0;
-  const monthlyChange = startRate > 0 ? ((endRate - startRate) / startRate) * 100 : 0;
+  const lastDate = informalData[informalData.length - 1]?.date ?? null;
+
+  /** Valor de la observación más reciente con fecha ≤ (última − n días). */
+  const valueNDaysBefore = (nDays: number): number | null => {
+    if (!lastDate || informalData.length === 0) return null;
+    const target = shiftDays(lastDate, -nDays);
+    let best: number | null = null;
+    for (const d of informalData) {
+      if (d.date <= target) best = d.informal as number;
+    }
+    return best;
+  };
+  const endRate = informalData[informalData.length - 1]?.informal ?? null;
+
+  const start30 = valueNDaysBefore(30);
+  const monthlyChange =
+    endRate != null && start30 != null && start30 > 0 ? ((endRate - start30) / start30) * 100 : null;
+
+  const start7 = valueNDaysBefore(7);
+  const weeklyChange =
+    endRate != null && start7 != null && start7 > 0 ? ((endRate - start7) / start7) * 100 : null;
 
   const allRates = informalData.map((d: any) => d.informal).filter(Boolean);
-  const maxRate = Math.max(...allRates);
-  const minRate = Math.min(...allRates);
-  const maxDate = informalData.find((d: any) => d.informal === maxRate)?.date;
-  const minDate = informalData.find((d: any) => d.informal === minRate)?.date;
+  const maxRate = allRates.length ? Math.max(...allRates) : null;
+  const minRate = allRates.length ? Math.min(...allRates) : null;
+  const maxDate = maxRate != null ? informalData.find((d: any) => d.informal === maxRate)?.date : null;
+  const minDate = minRate != null ? informalData.find((d: any) => d.informal === minRate)?.date : null;
 
-  const lastWeek = informalData.slice(-7);
-  const weekStart = lastWeek[0]?.informal ?? 0;
-  const weekEnd = lastWeek[lastWeek.length - 1]?.informal ?? 0;
-  const weeklyChange = weekStart > 0 ? ((weekEnd - weekStart) / weekStart) * 100 : 0;
+  // Escala FMI — MISMA semántica que getBrechaStatus (Dashboard):
+  // >50 crisis · >30 seria · >15 moderada · >5 leve · resto estable.
+  const brechaLevel: 'critical' | 'high' | 'medium' | 'low' =
+    diffPct > 50 ? 'critical' : diffPct > 30 ? 'high' : diffPct > 15 ? 'medium' : diffPct > 5 ? 'medium' : 'low';
 
   const alerts = [
-    {
+    monthlyChange != null && {
       level: monthlyChange > 15 ? 'critical' : monthlyChange > 8 ? 'high' : monthlyChange > 3 ? 'medium' : 'low',
       title: 'Variación mensual del USD informal',
-      message: `El USD informal ha ${monthlyChange >= 0 ? 'crecido' : 'decrecido'} ${Math.abs(monthlyChange).toFixed(0)}% en los últimos 30 días (de ${startRate.toFixed(0)} a ${endRate.toFixed(0)} CUP).`,
-      recommendation: monthlyChange > 10 ? 'Revisar precios de venta urgentemente' : monthlyChange > 5 ? 'Monitorear de cerca semanalmente' : 'Sin acción requerida',
+      message: `El USD informal ha ${monthlyChange >= 0 ? 'crecido' : 'decrecido'} ${Math.abs(monthlyChange).toFixed(0)}% en los últimos 30 días (de ${start30?.toFixed(0)} a ${endRate?.toFixed(0)} CUP).`,
+      recommendation: monthlyChange > 10 ? 'Revisar precios de venta urgentemente — usa el Simulador' : monthlyChange > 5 ? 'Monitorear de cerca semanalmente' : 'Sin acción requerida',
     },
     {
-      level: diffPct > 400 ? 'high' : diffPct > 300 ? 'medium' : 'low',
+      level: brechaLevel,
       title: 'Brecha cambiaria',
-      message: `La brecha entre tasa oficial e informal es del ${diffPct.toFixed(0)}%.`,
-      recommendation: diffPct > 400 ? 'Riesgo de pérdida de margen — revisar estrategia de precios' : 'Niveles normales',
+      message: `La brecha entre tasa oficial e informal es del ${diffPct.toFixed(0)}% (escala FMI: >5% presión leve, >15% moderada, >30% seria, >50% crisis).`,
+      recommendation: diffPct > 30 ? 'Riesgo de pérdida de margen — revisar estrategia de reposición y precios' : diffPct > 15 ? 'Monitorear el costo de reposición semanalmente' : 'Niveles consistentes con la clasificación vigente',
     },
-    {
+    weeklyChange != null && {
       level: weeklyChange > 5 ? 'high' : weeklyChange > 2 ? 'medium' : 'low',
       title: 'Cambio semanal',
       message: `El USD informal ha variado ${weeklyChange >= 0 ? '+' : ''}${weeklyChange.toFixed(0)}% en los últimos 7 días.`,
       recommendation: weeklyChange > 5 ? 'Volatilidad alta — considerar ajustes preventivos' : 'Variación normal',
     },
-    {
-      level: 'low',
+    maxRate != null && minRate != null && {
+      level: 'low' as const,
       title: 'Rango histórico',
       message: `Máximo: ${maxRate.toFixed(0)} CUP (${maxDate}) · Mínimo: ${minRate.toFixed(0)} CUP (${minDate}).`,
       recommendation: 'Usar como referencia para análisis de tendencias',
     },
-  ];
+  ].filter(Boolean) as { level: string; title: string; message: string; recommendation: string }[];
 
-  // ACCESIBILIDAD: bordes y fondos más visibles
+  // ACCESIBILIDAD: bordes y fondos visibles; texto + color (nunca solo color).
   const levelColors: Record<string, { bg: string; border: string; text: string; icon: any }> = {
     critical: { bg: 'bg-destructive/15', border: 'border-destructive/50', text: 'text-destructive', icon: AlertTriangle },
     high: { bg: 'bg-warning/15', border: 'border-warning/50', text: 'text-warning', icon: AlertTriangle },
@@ -1806,11 +1829,11 @@ function AlertsTab({ diffPct, historyData }: any) {
         const c = levelColors[alert.level];
         const Icon = c.icon;
         return (
-          <div key={i} className={cn('rounded-2xl p-5 border-2 flex items-start gap-4', c.bg, c.border)}>
+          <div key={i} className={cn('rounded-2xl p-4 sm:p-5 border-2 flex items-start gap-4', c.bg, c.border)}>
             <div className={cn('w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border', c.bg, c.border)}>
               <Icon className={cn('w-5 h-5', c.text)} />
             </div>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1 flex-wrap">
                 <span className={cn('text-sm font-black uppercase tracking-widest px-2 py-0.5 rounded-md', c.bg, c.text)}>
                   {alert.level === 'critical' ? 'Crítico' : alert.level === 'high' ? 'Alto' : alert.level === 'medium' ? 'Medio' : 'Bajo'}
@@ -1825,6 +1848,11 @@ function AlertsTab({ diffPct, historyData }: any) {
           </div>
         );
       })}
+      {alerts.length === 0 && (
+        <div className="rounded-2xl border-2 border-border bg-card p-6 text-center">
+          <p className="text-sm text-muted-foreground">Sin datos suficientes para evaluar alertas todavía.</p>
+        </div>
+      )}
     </div>
   );
 }
