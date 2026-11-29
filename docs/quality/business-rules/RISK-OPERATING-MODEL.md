@@ -76,7 +76,11 @@ Ejecutar SIEMPRE en este orden (idempotente: puede reanudarse desde cualquier pa
 6. **PR.** Commit+push por fases (SOP §8: mínimo 1 push tras diagnóstico, 1 tras fix,
    1 tras informe). Escanear el diff buscando secretos (`github_pat_`, `sb_secret_`,
    `sbp_`, `sb_publishable_`, `eyJhbGciOi`) — CERO coincidencias antes de abrir el PR.
-   Cuerpo del PR: qué cambia, evidencia, notas de seguridad, riesgo(s) del registro afectados.
+   **El cuerpo del PR DEBE usar la plantilla vigente** (`.github/pull_request_template.md`)
+   e incluir la sección `## Reglas de negocio afectadas (CP-BRA-001)`: si el diff toca
+   dominios críticos, IDs del catálogo; si no, `NINGUNA — <justificación>`. El gate de CI
+   es fail-closed y rechaza el PR sin esa sección (aprendido en PR #1756). Cuerpo del PR:
+   qué cambia, evidencia, notas de seguridad, riesgo(s) del registro afectados.
 7. **Fusión según §6.** Si procede, fusionar; luego actualizar el registro (MD+JSON) a
    `SOLVED` (o `IN_REVIEW` si el merge quedó pendiente) — en el mismo PR del fix o en PR
    de bookkeeping el mismo día.
