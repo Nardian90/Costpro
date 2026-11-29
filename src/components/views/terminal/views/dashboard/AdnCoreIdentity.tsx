@@ -89,12 +89,28 @@ const ADN_CORE_STYLES = `
   box-shadow: 0 0 8px rgba(34, 197, 94, 0.4);
   animation: adn-core-pulse-kf 2s infinite;
 }
+@keyframes adn-core-rise-kf {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.adn-core-rise { animation: adn-core-rise-kf 0.9s ease-out 0.25s both; }
 @media (prefers-reduced-motion: reduce) {
   .adn-core-pulse-dot { animation: none; }
+  .adn-core-rise { animation: none; }
 }
 `;
 
-export default function AdnCoreIdentity({ className }: { className?: string }) {
+export type AdnCoreMode = 'dashboard' | 'landing' | 'screensaver';
+
+export interface AdnCoreIdentityProps {
+  className?: string;
+  /** dashboard: widget del Inicio · landing: presentación de marca · screensaver: pantalla completa por inactividad (misión §5). */
+  mode?: AdnCoreMode;
+  /** Solo landing: acción del botón COMENZAR (flujos existentes de la app, sin tocar auth). */
+  onStart?: () => void;
+}
+
+export default function AdnCoreIdentity({ className, mode = 'dashboard', onStart }: AdnCoreIdentityProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
 
@@ -123,7 +139,7 @@ export default function AdnCoreIdentity({ className }: { className?: string }) {
     import('three')
       .then((THREE) => {
         if (disposed) return;
-        cleanupScene = initAdnCoreScene(THREE, container, setWebglUnavailable);
+        cleanupScene = initAdnCoreScene(THREE, container, setWebglUnavailable, mode);
       })
       .catch(() => {
         // Reintento ÚNICO con pequeño retardo: la carga de un chunk puede
@@ -134,7 +150,7 @@ export default function AdnCoreIdentity({ className }: { className?: string }) {
           import('three')
             .then((THREE) => {
               if (disposed) return;
-              cleanupScene = initAdnCoreScene(THREE, container, setWebglUnavailable);
+              cleanupScene = initAdnCoreScene(THREE, container, setWebglUnavailable, mode);
             })
             .catch(() => {
               if (!disposed) setWebglUnavailable(true);
@@ -148,14 +164,30 @@ export default function AdnCoreIdentity({ className }: { className?: string }) {
     };
   }, []);
 
+  // Modos inmersivos (misión §2/§3): lienzo completo sin marco de tarjeta.
+  const immersive = mode === 'landing' || mode === 'screensaver';
+
   return (
     <section
       ref={containerRef}
       data-testid="adn-core-identity"
       role="img"
-      aria-label="Núcleo ADN · Identidad — emblema tridimensional interactivo de ADNegocio"
-      className={cn('relative w-full overflow-hidden rounded-2xl border', className)}
-      style={{ background: PANEL_BACKGROUND, borderColor: '#222222', cursor: 'pointer' }}
+      aria-label={
+        mode === 'landing'
+          ? 'Núcleo ADN · Identidad — presentación de marca de ADNegocio'
+          : mode === 'screensaver'
+            ? 'Núcleo ADN · Identidad — protector de pantalla de ADNegocio'
+            : 'Núcleo ADN · Identidad — emblema tridimensional interactivo de ADNegocio'
+      }
+      className={cn(
+        'relative w-full overflow-hidden',
+        !immersive && 'rounded-2xl border',
+        className
+      )}
+      style={{
+        background: PANEL_BACKGROUND,
+        ...(immersive ? {} : { borderColor: '#222222', cursor: 'pointer' as const }),
+      }}
     >
       <style>{ADN_CORE_STYLES}</style>
 
@@ -164,9 +196,48 @@ export default function AdnCoreIdentity({ className }: { className?: string }) {
         NÚCLEO ADN · IDENTIDAD
       </div>
 
-      <div style={HINT_STYLE} aria-hidden="true">
-        ADNEGOCIO · INTERACTIVO
-      </div>
+      {mode === 'dashboard' && (
+        <div style={HINT_STYLE} aria-hidden="true">
+          ADNEGOCIO · INTERACTIVO
+        </div>
+      )}
+
+      {/* Modo LANDING (misión §2): presentación de marca + botón principal.
+          El botón es el único elemento interactivo (pointer-events-auto). */}
+      {mode === 'landing' && (
+        <div
+          data-testid="adn-core-landing-chrome"
+          className="adn-core-rise pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-2 px-6 pb-[7vh] text-center"
+        >
+          <p className="text-[11px] font-bold uppercase tracking-[0.45em] text-[#6b7280]">
+            Plataforma empresarial integral
+          </p>
+          <p
+            className="mt-1 text-4xl font-black tracking-tight text-white sm:text-5xl"
+            style={{ textShadow: '0 0 40px rgba(34, 197, 94, 0.18)' }}
+          >
+            ADNegocio
+          </p>
+          {onStart && (
+            <button
+              type="button"
+              data-testid="adn-core-start"
+              onClick={onStart}
+              className="pointer-events-auto group mt-5 inline-flex items-center gap-3 rounded-full border border-[#22c55e]/40 bg-[#0a0a0a]/60 px-10 py-3.5 text-sm font-black uppercase tracking-[0.25em] text-[#22c55e] backdrop-blur-sm transition-all duration-300 hover:border-[#22c55e]/80 hover:bg-[#22c55e]/10 hover:shadow-[0_0_36px_rgba(34,197,94,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505] active:scale-[0.97]"
+            >
+              <span className="adn-core-pulse-dot" aria-hidden="true" />
+              Comenzar
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Modo SCREENSAVER (misión §3): pista de salida discreta. */}
+      {mode === 'screensaver' && (
+        <div style={HINT_STYLE} data-testid="adn-core-exit-hint" aria-hidden="true">
+          PULSA ESC O TOCA LA PANTALLA PARA CONTINUAR
+        </div>
+      )}
 
       {webglUnavailable && (
         <div
@@ -211,7 +282,8 @@ export default function AdnCoreIdentity({ className }: { className?: string }) {
 function initAdnCoreScene(
   THREE: typeof ThreeNS,
   container: HTMLElement,
-  onFatal: (unavailable: boolean) => void
+  onFatal: (unavailable: boolean) => void,
+  mode: AdnCoreMode = 'dashboard'
 ): () => void {
   /* Flag de vida del montaje (scope PROPIO de la escena — el guard de
      startLoop lo consulta; el effect tiene el suyo para la carrera del
@@ -254,6 +326,17 @@ function initAdnCoreScene(
   const BASE_Z = 5.5;
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
   camera.position.set(0, 0.2, BASE_Z);
+
+  /* ── Configuración por modo (misión §5 — un componente, tres modos) ──────
+     La MISMA escena/geometría/materiales sirve a los tres modos; solo cambia
+     la coreografía de entrada: dashboard entra directo (comportamiento
+     certificado), landing/screensaver hacen un dolly-in cinematográfico de
+     1.6 s con ease-out cúbico (sin efectos añadidos — misión §2). ─────── */
+  const INTRO_MS = 1600;
+  const INTRO_FROM_Z = BASE_Z * 1.35;
+  let targetZ = BASE_Z;
+  let introDone = mode === 'dashboard';
+  let introStartedAt = 0;
 
   /* ── Environment map para reflejos (canvas equirectangular del demo) ──── */
   const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -980,6 +1063,18 @@ function initAdnCoreScene(
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   let staticMode = reducedMotionQuery.matches;
 
+  /* Entrada cinematográfica SOLO en modos inmersivos y con movimiento. */
+  if (!introDone && !staticMode) {
+    introStartedAt = performance.now();
+    camera.position.z = INTRO_FROM_Z;
+  }
+
+  /* Cap razonable de FPS (misión §6): ~45 fps escritorio / ~30 fps móvil.
+     La cadencia se compensa con el factor `k` en cada frame para conservar
+     la MISMA velocidad angular por segundo que el demo a 60 fps. */
+  const FRAME_BUDGET_MS = container.clientWidth < 640 ? 33.4 : 22;
+  let lastRenderAt = 0;
+
   let lastW = 0;
   let lastH = 0;
 
@@ -999,10 +1094,12 @@ function initAdnCoreScene(
        para conservar presencia y quedar bien encuadrada; en escritorio
        (aspect ≥ 1.05) cámara y composición son EXACTAMENTE las del demo. */
     if (aspect >= 1.05) {
-      camera.position.set(0, 0.2, BASE_Z);
+      targetZ = BASE_Z;
+      camera.position.set(0, 0.2, targetZ);
       coinGroup.position.y = 0;
     } else {
-      camera.position.set(0, 0.2, Math.min(BASE_Z * Math.sqrt(1.05 / aspect), 8.5));
+      targetZ = Math.min(BASE_Z * Math.sqrt(1.05 / aspect), 8.5);
+      camera.position.set(0, 0.2, targetZ);
       coinGroup.position.y = 0.35;
     }
     camera.updateProjectionMatrix();
@@ -1013,6 +1110,23 @@ function initAdnCoreScene(
 
   const resizeObserver = new ResizeObserver(() => applySize());
   resizeObserver.observe(container);
+
+  /* ── Pausa fuera de viewport (misión §6): el Inicio es scrollable — la
+     animación NO consume GPU cuando el núcleo no está a la vista. ────── */
+  let inView = true;
+  const intersectionObserver =
+    typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver(
+          (entries) => {
+            const visible = entries[entries.length - 1]?.isIntersecting ?? true;
+            inView = visible;
+            if (visible) startLoop();
+            else stopLoop();
+          },
+          { threshold: 0.05 }
+        )
+      : null;
+  intersectionObserver?.observe(container);
 
   const onReducedMotionChange = ((e: MediaQueryListEvent) => {
     staticMode = e.matches;
@@ -1033,9 +1147,10 @@ function initAdnCoreScene(
   let running = false;
 
   function startLoop(): void {
-    if (running || staticMode || document.hidden || disposed) return;
+    if (running || staticMode || document.hidden || disposed || !inView) return;
     running = true;
     clock.getDelta(); // descarta el tiempo acumulado mientras estuvo pausado
+    lastRenderAt = performance.now();
     rafId = requestAnimationFrame(tick);
   }
 
@@ -1047,14 +1162,26 @@ function initAdnCoreScene(
   function tick(): void {
     if (!running) return;
     rafId = requestAnimationFrame(tick);
+    const now = performance.now();
+    if (now - lastRenderAt < FRAME_BUDGET_MS) return; // cap de FPS razonable
+    lastRenderAt = now;
     animateFrame();
   }
 
   function animateFrame(): void {
     const t = clock.getElapsedTime();
+    // Compensación del cap de FPS: mismos radianes por SEGUNDO que el demo.
+    const k = FRAME_BUDGET_MS / 16.67;
+
+    // Dolly-in de entrada (landing/screensaver) — ease-out cúbico.
+    if (!introDone) {
+      const p = Math.min(1, (performance.now() - introStartedAt) / INTRO_MS);
+      camera.position.z = INTRO_FROM_Z + (targetZ - INTRO_FROM_Z) * (1 - Math.pow(1 - p, 3));
+      if (p >= 1) introDone = true;
+    }
 
     // Rotación lenta — cara siempre visible (demo)
-    coinGroup.rotation.y += 0.003;
+    coinGroup.rotation.y += 0.003 * k;
 
     // Oscilación sutil + inclinación por cursor
     coinGroup.rotation.x += (targetTiltX + Math.sin(t * 0.5) * 0.02 - coinGroup.rotation.x) * 0.05;
@@ -1068,16 +1195,16 @@ function initAdnCoreScene(
     accentRingMat.opacity = 0.4 + Math.sin(t * 2) * 0.1;
 
     // Rotación de anillos orbitales
-    ring1.rotation.z += 0.001;
-    ring2.rotation.z -= 0.0008;
-    seg1.rotation.z += 0.001;
-    seg2.rotation.z -= 0.0008;
+    ring1.rotation.z += 0.001 * k;
+    ring2.rotation.z -= 0.0008 * k;
+    seg1.rotation.z += 0.001 * k;
+    seg2.rotation.z -= 0.0008 * k;
 
     // Partículas orbitando
     const pos = particlesGeo.attributes.position.array as Float32Array;
     for (let i = 0; i < particleCount; i++) {
       const v = particleData[i];
-      v.theta += v.speed;
+      v.theta += v.speed * k;
       const r = v.r + Math.sin(t * 0.3 + v.offset) * 0.1;
       pos[i * 3] = r * Math.sin(v.phi) * Math.cos(v.theta);
       pos[i * 3 + 1] = r * Math.sin(v.phi) * Math.sin(v.theta) * 0.4;
@@ -1087,7 +1214,7 @@ function initAdnCoreScene(
 
     // Pulso de energía en expansión
     if (energyPulse) {
-      energyPulse.userData.progress += 0.015;
+      energyPulse.userData.progress += 0.015 * k;
       const p = energyPulse.userData.progress as number;
       const scale = 1 + p * 3;
       energyPulse.scale.set(scale, scale, scale);
@@ -1144,6 +1271,7 @@ function initAdnCoreScene(
     for (const d of disposables) d.dispose();
     disposables.length = 0;
 
+    intersectionObserver?.disconnect();
     envMap.dispose();
     pmremGenerator.dispose();
     renderer.dispose();

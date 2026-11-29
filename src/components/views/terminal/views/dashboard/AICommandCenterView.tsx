@@ -25,6 +25,10 @@
  *     pasa como `aside` del dashboard para que quede AL LADO del gráfico
  *     circular en desktop (apilado en mobile) — única representación
  *     canónica; la instancia duplicada al final del Inicio se retiró.
+ *   - ADN-3D-TRIMODE-001 (misión §1): el NÚCLEO ADN · IDENTIDAD se integra
+ *     en el grid de IndicatorsSummary vía slot `media` (filas compartidas con
+ *     los indicadores y la tarjeta cambiaria — altura estricta); el aside
+ *     queda solo con Acciones recientes.
  *   - DASHBOARD V3 (FASE 6): "Alertas Críticas" sale del widget del dashboard
  *     y pasa al final del Inicio, después de Darian (DashboardAlertsSection,
  *     autocontenida). Sin duplicar: una sola instancia.
@@ -103,13 +107,16 @@ const RecentActivityPanel = dynamic(
   }
 );
 
-// ADN-DASHBOARD-INTEGRATION-001: «NÚCLEO ADN · IDENTIDAD» — componente 3D
-// autocontenido que vive DEBAJO de Acciones recientes (misma columna derecha
-// del Resumen de Indicadores). Chunk lazy con ssr:false: three.js queda
-// fuera del first-load JS. El skeleton reserva exactamente la altura del
-// componente (misma regla min-h que su className) — sin CLS al resolver el
-// chunk. GATE 9 intacto: con conversación activa toda la sección (recents +
-// núcleo ADN) se desmonta y el effect del componente libera WebGL/GPU.
+// ADN-DASHBOARD-INTEGRATION-001 + ADN-3D-TRIMODE-001 (misión §1/§5): el
+// «NÚCLEO ADN · IDENTIDAD» viaja ahora como slot `media` del DashboardView —
+// se integra en el MISMO grid de IndicatorsSummary (áreas compartidas), de
+// modo que su borde superior ES la línea de inicio de la fila de indicadores
+// (Transacciones · Ticket promedio · Unidades vendidas) y su borde inferior
+// ES el límite inferior de la tarjeta «Dólar informal · USD», a cualquier
+// resolución y sin alturas arbitrarias. Chunk lazy con ssr:false: three.js
+// queda fuera del first-load JS. El skeleton llena la celda del grid (sin
+// CLS). GATE 9 intacto: con conversación activa toda la sección (indicadores
+// + núcleo ADN) se desmonta y el effect del componente libera WebGL/GPU.
 const AdnCoreIdentity = dynamic(
   () => import('./AdnCoreIdentity').then(m => m.default),
   {
@@ -118,7 +125,7 @@ const AdnCoreIdentity = dynamic(
       <div
         aria-hidden="true"
         data-testid="adn-core-loading"
-        className="min-h-[420px] lg:min-h-[540px] w-full rounded-2xl border border-border/40 bg-muted/10 animate-pulse"
+        className="h-full min-h-[240px] w-full rounded-2xl border border-border/40 bg-muted/10 animate-pulse"
       />
     ),
   }
@@ -155,10 +162,14 @@ export default function AICommandCenterView() {
         >
           <DashboardView
             embedded
+            media={
+              // ADN-3D-TRIMODE-001 modo dashboard: la celda del grid gobierna la
+              // altura (filas kpis+dólar) — el componente se adapta con h-full.
+              <AdnCoreIdentity mode="dashboard" className="h-full min-h-[240px]" />
+            }
             aside={
               <div className="flex flex-col gap-6 min-w-0">
                 <RecentActivityPanel />
-                <AdnCoreIdentity className="min-h-[420px] lg:min-h-[540px]" />
               </div>
             }
           />

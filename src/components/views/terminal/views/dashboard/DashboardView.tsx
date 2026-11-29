@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import {
   Calendar as CalendarIcon,
   LayoutDashboard,
+  Maximize2,
   Settings2,
   TrendingUp,
   ShoppingCart,
@@ -12,7 +13,7 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 import { formatCurrency, formatDate, cn } from '@/lib/utils';
-import { useUIStore, useAuthStore } from '@/store';
+import { useUIStore, useAuthStore, useScreensaverStore } from '@/store';
 import { isAdminLevel } from '@/lib/roles';
 import { useProducts } from '@/hooks/api/useProducts';
 import { useStores } from '@/hooks/api/useStores';
@@ -28,6 +29,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { format } from 'date-fns';
 import { es as esLocale, enUS as enLocale } from 'date-fns/locale';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Calendar } from '@/components/ui/calendar';
 import { NoStorePrompt } from '@/components/ui/NoStoreGuard';
 import { withChunkRetry } from '@/components/ui/ChunkErrorBoundary';
@@ -165,8 +167,11 @@ function StoreDashboardGate() {
 // REMEDIACIÓN V3 (fix/dashboard-tab-panel-control): la vista consolidada abre
 // por defecto en el tab "Panel" (anillo concéntrico del antiguo Panel de
 // Control) — el widget embebido del Inicio NO cambia.
-export default function DashboardView({ embedded = false, aside = undefined }: { embedded?: boolean; aside?: React.ReactNode } = {}) {
-  if (embedded) return <DashboardViewImpl embedded aside={aside} />;
+// ADN-3D-TRIMODE-001 (misión §5): `media` — slot del NÚCLEO ADN que se integra
+// en el MISMO grid de IndicatorsSummary (filas compartidas con los indicadores
+// y la tarjeta cambiaria — alineación estricta de altura, misión §1).
+export default function DashboardView({ embedded = false, aside = undefined, media = undefined }: { embedded?: boolean; aside?: React.ReactNode; media?: React.ReactNode } = {}) {
+  if (embedded) return <DashboardViewImpl embedded aside={aside} media={media} />;
   return <StoreDashboardGate />;
 }
 
@@ -177,7 +182,7 @@ export default function DashboardView({ embedded = false, aside = undefined }: {
  * también la usan admin/manager. Todos los hooks se llaman incondicionalmente
  * (Rules of Hooks OK) y los datos responden a user.activeStoreId.
  */
-function DashboardViewImpl({ embedded = false, aside = undefined }: { embedded?: boolean; aside?: React.ReactNode } = {}) {
+function DashboardViewImpl({ embedded = false, aside = undefined, media = undefined }: { embedded?: boolean; aside?: React.ReactNode; media?: React.ReactNode } = {}) {
   const t = useTranslations('dashboard.singleStore');
   const locale = useLocale();
   const dateFnsLocale = locale === 'en' ? enLocale : esLocale;
@@ -246,6 +251,29 @@ function DashboardViewImpl({ embedded = false, aside = undefined }: { embedded?:
                 />
               </PopoverContent>
             </Popover>
+
+            {/* ADN-3D-TRIMODE-001 (misión §4): activación MANUAL del protector
+                de pantalla — icono discreto junto al encabezado «Panel de
+                Control / Resumen de Indicadores», sin desplazar indicadores.
+                Misma estética que el selector de fecha; accesible por teclado. */}
+            <TooltipProvider delayDuration={200}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    aria-label="Activar protector de pantalla"
+                    data-testid="screensaver-activate"
+                    onClick={() => useScreensaverStore.getState().activate()}
+                    className="flex items-center justify-center min-h-[44px] w-[44px] rounded-xl border border-border/50 bg-card text-muted-foreground hover:bg-muted/50 hover:text-foreground active:scale-[0.97] transition-all"
+                  >
+                    <Maximize2 className="w-4 h-4" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" className="rounded-xl">
+                  Activar protector de pantalla
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
           </>
         }
       />
@@ -281,9 +309,13 @@ function DashboardViewImpl({ embedded = false, aside = undefined }: { embedded?:
                   recientes. */}
               <section
                 aria-label="Resumen de indicadores y acciones recientes"
-                className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start"
+                /* ADN-3D-TRIMODE-001: en xl el reparto es asimétrico — la
+                   composición indicadores+núcleo (col izq, 1.3fr) respira y
+                   Acciones recientes acompaña (0.7fr); en lg-below el aside
+                   pasa DEBAJO y la composición usa el ancho completo. */
+                className="grid grid-cols-1 gap-6 items-start xl:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)] xl:gap-8"
               >
-                <IndicatorsSummary />
+                <IndicatorsSummary media={media} />
                 {aside && <div className="min-w-0">{aside}</div>}
               </section>
 

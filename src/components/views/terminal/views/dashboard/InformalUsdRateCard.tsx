@@ -233,7 +233,7 @@ export function InformalUsdRateCard() {
   if (state.loading && !state.rateDate) {
     return (
       <section
-        className="relative overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+        className="relative h-full overflow-hidden rounded-xl border border-border bg-card shadow-sm"
         aria-busy="true"
         aria-label="Dólar informal"
         data-testid="fx-card-loading"
@@ -264,7 +264,7 @@ export function InformalUsdRateCard() {
   if (state.error) {
     return (
       <section
-        className="relative overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+        className="relative h-full overflow-hidden rounded-xl border border-border bg-card shadow-sm"
         aria-label="Dólar informal"
         data-testid="fx-card-error"
       >
@@ -364,7 +364,7 @@ export function InformalUsdRateCard() {
 
   return (
     <section
-      className="relative overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md"
+      className="relative h-full overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md"
       aria-label="Tasa informal del dólar (USD/CUP) con variación diaria"
       data-testid="fx-card"
     >
