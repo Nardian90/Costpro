@@ -608,11 +608,10 @@ describe('GET /api/exchange-rates — paginación contra el tope de 1000 filas d
 
   it('error en CUALQUIER página → 500 honesto (nunca un histórico parcial como completo)', async () => {
     // Primera página bien, segunda página con error de conexión.
-    let callCount = 0;
     chain.range.mockImplementationOnce(() =>
-      Promise.resolve({ data: (queryResult.data ?? []).slice(0, 1000), error: null }));
+      Promise.resolve({ data: (queryResult.data ?? []).slice(0, 1000) as Row[], error: null }));
     chain.range.mockImplementationOnce(() =>
-      Promise.resolve({ data: null, error: { message: 'connection reset mid-pagination' } }));
+      Promise.resolve({ data: null as unknown as Row[], error: { message: 'connection reset mid-pagination' } }));
     queryResult.data = buildProductionShapedDataset();
 
     const res = await GET(makeRequest('?days=all&source=all&segment=3'));
