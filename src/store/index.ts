@@ -7,6 +7,8 @@ import { normalizeLegacyView, sanitizeViewId } from '@/config/navigation/navigat
 export { useCartStore } from './cart';
 export { useCostSheetStore } from './cost-sheet-store';
 export { useSessionStore } from './session-store';
+// ADN-3D-TRIMODE-001 (misión §3/§4): protector de pantalla del NÚCLEO ADN.
+export { useScreensaverStore } from './screensaver-store';
 // CP-INFRA-002b (2026-10-23): useAcademyStore retirado junto con el módulo Academia.
 
 // ViewType — todas las vistas navegables de la app.
