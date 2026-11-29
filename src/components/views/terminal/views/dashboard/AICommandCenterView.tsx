@@ -47,6 +47,11 @@
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { cn } from '@/lib/utils';
+// PERF-ADN-MOBILE-001: esqueleto con la composición real — el placeholder
+// anterior (h-40 = 160px) era reemplazado por ~1500-1900px de contenido en
+// cuanto cargaba el chunk del dashboard: el mayor desplazamiento CLS medido
+// del Inicio (todo lo inferior, chat incluido, se movía >1300px).
+import { DashboardHeaderSkeleton, DashboardLoadingSkeleton } from './DashboardLoadingSkeleton';
 
 const ChatBot = dynamic(() => import('@/components/ui/ChatBot').then(m => m.ChatBot), {
   ssr: false,
@@ -64,17 +69,38 @@ const DashboardView = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div
-        className="w-full h-40 rounded-2xl bg-muted/20 animate-pulse"
-        aria-hidden="true"
-      />
+      // PERF-ADN-MOBILE-001: misma composición que el gate de datos del
+      // dashboard (encabezado + secciones) → la transición placeholder→chunk
+      // no cambia la altura del bloque ni desplaza el contenido inferior.
+      <div className="space-y-6 w-full">
+        <DashboardHeaderSkeleton />
+        <DashboardLoadingSkeleton />
+      </div>
     ),
   }
 );
 
 const RecentActivityPanel = dynamic(
   () => import('./RecentActivityPanel').then(m => m.default),
-  { ssr: false }
+  {
+    ssr: false,
+    // PERF-ADN-MOBILE-001: el panel renderizaba null mientras cargaba su
+    // chunk (+226px tardíos medidos al aparecer el contenido). Reserva la
+    // huella del panel (encabezado + 3 tarjetas de acción) durante la carga.
+    loading: () => (
+      <div aria-hidden="true">
+        <div className="flex items-center gap-2 mb-3">
+          <div className="h-3.5 w-3.5 rounded bg-muted/20 animate-pulse" />
+          <div className="h-4 w-32 rounded bg-muted/20 animate-pulse" />
+        </div>
+        <div className="space-y-2">
+          <div className="h-[54px] rounded-xl bg-muted/20 animate-pulse" />
+          <div className="h-[54px] rounded-xl bg-muted/20 animate-pulse" />
+          <div className="h-[54px] rounded-xl bg-muted/20 animate-pulse" />
+        </div>
+      </div>
+    ),
+  }
 );
 
 export default function AICommandCenterView() {

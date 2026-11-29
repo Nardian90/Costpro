@@ -1,0 +1,322 @@
+{
+  "meta": {
+    "tool": "scripts/perf/measure-mobile.js",
+    "scenario": "tap:pos",
+    "url": "http://localhost:3000",
+    "viewport": "360x800",
+    "dpr": 2,
+    "touch": true,
+    "cpuThrottle": 4,
+    "network": "Slow 4G (Lighthouse): 1,6 Mbps ↓ / 750 kbps ↑ / RTT 150 ms",
+    "networkKey": "slow4g",
+    "settleMs": 3000,
+    "iter": 5,
+    "note": "Emulación Chromium — NO es un teléfono físico. TBT es sintético (lab). nav*/tap* son indicadores sintéticos propios, NO Core Web Vitals de campo. En nav:* los LCP/FCP/TBT corresponden AL DOCUMENTO INICIAL de la iteración (carga del shell) y el CLS del documento ACUMULA los desplazamientos de todas las navegaciones dentro de la iteración — las métricas aisladas por transición son transColdMs/transWarmMs y transColdCls/transWarmCls (ventana tap→marcador+1 frame). En auth-open shellReadyMs = aparición del marcador dashboard-ready + siguiente frame (medido en página, independiente del LCP).",
+    "startedAt": "2026-11-29T14:22:39.811Z"
+  },
+  "aggregate": {
+    "iteration": {
+      "median": 3,
+      "p95": 5,
+      "min": 1,
+      "max": 5,
+      "values": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "tapResponseMs": {
+      "median": 267,
+      "p95": 299,
+      "min": 201,
+      "max": 299,
+      "values": [
+        267,
+        219,
+        267,
+        201,
+        299
+      ]
+    }
+  },
+  "raw": [
+    {
+      "iteration": 1,
+      "probe": "POS: abrir búsqueda de productos",
+      "tapResponseMs": 267,
+      "eventTiming": [
+        {
+          "name": "pointerleave",
+          "start": 13154.900000000373,
+          "dur": 112,
+          "processingStart": 13165.699999999255
+        },
+        {
+          "name": "pointerleave",
+          "start": 13154.900000000373,
+          "dur": 112,
+          "processingStart": 13165.699999999255
+        },
+        {
+          "name": "touchend",
+          "start": 13154.900000000373,
+          "dur": 112,
+          "processingStart": 13165.699999999255
+        },
+        {
+          "name": "mouseout",
+          "start": 13154.900000000373,
+          "dur": 112,
+          "processingStart": 13201.299999998882
+        },
+        {
+          "name": "mouseover",
+          "start": 13154.900000000373,
+          "dur": 112,
+          "processingStart": 13201.5
+        },
+        {
+          "name": "mousedown",
+          "start": 13154.900000000373,
+          "dur": 112,
+          "processingStart": 13201.599999999627
+        },
+        {
+          "name": "mouseup",
+          "start": 13154.900000000373,
+          "dur": 112,
+          "processingStart": 13235.599999999627
+        },
+        {
+          "name": "click",
+          "start": 13154.900000000373,
+          "dur": 112,
+          "processingStart": 13235.699999999255
+        }
+      ]
+    },
+    {
+      "iteration": 2,
+      "probe": "POS: abrir búsqueda de productos",
+      "tapResponseMs": 219,
+      "eventTiming": [
+        {
+          "name": "pointerleave",
+          "start": 12693.199999999255,
+          "dur": 152,
+          "processingStart": 12706.599999999627
+        },
+        {
+          "name": "pointerleave",
+          "start": 12693.199999999255,
+          "dur": 152,
+          "processingStart": 12706.599999999627
+        },
+        {
+          "name": "touchend",
+          "start": 12693.199999999255,
+          "dur": 152,
+          "processingStart": 12706.699999999255
+        },
+        {
+          "name": "mouseout",
+          "start": 12693.199999999255,
+          "dur": 152,
+          "processingStart": 12767.5
+        },
+        {
+          "name": "mouseover",
+          "start": 12693.199999999255,
+          "dur": 152,
+          "processingStart": 12768.5
+        },
+        {
+          "name": "mousedown",
+          "start": 12693.199999999255,
+          "dur": 152,
+          "processingStart": 12769.299999998882
+        },
+        {
+          "name": "mouseup",
+          "start": 12693.199999999255,
+          "dur": 152,
+          "processingStart": 12791.599999999627
+        },
+        {
+          "name": "click",
+          "start": 12693.199999999255,
+          "dur": 152,
+          "processingStart": 12792.39999999851
+        }
+      ]
+    },
+    {
+      "iteration": 3,
+      "probe": "POS: abrir búsqueda de productos",
+      "tapResponseMs": 267,
+      "eventTiming": [
+        {
+          "name": "pointerleave",
+          "start": 12991.099999999627,
+          "dur": 168,
+          "processingStart": 13007.299999998882
+        },
+        {
+          "name": "pointerleave",
+          "start": 12991.099999999627,
+          "dur": 168,
+          "processingStart": 13007.299999998882
+        },
+        {
+          "name": "touchend",
+          "start": 12991.099999999627,
+          "dur": 168,
+          "processingStart": 13007.299999998882
+        },
+        {
+          "name": "mouseout",
+          "start": 12991.099999999627,
+          "dur": 168,
+          "processingStart": 13071.39999999851
+        },
+        {
+          "name": "mouseover",
+          "start": 12991.099999999627,
+          "dur": 168,
+          "processingStart": 13072.099999999627
+        },
+        {
+          "name": "mousedown",
+          "start": 12991.099999999627,
+          "dur": 168,
+          "processingStart": 13072.299999998882
+        },
+        {
+          "name": "mouseup",
+          "start": 12991.099999999627,
+          "dur": 168,
+          "processingStart": 13096
+        },
+        {
+          "name": "click",
+          "start": 12991.099999999627,
+          "dur": 168,
+          "processingStart": 13097.099999999627
+        }
+      ]
+    },
+    {
+      "iteration": 4,
+      "probe": "POS: abrir búsqueda de productos",
+      "tapResponseMs": 201,
+      "eventTiming": [
+        {
+          "name": "touchend",
+          "start": 10069.5,
+          "dur": 648,
+          "processingStart": 10083.5
+        },
+        {
+          "name": "mouseout",
+          "start": 10069.5,
+          "dur": 648,
+          "processingStart": 10099.400000000373
+        },
+        {
+          "name": "mouseover",
+          "start": 10069.5,
+          "dur": 648,
+          "processingStart": 10099.900000000373
+        },
+        {
+          "name": "mousedown",
+          "start": 10069.5,
+          "dur": 648,
+          "processingStart": 10100
+        },
+        {
+          "name": "mouseup",
+          "start": 10069.5,
+          "dur": 648,
+          "processingStart": 10103.300000000745
+        },
+        {
+          "name": "click",
+          "start": 10069.5,
+          "dur": 648,
+          "processingStart": 10103.300000000745
+        },
+        {
+          "name": "mouseout",
+          "start": 10667.099999999627,
+          "dur": 48,
+          "processingStart": 10667.200000001118
+        },
+        {
+          "name": "mouseover",
+          "start": 10667.099999999627,
+          "dur": 48,
+          "processingStart": 10667.400000000373
+        }
+      ]
+    },
+    {
+      "iteration": 5,
+      "probe": "POS: abrir búsqueda de productos",
+      "tapResponseMs": 299,
+      "eventTiming": [
+        {
+          "name": "pointerleave",
+          "start": 13158.700000001118,
+          "dur": 152,
+          "processingStart": 13167.200000001118
+        },
+        {
+          "name": "pointerleave",
+          "start": 13158.700000001118,
+          "dur": 152,
+          "processingStart": 13167.200000001118
+        },
+        {
+          "name": "touchend",
+          "start": 13158.700000001118,
+          "dur": 152,
+          "processingStart": 13167.200000001118
+        },
+        {
+          "name": "mouseout",
+          "start": 13158.700000001118,
+          "dur": 152,
+          "processingStart": 13229.099999999627
+        },
+        {
+          "name": "mouseover",
+          "start": 13158.700000001118,
+          "dur": 152,
+          "processingStart": 13229.200000001118
+        },
+        {
+          "name": "mousedown",
+          "start": 13158.700000001118,
+          "dur": 152,
+          "processingStart": 13230
+        },
+        {
+          "name": "mouseup",
+          "start": 13158.700000001118,
+          "dur": 152,
+          "processingStart": 13252.200000001118
+        },
+        {
+          "name": "click",
+          "start": 13158.700000001118,
+          "dur": 152,
+          "processingStart": 13253.099999999627
+        }
+      ]
+    }
+  ]
+}

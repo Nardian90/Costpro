@@ -1,0 +1,322 @@
+{
+  "meta": {
+    "tool": "scripts/perf/measure-mobile.js",
+    "scenario": "tap:inventory",
+    "url": "http://localhost:3000",
+    "viewport": "360x800",
+    "dpr": 2,
+    "touch": true,
+    "cpuThrottle": 4,
+    "network": "Slow 4G (Lighthouse): 1,6 Mbps ↓ / 750 kbps ↑ / RTT 150 ms",
+    "networkKey": "slow4g",
+    "settleMs": 3000,
+    "iter": 5,
+    "note": "Emulación Chromium — NO es un teléfono físico. TBT es sintético (lab). nav*/tap* son indicadores sintéticos propios, NO Core Web Vitals de campo.",
+    "startedAt": "2026-11-29T03:22:55.994Z"
+  },
+  "aggregate": {
+    "iteration": {
+      "median": 3,
+      "p95": 5,
+      "min": 1,
+      "max": 5,
+      "values": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "tapResponseMs": {
+      "median": 892,
+      "p95": 1125,
+      "min": 796,
+      "max": 1125,
+      "values": [
+        827,
+        892,
+        796,
+        920,
+        1125
+      ]
+    }
+  },
+  "raw": [
+    {
+      "iteration": 1,
+      "probe": "Inventario: abrir filtros de búsqueda",
+      "tapResponseMs": 827,
+      "eventTiming": [
+        {
+          "name": "pointerleave",
+          "start": 14643.900000000373,
+          "dur": 48,
+          "processingStart": 14644.200000001118
+        },
+        {
+          "name": "pointerleave",
+          "start": 14643.900000000373,
+          "dur": 48,
+          "processingStart": 14644.200000001118
+        },
+        {
+          "name": "pointerleave",
+          "start": 14643.900000000373,
+          "dur": 48,
+          "processingStart": 14644.200000001118
+        },
+        {
+          "name": "pointerleave",
+          "start": 14643.900000000373,
+          "dur": 48,
+          "processingStart": 14644.200000001118
+        },
+        {
+          "name": "pointerover",
+          "start": 14643.900000000373,
+          "dur": 48,
+          "processingStart": 14644.200000001118
+        },
+        {
+          "name": "pointerenter",
+          "start": 14643.900000000373,
+          "dur": 48,
+          "processingStart": 14644.200000001118
+        },
+        {
+          "name": "mouseout",
+          "start": 14643.900000000373,
+          "dur": 48,
+          "processingStart": 14644.200000001118
+        },
+        {
+          "name": "mouseover",
+          "start": 14643.900000000373,
+          "dur": 48,
+          "processingStart": 14644.400000000373
+        }
+      ]
+    },
+    {
+      "iteration": 2,
+      "probe": "Inventario: abrir filtros de búsqueda",
+      "tapResponseMs": 892,
+      "eventTiming": [
+        {
+          "name": "pointerleave",
+          "start": 13241.5,
+          "dur": 48,
+          "processingStart": 13241.800000000745
+        },
+        {
+          "name": "pointerleave",
+          "start": 13241.5,
+          "dur": 48,
+          "processingStart": 13241.800000000745
+        },
+        {
+          "name": "pointerleave",
+          "start": 13241.5,
+          "dur": 48,
+          "processingStart": 13241.800000000745
+        },
+        {
+          "name": "pointerleave",
+          "start": 13241.5,
+          "dur": 48,
+          "processingStart": 13241.800000000745
+        },
+        {
+          "name": "pointerover",
+          "start": 13241.5,
+          "dur": 48,
+          "processingStart": 13241.800000000745
+        },
+        {
+          "name": "pointerenter",
+          "start": 13241.5,
+          "dur": 48,
+          "processingStart": 13241.800000000745
+        },
+        {
+          "name": "mouseout",
+          "start": 13241.5,
+          "dur": 48,
+          "processingStart": 13241.800000000745
+        },
+        {
+          "name": "mouseover",
+          "start": 13241.5,
+          "dur": 48,
+          "processingStart": 13241.900000000373
+        }
+      ]
+    },
+    {
+      "iteration": 3,
+      "probe": "Inventario: abrir filtros de búsqueda",
+      "tapResponseMs": 796,
+      "eventTiming": [
+        {
+          "name": "pointerleave",
+          "start": 16965.5,
+          "dur": 64,
+          "processingStart": 16965.699999999255
+        },
+        {
+          "name": "pointerleave",
+          "start": 16965.5,
+          "dur": 64,
+          "processingStart": 16965.699999999255
+        },
+        {
+          "name": "pointerleave",
+          "start": 16965.5,
+          "dur": 64,
+          "processingStart": 16965.699999999255
+        },
+        {
+          "name": "pointerleave",
+          "start": 16965.5,
+          "dur": 64,
+          "processingStart": 16965.699999999255
+        },
+        {
+          "name": "pointerover",
+          "start": 16965.5,
+          "dur": 64,
+          "processingStart": 16965.699999999255
+        },
+        {
+          "name": "pointerenter",
+          "start": 16965.5,
+          "dur": 64,
+          "processingStart": 16965.699999999255
+        },
+        {
+          "name": "mouseout",
+          "start": 16965.5,
+          "dur": 64,
+          "processingStart": 16965.699999999255
+        },
+        {
+          "name": "mouseover",
+          "start": 16965.5,
+          "dur": 64,
+          "processingStart": 16988.900000000373
+        }
+      ]
+    },
+    {
+      "iteration": 4,
+      "probe": "Inventario: abrir filtros de búsqueda",
+      "tapResponseMs": 920,
+      "eventTiming": [
+        {
+          "name": "pointerleave",
+          "start": 13555.299999998882,
+          "dur": 40,
+          "processingStart": 13555.599999999627
+        },
+        {
+          "name": "pointerleave",
+          "start": 13555.299999998882,
+          "dur": 40,
+          "processingStart": 13555.599999999627
+        },
+        {
+          "name": "pointerleave",
+          "start": 13555.299999998882,
+          "dur": 40,
+          "processingStart": 13555.599999999627
+        },
+        {
+          "name": "pointerleave",
+          "start": 13555.299999998882,
+          "dur": 40,
+          "processingStart": 13555.599999999627
+        },
+        {
+          "name": "pointerover",
+          "start": 13555.299999998882,
+          "dur": 40,
+          "processingStart": 13555.599999999627
+        },
+        {
+          "name": "pointerenter",
+          "start": 13555.299999998882,
+          "dur": 40,
+          "processingStart": 13555.599999999627
+        },
+        {
+          "name": "mouseout",
+          "start": 13555.299999998882,
+          "dur": 40,
+          "processingStart": 13555.599999999627
+        },
+        {
+          "name": "mouseover",
+          "start": 13555.299999998882,
+          "dur": 40,
+          "processingStart": 13555.799999998882
+        }
+      ]
+    },
+    {
+      "iteration": 5,
+      "probe": "Inventario: abrir filtros de búsqueda",
+      "tapResponseMs": 1125,
+      "eventTiming": [
+        {
+          "name": "pointerleave",
+          "start": 13805.799999998882,
+          "dur": 32,
+          "processingStart": 13806.099999999627
+        },
+        {
+          "name": "pointerleave",
+          "start": 13805.799999998882,
+          "dur": 32,
+          "processingStart": 13806.099999999627
+        },
+        {
+          "name": "pointerleave",
+          "start": 13805.799999998882,
+          "dur": 32,
+          "processingStart": 13806.099999999627
+        },
+        {
+          "name": "pointerleave",
+          "start": 13805.799999998882,
+          "dur": 32,
+          "processingStart": 13806.099999999627
+        },
+        {
+          "name": "pointerover",
+          "start": 13805.799999998882,
+          "dur": 32,
+          "processingStart": 13806.099999999627
+        },
+        {
+          "name": "pointerenter",
+          "start": 13805.799999998882,
+          "dur": 32,
+          "processingStart": 13806.099999999627
+        },
+        {
+          "name": "mouseout",
+          "start": 13805.799999998882,
+          "dur": 32,
+          "processingStart": 13806.099999999627
+        },
+        {
+          "name": "mouseover",
+          "start": 13805.799999998882,
+          "dur": 32,
+          "processingStart": 13806.199999999255
+        }
+      ]
+    }
+  ]
+}

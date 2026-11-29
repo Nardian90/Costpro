@@ -28,12 +28,24 @@ const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
   display: 'swap',
+  // PERF-ADN-MOBILE-001: sin preload. --font-inter solo alimenta a
+  // --font-headline/--font-body, que NO tienen ningún consumidor en la app
+  // (0 usos verificados). El preload forzaba descargar 48 KB en CADA carga
+  // fría compitiendo con el JS del shell por el ancho de banda (Slow 4G).
+  // El @font-face queda declarado: si algún día se consume, el navegador lo
+  // descarga bajo demanda.
+  preload: false,
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
   display: 'swap',
+  // PERF-ADN-MOBILE-001: sin preload. --font-mono se consume casi siempre en
+  // contenido TARDÍO (tablas, código, auditorías), no en el LCP/FCP. Con
+  // display:swap + fallback monoespaciado métricamente compatible, descargarlo
+  // de forma temprana solo competía con los recursos críticos del shell.
+  preload: false,
 });
 
 const spaceGrotesk = Space_Grotesk({
