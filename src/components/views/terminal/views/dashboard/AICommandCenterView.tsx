@@ -52,8 +52,13 @@ import { cn } from '@/lib/utils';
 // cuanto cargaba el chunk del dashboard: el mayor desplazamiento CLS medido
 // del Inicio (todo lo inferior, chat incluido, se movía >1300px).
 import { DashboardHeaderSkeleton, DashboardLoadingSkeleton } from './DashboardLoadingSkeleton';
+// ADNEGOCIO-DATA-PERF-002 (O7): loaders compartidos — el warm-up de
+// HomePageClient usa LAS MISMAS expresiones de import que los dynamic() de
+// abajo, de modo que el chunk precalentado sea EXACTAMENTE el que consume el
+// runtime (Turbopack chunking por contexto de importador).
+import { loadChatBot, loadDashboardView, loadRecentActivityPanel } from './lazy';
 
-const ChatBot = dynamic(() => import('@/components/ui/ChatBot').then(m => m.ChatBot), {
+const ChatBot = dynamic(() => loadChatBot().then(m => m.ChatBot), {
   ssr: false,
   loading: () => (
     <div className="h-full flex items-center justify-center" aria-hidden="true">
@@ -65,7 +70,7 @@ const ChatBot = dynamic(() => import('@/components/ui/ChatBot').then(m => m.Chat
 });
 
 const DashboardView = dynamic(
-  () => import('@/components/views/terminal/views/dashboard/DashboardView').then(m => m.default),
+  () => loadDashboardView().then(m => m.default),
   {
     ssr: false,
     loading: () => (
@@ -81,7 +86,7 @@ const DashboardView = dynamic(
 );
 
 const RecentActivityPanel = dynamic(
-  () => import('./RecentActivityPanel').then(m => m.default),
+  () => loadRecentActivityPanel().then(m => m.default),
   {
     ssr: false,
     // PERF-ADN-MOBILE-001: el panel renderizaba null mientras cargaba su

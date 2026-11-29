@@ -31,6 +31,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Calendar } from '@/components/ui/calendar';
 import { NoStorePrompt } from '@/components/ui/NoStoreGuard';
 import { withChunkRetry } from '@/components/ui/ChunkErrorBoundary';
+// ADNEGOCIO-DATA-PERF-002: señal de arranque establecido — se emite en el
+// mismo instante en que el contenido gated (marcador dashboard-ready) monta.
+import { markDashboardReady } from '@/lib/boot-ready';
 // MISIÓN REDISEÑO EJECUTIVO 2026-11-23 (§3/§4/§5): el velocímetro semicircular
 // se RETIRA del Resumen de Indicadores (la misión exige eliminarlo, no
 // retocarlo) y se sustituye por una composición ejecutiva de indicadores
@@ -171,6 +174,20 @@ export default function DashboardView({ embedded = false, aside = undefined }: {
 }
 
 /**
+ * BootReadyAnnouncer — ADNEGOCIO-DATA-PERF-002.
+ * Monta SOLO cuando StateRenderer abre el contenido con datos (mismo instante
+ * que el marcador data-perf-marker="dashboard-ready") y emite la señal
+ * boot-ready que libera los consumidores secundarios (notificaciones,
+ * monitor de inactividad, prefetch de productos). No renderiza nada.
+ */
+function BootReadyAnnouncer() {
+  React.useEffect(() => {
+    markDashboardReady();
+  }, []);
+  return null;
+}
+
+/**
  * DashboardViewImpl — implementación single-store del Dashboard (tienda activa).
  * REMEDIACIÓN (fix/dashboard-active-store): es la ÚNICA implementación — antes
  * era la rama no-admin (clerk, encargado, usuario, warehouse, costo); ahora
@@ -273,6 +290,8 @@ function DashboardViewImpl({ embedded = false, aside = undefined }: { embedded?:
 
           return (
             <div className="flex flex-col gap-8" data-perf-marker="dashboard-ready">
+              {/* ADNEGOCIO-DATA-PERF-002: sin render — solo emite boot-ready. */}
+              <BootReadyAnnouncer />
               {/* §3 — Resumen de Indicadores: composición ejecutiva de KPI
                   (ventas netas del mes en curso vs mismo tramo del mes
                   anterior, transacciones, ticket promedio, unidades) junto a

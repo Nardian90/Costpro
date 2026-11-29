@@ -2,6 +2,10 @@
 
 import React from 'react';
 import { useStoreNotifications } from '@/hooks/api/useStoreNotifications';
+// ADNEGOCIO-DATA-PERF-002: abrir la campana fuerza la señal de arranque E
+// idle — el usuario que abre notificaciones antes de dashboard-ready las
+// recibe en el acto (cero cambio funcional a la vista del popover).
+import { markBootIdleNow } from '@/lib/boot-ready';
 import { Bell, AlertTriangle, FileText, Package, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -36,7 +40,7 @@ export function NotificationCenter() {
   const { notifications, unreadCount, isLoading, markAsRead } = useStoreNotifications();
 
   return (
-    <Popover>
+    <Popover onOpenChange={(open) => { if (open) markBootIdleNow(); }}>
       <PopoverTrigger asChild>
         <button
           className="relative min-h-[44px] min-w-[44px] p-2 rounded-xl hover:bg-muted transition-colors"
