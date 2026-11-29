@@ -10,7 +10,6 @@ import {
   ShoppingCart,
   Banknote,
   ArrowUpRight,
-  BadgeDollarSign,
 } from 'lucide-react';
 import { formatCurrency, formatDate, cn } from '@/lib/utils';
 import { useUIStore, useAuthStore } from '@/store';
@@ -18,6 +17,9 @@ import { isAdminLevel } from '@/lib/roles';
 import { useProducts } from '@/hooks/api/useProducts';
 import { useStores } from '@/hooks/api/useStores';
 import { StateRenderer } from '@/components/ui/StateRenderer';
+// PERF-ADN-MOBILE-001: esqueleto con la composición real del Inicio (alturas
+// calibradas por medición) — ver DashboardLoadingSkeleton.tsx.
+import { DashboardLoadingSkeleton } from './DashboardLoadingSkeleton';
 import type { Product } from '@/types';
 import { useDashboardView } from './useDashboardView';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
@@ -41,14 +43,6 @@ import { withChunkRetry } from '@/components/ui/ChunkErrorBoundary';
 // en Estados Financieros → Conciliación (misión ADNEGOCIO-UI anterior).
 import { IndicatorsSummary } from './IndicatorsSummary';
 import { CommercialRanking } from './CommercialRanking';
-// ADNEGOCIO-DASH (2026-11-29 · §2): el mercado cambiario (dólar informal) se
-// reubica a la columna derecha de «Acciones recientes» — misma instancia y
-// fuente de datos (sin segunda consulta). La vista completa (store-dashboard
-// sin aside) lo presenta como sección propia de ancho acotado.
-import { InformalUsdRateCard } from './InformalUsdRateCard';
-// PERF-ADN-MOBILE-001: esqueleto con la composición real del Inicio (alturas
-// calibradas por medición) — ver DashboardLoadingSkeleton.tsx.
-import { DashboardLoadingSkeleton } from './DashboardLoadingSkeleton';
 
 // Lazy load heavy dashboard components to improve TBT and LCP
 // REMEDIACIÓN (fix/dashboard-contextual-kpi-actions): el Inicio usa el KPI
@@ -278,57 +272,20 @@ function DashboardViewImpl({ embedded = false, aside = undefined }: { embedded?:
           const totalTransfer = summary?.total_transfer || 0;
 
           return (
-            // PERF-ADN-MOBILE-001: marcador data-gated del Inicio — aparece
-            // cuando el contenido real (KPIs cargados) es visible, no antes.
             <div className="flex flex-col gap-8" data-perf-marker="dashboard-ready">
-              {/* ADNEGOCIO-DASH (2026-11-29 · §1) — Resumen de Indicadores:
-                  únicamente los TRES indicadores operativos (Transacciones,
-                  Ticket promedio, Unidades vendidas) en tres columnas
-                  equilibradas (encabezado y contexto de períodos dentro del
-                  componente). La tarjeta héroe de ventas netas se retira de
-                  esta sección; el mercado cambiario vive ahora junto a las
-                  acciones recientes (§2). Cálculos y fuentes intactos. */}
-              <section aria-label="Resumen de indicadores operativos">
+              {/* §3 — Resumen de Indicadores: composición ejecutiva de KPI
+                  (ventas netas del mes en curso vs mismo tramo del mes
+                  anterior, transacciones, ticket promedio, unidades) junto a
+                  Acciones recientes en desktop (lg+); apilado en mobile. El
+                  aside es UNA única representación canónica de Acciones
+                  recientes. */}
+              <section
+                aria-label="Resumen de indicadores y acciones recientes"
+                className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-start"
+              >
                 <IndicatorsSummary />
+                {aside && <div className="min-w-0">{aside}</div>}
               </section>
-
-              {/* ADNEGOCIO-DASH (2026-11-29 · §2/§3) — «Acciones recientes» a
-                  la izquierda (2/3, más espacio para la actividad) y
-                  «Mercado cambiario» a la derecha (1/3). Grid con
-                  items-start: sin alturas rígidas — ninguna columna genera
-                  huecos cuando hay pocas acciones. En móvil se apila
-                  verticalmente (§5). Encabezados de ambas columnas alineados
-                  (mismo patrón tipográfico). */}
-              {aside ? (
-                <section
-                  aria-label="Acciones recientes y mercado cambiario"
-                  className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 items-start"
-                >
-                  <div className="min-w-0 lg:col-span-2">{aside}</div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 mb-3">
-                      <BadgeDollarSign className="w-3.5 h-3.5 text-muted-foreground/50" aria-hidden="true" />
-                      <h3 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/50">
-                        Mercado cambiario
-                      </h3>
-                    </div>
-                    <InformalUsdRateCard />
-                  </div>
-                </section>
-              ) : (
-                /* Vista completa sin aside (store-dashboard): la tarjeta
-                   cambiaria como sección propia de ancho acotado — no se
-                   estira a todo el ancho. */
-                <section aria-label="Mercado cambiario" className="w-full max-w-md space-y-3">
-                  <div className="flex items-center gap-2">
-                    <BadgeDollarSign className="w-3.5 h-3.5 text-muted-foreground/50" aria-hidden="true" />
-                    <h3 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/50">
-                      Mercado cambiario
-                    </h3>
-                  </div>
-                  <InformalUsdRateCard />
-                </section>
-              )}
 
               {/* §4/§5 — Ranking Comercial: mes en curso vs mismo tramo del
                   mes anterior, con el acceso «Comparar productos» integrado

@@ -1,15 +1,8 @@
 'use client';
 
 /**
- * InformalUsdRateCard — tarjeta financiera del DÓLAR INFORMAL en el Panel de
+ * InformalUsdRateCard — tarjeta premium del DÓLAR INFORMAL en el Panel de
  * Control (CP-FX-PREMIUM-DASHBOARD-AND-HISTORICAL-DATA-RECOVERY-001, FASE 1).
- *
- * ADNEGOCIO-DASH (2026-11-29 · §2) — REUBICACIÓN: la tarjeta deja el «Resumen
- * de Indicadores» y vive en la COLUMNA DERECHA de «Acciones recientes»
- * (DashboardView), rediseñada como tarjeta financiera COMPACTA para la columna
- * estrecha. SOLO cambia el layout: la fuente de datos, la consulta, el
- * auto-refresh y TODA la semántica (estados honestos, variación, fuente) se
- * conservan EXACTOS — sin segunda consulta ni duplicación (misión §2/§6).
  *
  * FUENTE ÚNICA: la MISMA API de Inteligencia Cambiaria
  * (/api/exchange-rates?currency=USD&source=informal&segment=3) — sin segunda
@@ -314,7 +307,7 @@ export function InformalUsdRateCard() {
         className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-success"
         data-testid="fx-status-chip"
       >
-        <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+        <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" aria-hidden="true" />
         Observada hoy
       </span>
     ) : (
@@ -371,81 +364,65 @@ export function InformalUsdRateCard() {
 
   return (
     <section
-      className="relative overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-all hover:border-primary/25 hover:shadow-md"
+      className="relative overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md"
       aria-label="Tasa informal del dólar (USD/CUP) con variación diaria"
       data-testid="fx-card"
     >
       {/* Acento premium superior */}
       <div className="h-1 w-full bg-gradient-to-r from-primary/60 to-transparent" aria-hidden="true" />
 
-      {/* ADNEGOCIO-DASH §2: composición vertical compacta para la columna
-          derecha (1/3) — instrumento, cotización, variación, meta del dato y
-          acceso a la evolución. Sin animaciones permanentes. */}
-      <div className="flex flex-col gap-3.5 p-4">
-        {/* Encabezado: instrumento + estado honesto de actualización */}
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <BadgeDollarSign className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground leading-tight">
+      <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+        {/* Cotización principal */}
+        <div className="flex items-start gap-3 min-w-0">
+          <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <BadgeDollarSign className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
               Dólar informal · USD
             </p>
+            <p
+              className="mt-0.5 text-2xl sm:text-3xl font-black tabular-nums tracking-tight text-foreground leading-none"
+              data-testid="fx-rate-value"
+            >
+              <span className="text-sm font-bold text-muted-foreground">1 USD = </span>
+              {state.rate != null
+                ? state.rate.toLocaleString('es-CU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                : '—'}
+              <span className="ml-1.5 text-xs font-bold text-muted-foreground">CUP</span>
+            </p>
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10px] text-muted-foreground tabular-nums">
+              <span data-testid="fx-data-date">Dato: {state.rateDate ? formatIsoDate(state.rateDate) : '—'}</span>
+              {(providerTime || captureTime) && (
+                <span data-testid="fx-updated">
+                  Actualizado: {providerTime ?? captureTime} (Cuba)
+                </span>
+              )}
+              {state.source && <span data-testid="fx-source">Fuente: {state.source}</span>}
+            </p>
           </div>
-          {statusChip}
         </div>
 
-        {/* Cotización principal + variación diaria */}
-        <div className="min-w-0">
-          <p
-            className="text-3xl font-black tabular-nums tracking-tight text-foreground leading-none"
-            data-testid="fx-rate-value"
-          >
-            <span className="mr-1.5 font-bold text-muted-foreground">1 USD =</span>
-            {state.rate != null
-              ? state.rate.toLocaleString('es-CU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-              : '—'}
-            <span className="ml-1.5 text-xs font-bold text-muted-foreground">CUP</span>
-          </p>
-          <div className="mt-2">{variationBadge}</div>
+        {/* Variación + estado + acceso */}
+        <div className="flex flex-col items-start gap-2 sm:items-end">
+          {variationBadge}
+          {statusChip}
           {state.status === 'ultima-disponible' && (
-            <p className="mt-1.5 text-[10px] text-warning font-semibold" data-testid="fx-stale-note">
+            <p className="text-[10px] text-warning font-semibold" data-testid="fx-stale-note">
               Pendiente de actualización — no se presenta como tasa de hoy
             </p>
           )}
+          <button
+            type="button"
+            onClick={openEvolution}
+            className="group inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-black uppercase tracking-widest text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary hover:border-primary/30 min-h-[32px]"
+            data-testid="fx-ver-evolucion"
+          >
+            <LineChartIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            Ver evolución
+            <ExternalLink className="h-3 w-3 opacity-60 transition-opacity group-hover:opacity-100" aria-hidden="true" />
+          </button>
         </div>
-
-        {/* Meta del dato: fecha real del dato, hora de actualización (Cuba) y fuente */}
-        <div className="space-y-1 border-t border-border/60 pt-3 text-[10px] text-muted-foreground tabular-nums">
-          <p data-testid="fx-data-date" className="flex items-baseline justify-between gap-3">
-            <span>Dato</span>
-            <span className="font-bold text-foreground/80">{state.rateDate ? formatIsoDate(state.rateDate) : '—'}</span>
-          </p>
-          {(providerTime || captureTime) && (
-            <p data-testid="fx-updated" className="flex items-baseline justify-between gap-3">
-              <span>Actualizado</span>
-              <span className="font-bold text-foreground/80">{providerTime ?? captureTime} · Cuba</span>
-            </p>
-          )}
-          {state.source && (
-            <p data-testid="fx-source" className="flex items-baseline justify-between gap-3">
-              <span>Fuente</span>
-              <span className="font-bold text-foreground/80">{state.source}</span>
-            </p>
-          )}
-        </div>
-
-        {/* Acceso a la evolución (microinteracción discreta) */}
-        <button
-          type="button"
-          onClick={openEvolution}
-          className="group/evolve inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-border px-2.5 py-2 text-[11px] font-black uppercase tracking-widest text-muted-foreground transition-colors hover:bg-primary/10 hover:text-primary hover:border-primary/30 min-h-[32px]"
-          data-testid="fx-ver-evolucion"
-        >
-          <LineChartIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          Ver evolución
-          <ExternalLink className="h-3 w-3 opacity-60 transition-opacity group-hover/evolve:opacity-100" aria-hidden="true" />
-        </button>
       </div>
     </section>
   );

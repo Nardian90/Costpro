@@ -1,66 +1,109 @@
 # REGISTRO DE RIESGOS — COSTPRO 4 (CP-BRA-001)
-**Versión:** 1.1 · **Fecha:** 2026-11-25 (remediación) · **Commit base:** main `0e684d6c1` · **Remediación:** CP-BRA-REMEDIATION-001
+
+**Versión:** 2.0 · **Fecha:** 2026-11-30 (reconciliación con evidencia + ciclo diario) · **Commit base:** main `0672129ed`
+**Gestión:** CICLO DIARIO según [RISK-OPERATING-MODEL.md](./RISK-OPERATING-MODEL.md) · Índice machine-readable: [risk-register.json](./risk-register.json) · Escáner: [scripts/quality/risk-scan.mjs](../../../scripts/quality/risk-scan.mjs)
 **Clasificación:** CRÍTICO (dinero/movimientos incorrectos/corrupción de inventario/aislamiento/trazabilidad/operaciones ilegítimas) · ALTO (documentos, saldos, relaciones, reportes; duplicados; reconstrucción manual) · MEDIO (funcional sin impacto directo demostrado) · BAJO (usabilidad/docs/mantenimiento).
-**Política:** este registro se entrega ANTES de corregir. Ningún hallazgo se corrige automáticamente; los CRÍTICOS requieren misión de remediación independiente (ver CERTIFICATION-POLICY.md §remediación). Probabilidad: A=alta, M=media, B=baja.
 
-## CRÍTICOS
+## Cómo leer este registro (v2.0)
 
-| ID | Regla afectada | Hallazgo | Causa raíz | Impacto | Prob. | Evidencia | Corrección recomendada | Prioridad |
-|---|---|---|---|---|---|---|---|---|
-| R-01 | FIN-002/REP-001 | Rama `production_order\|work` de `update_payment_status` PERDIDA al reemitir el trigger (20261124120000:67-141); `paid_amount` de OT desactualizado; CxC la lee | Reemisión de trigger sin reemisión completa de las ramas previas (writer nuevo sin declarar reglas afectadas) | Saldo CxC mostrado ≠ realidad de pagos; reportes divergentes; reconstrucción manual | A | `20261124120000:67-141` vs `20261113120800:127-145`; `accounts-receivable/route.ts:114` | **REMEDIADO 2026-11-25 (CP-BRA-REMEDIATION-001):** 20261126140000 reemite el trigger con las 3 ramas (OT con neteo de reversas + guard voided + recomputo en DELETE), gate/lock de OT en register_supplier_payment; aplicado en producción con 9/9 marcas; prueba funcional en aislada (rollback) — ver docs/audits/CP-BRA-REMEDIATION-001/ | ~~P1~~ RESUELTO |
-| R-02 | FIN-009/REP-001 | Conversión con tasa fija 450 hardcodeada en CxC (route.ts:123) ignora tasa documental y `store_exchange_rates` | Implementación ad-hoc de vista sin usar la jerarquía canónica | Importes distintos para la misma realidad contable (motivo fundacional de esta misión) | A | `src/app/api/accounts-receivable/route.ts:123`; `20261122130000:419-420` | **REMEDIADO 2026-11-25 (CP-BRA-REMEDIATION-001):** helper canónico `src/lib/accounts-receivable/rates.ts` (tasa de tienda, CUP→1, sin tasa → saldo en moneda original, NUNCA constante); KPIs solo sobre saldos con tasa + bloque `unrated` transparente; vista actualizada (badge «sin tasa»); 9 pruebas — ver docs/audits/CP-BRA-REMEDIATION-001/ | ~~P1~~ RESUELTO |
-| R-04 | PUR-003/FIN-005 | `void_reception_with_reversal` NO revierte pagos de recepciones anuladas (pagos 'in' activos sobre doc voided) | Reversión de pagos implementada solo para servicios (20261124120100) | Pagos huérfanos; sobrepago no detectable; misma clase del incidente SRV-20261123-00146 | M | `20260916000001:3670-3712`; `20261124120200:65-111` | **RESUELTO 2026-11-25 (CP-AP-ACCOUNTING #1716):** 20261126120000 impone guards fail-closed en las 4 vías (`ERR_RECEIPT_HAS_UNRESOLVED_PAYMENTS` / `ERR_SERVICE_HAS_UNRESOLVED_PAYMENTS`) — verificados en producción 2026-11-26 (CP-BRA-FINAL-VERIFICATION); forense: 0 anulados con pagos vivos | ~~P1~~ RESUELTO (verificado) |
-| R-05 | INV-005 | `confirm_inventory_adjustment` sobrescribe stock a valor arbitrario con solo `has_store_access_as` (sin rol/supervisor/tope de desviación); UI Confirmar sin gate de rol (asimétrico con Anular); sin audit_logs en el RPC | Diseño inicial sin segundo control | Corrupción de inventario sin trazabilidad de autorización; fraude operativo posible | M | `20260726000027_v2_11:38-40`; UI `InventoryAdjustmentsView.tsx:387` | **REMEDIACIÓN PREPARADA (PR abierto, NO fusionado, NO aplicado a producción):** CP-BRA-INV005-FIN011-CLOSURE-001 implementa el incremento 1 de la alternativa A de DECISION-R05 — migración `20261126170000` con guard `has_store_role_as({admin,manager,encargado})` fail-closed + auditoría transaccional `ADJUSTMENT_CONFIRMED` + UI alineada en 3 vistas; batería E2E aislada 16/16 PASS. Sin umbrales (evidencia n=1 insuficiente — declarado). P1 → aprobación expresa del propietario, luego fusión + aplicación §11g + re-certificación del surface |
-| R-25 | FIN-002/FIN-011 | **F011-001 (descubierto por el E2E dedicado FIN-011):** las vías single de `POST /api/payments` (production_order\|work) y `POST /api/production-orders/[id]/payments` llaman `register_supplier_payment` con el CLIENTE DE SESIÓN; ACL de la función `{postgres,service_role}` desde REM-INV-6 → `permission denied` para cualquier sesión real | Rutas no alineadas con la ACL service_role-only de la re-certificación (20260916000002) | El flujo de pagos a órdenes de trabajo desde la app está roto para usuarios reales (bloqueo operativo; la verdad en BD permanece correcta; los pagos OT históricos preceden al cambio) | CRÍTICO | `src/app/api/payments/route.ts:228`; `src/app/api/production-orders/[id]/payments/route.ts:83,171`; ACL proacl verificada en E2E y producción 2026-11-26 | **RESUELTO (2026-11-27)** — PR #1728 fusionado (`8c3dbf815`): vías single con cliente administrativo tras gate canManageStore (gate añadido a production-orders y bulk-pay); batería E2E 16/16 vía API real; pines N6 convertido a regresión positiva; CI 7/7 incl. E2E Aislado — expediente docs/audits/CP-BRA-R05-APPROVAL-AND-R25-R26-REMEDIATION-001/R25-R26-REMEDIATION.md §1 |
-| R-26 | FIN-002/FIN-011 | **F011-002 (descubierto por el E2E dedicado FIN-011):** el pre-check de saldo de `register_supplier_payment_batch` (20261121190000:279-284 y 462-468) NO netea contra-filas (`direction='reversal'` suma como positivo) — contradice el motor single (20261126140000:296-306) y su diseño documentado | Pre-check del batch escrito sin el CASE de neteo que el motor single sí tiene | Tras una reversión, toda liquidación vía app (servicio/recepción) se rechaza con `ERR_BATCH_OVERPAY` y saldo pendiente negativo (reproducido: −100 con neto real 0). La verdad contable (trigger) permanece correcta: bloqueo de pagos legítimos, no saldo erróneo | CRÍTICO | `supabase/migrations/20261121190000_adn009_sr_postmerge_hardening.sql:279-284,462-468`; reproducido por `e2e/fin011-financial-cycle.spec.ts` N7 | **RESUELTO (2026-11-27)** — PR #1729 fusionado (`c9350fb421`): migración 20261127120000 (cambio quirúrgico del único SUM del pre-check con el CASE del motor single); batería §4.4 A–H 11/11; producción aplicada §11g (body_hash 9ab5db94 idéntico en E2E/prod); pin N7 convertido a regresión positiva; CI 9/9 — expediente R25-R26-REMEDIATION.md §2 |
-| R-11 | POS-006 | `payment_incidents[]` no vacío desactiva PT011 y tolerancia ±1.00 sin verificación server de causa/monto/autorización | Puerta deliberada (MISIÓN-FLEX) sin control | Venta `completed` con Σcobros < total; ledger subestima cobro; evasión deliberada posible | B-M | `20261125120000:798-805,1230-1238` | **REMEDIADO 2026-11-25 (CP-BRA-REMEDIATION-001) y POLÍTICA DECIDIDA 2026-11-27 (§0.4 del propietario):** validación server-side obligatoria (20261126150000, estructura tipada + coherencia aritmética + incidencia que EXPLIQUE el descuadre) se MANTIENE; **SIN tope monetario, SIN porcentaje y SIN supervisor por umbral — decisión expresa, no se introducen esos controles**; pins de regresión vigentes | ~~P1~~ RESUELTO (política decidida) |
-| R-15 | PRO-001 | Proveedores duplicables: sin UNIQUE en alta local, sin dedup; incidente real CP-AP («Tienda Pueblo» vs «TiendaPueblo», `supplier='—'` $19,435) | `suppliers` en esquema base sin constraints; dedup por texto | Duplicación de terceros y documentos; obligaciones/partes inconsistentes; consolidación manual costosa | A | `20261101120000:148-163`; CP-AP-FORENSIC §4.2 | **REMEDIADO 2026-11-25 (CP-BRA-REMEDIATION-001):** RPC `create_supplier_local` (20261126160000) como vía autoritativa — reuso exacto; sospechosos por nombre normalizado/NIT/teléfono → `ERR_SUPPLIER_DUPLICATE_SUSPECTED` salvo confirmación explícita auditada (`SUPPLIER_DUPLICATE_CONFIRMED`); hook `useCreateSupplier` migrado al RPC; prueba funcional 6/6 en aislada. UNIQUE NO añadido (decisión §8.4 del propietario respetada: unicidad no estricta, duplicación deliberada jamás silenciosa) | ~~P1~~ RESUELTO (vía RPC; UNIQUE queda como decisión documentada) |
-| R-14 | FIN-008/004 | Reversión de pago sin guard de período: permite revertir pagos ya incluidos en cierres/arqueos (el efecto cae en el turno vigente) | Reversión diseñada sin consulta de cierres/generación | Manipulación del corte actual; KPIs de período sin reemisión coherente | M | `20261124120000:264-283` | **REMEDIADO 2026-11-25 (CP-BRA-REMEDIATION-001):** 20261126140000 añade guard `ERR_PAYMENT_IN_CLOSED_FISCAL_PERIOD` (patrón v2_19_3) sobre el período del pago ORIGINAL con excepción admin auditada `PAYMENT_REVERSED_CLOSED_PERIOD`; overload 4-args eliminado — ver docs/audits/CP-BRA-REMEDIATION-001/ | ~~P2~~ RESUELTO |
+| Campo | Valores |
+|---|---|
+| **Estado** | `OPEN` → `IN_PROGRESS` → `IN_REVIEW` → `SOLVED` → `VERIFIED` (o `ACCEPTED` cuando el propietario decide que no es defecto) |
+| **Clase** | `AUTO` (el agente diario lo corrige de punta a punta vía PR) · `HUMAN` (requiere decisión del propietario) · `HYBRID` (decisión + implementación automatizable) |
+| **Regla de oro** | Ningún cambio de estado sin evidencia verificable (comando, PR, expediente en `docs/audits/` o salida del escáner). |
 
-## ALTOS
+**Política v2.0:** los hallazgos AUTO se corrigen diariamente por el agente (rama propia + PR + CI verde; jamás commits directos a `main`). Los HUMAN/HYBRID se dejan con propuesta lista para decisión del propietario. Los riesgos sobre reglas CRÍTICAS certificadas siguen requiriendo misión de remediación independiente (política v1 §remediación, vigente). Probabilidad histórica: A=alta, M=media, B=baja.
 
-| ID | Regla | Hallazgo | Causa raíz | Impacto | Prob. | Evidencia | Corrección | Prioridad |
-|---|---|---|---|---|---|---|---|---|
-| R-03 | FIN-013 | Pagos a OT vía loop no atómico sin asiento 'pago' ni actualización de saldo; sin reversión de pagos OT | Trigger contable solo receipt\|service; loop /api/payments:136 | CxC sin asiento; sobrepagos irreversibles con contra-fila | M | `20261113120100:703-719`; `20261124120000:244-246,375-381` | **RESUELTO 2026-11-27 (CP-BRA-FINAL-COMPLIANCE-CLOSURE-001, decisión §0.1):** asiento ORDEN_TRABAJO existente (20261121120000) + rama OT del trigger (20261126140000, R-01) + lote atómico por orden `register_ot_payment_batch` (20261127140000) con operación parcial multi-OT vía /api/payments/ot-batch (una transacción independiente por OT, resultados por ítem); batería E2E 17/17 en aislada + pin R-25 convertido; la reversión de pagos OT permanece excluida por decisión vigente (riesgo residual bajo, FIN-003) | ~~P2~~ RESUELTO (con decisión del propietario) |
-| R-06 | PUR-001 | Confirmación/anulación de recepciones sin gate de rol (cualquier miembro) | Autorización mínima por defecto | WAC/inventario modificables sin segundo nivel | M | `20261125120000_cp_recep001:70-72` | Definir roles de confirmación (decisión propietario) | P2 |
-| R-07 | PUR-002 | Dedup de factura por `'supplier \| invoice'` sensible a grafías | Identidad por concatenación de texto | Facturas duplicadas con proveedor grafíado distinto | A | `20260124:117-125`; CP-AP §4.2 | Normalización (trim/lower) + FK a proveedor | P2 |
-| R-08 | POS-002 | Σ payment_distributions por línea sin reconciliación server-side contra total/componentes | Distribución validada solo estructuralmente | Datos por línea falsos en histórico sin detección automática | M | `20261125120000:435-459,787-793` | Validación server Σ(line)=Σ(line payments) + detector en conciliación | P2 |
-| R-09 | POS-003 | Referencia de transferencia no exigida server-side en `p_payment_components` (ledger) | Regla §5.1 solo en frontend | Transferencias sin número de operación en ledger financiero | M | `20261125120000:1138,1159-1169` vs `:453-457` | Extender `ERR_ITEM_PAYMENTS_INVALID` a componentes | P2 |
-| R-12 | DOC-001 | `received_services`, `issue_slips`, `purchase_orders`, cash_flow fuera del trigger global de transiciones | Trigger global no extendido | Transiciones ilegales solo impedidas en RPC (superficie frágil) | M | `20260913000001:68-77` | Añadir entidades al mapa del trigger | P3 |
-| R-13 | DOC-003 | Vale de salida directo en 1 paso sigue abierto (sin aprobación) | Flujo legacy conservado | Salida de inventario sin venta ni segundo nivel | M | `20261031120100:15-17` | Cerrar flujo directo o exigir aprobación (decisión propietario) | P2 |
-| R-16 | PRO-002 | Clientes duplicables (sin UNIQUE name/CI; alta sin dedup) | Igual que R-15 en customers | Historial de cliente fragmentado | A | `20260726000002:26-28`; `customers/route.ts:57-75` | UNIQUE parcial + dedup server | P2 |
-| R-17 | PRO-004/DOC-004 | `suppliers`/`customers` borrados FÍSICAMENTE en resets; soft delete asimétrico | Reset store script antiguo | Pérdida de trazabilidad con docs que referencian proveedor TEXT | B | `20260817000002:155` | Soft delete + referencias suaves (patrón 20261108140000) | P3 |
-| R-18 | CAT-004 | Variantes mutables por upsert directo del cliente sin RPC/auditoría; `price_change_history` solo client-side | Falta de RPC de dominio | Cambios de precio/unidad sin trazabilidad server | M | `useProducts.ts:600-614` | RPC de actualización con auditoría + trigger de historial | P2 |
-| R-19 | CAT-005 | Precios editables por cualquier rol de tienda (clerk incluido) | `products_tenant_update` sin filtro de rol | Cambio de precio sin autorización (solo freno: supervisor en venta ≥15%) | M | `20260827000005:128` | Filtro de rol en policy + prueba negativa (decisión propietario) | P2 |
-| R-21 | SEC-002 | ~63 funciones SECURITY DEFINER sin primitiva de auth (defensa solo por ACL); entre ellas `reset_store_data`, `process_inventory_adjustment`, `create_pre_restore_snapshot` | Patrones históricos + churn 1165 CREATE FUNCTION | GRANT erróneo = bypass total (precedentes de drift reales) | B-M | allowlist v2 (126); `20261125132000/153000` | Auth-check o ACL exclusiva documentada en cada una; rotación de allowlist con expires | P2 |
-| R-22 | SEC-003 | 102 rutas API sin zod; CSRF en 88; rate-limit en 107; dev bypass con doble guardia | Evolución orgánica | Entrada no validada depende de constraints BD; superficie inconsistente | M | inventario 1-A §4-5 | Zod en rutas mutantes restantes; cerrar dev bypass en preview | P3 |
-| R-23 | INV-007 | `conversion_factor` sin CHECK>0; fallback silencioso COALESCE(conv,1) en ~8 RPCs; unidades sin catálogo | Datos maestros débiles | Cantidades distorsionadas en ventas/recepciones | B | `20260803000002:158-227`; `20261116140000:780-820` | CHECK + validación en RPC | P3 |
-| R-24 | INV-004/INV-006 | Reserva de transferencia expira a 24 h con doc PENDIENTE → sobreventa y confirmación atascada | Caducidad desalineada con ciclo documental | Atasco operativo; cancelación manual | M | `20260802000002` | Expiración ligada al ciclo de la transferencia o re-reserva al confirmar | P3 |
-| R-25 | REP-001/FIN-002 | Tres definiciones coexistentes de «pagado» (columna desnormalizada, calculador TS, elegibilidad SQL Reporte Entrega) | Writers sucesivos sin fuente única | Cualquier writer nuevo rompe coherencia (ya ocurrió: R-01) | A | `20261124120200:65-111`; calculator | Vista canónica compartida o contrato de writers | P2 |
-| R-26 | SYS-001 | 4 tablas sin ENABLE RLS: `roles`, `tax_configurations`, `bulk_confirmation_tokens`, `idempotency_keys` | Creación pre-RLS | Superficie write si un GRANT futuro abre escritura | B | inventario 1-A §3 | ENABLE RLS + policy service_role-only | P3 |
-| R-28 | SYS-006 | Esquema base fuera de migraciones (products/stores/profiles/transactions/suppliers...) + drift prod documentado | Historia pre-baseline | Fresh deploy roto; políticas históricas divergentes | B | `audit-evidence/T0-DERIVA` | Snapshot canónico versionado (decisión propietario) | P4 |
+## ESTADO VIVO (2026-11-30)
 
-## MEDIOS
+| Métrica | Valor |
+|---|---|
+| Verificados (cerrados con evidencia) | **11** — R-01, R-02, R-03, R-04, R-05, R-06, R-11, R-14, R-15, R-25, R-26 |
+| Abiertos | **25** — 18 ALTO · 5 MEDIO · 2 BAJO |
+| Abiertos por clase | AUTO 20 · HYBRID 3 (R-19, R-35, R-36) · HUMAN 2 (R-13, R-28) |
+| Aceptados (política, no defecto) | 1 — R-31 |
 
-| ID | Hallazgo | Evidencia | Corrección | Prioridad |
-|---|---|---|---|---|
-| R-10 | CI/nombre del cliente con transferencia exigidos solo en frontend (route.ts lo documenta) | `route.ts:139-143`; `POSExpressMode.tsx:353-361` | Validación server condicional con transferencia | P3 |
-| R-14b | Asimetría idempotencia contable: `fin_post_payment_annulment` no marca `status='reversed'` del asiento original (a diferencia de document_annulment) | `20261124120000:169-180` | Marcar original o documentar decisión | P3 |
-| R-20 | Whitelist constraint en audit_logs puede rechazar inserts con store_id NULL de tablas nuevas → pérdida silenciosa de auditoría (23523) | `20260726000001:149`; `20261030143000` | Ampliar whitelist con proceso formal o fallback auditable | P3 |
-| R-27 | Split-brain realtime/cron: cron de auto-publish sin scheduler activo (funcionalidad muerta en silencio); 2 stacks realtime | `vercel.json`; ecosystem comentado | Activar o eliminar rutas cron muertas | P4 |
-| R-29 | Fragilidad PostgREST por claves condicionales de firma (p_customer_ci/p_payment_components) — dependencia operativo-deployment | `route.ts:353,399` | Probing con verify-remote + test de firma en replay | P4 |
+**Últimos movimientos (2026-11-30):** reconciliación completa — R-05 y R-06 pasan a VERIFIED (estaban resueltos en la realidad y el registro los mostraba pendientes), colisión de IDs resuelta (ALTOS R-25/R-26 → R-33/R-34), progreso parcial en R-22 (PR #1734) y R-10 (PR #1742), dos riesgos nuevos (R-35, R-36). Ver §GOBERNANZA.
 
-## BAJOS
+## ABIERTOS — ALTO (18)
 
-| ID | Hallazgo | Evidencia | Corrección | Prioridad |
-|---|---|---|---|---|
-| R-30 | `docs/branch-protection.md` obsoleto (thresholds y job names no coinciden) | vs vitest.config.ts 50/40/40/45 | Actualizar documento | P4 |
-| R-31 | Churn extremo de funciones (1165 CREATE vs 456 únicas) hace frágil el análisis estático | inventario 1-A §5 | Convención: DROP+CREATE+ACL por re-emisión (ya vigente; reforzar en CP-BRA-001) | P4 |
-| R-32 | `withAuth` degrada con warning de consola si falta service_role (detección por logs, no alerta) | `auth-middleware.ts:137` | Fail-fast con alerta | P4 |
+| ID | Regla | Hallazgo | Evidencia | Clase | Verificación | Prioridad |
+|---|---|---|---|---|---|---|
+| R-36 | OPS-002 | **NUEVO 2026-11-30:** rama `main` SIN branch protection real (la API responde 404 «Branch not protected»); el SOP lo prohibe por disciplina, no por enforcement. El doc `docs/branch-protection.md` describe reglas que nunca se aplicaron | `GET /repos/.../branches/main/protection` = 404 verificado 2026-11-30; `docs/branch-protection.md` | HYBRID | `risk-scan.mjs --probe R-36` (remota con `REMOTE_CHECK=1`) | **P1** |
+| R-35 | SEC-004 | **NUEVO 2026-11-30:** credenciales de larga vida (PAT, service_role, access token) en texto plano local sin calendario de rotación ni procedimiento de revocación de emergencia documentado | SOP de sesión local; nunca versionadas (`git check-ignore` PASS) | HYBRID | `risk-scan.mjs --probe R-35` (vigila que sigan CERO secretos versionados) | P2 |
+| R-07 | PUR-002 | Dedup de factura por `'supplier \| invoice'` sensible a grafías; identidad por concatenación de texto | `20260124:117-125`; CP-AP §4.2 | AUTO | sin sonda v1 — verificar manualmente al corregir | P2 |
+| R-08 | POS-002 | Σ payment_distributions por línea sin reconciliación server-side contra total/componentes | `20261125120000:435-459,787-793` | AUTO | sin sonda v1 | P2 |
+| R-09 | POS-003 | Referencia de transferencia no exigida server-side en `p_payment_components` (ledger) | `20261125120000:1138,1159-1169` vs `:453-457` | AUTO | sin sonda v1 | P2 |
+| R-16 | PRO-002 | Clientes duplicables (sin UNIQUE name/CI; alta sin dedup). Verificado 2026-11-30: `customers/route.ts` sin lógica de dedup | `20260726000002:26-28`; `customers/route.ts:57-75` | AUTO | `risk-scan.mjs --probe R-16` | P2 |
+| R-18 | CAT-004 | Variantes mutables por upsert directo del cliente sin RPC/auditoría; `price_change_history` solo client-side | `useProducts.ts:600-614` | AUTO | sin sonda v1 | P2 |
+| R-19 | CAT-005 | Precios editables por cualquier rol de tienda (clerk incluido). Verificado 2026-11-30: la policy `products_tenant_update` permite a cualquier miembro de tienda; el patrón R-06 es replicable | `20260827000005:128`; consolidación 20261022000001 sin filtro de rol | HYBRID | `risk-scan.mjs --probe R-19` | P2 |
+| R-21 | SEC-002 | ~63 funciones SECURITY DEFINER sin primitiva de auth (defensa solo por ACL); entre ellas `reset_store_data`, `process_inventory_adjustment` | allowlist v2 (126); `20261125132000/153000` | AUTO | sin sonda v1 — barrido incremental por lotes | P2 |
+| R-33 | REP-001/FIN-002 | Tres definiciones coexistentes de «pagado» (columna desnormalizada, calculador TS, elegibilidad SQL Reporte Entrega) — cualquier writer nuevo rompe coherencia (ya ocurrió: R-01) | `20261124120200:65-111`; calculador | AUTO | sin sonda v1 | P2 |
+| R-13 | DOC-003 | Vale de salida directo en 1 paso sigue abierto (sin aprobación). **Nota:** PR #1752 (2026-11-29) corrigió el asiento contable de vales, NO el control de flujo | `20261031120100:15-17` | HUMAN | decisión del propietario: cerrar flujo directo o exigir aprobación | P2 |
+| R-22 | SEC-003 | Rutas API sin zod / CSRF / rate-limit inconsistentes; dev bypass. **Progreso parcial:** PR #1734 (2026-11-27) SEC-003 fail-closed con gate CI de autenticación de rutas (`scripts/audit-route-auth.cjs`); quedan zod/CSRF/rate-limit | inventario 1-A §4-5; `scripts/audit-route-auth.cjs` | AUTO | `node scripts/audit-route-auth.cjs` + conteo zod | P3 |
+| R-12 | DOC-001 | `received_services`, `issue_slips`, `purchase_orders`, cash_flow fuera del trigger global de transiciones | `20260913000001:68-77` | AUTO | sin sonda v1 | P3 |
+| R-17 | PRO-004/DOC-004 | `suppliers`/`customers` borrados FÍSICAMENTE en resets; soft delete asimétrico | `20260817000002:155` | AUTO | sin sonda v1 | P3 |
+| R-23 | INV-007 | `conversion_factor` sin CHECK>0; fallback silencioso COALESCE(conv,1) en ~8 RPCs. Verificado 2026-11-30: 0 guards precisos en 645 migraciones | `20260803000002:158-227`; `20261116140000:780-820` | AUTO | `risk-scan.mjs --probe R-23` | P3 |
+| R-24 | INV-004/INV-006 | Reserva de transferencia expira a 24 h con doc PENDIENTE → sobreventa y confirmación atascada | `20260802000002` | AUTO | sin sonda v1 | P3 |
+| R-34 | SYS-001 | 4 tablas sin ENABLE RLS: `roles`, `tax_configurations`, `bulk_confirmation_tokens`, `idempotency_keys`. Verificado 2026-11-30 en migraciones | inventario 1-A §3 | AUTO | `risk-scan.mjs --probe R-34` | P3 |
+| R-28 | SYS-006 | Esquema base fuera de migraciones (products/stores/profiles/transactions/suppliers...) + drift prod documentado | `audit-evidence/T0-DERIVA` | HUMAN | decisión del propietario: snapshot canónico versionado | P4 |
 
-## DISTRIBUCIÓN Y LECTURA
+## ABIERTOS — MEDIO (5)
 
-- **CRÍTICOS: 7** (R-01, R-02, R-04, R-05, R-11, R-14, R-15) → 4 de ellos son exactamente la clase de defecto que motivó la misión (importes divergentes R-01/R-02, anulación con pagos R-04, duplicados R-15).
-- **ALTOS: 15** · **MEDIOS: 5** · **BAJOS: 3**.
-- Patrón dominante de causa raíz (4/7 críticos): **writer nuevo o re-emisión que no reemitió todas las rutas de una regla ya existente** → respaldo empírico para el requisito §7 del estándar (declaración de reglas afectadas + pruebas transversales).
-- Ningún hallazgo CRÍTICO permite pérdida directa de dinero en la vía principal de venta/pago (esa cadena está certificada); los críticos afectan CxC/reportes, anulación de recepciones, autorización de ajustes, incidencias POS y duplicación de terceros.
+| ID | Regla | Hallazgo | Evidencia | Clase | Verificación | Prioridad |
+|---|---|---|---|---|---|---|
+| R-10 | DOC-002/POS | CI/nombre del cliente con transferencia exigidos solo en frontend. **Progreso parcial:** PR #1742 (2026-11-28) exige identidad del pagador en ventas con transferencia (capa UI/flujo); falta validación server-side | `route.ts:139-143`; `POSExpressMode.tsx:353-361` | AUTO | sin sonda v1 | P3 |
+| R-14b | FIN-004 | Asimetría idempotencia contable: `fin_post_payment_annulment` no marca `status='reversed'` del asiento original | `20261124120000:169-180` | AUTO | sin sonda v1 | P3 |
+| R-20 | SEC-001 | Whitelist constraint en audit_logs puede rechazar inserts con store_id NULL de tablas nuevas → pérdida silenciosa de auditoría | `20260726000001:149`; `20261030143000` | AUTO | sin sonda v1 | P3 |
+| R-27 | SYS-003 | Split-brain realtime/cron: cron de auto-publish sin scheduler activo; 2 stacks realtime | `vercel.json`; ecosystem comentado | AUTO | sin sonda v1 | P4 |
+| R-29 | SYS-004 | Fragilidad PostgREST por claves condicionales de firma (p_customer_ci/p_payment_components) | `route.ts:353,399` | AUTO | sin sonda v1 | P4 |
+
+## ABIERTOS — BAJO (2)
+
+| ID | Regla | Hallazgo | Evidencia | Clase | Verificación | Prioridad |
+|---|---|---|---|---|---|---|
+| R-30 | OPS-001 | `docs/branch-protection.md` obsoleto: declara cobertura ≥80% cuando los umbrales reales de `vitest.config.ts` son 50/40/40/45 (+30 en src/services), y describe una protección de rama que NO existe (R-36) | `vitest.config.ts:50`; `docs/branch-protection.md` | AUTO | `risk-scan.mjs --probe R-30` | P4 |
+| R-32 | SEC-005 | `withAuth` degrada con warning de consola si falta service_role (detección por logs, no alerta). Verificado 2026-11-30: warning presente en `auth-middleware.ts:137` | `auth-middleware.ts:137` | AUTO | `risk-scan.mjs --probe R-32` | P4 |
+
+## ACEPTADOS (política decidida, no defecto)
+
+| ID | Regla | Hallazgo | Tratamiento |
+|---|---|---|---|
+| R-31 | OPS-001 | Churn extremo de funciones (1165 CREATE vs 456 únicas) fragiliza el análisis estático | Convención DROP+CREATE+ACL por re-emisión vigente (estándar §7); el escáner vigila que se respete |
+
+## VERIFICADOS — HISTÓRICO (11)
+
+Todos los críticos originales están cerrados. La cadena principal venta→pago→inventario está certificada (CP-BRA-R06-FINAL-CERTIFICATION-001, 16/16 reglas críticas).
+
+| ID | Regla | Hallazgo (resumen) | Resolución | Fecha | Evidencia |
+|---|---|---|---|---|---|
+| R-01 | FIN-002/REP-001 | Rama `production_order\|work` perdida al reemitir el trigger de pagos | Trigger reemitido con las 3 ramas + gate/lock en register_supplier_payment (20261126140000), §11g 9/9 | 2026-11-25 | PR #1717 · docs/audits/CP-BRA-REMEDIATION-001/ |
+| R-02 | FIN-009/REP-001 | Tasa fija 450 hardcodeada en CxC | Helper canónico `src/lib/accounts-receivable/rates.ts` + bloque `unrated` transparente | 2026-11-25 | PR #1718 · CP-BRA-REMEDIATION-001 |
+| R-04 | PUR-003/FIN-005 | `void_reception_with_reversal` no revierte pagos de recepciones anuladas | Guards fail-closed en las 4 vías (20261126120000), verificado en producción | 2026-11-25 | PR #1716 · CP-BRA-FINAL-VERIFICATION |
+| R-05 | INV-005 | `confirm_inventory_adjustment` sobrescribe stock sin gate de rol ni auditoría | Gate `has_store_role_as({admin,manager,encargado})` fail-closed + auditoría transaccional `ADJUSTMENT_CONFIRMED` (20261126170000); migración aplicada §11g; E2E aislada 16/16 | 2026-11-27 | PRs #1723/#1725 · docs/audits/CP-BRA-R05-APPROVAL-AND-R25-R26-REMEDIATION-001/R05-APPROVAL-AND-DEPLOY.md |
+| R-06 | PUR-001 | Confirmación/anulación de recepciones sin gate de rol | Matriz de autorización en 3 capas (BD + rutas + UI) según decisión del propietario (20261128120000); §11g aplicado 23/23; batería 40/40; certificación final 16/16 | 2026-11-28 | PR #1739 · docs/audits/CP-BRA-R06-FINAL-CERTIFICATION-001/ |
+| R-11 | POS-006 | `payment_incidents[]` desactivaba PT011 sin verificación server | Validación server-side obligatoria (20261126150000); política decidida 2026-11-27: sin tope monetario, sin % y sin supervisor (decisión expresa) | 2026-11-27 | PR #1719 · §0.4 del propietario |
+| R-14 | FIN-008/004 | Reversión de pago sin guard de período fiscal cerrado | Guard `ERR_PAYMENT_IN_CLOSED_FISCAL_PERIOD` + excepción admin auditada | 2026-11-25 | PR #1717 · CP-BRA-REMEDIATION-001 |
+| R-15 | PRO-001 | Proveedores duplicables; incidente real «Tienda Pueblo» $19,435 | RPC `create_supplier_local` con dedup por nombre normalizado/NIT/teléfono + confirmación explícita auditada; sin UNIQUE (decisión §8.4) | 2026-11-25 | PR #1720 · CP-BRA-REMEDIATION-001 |
+| R-25 | FIN-002/FIN-011 | Vías single de pagos a OT con cliente de sesión contra ACL service_role-only | Vías single con cliente administrativo tras gate `canManageStore`; batería E2E 16/16 vía API real | 2026-11-27 | PR #1728 · R25-R26-REMEDIATION.md §1 |
+| R-26 | FIN-002/FIN-011 | Pre-check de `register_supplier_payment_batch` no neteaba contra-filas reversal | Cambio quirúrgico del único SUM con el CASE del motor single (20261127120000); §11g aplicado (body_hash 9ab5db94) | 2026-11-27 | PRs #1729/#1730 · R25-R26-REMEDIATION.md §2 |
+| R-03 | FIN-013 | Pagos a OT vía loop no atómico sin asiento ni saldo | Rama OT del trigger + `register_ot_payment_batch` atómico por orden (20261127140000); batería 17/17; reversión de pagos OT excluida por decisión vigente | 2026-11-27 | PR #1732 · CP-BRA-FINAL-COMPLIANCE-CLOSURE-001 |
+
+## GOBERNANZA — reconciliación 2026-11-30 (v1.1 → v2.0)
+
+Método (todo reproducible): API de GitHub (PRs fusionados, protección de rama), expedientes en `docs/audits/`, presencia de migraciones en `main`, grep de anchors de código, y `scripts/quality/risk-scan.mjs`.
+
+1. **Estados desactualizados corregidos con evidencia:** R-05 y R-06 estaban RESUELTOS y aplicados en producción (PRs #1723/#1725 y #1739 fusionados 2026-11-26/28; expedientes de aplicación §11g en `docs/audits/`), pero el registro v1.1 los mostraba pendientes de fusión/decisión. Hoy: VERIFIED.
+2. **Colisión de IDs corregida:** los IDs R-25 y R-26 existían dos veces (CRÍTICOS resueltos y ALTOS abiertos). Los ALTOS se renumeran: R-25 → **R-33** (tres definiciones de «pagado») y R-26 → **R-34** (4 tablas sin RLS). Los expedientes históricos conservan sus IDs originales.
+3. **Progreso parcial registrado:** R-22 (PR #1734: gate CI de autenticación de rutas SEC-003) y R-10 (PR #1742: identidad del pagador en transferencias).
+4. **Riesgos nuevos (con evidencia del día):** R-35 (credenciales de larga vida sin rotación) y R-36 (main sin branch protection real — 404 verificado). Prioridad P2 y P1 respectivamente; ambos HYBRID.
+5. **Verificaciones negativas honestas:** R-13, R-16, R-19, R-23, R-30, R-32, R-34 se re-verificaron contra el código/migraciones de `main` y siguen ABIERTOS (el escáner v1 tenía sondas laxas que daban falsos «resueltos»; se refinaron).
+6. **Política v2.0:** ciclo diario automatizado (ver RISK-OPERATING-MODEL.md) sin romper la política v1 para reglas críticas certificadas.
+
+## Distribución y lectura
+
+- **ABIERTOS: 25** (18 ALTO · 5 MEDIO · 2 BAJO) + 1 ACCEPTED + 11 VERIFIED = 37 riesgos registrados.
+- Los 7 críticos originales están VERIFICADOS; 16/16 reglas críticas certificadas (CP-BRA-R06-FINAL-CERTIFICATION-001).
+- Patrón dominante histórico (4/7 críticos): writer nuevo o re-emisión que no reemitió todas las rutas de una regla ya existente → respaldo del requisito §7 del estándar.
+- Prioridad inmediata: R-36 (P1, protección de rama) y los AUTO P2 (R-07, R-08, R-09, R-16, R-18, R-21, R-33) para el ciclo diario.
+- El índice machine-readable (`risk-register.json`) es la fuente para el agente; este MD es la vista humana. `risk-scan.mjs` valida que ambas vistas estén siempre sincronizadas.
