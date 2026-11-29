@@ -1,0 +1,5173 @@
+{
+  "meta": {
+    "tool": "scripts/perf/measure-mobile.js",
+    "scenario": "auth-open",
+    "url": "http://localhost:3000",
+    "viewport": "390x844",
+    "dpr": 2,
+    "touch": true,
+    "cpuThrottle": 4,
+    "network": "Slow 4G (Lighthouse): 1,6 Mbps ↓ / 750 kbps ↑ / RTT 150 ms",
+    "networkKey": "slow4g",
+    "settleMs": 3000,
+    "iter": 5,
+    "note": "Emulación Chromium — NO es un teléfono físico. TBT es sintético (lab). nav*/tap* son indicadores sintéticos propios, NO Core Web Vitals de campo.",
+    "startedAt": "2026-11-29T12:14:45.959Z"
+  },
+  "aggregate": {
+    "iteration": {
+      "median": 3,
+      "p95": 5,
+      "min": 1,
+      "max": 5,
+      "values": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "wallClockMs": {
+      "median": 13656,
+      "p95": 13992,
+      "min": 13390,
+      "max": 13992,
+      "values": [
+        13390,
+        13439,
+        13992,
+        13656,
+        13667
+      ]
+    },
+    "shellReadyMs": {
+      "median": 5180,
+      "p95": 5220,
+      "min": 5084,
+      "max": 5220,
+      "values": [
+        5220,
+        5084,
+        5208,
+        5100,
+        5180
+      ]
+    },
+    "ttfb": {
+      "median": 24,
+      "p95": 38,
+      "min": 17,
+      "max": 38,
+      "values": [
+        24,
+        38,
+        17,
+        38,
+        20
+      ]
+    },
+    "fcp": {
+      "median": 2244,
+      "p95": 2288,
+      "min": 2140,
+      "max": 2288,
+      "values": [
+        2288,
+        2140,
+        2288,
+        2244,
+        2196
+      ]
+    },
+    "lcp": {
+      "median": 5180,
+      "p95": 5220,
+      "min": 5084,
+      "max": 5220,
+      "values": [
+        5220,
+        5084,
+        5208,
+        5100,
+        5180
+      ]
+    },
+    "cls": {
+      "median": 0.3803,
+      "p95": 0.3878,
+      "min": 0.3706,
+      "max": 0.3878,
+      "values": [
+        0.3706,
+        0.3803,
+        0.3803,
+        0.3878,
+        0.3878
+      ]
+    },
+    "domContentLoaded": {
+      "median": 2208,
+      "p95": 2278,
+      "min": 2107,
+      "max": 2278,
+      "values": [
+        2277,
+        2107,
+        2278,
+        2208,
+        2190
+      ]
+    },
+    "loadEvent": {
+      "median": 4471,
+      "p95": 4474,
+      "min": 4445,
+      "max": 4474,
+      "values": [
+        4474,
+        4445,
+        4471,
+        4473,
+        4454
+      ]
+    },
+    "domSize": {
+      "median": 659,
+      "p95": 659,
+      "min": 650,
+      "max": 659,
+      "values": [
+        651,
+        650,
+        659,
+        659,
+        659
+      ]
+    },
+    "longTasks": {
+      "median": 5,
+      "p95": 7,
+      "min": 5,
+      "max": 7,
+      "values": [
+        6,
+        5,
+        5,
+        5,
+        7
+      ]
+    },
+    "longTasksMax": {
+      "median": 266,
+      "p95": 307,
+      "min": 246,
+      "max": 307,
+      "values": [
+        307,
+        266,
+        298,
+        259,
+        246
+      ]
+    },
+    "tbtSyntheticMs": {
+      "median": 564,
+      "p95": 621,
+      "min": 524,
+      "max": 621,
+      "values": [
+        599,
+        524,
+        621,
+        561,
+        564
+      ]
+    }
+  },
+  "raw": [
+    {
+      "iteration": 1,
+      "wallClockMs": 13390,
+      "shellReadyMs": 5220,
+      "ttfb": 24,
+      "fcp": 2288,
+      "lcp": 5220,
+      "cls": 0.3706,
+      "clsSources": [
+        {
+          "value": 0,
+          "at": 3670,
+          "node": null
+        },
+        {
+          "value": 0,
+          "at": 3971,
+          "node": null
+        },
+        {
+          "value": 0,
+          "at": 4006,
+          "node": null
+        },
+        {
+          "value": 0,
+          "at": 4910,
+          "node": null
+        },
+        {
+          "value": 0.0009,
+          "at": 5171,
+          "node": null
+        },
+        {
+          "value": 0.3157,
+          "at": 9068,
+          "node": "DIV mx-auto w-full max-w-4xl flex flex-col px-3 sm:px-6 min-h-full"
+        },
+        {
+          "value": 0.0539,
+          "at": 9702,
+          "node": "DIV mx-auto w-full max-w-4xl flex flex-col px-3 sm:px-6 min-h-full"
+        }
+      ],
+      "domContentLoaded": 2277,
+      "loadEvent": 4474,
+      "domSize": 651,
+      "longTasks": 6,
+      "longTasksMax": 307,
+      "tbtSyntheticMs": 599,
+      "resources": [
+        {
+          "name": "http://localhost:3000/_next/static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2",
+          "type": "link",
+          "start": 189,
+          "dur": 746,
+          "size": 23408
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
+          "type": "link",
+          "start": 190,
+          "dur": 1239,
+          "size": 48732
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/237858b39a32779d-s.p.2cyn07wtgehh0.woff2",
+          "type": "link",
+          "start": 190,
+          "dur": 777,
+          "size": 22620
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+          "type": "link",
+          "start": 191,
+          "dur": 887,
+          "size": 29588
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/d902bc2bfdd0a4cb-s.p.1g73gv09-xcb6.woff2",
+          "type": "link",
+          "start": 191,
+          "dur": 593,
+          "size": 15340
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/db545dba463279ae-s.p.1cp9-4nby68jc.woff2",
+          "type": "link",
+          "start": 192,
+          "dur": 1775,
+          "size": 90396
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/e63b65bb308a9351-s.p.3j3877k49yy0l.woff2",
+          "type": "link",
+          "start": 192,
+          "dur": 1201,
+          "size": 15984
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1w40njn5sv5b_.css",
+          "type": "link",
+          "start": 195,
+          "dur": 333,
+          "size": 2081
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/25ho5ebw8fzlk.css",
+          "type": "link",
+          "start": 226,
+          "dur": 1640,
+          "size": 80914
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3xaeokn-126jd.js",
+          "type": "link",
+          "start": 231,
+          "dur": 1836,
+          "size": 8793
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/25n2hk6zt1fxn.js",
+          "type": "script",
+          "start": 232,
+          "dur": 2269,
+          "size": 10423
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/00a25c17zhx4j.js",
+          "type": "script",
+          "start": 232,
+          "dur": 2941,
+          "size": 44732
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2cvd0assw1giz.js",
+          "type": "script",
+          "start": 233,
+          "dur": 3456,
+          "size": 65848
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/turbopack-18_5df4vs6w4n.js",
+          "type": "script",
+          "start": 234,
+          "dur": 2153,
+          "size": 4361
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/36faaszwbype9.js",
+          "type": "script",
+          "start": 234,
+          "dur": 2161,
+          "size": 4047
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3b9_6mg7w35xc.js",
+          "type": "script",
+          "start": 234,
+          "dur": 2333,
+          "size": 10442
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1-b-x0_35e2en.js",
+          "type": "script",
+          "start": 234,
+          "dur": 2575,
+          "size": 10487
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3ufd6tga8x5rb.js",
+          "type": "script",
+          "start": 241,
+          "dur": 2488,
+          "size": 8212
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/38vc83s9hqot-.js",
+          "type": "script",
+          "start": 274,
+          "dur": 2592,
+          "size": 8599
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/26tp5zpn2ov4b.js",
+          "type": "script",
+          "start": 274,
+          "dur": 2671,
+          "size": 9424
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0mr1tqpw82r96.js",
+          "type": "script",
+          "start": 274,
+          "dur": 2806,
+          "size": 9022
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1k15tmj4ykx9-.js",
+          "type": "script",
+          "start": 274,
+          "dur": 3329,
+          "size": 28185
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0dp797581sw5n.js",
+          "type": "script",
+          "start": 275,
+          "dur": 3392,
+          "size": 25833
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1_a8wnu8t5yjo.js",
+          "type": "script",
+          "start": 275,
+          "dur": 3850,
+          "size": 54554
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1mdfltpon528q.js",
+          "type": "script",
+          "start": 275,
+          "dur": 3292,
+          "size": 11053
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/23lzx10_vpa7z.js",
+          "type": "script",
+          "start": 275,
+          "dur": 3342,
+          "size": 9725
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/19r-v48lrylwa.js",
+          "type": "script",
+          "start": 276,
+          "dur": 3693,
+          "size": 12577
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1nwf_5w2d_3da.js",
+          "type": "script",
+          "start": 276,
+          "dur": 3749,
+          "size": 10910
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/262lqgfyn190a.js",
+          "type": "script",
+          "start": 276,
+          "dur": 3792,
+          "size": 11857
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/08ozx7-j5-fia.js",
+          "type": "script",
+          "start": 276,
+          "dur": 3706,
+          "size": 5137
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2co4m9jfzv_g8.js",
+          "type": "script",
+          "start": 285,
+          "dur": 4088,
+          "size": 43325
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3z57bkryo0uzc.js",
+          "type": "script",
+          "start": 286,
+          "dur": 3882,
+          "size": 2039
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0dsgb9ri4hs7y.js",
+          "type": "script",
+          "start": 286,
+          "dur": 3911,
+          "size": 1402
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1uiu7ph6fnmlj.js",
+          "type": "script",
+          "start": 286,
+          "dur": 3981,
+          "size": 8222
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3vapgeed-9qfe.js",
+          "type": "script",
+          "start": 286,
+          "dur": 3947,
+          "size": 1026
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3pt6colyodbvc.js",
+          "type": "script",
+          "start": 286,
+          "dur": 4046,
+          "size": 5882
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2",
+          "type": "link",
+          "start": 3919,
+          "dur": 2,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
+          "type": "link",
+          "start": 3923,
+          "dur": 5,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/237858b39a32779d-s.p.2cyn07wtgehh0.woff2",
+          "type": "link",
+          "start": 3923,
+          "dur": 6,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+          "type": "link",
+          "start": 3923,
+          "dur": 13,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/d902bc2bfdd0a4cb-s.p.1g73gv09-xcb6.woff2",
+          "type": "link",
+          "start": 3923,
+          "dur": 16,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/db545dba463279ae-s.p.1cp9-4nby68jc.woff2",
+          "type": "link",
+          "start": 3925,
+          "dur": 16,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/e63b65bb308a9351-s.p.3j3877k49yy0l.woff2",
+          "type": "link",
+          "start": 3926,
+          "dur": 15,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/sw.js",
+          "type": "fetch",
+          "start": 5012,
+          "dur": 164,
+          "size": 300
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/auth/v1/user",
+          "type": "fetch",
+          "start": 5102,
+          "dur": 367,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0wanbcnvf5o6c.js",
+          "type": "script",
+          "start": 5194,
+          "dur": 183,
+          "size": 2728
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/profiles",
+          "type": "fetch",
+          "start": 5484,
+          "dur": 384,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/user_store_memberships",
+          "type": "fetch",
+          "start": 5872,
+          "dur": 295,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/user_store_memberships",
+          "type": "fetch",
+          "start": 6173,
+          "dur": 305,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/20q39fpgd-pk1.js",
+          "type": "script",
+          "start": 6491,
+          "dur": 198,
+          "size": 4410
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2z6swggy068a8.js",
+          "type": "script",
+          "start": 6706,
+          "dur": 260,
+          "size": 3639
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3el6psubz76_0.js",
+          "type": "script",
+          "start": 6707,
+          "dur": 400,
+          "size": 9960
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3xrlgtd2wxqo5.js",
+          "type": "script",
+          "start": 6707,
+          "dur": 461,
+          "size": 10826
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0lxyeep5psl2j.js",
+          "type": "script",
+          "start": 6707,
+          "dur": 460,
+          "size": 10510
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/32bgqoahivmtt.js",
+          "type": "script",
+          "start": 6707,
+          "dur": 421,
+          "size": 10281
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3ym4ly4st20_2.js",
+          "type": "script",
+          "start": 6707,
+          "dur": 464,
+          "size": 12605
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3mddx6jbtd-67.js",
+          "type": "script",
+          "start": 6707,
+          "dur": 585,
+          "size": 23713
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0rlgxdx870oid.js",
+          "type": "script",
+          "start": 6708,
+          "dur": 714,
+          "size": 29584
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0jb605hsxoz1-.js",
+          "type": "script",
+          "start": 7638,
+          "dur": 156,
+          "size": 1306
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/11eqe-7kqo2ua.js",
+          "type": "script",
+          "start": 7681,
+          "dur": 249,
+          "size": 6925
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2dzo60g5k--z0.js",
+          "type": "script",
+          "start": 7682,
+          "dur": 403,
+          "size": 15547
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/044vmvl7631-v.js",
+          "type": "script",
+          "start": 7695,
+          "dur": 349,
+          "size": 10648
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3lxj5ahalye-p.js",
+          "type": "script",
+          "start": 7711,
+          "dur": 169,
+          "size": 1259
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/20t0t0dn2lq07.js",
+          "type": "script",
+          "start": 7714,
+          "dur": 353,
+          "size": 12814
+        },
+        {
+          "name": "http://localhost:3000/api/stores",
+          "type": "fetch",
+          "start": 7883,
+          "dur": 2284,
+          "size": 29111
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stores",
+          "type": "fetch",
+          "start": 8012,
+          "dur": 356,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_products_for_pos",
+          "type": "fetch",
+          "start": 8013,
+          "dur": 309,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/25kamkwpe2g-l.js",
+          "type": "script",
+          "start": 8279,
+          "dur": 201,
+          "size": 955
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2evy1rfayy5bk.js",
+          "type": "script",
+          "start": 8279,
+          "dur": 310,
+          "size": 8839
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1noop9c0d883h.js",
+          "type": "script",
+          "start": 8279,
+          "dur": 451,
+          "size": 16103
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2yp7p6d8rx8zf.js",
+          "type": "script",
+          "start": 8280,
+          "dur": 487,
+          "size": 17521
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0of1af27ph6ll.js",
+          "type": "script",
+          "start": 8342,
+          "dur": 245,
+          "size": 2079
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/01qehdwskedh-.js",
+          "type": "script",
+          "start": 8342,
+          "dur": 644,
+          "size": 35082
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2jbe4-pe2ml8a.js",
+          "type": "script",
+          "start": 8342,
+          "dur": 1763,
+          "size": 10714
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8480,
+          "dur": 409,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8481,
+          "dur": 419,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8481,
+          "dur": 401,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8481,
+          "dur": 505,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8481,
+          "dur": 452,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8482,
+          "dur": 536,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8482,
+          "dur": 393,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8482,
+          "dur": 428,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8482,
+          "dur": 514,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8483,
+          "dur": 503,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8486,
+          "dur": 433,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8488,
+          "dur": 498,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8489,
+          "dur": 622,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8490,
+          "dur": 500,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8493,
+          "dur": 613,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8494,
+          "dur": 509,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8497,
+          "dur": 515,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8498,
+          "dur": 591,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8499,
+          "dur": 600,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8500,
+          "dur": 600,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8915,
+          "dur": 367,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8918,
+          "dur": 381,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8920,
+          "dur": 385,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8934,
+          "dur": 359,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_dashboard_kpis",
+          "type": "fetch",
+          "start": 9067,
+          "dur": 308,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9079,
+          "dur": 324,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9105,
+          "dur": 306,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9198,
+          "dur": 286,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9200,
+          "dur": 293,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9203,
+          "dur": 293,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9205,
+          "dur": 270,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9211,
+          "dur": 300,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9213,
+          "dur": 290,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9215,
+          "dur": 303,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9217,
+          "dur": 351,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9220,
+          "dur": 356,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9225,
+          "dur": 308,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9235,
+          "dur": 349,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9237,
+          "dur": 361,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9240,
+          "dur": 350,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9268,
+          "dur": 337,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0zcrgv8hdu3f7.js",
+          "type": "script",
+          "start": 9417,
+          "dur": 622,
+          "size": 4984
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2avzmra-rn-ox.js",
+          "type": "script",
+          "start": 9467,
+          "dur": 730,
+          "size": 804
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_sales_dashboard_analytics",
+          "type": "fetch",
+          "start": 9471,
+          "dur": 647,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_sales_dashboard_analytics",
+          "type": "fetch",
+          "start": 9473,
+          "dur": 331,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/api/exchange-rates",
+          "type": "fetch",
+          "start": 10320,
+          "dur": 1087,
+          "size": 509
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stores",
+          "type": "fetch",
+          "start": 12899,
+          "dur": 308,
+          "size": 0
+        }
+      ],
+      "transfer": {
+        "requests": 122,
+        "failed": 21,
+        "transferBytes": 3523421,
+        "jsBytes": 2233280,
+        "cssBytes": 655953,
+        "imgBytes": 0,
+        "fontBytes": 487936,
+        "otherBytes": 146252,
+        "supabase": 50,
+        "appServer": 72,
+        "t0": 1795954486156,
+        "failedUrls": [
+          "+5228ms net::ERR_ABORTED http://localhost:3000/sw.js",
+          "+9292ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9298ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9306ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9312ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9782ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9782ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9783ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9783ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9783ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9783ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9783ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9783ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9783ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9783ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9783ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9784ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9784ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9784ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9784ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9784ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets"
+        ]
+      }
+    },
+    {
+      "iteration": 2,
+      "wallClockMs": 13439,
+      "shellReadyMs": 5084,
+      "ttfb": 38,
+      "fcp": 2140,
+      "lcp": 5084,
+      "cls": 0.3803,
+      "clsSources": [
+        {
+          "value": 0,
+          "at": 3948,
+          "node": null
+        },
+        {
+          "value": 0,
+          "at": 4558,
+          "node": null
+        },
+        {
+          "value": 0,
+          "at": 4862,
+          "node": null
+        },
+        {
+          "value": 0.0009,
+          "at": 5057,
+          "node": null
+        },
+        {
+          "value": 0.3157,
+          "at": 9083,
+          "node": "DIV mx-auto w-full max-w-4xl flex flex-col px-3 sm:px-6 min-h-full"
+        },
+        {
+          "value": 0.0539,
+          "at": 9745,
+          "node": "DIV mx-auto w-full max-w-4xl flex flex-col px-3 sm:px-6 min-h-full"
+        },
+        {
+          "value": 0.0098,
+          "at": 10000,
+          "node": "DIV min-w-0"
+        }
+      ],
+      "domContentLoaded": 2107,
+      "loadEvent": 4445,
+      "domSize": 650,
+      "longTasks": 5,
+      "longTasksMax": 266,
+      "tbtSyntheticMs": 524,
+      "resources": [
+        {
+          "name": "http://localhost:3000/_next/static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2",
+          "type": "link",
+          "start": 184,
+          "dur": 714,
+          "size": 23408
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
+          "type": "link",
+          "start": 184,
+          "dur": 1208,
+          "size": 48732
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/237858b39a32779d-s.p.2cyn07wtgehh0.woff2",
+          "type": "link",
+          "start": 184,
+          "dur": 749,
+          "size": 22620
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/d902bc2bfdd0a4cb-s.p.1g73gv09-xcb6.woff2",
+          "type": "link",
+          "start": 184,
+          "dur": 564,
+          "size": 15340
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+          "type": "link",
+          "start": 184,
+          "dur": 857,
+          "size": 29588
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/e63b65bb308a9351-s.p.3j3877k49yy0l.woff2",
+          "type": "link",
+          "start": 184,
+          "dur": 1171,
+          "size": 15984
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/db545dba463279ae-s.p.1cp9-4nby68jc.woff2",
+          "type": "link",
+          "start": 184,
+          "dur": 1751,
+          "size": 90396
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1w40njn5sv5b_.css",
+          "type": "link",
+          "start": 198,
+          "dur": 336,
+          "size": 2081
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/25ho5ebw8fzlk.css",
+          "type": "link",
+          "start": 198,
+          "dur": 1644,
+          "size": 80914
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3xaeokn-126jd.js",
+          "type": "link",
+          "start": 198,
+          "dur": 1837,
+          "size": 8793
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/25n2hk6zt1fxn.js",
+          "type": "script",
+          "start": 199,
+          "dur": 2273,
+          "size": 10423
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/00a25c17zhx4j.js",
+          "type": "script",
+          "start": 199,
+          "dur": 2939,
+          "size": 44732
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2cvd0assw1giz.js",
+          "type": "script",
+          "start": 199,
+          "dur": 3454,
+          "size": 65848
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/turbopack-18_5df4vs6w4n.js",
+          "type": "script",
+          "start": 199,
+          "dur": 2135,
+          "size": 4361
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/36faaszwbype9.js",
+          "type": "script",
+          "start": 199,
+          "dur": 2137,
+          "size": 4047
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3b9_6mg7w35xc.js",
+          "type": "script",
+          "start": 199,
+          "dur": 2280,
+          "size": 10442
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3ufd6tga8x5rb.js",
+          "type": "script",
+          "start": 199,
+          "dur": 2502,
+          "size": 8212
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1-b-x0_35e2en.js",
+          "type": "script",
+          "start": 199,
+          "dur": 2545,
+          "size": 10487
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/38vc83s9hqot-.js",
+          "type": "script",
+          "start": 199,
+          "dur": 2635,
+          "size": 8599
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/26tp5zpn2ov4b.js",
+          "type": "script",
+          "start": 199,
+          "dur": 2652,
+          "size": 9424
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0mr1tqpw82r96.js",
+          "type": "script",
+          "start": 199,
+          "dur": 2838,
+          "size": 9022
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1k15tmj4ykx9-.js",
+          "type": "script",
+          "start": 199,
+          "dur": 3374,
+          "size": 28185
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0dp797581sw5n.js",
+          "type": "script",
+          "start": 199,
+          "dur": 3438,
+          "size": 25833
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1mdfltpon528q.js",
+          "type": "script",
+          "start": 199,
+          "dur": 3310,
+          "size": 11053
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/23lzx10_vpa7z.js",
+          "type": "script",
+          "start": 199,
+          "dur": 3389,
+          "size": 9725
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/19r-v48lrylwa.js",
+          "type": "script",
+          "start": 199,
+          "dur": 3654,
+          "size": 12577
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1_a8wnu8t5yjo.js",
+          "type": "script",
+          "start": 199,
+          "dur": 3875,
+          "size": 54554
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/08ozx7-j5-fia.js",
+          "type": "script",
+          "start": 199,
+          "dur": 3751,
+          "size": 5137
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1nwf_5w2d_3da.js",
+          "type": "script",
+          "start": 199,
+          "dur": 3767,
+          "size": 10910
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/262lqgfyn190a.js",
+          "type": "script",
+          "start": 199,
+          "dur": 3796,
+          "size": 11857
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2co4m9jfzv_g8.js",
+          "type": "script",
+          "start": 199,
+          "dur": 4103,
+          "size": 43325
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3z57bkryo0uzc.js",
+          "type": "script",
+          "start": 199,
+          "dur": 3846,
+          "size": 2039
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0dsgb9ri4hs7y.js",
+          "type": "script",
+          "start": 199,
+          "dur": 3939,
+          "size": 1402
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1uiu7ph6fnmlj.js",
+          "type": "script",
+          "start": 199,
+          "dur": 3996,
+          "size": 8222
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3vapgeed-9qfe.js",
+          "type": "script",
+          "start": 199,
+          "dur": 3968,
+          "size": 1026
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3pt6colyodbvc.js",
+          "type": "script",
+          "start": 199,
+          "dur": 4060,
+          "size": 5882
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2",
+          "type": "link",
+          "start": 3910,
+          "dur": 33,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
+          "type": "link",
+          "start": 3911,
+          "dur": 35,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/237858b39a32779d-s.p.2cyn07wtgehh0.woff2",
+          "type": "link",
+          "start": 3912,
+          "dur": 37,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+          "type": "link",
+          "start": 3933,
+          "dur": 16,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/d902bc2bfdd0a4cb-s.p.1g73gv09-xcb6.woff2",
+          "type": "link",
+          "start": 3934,
+          "dur": 15,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/db545dba463279ae-s.p.1cp9-4nby68jc.woff2",
+          "type": "link",
+          "start": 3934,
+          "dur": 16,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/e63b65bb308a9351-s.p.3j3877k49yy0l.woff2",
+          "type": "link",
+          "start": 3934,
+          "dur": 15,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/sw.js",
+          "type": "fetch",
+          "start": 4966,
+          "dur": 174,
+          "size": 300
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/auth/v1/user",
+          "type": "fetch",
+          "start": 5038,
+          "dur": 345,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0wanbcnvf5o6c.js",
+          "type": "script",
+          "start": 5150,
+          "dur": 183,
+          "size": 2728
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/profiles",
+          "type": "fetch",
+          "start": 5394,
+          "dur": 397,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/user_store_memberships",
+          "type": "fetch",
+          "start": 5797,
+          "dur": 352,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/user_store_memberships",
+          "type": "fetch",
+          "start": 6155,
+          "dur": 316,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/20q39fpgd-pk1.js",
+          "type": "script",
+          "start": 6489,
+          "dur": 173,
+          "size": 4410
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2z6swggy068a8.js",
+          "type": "script",
+          "start": 6678,
+          "dur": 256,
+          "size": 3639
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3el6psubz76_0.js",
+          "type": "script",
+          "start": 6678,
+          "dur": 392,
+          "size": 9960
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3xrlgtd2wxqo5.js",
+          "type": "script",
+          "start": 6679,
+          "dur": 427,
+          "size": 10826
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0lxyeep5psl2j.js",
+          "type": "script",
+          "start": 6679,
+          "dur": 455,
+          "size": 10510
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/32bgqoahivmtt.js",
+          "type": "script",
+          "start": 6679,
+          "dur": 413,
+          "size": 10281
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3ym4ly4st20_2.js",
+          "type": "script",
+          "start": 6680,
+          "dur": 463,
+          "size": 12605
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3mddx6jbtd-67.js",
+          "type": "script",
+          "start": 6680,
+          "dur": 591,
+          "size": 23713
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0rlgxdx870oid.js",
+          "type": "script",
+          "start": 6680,
+          "dur": 712,
+          "size": 29584
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0jb605hsxoz1-.js",
+          "type": "script",
+          "start": 7609,
+          "dur": 184,
+          "size": 1306
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/11eqe-7kqo2ua.js",
+          "type": "script",
+          "start": 7634,
+          "dur": 260,
+          "size": 6925
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2dzo60g5k--z0.js",
+          "type": "script",
+          "start": 7640,
+          "dur": 410,
+          "size": 15547
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/044vmvl7631-v.js",
+          "type": "script",
+          "start": 7661,
+          "dur": 383,
+          "size": 10648
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3lxj5ahalye-p.js",
+          "type": "script",
+          "start": 7677,
+          "dur": 174,
+          "size": 1259
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/20t0t0dn2lq07.js",
+          "type": "script",
+          "start": 7678,
+          "dur": 378,
+          "size": 12814
+        },
+        {
+          "name": "http://localhost:3000/api/stores",
+          "type": "fetch",
+          "start": 7808,
+          "dur": 1788,
+          "size": 29111
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stores",
+          "type": "fetch",
+          "start": 7901,
+          "dur": 434,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_products_for_pos",
+          "type": "fetch",
+          "start": 7902,
+          "dur": 378,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/25kamkwpe2g-l.js",
+          "type": "script",
+          "start": 7954,
+          "dur": 183,
+          "size": 955
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2evy1rfayy5bk.js",
+          "type": "script",
+          "start": 7954,
+          "dur": 228,
+          "size": 8839
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1noop9c0d883h.js",
+          "type": "script",
+          "start": 7955,
+          "dur": 517,
+          "size": 16103
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2yp7p6d8rx8zf.js",
+          "type": "script",
+          "start": 7955,
+          "dur": 580,
+          "size": 17521
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0of1af27ph6ll.js",
+          "type": "script",
+          "start": 7964,
+          "dur": 282,
+          "size": 2079
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/01qehdwskedh-.js",
+          "type": "script",
+          "start": 7964,
+          "dur": 687,
+          "size": 35082
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2jbe4-pe2ml8a.js",
+          "type": "script",
+          "start": 7964,
+          "dur": 570,
+          "size": 10714
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8345,
+          "dur": 400,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8346,
+          "dur": 507,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8348,
+          "dur": 433,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8349,
+          "dur": 494,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8350,
+          "dur": 419,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8351,
+          "dur": 424,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8352,
+          "dur": 1115,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8354,
+          "dur": 549,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8355,
+          "dur": 512,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8356,
+          "dur": 989,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8358,
+          "dur": 537,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8359,
+          "dur": 1043,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8360,
+          "dur": 578,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8362,
+          "dur": 610,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8363,
+          "dur": 375,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8368,
+          "dur": 384,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8371,
+          "dur": 388,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8374,
+          "dur": 419,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8377,
+          "dur": 419,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8379,
+          "dur": 480,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8798,
+          "dur": 347,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8800,
+          "dur": 309,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8803,
+          "dur": 335,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8805,
+          "dur": 332,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8834,
+          "dur": 318,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8850,
+          "dur": 309,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8855,
+          "dur": 348,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8869,
+          "dur": 298,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_dashboard_kpis",
+          "type": "fetch",
+          "start": 9075,
+          "dur": 359,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9100,
+          "dur": 348,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9134,
+          "dur": 326,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9178,
+          "dur": 303,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9203,
+          "dur": 335,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9266,
+          "dur": 301,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9275,
+          "dur": 265,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9278,
+          "dur": 312,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9280,
+          "dur": 301,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9283,
+          "dur": 321,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9351,
+          "dur": 317,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9450,
+          "dur": 289,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0zcrgv8hdu3f7.js",
+          "type": "script",
+          "start": 9472,
+          "dur": 203,
+          "size": 4984
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2avzmra-rn-ox.js",
+          "type": "script",
+          "start": 9495,
+          "dur": 166,
+          "size": 804
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_sales_dashboard_analytics",
+          "type": "fetch",
+          "start": 9499,
+          "dur": 551,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_sales_dashboard_analytics",
+          "type": "fetch",
+          "start": 9500,
+          "dur": 661,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/api/exchange-rates",
+          "type": "fetch",
+          "start": 9843,
+          "dur": 1156,
+          "size": 509
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9861,
+          "dur": 313,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stores",
+          "type": "fetch",
+          "start": 12840,
+          "dur": 360,
+          "size": 0
+        }
+      ],
+      "transfer": {
+        "requests": 122,
+        "failed": 21,
+        "transferBytes": 3523421,
+        "jsBytes": 2233280,
+        "cssBytes": 655953,
+        "imgBytes": 0,
+        "fontBytes": 487936,
+        "otherBytes": 146252,
+        "supabase": 50,
+        "appServer": 72,
+        "t0": 1795954499690,
+        "failedUrls": [
+          "+5154ms net::ERR_ABORTED http://localhost:3000/sw.js",
+          "+9261ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9261ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9264ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9270ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9277ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9280ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9283ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9292ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9457ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9761ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9840ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9840ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9840ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9840ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9840ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9840ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9840ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9852ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9852ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+10352ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets"
+        ]
+      }
+    },
+    {
+      "iteration": 3,
+      "wallClockMs": 13992,
+      "shellReadyMs": 5208,
+      "ttfb": 17,
+      "fcp": 2288,
+      "lcp": 5208,
+      "cls": 0.3803,
+      "clsSources": [
+        {
+          "value": 0,
+          "at": 3961,
+          "node": null
+        },
+        {
+          "value": 0,
+          "at": 4884,
+          "node": null
+        },
+        {
+          "value": 0.0009,
+          "at": 5174,
+          "node": null
+        },
+        {
+          "value": 0.3157,
+          "at": 9284,
+          "node": "DIV mx-auto w-full max-w-4xl flex flex-col px-3 sm:px-6 min-h-full"
+        },
+        {
+          "value": 0.0539,
+          "at": 10158,
+          "node": "DIV mx-auto w-full max-w-4xl flex flex-col px-3 sm:px-6 min-h-full"
+        },
+        {
+          "value": 0.0098,
+          "at": 10313,
+          "node": "DIV min-w-0"
+        }
+      ],
+      "domContentLoaded": 2278,
+      "loadEvent": 4471,
+      "domSize": 659,
+      "longTasks": 5,
+      "longTasksMax": 298,
+      "tbtSyntheticMs": 621,
+      "resources": [
+        {
+          "name": "http://localhost:3000/_next/static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2",
+          "type": "link",
+          "start": 183,
+          "dur": 744,
+          "size": 23408
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/237858b39a32779d-s.p.2cyn07wtgehh0.woff2",
+          "type": "link",
+          "start": 183,
+          "dur": 774,
+          "size": 22620
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
+          "type": "link",
+          "start": 183,
+          "dur": 1237,
+          "size": 48732
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/d902bc2bfdd0a4cb-s.p.1g73gv09-xcb6.woff2",
+          "type": "link",
+          "start": 183,
+          "dur": 593,
+          "size": 15340
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+          "type": "link",
+          "start": 183,
+          "dur": 887,
+          "size": 29588
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/e63b65bb308a9351-s.p.3j3877k49yy0l.woff2",
+          "type": "link",
+          "start": 183,
+          "dur": 1201,
+          "size": 15984
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/db545dba463279ae-s.p.1cp9-4nby68jc.woff2",
+          "type": "link",
+          "start": 183,
+          "dur": 1774,
+          "size": 90396
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1w40njn5sv5b_.css",
+          "type": "link",
+          "start": 199,
+          "dur": 327,
+          "size": 2081
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/25ho5ebw8fzlk.css",
+          "type": "link",
+          "start": 199,
+          "dur": 1658,
+          "size": 80914
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3xaeokn-126jd.js",
+          "type": "link",
+          "start": 199,
+          "dur": 1858,
+          "size": 8793
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/25n2hk6zt1fxn.js",
+          "type": "script",
+          "start": 200,
+          "dur": 2165,
+          "size": 10423
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/00a25c17zhx4j.js",
+          "type": "script",
+          "start": 200,
+          "dur": 3016,
+          "size": 44732
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/turbopack-18_5df4vs6w4n.js",
+          "type": "script",
+          "start": 200,
+          "dur": 2214,
+          "size": 4361
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/36faaszwbype9.js",
+          "type": "script",
+          "start": 200,
+          "dur": 2229,
+          "size": 4047
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3b9_6mg7w35xc.js",
+          "type": "script",
+          "start": 200,
+          "dur": 2357,
+          "size": 10442
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2cvd0assw1giz.js",
+          "type": "script",
+          "start": 200,
+          "dur": 3502,
+          "size": 65848
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3ufd6tga8x5rb.js",
+          "type": "script",
+          "start": 200,
+          "dur": 2572,
+          "size": 8212
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1-b-x0_35e2en.js",
+          "type": "script",
+          "start": 200,
+          "dur": 2593,
+          "size": 10487
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/38vc83s9hqot-.js",
+          "type": "script",
+          "start": 200,
+          "dur": 2608,
+          "size": 8599
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/26tp5zpn2ov4b.js",
+          "type": "script",
+          "start": 200,
+          "dur": 2715,
+          "size": 9424
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0mr1tqpw82r96.js",
+          "type": "script",
+          "start": 201,
+          "dur": 2980,
+          "size": 9022
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0dp797581sw5n.js",
+          "type": "script",
+          "start": 201,
+          "dur": 3408,
+          "size": 25833
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1k15tmj4ykx9-.js",
+          "type": "script",
+          "start": 201,
+          "dur": 3430,
+          "size": 28185
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1mdfltpon528q.js",
+          "type": "script",
+          "start": 201,
+          "dur": 3461,
+          "size": 11053
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1_a8wnu8t5yjo.js",
+          "type": "script",
+          "start": 201,
+          "dur": 3895,
+          "size": 54554
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/23lzx10_vpa7z.js",
+          "type": "script",
+          "start": 201,
+          "dur": 3457,
+          "size": 9725
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/08ozx7-j5-fia.js",
+          "type": "script",
+          "start": 201,
+          "dur": 3775,
+          "size": 5137
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/19r-v48lrylwa.js",
+          "type": "script",
+          "start": 201,
+          "dur": 3816,
+          "size": 12577
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1nwf_5w2d_3da.js",
+          "type": "script",
+          "start": 201,
+          "dur": 3857,
+          "size": 10910
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/262lqgfyn190a.js",
+          "type": "script",
+          "start": 201,
+          "dur": 3881,
+          "size": 11857
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3z57bkryo0uzc.js",
+          "type": "script",
+          "start": 201,
+          "dur": 3958,
+          "size": 2039
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2co4m9jfzv_g8.js",
+          "type": "script",
+          "start": 201,
+          "dur": 4158,
+          "size": 43325
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1uiu7ph6fnmlj.js",
+          "type": "script",
+          "start": 201,
+          "dur": 4074,
+          "size": 8222
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0dsgb9ri4hs7y.js",
+          "type": "script",
+          "start": 201,
+          "dur": 4024,
+          "size": 1402
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3vapgeed-9qfe.js",
+          "type": "script",
+          "start": 201,
+          "dur": 4059,
+          "size": 1026
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3pt6colyodbvc.js",
+          "type": "script",
+          "start": 201,
+          "dur": 4116,
+          "size": 5882
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2",
+          "type": "link",
+          "start": 3925,
+          "dur": 2,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
+          "type": "link",
+          "start": 3928,
+          "dur": 5,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/237858b39a32779d-s.p.2cyn07wtgehh0.woff2",
+          "type": "link",
+          "start": 3929,
+          "dur": 4,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+          "type": "link",
+          "start": 3929,
+          "dur": 4,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/d902bc2bfdd0a4cb-s.p.1g73gv09-xcb6.woff2",
+          "type": "link",
+          "start": 3931,
+          "dur": 3,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/db545dba463279ae-s.p.1cp9-4nby68jc.woff2",
+          "type": "link",
+          "start": 3932,
+          "dur": 45,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/e63b65bb308a9351-s.p.3j3877k49yy0l.woff2",
+          "type": "link",
+          "start": 3932,
+          "dur": 44,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/sw.js",
+          "type": "fetch",
+          "start": 4975,
+          "dur": 158,
+          "size": 300
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/auth/v1/user",
+          "type": "fetch",
+          "start": 5114,
+          "dur": 349,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0wanbcnvf5o6c.js",
+          "type": "script",
+          "start": 5189,
+          "dur": 179,
+          "size": 2728
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/profiles",
+          "type": "fetch",
+          "start": 5478,
+          "dur": 341,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/user_store_memberships",
+          "type": "fetch",
+          "start": 5863,
+          "dur": 337,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/user_store_memberships",
+          "type": "fetch",
+          "start": 6215,
+          "dur": 350,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/20q39fpgd-pk1.js",
+          "type": "script",
+          "start": 6586,
+          "dur": 191,
+          "size": 4410
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2z6swggy068a8.js",
+          "type": "script",
+          "start": 6800,
+          "dur": 258,
+          "size": 3639
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3el6psubz76_0.js",
+          "type": "script",
+          "start": 6800,
+          "dur": 399,
+          "size": 9960
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3xrlgtd2wxqo5.js",
+          "type": "script",
+          "start": 6800,
+          "dur": 460,
+          "size": 10826
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0lxyeep5psl2j.js",
+          "type": "script",
+          "start": 6800,
+          "dur": 462,
+          "size": 10510
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/32bgqoahivmtt.js",
+          "type": "script",
+          "start": 6801,
+          "dur": 413,
+          "size": 10281
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3ym4ly4st20_2.js",
+          "type": "script",
+          "start": 6801,
+          "dur": 463,
+          "size": 12605
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3mddx6jbtd-67.js",
+          "type": "script",
+          "start": 6801,
+          "dur": 585,
+          "size": 23713
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0rlgxdx870oid.js",
+          "type": "script",
+          "start": 6801,
+          "dur": 713,
+          "size": 29584
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0jb605hsxoz1-.js",
+          "type": "script",
+          "start": 7728,
+          "dur": 158,
+          "size": 1306
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/11eqe-7kqo2ua.js",
+          "type": "script",
+          "start": 7729,
+          "dur": 286,
+          "size": 6925
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2dzo60g5k--z0.js",
+          "type": "script",
+          "start": 7729,
+          "dur": 400,
+          "size": 15547
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/044vmvl7631-v.js",
+          "type": "script",
+          "start": 7730,
+          "dur": 365,
+          "size": 10648
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3lxj5ahalye-p.js",
+          "type": "script",
+          "start": 7730,
+          "dur": 185,
+          "size": 1259
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/20t0t0dn2lq07.js",
+          "type": "script",
+          "start": 7730,
+          "dur": 385,
+          "size": 12814
+        },
+        {
+          "name": "http://localhost:3000/api/stores",
+          "type": "fetch",
+          "start": 7929,
+          "dur": 1767,
+          "size": 29111
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stores",
+          "type": "fetch",
+          "start": 8074,
+          "dur": 356,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_products_for_pos",
+          "type": "fetch",
+          "start": 8075,
+          "dur": 398,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/25kamkwpe2g-l.js",
+          "type": "script",
+          "start": 8116,
+          "dur": 157,
+          "size": 955
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2evy1rfayy5bk.js",
+          "type": "script",
+          "start": 8118,
+          "dur": 269,
+          "size": 8839
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1noop9c0d883h.js",
+          "type": "script",
+          "start": 8119,
+          "dur": 468,
+          "size": 16103
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2yp7p6d8rx8zf.js",
+          "type": "script",
+          "start": 8126,
+          "dur": 464,
+          "size": 17521
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0of1af27ph6ll.js",
+          "type": "script",
+          "start": 8271,
+          "dur": 217,
+          "size": 2079
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/01qehdwskedh-.js",
+          "type": "script",
+          "start": 8273,
+          "dur": 516,
+          "size": 35082
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2jbe4-pe2ml8a.js",
+          "type": "script",
+          "start": 8273,
+          "dur": 421,
+          "size": 10714
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8481,
+          "dur": 494,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8482,
+          "dur": 488,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8485,
+          "dur": 601,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8486,
+          "dur": 388,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8487,
+          "dur": 423,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8490,
+          "dur": 469,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8492,
+          "dur": 433,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8493,
+          "dur": 520,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8493,
+          "dur": 525,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8495,
+          "dur": 611,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8497,
+          "dur": 582,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8498,
+          "dur": 601,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8500,
+          "dur": 506,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8501,
+          "dur": 612,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8503,
+          "dur": 307,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8504,
+          "dur": 313,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8505,
+          "dur": 383,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8507,
+          "dur": 375,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8508,
+          "dur": 388,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8509,
+          "dur": 408,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8996,
+          "dur": 329,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8998,
+          "dur": 291,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9025,
+          "dur": 356,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9028,
+          "dur": 362,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9028,
+          "dur": 381,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9031,
+          "dur": 367,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9031,
+          "dur": 343,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9032,
+          "dur": 427,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9033,
+          "dur": 426,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9033,
+          "dur": 428,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9033,
+          "dur": 370,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9033,
+          "dur": 392,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9065,
+          "dur": 353,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9075,
+          "dur": 357,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9079,
+          "dur": 385,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_dashboard_kpis",
+          "type": "fetch",
+          "start": 9279,
+          "dur": 404,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9308,
+          "dur": 316,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9310,
+          "dur": 301,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9311,
+          "dur": 348,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9313,
+          "dur": 348,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9315,
+          "dur": 343,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0zcrgv8hdu3f7.js",
+          "type": "script",
+          "start": 9870,
+          "dur": 189,
+          "size": 4984
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2avzmra-rn-ox.js",
+          "type": "script",
+          "start": 9898,
+          "dur": 165,
+          "size": 804
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_sales_dashboard_analytics",
+          "type": "fetch",
+          "start": 9903,
+          "dur": 616,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_sales_dashboard_analytics",
+          "type": "fetch",
+          "start": 9904,
+          "dur": 655,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/api/exchange-rates",
+          "type": "fetch",
+          "start": 10198,
+          "dur": 1173,
+          "size": 509
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stores",
+          "type": "fetch",
+          "start": 12963,
+          "dur": 337,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "type": "fetch",
+          "start": 13309,
+          "dur": 351,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "type": "fetch",
+          "start": 13310,
+          "dur": 349,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "type": "fetch",
+          "start": 13315,
+          "dur": 387,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "type": "fetch",
+          "start": 13316,
+          "dur": 357,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "type": "fetch",
+          "start": 13320,
+          "dur": 374,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "type": "fetch",
+          "start": 13322,
+          "dur": 338,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "type": "fetch",
+          "start": 13322,
+          "dur": 308,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "type": "fetch",
+          "start": 13322,
+          "dur": 366,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "type": "fetch",
+          "start": 13322,
+          "dur": 359,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "type": "fetch",
+          "start": 13322,
+          "dur": 293,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "type": "fetch",
+          "start": 13323,
+          "dur": 299,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "type": "fetch",
+          "start": 13323,
+          "dur": 342,
+          "size": 0
+        }
+      ],
+      "transfer": {
+        "requests": 134,
+        "failed": 33,
+        "transferBytes": 3523421,
+        "jsBytes": 2233280,
+        "cssBytes": 655953,
+        "imgBytes": 0,
+        "fontBytes": 487936,
+        "otherBytes": 146252,
+        "supabase": 62,
+        "appServer": 72,
+        "t0": 1795954513265,
+        "failedUrls": [
+          "+5217ms net::ERR_ABORTED http://localhost:3000/sw.js",
+          "+9311ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9363ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9388ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9388ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9400ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9408ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9412ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9422ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9425ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9467ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9471ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9480ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9482ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9484ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9492ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9616ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9633ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9679ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9679ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9679ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+13626ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "+13662ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "+13667ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "+13669ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "+13669ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "+13669ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "+13673ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "+13680ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "+13686ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "+13698ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "+13712ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "+13722ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements"
+        ]
+      }
+    },
+    {
+      "iteration": 4,
+      "wallClockMs": 13656,
+      "shellReadyMs": 5100,
+      "ttfb": 38,
+      "fcp": 2244,
+      "lcp": 5100,
+      "cls": 0.3878,
+      "clsSources": [
+        {
+          "value": 0,
+          "at": 2845,
+          "node": null
+        },
+        {
+          "value": 0,
+          "at": 4008,
+          "node": null
+        },
+        {
+          "value": 0,
+          "at": 4769,
+          "node": null
+        },
+        {
+          "value": 0.0009,
+          "at": 5069,
+          "node": null
+        },
+        {
+          "value": 0.3157,
+          "at": 8707,
+          "node": "DIV mx-auto w-full max-w-4xl flex flex-col px-3 sm:px-6 min-h-full"
+        },
+        {
+          "value": 0.0539,
+          "at": 9543,
+          "node": "DIV mx-auto w-full max-w-4xl flex flex-col px-3 sm:px-6 min-h-full"
+        },
+        {
+          "value": 0.0098,
+          "at": 9850,
+          "node": "DIV min-w-0"
+        },
+        {
+          "value": 0.0074,
+          "at": 10060,
+          "node": "SECTION grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 items-start"
+        }
+      ],
+      "domContentLoaded": 2208,
+      "loadEvent": 4473,
+      "domSize": 659,
+      "longTasks": 5,
+      "longTasksMax": 259,
+      "tbtSyntheticMs": 561,
+      "resources": [
+        {
+          "name": "http://localhost:3000/_next/static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2",
+          "type": "link",
+          "start": 172,
+          "dur": 726,
+          "size": 23408
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
+          "type": "link",
+          "start": 174,
+          "dur": 1217,
+          "size": 48732
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/237858b39a32779d-s.p.2cyn07wtgehh0.woff2",
+          "type": "link",
+          "start": 180,
+          "dur": 754,
+          "size": 22620
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+          "type": "link",
+          "start": 180,
+          "dur": 862,
+          "size": 29588
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/d902bc2bfdd0a4cb-s.p.1g73gv09-xcb6.woff2",
+          "type": "link",
+          "start": 180,
+          "dur": 568,
+          "size": 15340
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/e63b65bb308a9351-s.p.3j3877k49yy0l.woff2",
+          "type": "link",
+          "start": 180,
+          "dur": 1175,
+          "size": 15984
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/db545dba463279ae-s.p.1cp9-4nby68jc.woff2",
+          "type": "link",
+          "start": 180,
+          "dur": 1755,
+          "size": 90396
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1w40njn5sv5b_.css",
+          "type": "link",
+          "start": 183,
+          "dur": 350,
+          "size": 2081
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/25ho5ebw8fzlk.css",
+          "type": "link",
+          "start": 183,
+          "dur": 1659,
+          "size": 80914
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3xaeokn-126jd.js",
+          "type": "link",
+          "start": 183,
+          "dur": 1853,
+          "size": 8793
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/turbopack-18_5df4vs6w4n.js",
+          "type": "script",
+          "start": 183,
+          "dur": 2217,
+          "size": 4361
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/25n2hk6zt1fxn.js",
+          "type": "script",
+          "start": 183,
+          "dur": 2350,
+          "size": 10423
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/00a25c17zhx4j.js",
+          "type": "script",
+          "start": 183,
+          "dur": 3054,
+          "size": 44732
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2cvd0assw1giz.js",
+          "type": "script",
+          "start": 183,
+          "dur": 3550,
+          "size": 65848
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/36faaszwbype9.js",
+          "type": "script",
+          "start": 183,
+          "dur": 2225,
+          "size": 4047
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3b9_6mg7w35xc.js",
+          "type": "script",
+          "start": 183,
+          "dur": 2381,
+          "size": 10442
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3ufd6tga8x5rb.js",
+          "type": "script",
+          "start": 183,
+          "dur": 2567,
+          "size": 8212
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1-b-x0_35e2en.js",
+          "type": "script",
+          "start": 183,
+          "dur": 2618,
+          "size": 10487
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/38vc83s9hqot-.js",
+          "type": "script",
+          "start": 183,
+          "dur": 2711,
+          "size": 8599
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/26tp5zpn2ov4b.js",
+          "type": "script",
+          "start": 183,
+          "dur": 2754,
+          "size": 9424
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0mr1tqpw82r96.js",
+          "type": "script",
+          "start": 183,
+          "dur": 2925,
+          "size": 9022
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1k15tmj4ykx9-.js",
+          "type": "script",
+          "start": 183,
+          "dur": 3450,
+          "size": 28185
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0dp797581sw5n.js",
+          "type": "script",
+          "start": 183,
+          "dur": 3511,
+          "size": 25833
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1mdfltpon528q.js",
+          "type": "script",
+          "start": 183,
+          "dur": 3450,
+          "size": 11053
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/23lzx10_vpa7z.js",
+          "type": "script",
+          "start": 183,
+          "dur": 3489,
+          "size": 9725
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1_a8wnu8t5yjo.js",
+          "type": "script",
+          "start": 183,
+          "dur": 3952,
+          "size": 54554
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1nwf_5w2d_3da.js",
+          "type": "script",
+          "start": 183,
+          "dur": 3875,
+          "size": 10910
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/19r-v48lrylwa.js",
+          "type": "script",
+          "start": 183,
+          "dur": 3890,
+          "size": 12577
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/262lqgfyn190a.js",
+          "type": "script",
+          "start": 183,
+          "dur": 3913,
+          "size": 11857
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/08ozx7-j5-fia.js",
+          "type": "script",
+          "start": 184,
+          "dur": 3859,
+          "size": 5137
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2co4m9jfzv_g8.js",
+          "type": "script",
+          "start": 184,
+          "dur": 4197,
+          "size": 43325
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3z57bkryo0uzc.js",
+          "type": "script",
+          "start": 184,
+          "dur": 4083,
+          "size": 2039
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0dsgb9ri4hs7y.js",
+          "type": "script",
+          "start": 184,
+          "dur": 4069,
+          "size": 1402
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3vapgeed-9qfe.js",
+          "type": "script",
+          "start": 184,
+          "dur": 4098,
+          "size": 1026
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1uiu7ph6fnmlj.js",
+          "type": "script",
+          "start": 184,
+          "dur": 4176,
+          "size": 8222
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3pt6colyodbvc.js",
+          "type": "script",
+          "start": 184,
+          "dur": 4184,
+          "size": 5882
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2",
+          "type": "link",
+          "start": 3994,
+          "dur": 8,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
+          "type": "link",
+          "start": 3995,
+          "dur": 42,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/237858b39a32779d-s.p.2cyn07wtgehh0.woff2",
+          "type": "link",
+          "start": 3995,
+          "dur": 43,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+          "type": "link",
+          "start": 3995,
+          "dur": 45,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/d902bc2bfdd0a4cb-s.p.1g73gv09-xcb6.woff2",
+          "type": "link",
+          "start": 3995,
+          "dur": 46,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/db545dba463279ae-s.p.1cp9-4nby68jc.woff2",
+          "type": "link",
+          "start": 3996,
+          "dur": 50,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/e63b65bb308a9351-s.p.3j3877k49yy0l.woff2",
+          "type": "link",
+          "start": 3996,
+          "dur": 49,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/sw.js",
+          "type": "fetch",
+          "start": 4885,
+          "dur": 155,
+          "size": 300
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/auth/v1/user",
+          "type": "fetch",
+          "start": 5040,
+          "dur": 336,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0wanbcnvf5o6c.js",
+          "type": "script",
+          "start": 5080,
+          "dur": 166,
+          "size": 2728
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/profiles",
+          "type": "fetch",
+          "start": 5385,
+          "dur": 342,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/user_store_memberships",
+          "type": "fetch",
+          "start": 5740,
+          "dur": 319,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/user_store_memberships",
+          "type": "fetch",
+          "start": 6067,
+          "dur": 317,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/20q39fpgd-pk1.js",
+          "type": "script",
+          "start": 6406,
+          "dur": 171,
+          "size": 4410
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2z6swggy068a8.js",
+          "type": "script",
+          "start": 6593,
+          "dur": 240,
+          "size": 3639
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3el6psubz76_0.js",
+          "type": "script",
+          "start": 6594,
+          "dur": 390,
+          "size": 9960
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3xrlgtd2wxqo5.js",
+          "type": "script",
+          "start": 6594,
+          "dur": 441,
+          "size": 10826
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0lxyeep5psl2j.js",
+          "type": "script",
+          "start": 6601,
+          "dur": 434,
+          "size": 10510
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/32bgqoahivmtt.js",
+          "type": "script",
+          "start": 6602,
+          "dur": 404,
+          "size": 10281
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3ym4ly4st20_2.js",
+          "type": "script",
+          "start": 6603,
+          "dur": 453,
+          "size": 12605
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3mddx6jbtd-67.js",
+          "type": "script",
+          "start": 6603,
+          "dur": 602,
+          "size": 23713
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0rlgxdx870oid.js",
+          "type": "script",
+          "start": 6604,
+          "dur": 716,
+          "size": 29584
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0jb605hsxoz1-.js",
+          "type": "script",
+          "start": 7480,
+          "dur": 156,
+          "size": 1306
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/11eqe-7kqo2ua.js",
+          "type": "script",
+          "start": 7481,
+          "dur": 270,
+          "size": 6925
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2dzo60g5k--z0.js",
+          "type": "script",
+          "start": 7481,
+          "dur": 413,
+          "size": 15547
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/044vmvl7631-v.js",
+          "type": "script",
+          "start": 7482,
+          "dur": 383,
+          "size": 10648
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3lxj5ahalye-p.js",
+          "type": "script",
+          "start": 7482,
+          "dur": 161,
+          "size": 1259
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/20t0t0dn2lq07.js",
+          "type": "script",
+          "start": 7482,
+          "dur": 396,
+          "size": 12814
+        },
+        {
+          "name": "http://localhost:3000/api/stores",
+          "type": "fetch",
+          "start": 7575,
+          "dur": 1719,
+          "size": 29111
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stores",
+          "type": "fetch",
+          "start": 7705,
+          "dur": 391,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_products_for_pos",
+          "type": "fetch",
+          "start": 7733,
+          "dur": 969,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/25kamkwpe2g-l.js",
+          "type": "script",
+          "start": 7755,
+          "dur": 181,
+          "size": 955
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2evy1rfayy5bk.js",
+          "type": "script",
+          "start": 7756,
+          "dur": 223,
+          "size": 8839
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1noop9c0d883h.js",
+          "type": "script",
+          "start": 7756,
+          "dur": 578,
+          "size": 16103
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2yp7p6d8rx8zf.js",
+          "type": "script",
+          "start": 7756,
+          "dur": 609,
+          "size": 17521
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0of1af27ph6ll.js",
+          "type": "script",
+          "start": 7763,
+          "dur": 340,
+          "size": 2079
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/01qehdwskedh-.js",
+          "type": "script",
+          "start": 7765,
+          "dur": 696,
+          "size": 35082
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2jbe4-pe2ml8a.js",
+          "type": "script",
+          "start": 7767,
+          "dur": 584,
+          "size": 10714
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8143,
+          "dur": 894,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8146,
+          "dur": 813,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8148,
+          "dur": 1121,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8153,
+          "dur": 384,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8162,
+          "dur": 904,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8164,
+          "dur": 974,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8166,
+          "dur": 571,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8170,
+          "dur": 296,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8173,
+          "dur": 862,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8179,
+          "dur": 723,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8180,
+          "dur": 864,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8181,
+          "dur": 854,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8183,
+          "dur": 912,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8184,
+          "dur": 953,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8186,
+          "dur": 1010,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8187,
+          "dur": 959,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8188,
+          "dur": 971,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8189,
+          "dur": 1001,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8190,
+          "dur": 1079,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8191,
+          "dur": 1078,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_dashboard_kpis",
+          "type": "fetch",
+          "start": 8706,
+          "dur": 374,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8869,
+          "dur": 368,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8894,
+          "dur": 362,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8938,
+          "dur": 722,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8966,
+          "dur": 310,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9147,
+          "dur": 329,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9161,
+          "dur": 286,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9165,
+          "dur": 374,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9165,
+          "dur": 302,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9168,
+          "dur": 384,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9170,
+          "dur": 319,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9173,
+          "dur": 372,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0zcrgv8hdu3f7.js",
+          "type": "script",
+          "start": 9200,
+          "dur": 180,
+          "size": 4984
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2avzmra-rn-ox.js",
+          "type": "script",
+          "start": 9233,
+          "dur": 206,
+          "size": 804
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_sales_dashboard_analytics",
+          "type": "fetch",
+          "start": 9234,
+          "dur": 647,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_sales_dashboard_analytics",
+          "type": "fetch",
+          "start": 9234,
+          "dur": 369,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9240,
+          "dur": 330,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9241,
+          "dur": 336,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9244,
+          "dur": 338,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9555,
+          "dur": 283,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9645,
+          "dur": 302,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/api/exchange-rates",
+          "type": "fetch",
+          "start": 9673,
+          "dur": 1182,
+          "size": 509
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9683,
+          "dur": 272,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9692,
+          "dur": 348,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9692,
+          "dur": 311,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9695,
+          "dur": 339,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stores",
+          "type": "fetch",
+          "start": 12586,
+          "dur": 306,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "type": "fetch",
+          "start": 12899,
+          "dur": 307,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "type": "fetch",
+          "start": 12899,
+          "dur": 358,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "type": "fetch",
+          "start": 12899,
+          "dur": 373,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "type": "fetch",
+          "start": 12899,
+          "dur": 344,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "type": "fetch",
+          "start": 12900,
+          "dur": 350,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "type": "fetch",
+          "start": 12901,
+          "dur": 364,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "type": "fetch",
+          "start": 12902,
+          "dur": 333,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "type": "fetch",
+          "start": 12902,
+          "dur": 378,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "type": "fetch",
+          "start": 12902,
+          "dur": 284,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "type": "fetch",
+          "start": 12902,
+          "dur": 392,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "type": "fetch",
+          "start": 12902,
+          "dur": 335,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "type": "fetch",
+          "start": 12902,
+          "dur": 386,
+          "size": 0
+        }
+      ],
+      "transfer": {
+        "requests": 134,
+        "failed": 33,
+        "transferBytes": 3523421,
+        "jsBytes": 2233280,
+        "cssBytes": 655953,
+        "imgBytes": 0,
+        "fontBytes": 487936,
+        "otherBytes": 146252,
+        "supabase": 62,
+        "appServer": 72,
+        "t0": 1795954527390,
+        "failedUrls": [
+          "+5102ms net::ERR_ABORTED http://localhost:3000/sw.js",
+          "+9655ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9658ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9659ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9683ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9683ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9683ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9683ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9683ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9683ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9684ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9707ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9707ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9707ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9738ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9864ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+10104ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+10104ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+10104ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+10104ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+10104ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+13192ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "+13235ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "+13239ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "+13243ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "+13250ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "+13259ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "+13268ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "+13268ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "+13278ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "+13285ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "+13296ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "+13304ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions"
+        ]
+      }
+    },
+    {
+      "iteration": 5,
+      "wallClockMs": 13667,
+      "shellReadyMs": 5180,
+      "ttfb": 20,
+      "fcp": 2196,
+      "lcp": 5180,
+      "cls": 0.3878,
+      "clsSources": [
+        {
+          "value": 0,
+          "at": 3924,
+          "node": null
+        },
+        {
+          "value": 0,
+          "at": 4061,
+          "node": null
+        },
+        {
+          "value": 0,
+          "at": 4820,
+          "node": null
+        },
+        {
+          "value": 0,
+          "at": 4879,
+          "node": null
+        },
+        {
+          "value": 0.0009,
+          "at": 5158,
+          "node": null
+        },
+        {
+          "value": 0.3157,
+          "at": 8691,
+          "node": "DIV mx-auto w-full max-w-4xl flex flex-col px-3 sm:px-6 min-h-full"
+        },
+        {
+          "value": 0.0539,
+          "at": 9615,
+          "node": "DIV mx-auto w-full max-w-4xl flex flex-col px-3 sm:px-6 min-h-full"
+        },
+        {
+          "value": 0.0098,
+          "at": 9905,
+          "node": "DIV min-w-0"
+        },
+        {
+          "value": 0.0074,
+          "at": 10166,
+          "node": "SECTION grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 items-start"
+        }
+      ],
+      "domContentLoaded": 2190,
+      "loadEvent": 4454,
+      "domSize": 659,
+      "longTasks": 7,
+      "longTasksMax": 246,
+      "tbtSyntheticMs": 564,
+      "resources": [
+        {
+          "name": "http://localhost:3000/_next/static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2",
+          "type": "link",
+          "start": 173,
+          "dur": 745,
+          "size": 23408
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
+          "type": "link",
+          "start": 174,
+          "dur": 1246,
+          "size": 48732
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/237858b39a32779d-s.p.2cyn07wtgehh0.woff2",
+          "type": "link",
+          "start": 174,
+          "dur": 776,
+          "size": 22620
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+          "type": "link",
+          "start": 174,
+          "dur": 888,
+          "size": 29588
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/d902bc2bfdd0a4cb-s.p.1g73gv09-xcb6.woff2",
+          "type": "link",
+          "start": 174,
+          "dur": 595,
+          "size": 15340
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/db545dba463279ae-s.p.1cp9-4nby68jc.woff2",
+          "type": "link",
+          "start": 174,
+          "dur": 1783,
+          "size": 90396
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/e63b65bb308a9351-s.p.3j3877k49yy0l.woff2",
+          "type": "link",
+          "start": 182,
+          "dur": 1195,
+          "size": 15984
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1w40njn5sv5b_.css",
+          "type": "link",
+          "start": 194,
+          "dur": 310,
+          "size": 2081
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/25ho5ebw8fzlk.css",
+          "type": "link",
+          "start": 194,
+          "dur": 1662,
+          "size": 80914
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3xaeokn-126jd.js",
+          "type": "link",
+          "start": 194,
+          "dur": 1883,
+          "size": 8793
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/turbopack-18_5df4vs6w4n.js",
+          "type": "script",
+          "start": 194,
+          "dur": 2170,
+          "size": 4361
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/25n2hk6zt1fxn.js",
+          "type": "script",
+          "start": 194,
+          "dur": 2290,
+          "size": 10423
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/00a25c17zhx4j.js",
+          "type": "script",
+          "start": 194,
+          "dur": 3006,
+          "size": 44732
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2cvd0assw1giz.js",
+          "type": "script",
+          "start": 194,
+          "dur": 3464,
+          "size": 65848
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/36faaszwbype9.js",
+          "type": "script",
+          "start": 195,
+          "dur": 2184,
+          "size": 4047
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3b9_6mg7w35xc.js",
+          "type": "script",
+          "start": 195,
+          "dur": 2327,
+          "size": 10442
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3ufd6tga8x5rb.js",
+          "type": "script",
+          "start": 195,
+          "dur": 2513,
+          "size": 8212
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1-b-x0_35e2en.js",
+          "type": "script",
+          "start": 195,
+          "dur": 2584,
+          "size": 10487
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/38vc83s9hqot-.js",
+          "type": "script",
+          "start": 195,
+          "dur": 2653,
+          "size": 8599
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/26tp5zpn2ov4b.js",
+          "type": "script",
+          "start": 195,
+          "dur": 2698,
+          "size": 9424
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0mr1tqpw82r96.js",
+          "type": "script",
+          "start": 195,
+          "dur": 2862,
+          "size": 9022
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1k15tmj4ykx9-.js",
+          "type": "script",
+          "start": 195,
+          "dur": 3414,
+          "size": 28185
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0dp797581sw5n.js",
+          "type": "script",
+          "start": 195,
+          "dur": 3470,
+          "size": 25833
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1_a8wnu8t5yjo.js",
+          "type": "script",
+          "start": 195,
+          "dur": 3900,
+          "size": 54554
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1mdfltpon528q.js",
+          "type": "script",
+          "start": 195,
+          "dur": 3328,
+          "size": 11053
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/23lzx10_vpa7z.js",
+          "type": "script",
+          "start": 195,
+          "dur": 3453,
+          "size": 9725
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/19r-v48lrylwa.js",
+          "type": "script",
+          "start": 195,
+          "dur": 3620,
+          "size": 12577
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1nwf_5w2d_3da.js",
+          "type": "script",
+          "start": 195,
+          "dur": 3806,
+          "size": 10910
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/262lqgfyn190a.js",
+          "type": "script",
+          "start": 195,
+          "dur": 3871,
+          "size": 11857
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/08ozx7-j5-fia.js",
+          "type": "script",
+          "start": 195,
+          "dur": 3760,
+          "size": 5137
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3z57bkryo0uzc.js",
+          "type": "script",
+          "start": 195,
+          "dur": 3854,
+          "size": 2039
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2co4m9jfzv_g8.js",
+          "type": "script",
+          "start": 195,
+          "dur": 4153,
+          "size": 43325
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0dsgb9ri4hs7y.js",
+          "type": "script",
+          "start": 195,
+          "dur": 3979,
+          "size": 1402
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1uiu7ph6fnmlj.js",
+          "type": "script",
+          "start": 195,
+          "dur": 4007,
+          "size": 8222
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3vapgeed-9qfe.js",
+          "type": "script",
+          "start": 195,
+          "dur": 4022,
+          "size": 1026
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3pt6colyodbvc.js",
+          "type": "script",
+          "start": 195,
+          "dur": 4078,
+          "size": 5882
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/07a39a8a4660cc7c-s.p.0r6juujl39pe6.woff2",
+          "type": "link",
+          "start": 3907,
+          "dur": 2,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/07c7676b89ed2778-s.p.2bn3s6zvc0dyp.woff2",
+          "type": "link",
+          "start": 3910,
+          "dur": 2,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/237858b39a32779d-s.p.2cyn07wtgehh0.woff2",
+          "type": "link",
+          "start": 3911,
+          "dur": 6,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+          "type": "link",
+          "start": 3911,
+          "dur": 8,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/d902bc2bfdd0a4cb-s.p.1g73gv09-xcb6.woff2",
+          "type": "link",
+          "start": 3914,
+          "dur": 38,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/db545dba463279ae-s.p.1cp9-4nby68jc.woff2",
+          "type": "link",
+          "start": 3916,
+          "dur": 40,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/e63b65bb308a9351-s.p.3j3877k49yy0l.woff2",
+          "type": "link",
+          "start": 3916,
+          "dur": 38,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/sw.js",
+          "type": "fetch",
+          "start": 4966,
+          "dur": 185,
+          "size": 300
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/auth/v1/user",
+          "type": "fetch",
+          "start": 5101,
+          "dur": 309,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0wanbcnvf5o6c.js",
+          "type": "script",
+          "start": 5178,
+          "dur": 183,
+          "size": 2728
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/profiles",
+          "type": "fetch",
+          "start": 5421,
+          "dur": 340,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/user_store_memberships",
+          "type": "fetch",
+          "start": 5765,
+          "dur": 290,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/user_store_memberships",
+          "type": "fetch",
+          "start": 6064,
+          "dur": 292,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/20q39fpgd-pk1.js",
+          "type": "script",
+          "start": 6376,
+          "dur": 194,
+          "size": 4410
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2z6swggy068a8.js",
+          "type": "script",
+          "start": 6580,
+          "dur": 262,
+          "size": 3639
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3el6psubz76_0.js",
+          "type": "script",
+          "start": 6583,
+          "dur": 408,
+          "size": 9960
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3xrlgtd2wxqo5.js",
+          "type": "script",
+          "start": 6583,
+          "dur": 465,
+          "size": 10826
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0lxyeep5psl2j.js",
+          "type": "script",
+          "start": 6584,
+          "dur": 465,
+          "size": 10510
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/32bgqoahivmtt.js",
+          "type": "script",
+          "start": 6584,
+          "dur": 429,
+          "size": 10281
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3ym4ly4st20_2.js",
+          "type": "script",
+          "start": 6584,
+          "dur": 471,
+          "size": 12605
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3mddx6jbtd-67.js",
+          "type": "script",
+          "start": 6584,
+          "dur": 593,
+          "size": 23713
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0rlgxdx870oid.js",
+          "type": "script",
+          "start": 6585,
+          "dur": 722,
+          "size": 29584
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0jb605hsxoz1-.js",
+          "type": "script",
+          "start": 7474,
+          "dur": 176,
+          "size": 1306
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/11eqe-7kqo2ua.js",
+          "type": "script",
+          "start": 7475,
+          "dur": 304,
+          "size": 6925
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2dzo60g5k--z0.js",
+          "type": "script",
+          "start": 7475,
+          "dur": 424,
+          "size": 15547
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/044vmvl7631-v.js",
+          "type": "script",
+          "start": 7475,
+          "dur": 405,
+          "size": 10648
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3lxj5ahalye-p.js",
+          "type": "script",
+          "start": 7476,
+          "dur": 203,
+          "size": 1259
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/20t0t0dn2lq07.js",
+          "type": "script",
+          "start": 7476,
+          "dur": 417,
+          "size": 12814
+        },
+        {
+          "name": "http://localhost:3000/api/stores",
+          "type": "fetch",
+          "start": 7560,
+          "dur": 1690,
+          "size": 29111
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stores",
+          "type": "fetch",
+          "start": 7709,
+          "dur": 443,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_products_for_pos",
+          "type": "fetch",
+          "start": 7711,
+          "dur": 441,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/25kamkwpe2g-l.js",
+          "type": "script",
+          "start": 7767,
+          "dur": 192,
+          "size": 955
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2evy1rfayy5bk.js",
+          "type": "script",
+          "start": 7769,
+          "dur": 232,
+          "size": 8839
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1noop9c0d883h.js",
+          "type": "script",
+          "start": 7769,
+          "dur": 553,
+          "size": 16103
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2yp7p6d8rx8zf.js",
+          "type": "script",
+          "start": 7771,
+          "dur": 580,
+          "size": 17521
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0of1af27ph6ll.js",
+          "type": "script",
+          "start": 7823,
+          "dur": 263,
+          "size": 2079
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/01qehdwskedh-.js",
+          "type": "script",
+          "start": 7824,
+          "dur": 670,
+          "size": 35082
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2jbe4-pe2ml8a.js",
+          "type": "script",
+          "start": 7824,
+          "dur": 548,
+          "size": 10714
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8155,
+          "dur": 296,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8155,
+          "dur": 361,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8155,
+          "dur": 373,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8156,
+          "dur": 431,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8156,
+          "dur": 539,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8156,
+          "dur": 510,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8156,
+          "dur": 603,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8159,
+          "dur": 504,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8159,
+          "dur": 556,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8160,
+          "dur": 369,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8161,
+          "dur": 1147,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8162,
+          "dur": 326,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8163,
+          "dur": 517,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8164,
+          "dur": 388,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8164,
+          "dur": 523,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8164,
+          "dur": 429,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8166,
+          "dur": 486,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8166,
+          "dur": 399,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8167,
+          "dur": 482,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_low_stock_count",
+          "type": "fetch",
+          "start": 8167,
+          "dur": 538,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_dashboard_kpis",
+          "type": "fetch",
+          "start": 8688,
+          "dur": 405,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8769,
+          "dur": 332,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8853,
+          "dur": 313,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8909,
+          "dur": 351,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8911,
+          "dur": 363,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8914,
+          "dur": 352,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8916,
+          "dur": 366,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8918,
+          "dur": 388,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8920,
+          "dur": 333,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8948,
+          "dur": 368,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8953,
+          "dur": 435,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8956,
+          "dur": 440,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8960,
+          "dur": 489,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8962,
+          "dur": 441,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8964,
+          "dur": 417,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8965,
+          "dur": 411,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8985,
+          "dur": 425,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 8997,
+          "dur": 420,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9009,
+          "dur": 459,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9021,
+          "dur": 788,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0zcrgv8hdu3f7.js",
+          "type": "script",
+          "start": 9268,
+          "dur": 194,
+          "size": 4984
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2avzmra-rn-ox.js",
+          "type": "script",
+          "start": 9294,
+          "dur": 166,
+          "size": 804
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_sales_dashboard_analytics",
+          "type": "fetch",
+          "start": 9297,
+          "dur": 570,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/rpc/get_sales_dashboard_analytics",
+          "type": "fetch",
+          "start": 9300,
+          "dur": 625,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/api/exchange-rates",
+          "type": "fetch",
+          "start": 9712,
+          "dur": 1107,
+          "size": 509
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "type": "fetch",
+          "start": 9758,
+          "dur": 295,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stores",
+          "type": "fetch",
+          "start": 12580,
+          "dur": 290,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "type": "fetch",
+          "start": 12879,
+          "dur": 322,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "type": "fetch",
+          "start": 12880,
+          "dur": 291,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "type": "fetch",
+          "start": 12880,
+          "dur": 298,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "type": "fetch",
+          "start": 12881,
+          "dur": 269,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "type": "fetch",
+          "start": 12886,
+          "dur": 308,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "type": "fetch",
+          "start": 12887,
+          "dur": 320,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "type": "fetch",
+          "start": 12887,
+          "dur": 344,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "type": "fetch",
+          "start": 12888,
+          "dur": 327,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "type": "fetch",
+          "start": 12888,
+          "dur": 342,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "type": "fetch",
+          "start": 12889,
+          "dur": 296,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "type": "fetch",
+          "start": 12889,
+          "dur": 268,
+          "size": 0
+        },
+        {
+          "name": "https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "type": "fetch",
+          "start": 12890,
+          "dur": 346,
+          "size": 0
+        }
+      ],
+      "transfer": {
+        "requests": 134,
+        "failed": 33,
+        "transferBytes": 3523421,
+        "jsBytes": 2233280,
+        "cssBytes": 655953,
+        "imgBytes": 0,
+        "fontBytes": 487936,
+        "otherBytes": 146252,
+        "supabase": 62,
+        "appServer": 72,
+        "t0": 1795954541175,
+        "failedUrls": [
+          "+5207ms net::ERR_ABORTED http://localhost:3000/sw.js",
+          "+9209ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9209ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9703ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9703ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9704ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9704ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9706ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9706ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9709ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9709ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9709ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9709ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9710ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9710ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9710ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9710ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9711ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9721ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+9950ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+10190ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/product_cost_sheets",
+          "+13156ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "+13161ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "+13174ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "+13182ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "+13188ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "+13198ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "+13205ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "+13210ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "+13219ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/receipts",
+          "+13260ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements",
+          "+13260ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/transactions",
+          "+13260ms net::ERR_ABORTED https://lguovmvrozxgssupkwpf.supabase.co/rest/v1/stock_movements"
+        ]
+      }
+    }
+  ]
+}

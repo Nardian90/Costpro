@@ -1,0 +1,2002 @@
+{
+  "meta": {
+    "tool": "scripts/perf/measure-mobile.js",
+    "scenario": "landing-warm",
+    "url": "http://localhost:3000",
+    "viewport": "360x800",
+    "dpr": 2,
+    "touch": true,
+    "cpuThrottle": 4,
+    "network": "Slow 4G (Lighthouse): 1,6 Mbps ↓ / 750 kbps ↑ / RTT 150 ms",
+    "networkKey": "slow4g",
+    "settleMs": 3000,
+    "iter": 5,
+    "note": "Emulación Chromium — NO es un teléfono físico. TBT es sintético (lab). nav*/tap* son indicadores sintéticos propios, NO Core Web Vitals de campo.",
+    "startedAt": "2026-11-29T12:56:06.849Z"
+  },
+  "aggregate": {
+    "iteration": {
+      "median": 3,
+      "p95": 5,
+      "min": 1,
+      "max": 5,
+      "values": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    "wallClockMs": {
+      "median": 4828,
+      "p95": 4954,
+      "min": 4594,
+      "max": 4954,
+      "values": [
+        4594,
+        4954,
+        4742,
+        4828,
+        4905
+      ]
+    },
+    "ttfb": {
+      "median": 58,
+      "p95": 82,
+      "min": 29,
+      "max": 82,
+      "values": [
+        82,
+        58,
+        66,
+        40,
+        29
+      ]
+    },
+    "fcp": {
+      "median": 908,
+      "p95": 1032,
+      "min": 844,
+      "max": 1032,
+      "values": [
+        972,
+        908,
+        908,
+        844,
+        1032
+      ]
+    },
+    "lcp": {
+      "median": 2396,
+      "p95": 2444,
+      "min": 2308,
+      "max": 2444,
+      "values": [
+        2396,
+        2444,
+        2328,
+        2308,
+        2412
+      ]
+    },
+    "cls": {
+      "median": 0.0007,
+      "p95": 0.0007,
+      "min": 0.0007,
+      "max": 0.0007,
+      "values": [
+        0.0007,
+        0.0007,
+        0.0007,
+        0.0007,
+        0.0007
+      ]
+    },
+    "domContentLoaded": {
+      "median": 925,
+      "p95": 1169,
+      "min": 771,
+      "max": 1169,
+      "values": [
+        887,
+        1169,
+        771,
+        925,
+        1078
+      ]
+    },
+    "loadEvent": {
+      "median": 1731,
+      "p95": 1811,
+      "min": 1401,
+      "max": 1811,
+      "values": [
+        1401,
+        1811,
+        1634,
+        1731,
+        1747
+      ]
+    },
+    "domSize": {
+      "median": 1261,
+      "p95": 1261,
+      "min": 1261,
+      "max": 1261,
+      "values": [
+        1261,
+        1261,
+        1261,
+        1261,
+        1261
+      ]
+    },
+    "longTasks": {
+      "median": 11,
+      "p95": 13,
+      "min": 10,
+      "max": 13,
+      "values": [
+        11,
+        13,
+        13,
+        10,
+        11
+      ]
+    },
+    "longTasksMax": {
+      "median": 553,
+      "p95": 593,
+      "min": 537,
+      "max": 593,
+      "values": [
+        537,
+        593,
+        579,
+        545,
+        553
+      ]
+    },
+    "tbtSyntheticMs": {
+      "median": 1547,
+      "p95": 1851,
+      "min": 1322,
+      "max": 1851,
+      "values": [
+        1851,
+        1547,
+        1850,
+        1409,
+        1322
+      ]
+    }
+  },
+  "raw": [
+    {
+      "iteration": 1,
+      "wallClockMs": 4594,
+      "ttfb": 82,
+      "fcp": 972,
+      "lcp": 2396,
+      "cls": 0.0007,
+      "clsSources": [
+        {
+          "value": 0,
+          "at": 1769,
+          "node": null
+        },
+        {
+          "value": 0.0007,
+          "at": 2382,
+          "node": null
+        }
+      ],
+      "domContentLoaded": 887,
+      "loadEvent": 1401,
+      "domSize": 1261,
+      "longTasks": 11,
+      "longTasksMax": 537,
+      "tbtSyntheticMs": 1851,
+      "resources": [
+        {
+          "name": "http://localhost:3000/_next/static/media/237858b39a32779d-s.p.2cyn07wtgehh0.woff2",
+          "type": "link",
+          "start": 514,
+          "dur": 6,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+          "type": "link",
+          "start": 515,
+          "dur": 30,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/d902bc2bfdd0a4cb-s.p.1g73gv09-xcb6.woff2",
+          "type": "link",
+          "start": 515,
+          "dur": 30,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/db545dba463279ae-s.p.1cp9-4nby68jc.woff2",
+          "type": "link",
+          "start": 515,
+          "dur": 34,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/e63b65bb308a9351-s.p.3j3877k49yy0l.woff2",
+          "type": "link",
+          "start": 515,
+          "dur": 33,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1y35gwgdj_o4n.css",
+          "type": "link",
+          "start": 555,
+          "dur": 1,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3cdz9sl8qwvh7.css",
+          "type": "link",
+          "start": 555,
+          "dur": 3,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3xaeokn-126jd.js",
+          "type": "link",
+          "start": 555,
+          "dur": 19,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/25n2hk6zt1fxn.js",
+          "type": "script",
+          "start": 555,
+          "dur": 22,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/00a25c17zhx4j.js",
+          "type": "script",
+          "start": 555,
+          "dur": 114,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/turbopack-18_5df4vs6w4n.js",
+          "type": "script",
+          "start": 556,
+          "dur": 116,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2cvd0assw1giz.js",
+          "type": "script",
+          "start": 556,
+          "dur": 131,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/36faaszwbype9.js",
+          "type": "script",
+          "start": 556,
+          "dur": 116,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3b9_6mg7w35xc.js",
+          "type": "script",
+          "start": 556,
+          "dur": 116,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1-b-x0_35e2en.js",
+          "type": "script",
+          "start": 556,
+          "dur": 117,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3ufd6tga8x5rb.js",
+          "type": "script",
+          "start": 556,
+          "dur": 131,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/38vc83s9hqot-.js",
+          "type": "script",
+          "start": 557,
+          "dur": 131,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/26tp5zpn2ov4b.js",
+          "type": "script",
+          "start": 557,
+          "dur": 131,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0mr1tqpw82r96.js",
+          "type": "script",
+          "start": 557,
+          "dur": 135,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1k15tmj4ykx9-.js",
+          "type": "script",
+          "start": 558,
+          "dur": 136,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1mdfltpon528q.js",
+          "type": "script",
+          "start": 558,
+          "dur": 145,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0dp797581sw5n.js",
+          "type": "script",
+          "start": 558,
+          "dur": 147,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1_a8wnu8t5yjo.js",
+          "type": "script",
+          "start": 558,
+          "dur": 151,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/23lzx10_vpa7z.js",
+          "type": "script",
+          "start": 558,
+          "dur": 145,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/19r-v48lrylwa.js",
+          "type": "script",
+          "start": 558,
+          "dur": 145,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1nwf_5w2d_3da.js",
+          "type": "script",
+          "start": 558,
+          "dur": 148,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/262lqgfyn190a.js",
+          "type": "script",
+          "start": 558,
+          "dur": 155,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/08ozx7-j5-fia.js",
+          "type": "script",
+          "start": 558,
+          "dur": 156,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2co4m9jfzv_g8.js",
+          "type": "script",
+          "start": 558,
+          "dur": 160,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1zk4dtb22imc4.js",
+          "type": "script",
+          "start": 559,
+          "dur": 157,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1uiu7ph6fnmlj.js",
+          "type": "script",
+          "start": 559,
+          "dur": 158,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0dsgb9ri4hs7y.js",
+          "type": "script",
+          "start": 560,
+          "dur": 186,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3vapgeed-9qfe.js",
+          "type": "script",
+          "start": 560,
+          "dur": 188,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3pt6colyodbvc.js",
+          "type": "script",
+          "start": 560,
+          "dur": 188,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/sw.js",
+          "type": "fetch",
+          "start": 2219,
+          "dur": 183,
+          "size": 300
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3piknhf2ic90j.js",
+          "type": "script",
+          "start": 2358,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3qchbgm8beeh3.js",
+          "type": "script",
+          "start": 2359,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2zsmo9ixd-jok.js",
+          "type": "script",
+          "start": 2360,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0wanbcnvf5o6c.js",
+          "type": "script",
+          "start": 2613,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 2767,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 2771,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 2773,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/07a39a8a4660cc7c-s.0r6juujl39pe6.woff2",
+          "type": "css",
+          "start": 3155,
+          "dur": 2,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 3572,
+          "dur": 631,
+          "size": 32340
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 3574,
+          "dur": 637,
+          "size": 31780
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 3574,
+          "dur": 923,
+          "size": 90512
+        }
+      ],
+      "transfer": {
+        "requests": 47,
+        "failed": 1,
+        "transferBytes": 2940538,
+        "jsBytes": 1810633,
+        "cssBytes": 656071,
+        "imgBytes": 186060,
+        "fontBytes": 195536,
+        "otherBytes": 92238,
+        "supabase": 0,
+        "appServer": 47,
+        "failedUrls": [
+          "+2666ms net::ERR_ABORTED http://localhost:3000/sw.js"
+        ],
+        "t0": 1795956974178
+      }
+    },
+    {
+      "iteration": 2,
+      "wallClockMs": 4954,
+      "ttfb": 58,
+      "fcp": 908,
+      "lcp": 2444,
+      "cls": 0.0007,
+      "clsSources": [
+        {
+          "value": 0.0007,
+          "at": 2403,
+          "node": null
+        }
+      ],
+      "domContentLoaded": 1169,
+      "loadEvent": 1811,
+      "domSize": 1261,
+      "longTasks": 13,
+      "longTasksMax": 593,
+      "tbtSyntheticMs": 1547,
+      "resources": [
+        {
+          "name": "http://localhost:3000/_next/static/media/237858b39a32779d-s.p.2cyn07wtgehh0.woff2",
+          "type": "link",
+          "start": 513,
+          "dur": 45,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+          "type": "link",
+          "start": 513,
+          "dur": 47,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/d902bc2bfdd0a4cb-s.p.1g73gv09-xcb6.woff2",
+          "type": "link",
+          "start": 513,
+          "dur": 49,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/db545dba463279ae-s.p.1cp9-4nby68jc.woff2",
+          "type": "link",
+          "start": 513,
+          "dur": 64,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/e63b65bb308a9351-s.p.3j3877k49yy0l.woff2",
+          "type": "link",
+          "start": 513,
+          "dur": 52,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1y35gwgdj_o4n.css",
+          "type": "link",
+          "start": 519,
+          "dur": 52,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3cdz9sl8qwvh7.css",
+          "type": "link",
+          "start": 519,
+          "dur": 57,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3xaeokn-126jd.js",
+          "type": "link",
+          "start": 519,
+          "dur": 65,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/25n2hk6zt1fxn.js",
+          "type": "script",
+          "start": 519,
+          "dur": 124,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/00a25c17zhx4j.js",
+          "type": "script",
+          "start": 519,
+          "dur": 141,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2cvd0assw1giz.js",
+          "type": "script",
+          "start": 519,
+          "dur": 149,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/turbopack-18_5df4vs6w4n.js",
+          "type": "script",
+          "start": 519,
+          "dur": 333,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/36faaszwbype9.js",
+          "type": "script",
+          "start": 519,
+          "dur": 338,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3b9_6mg7w35xc.js",
+          "type": "script",
+          "start": 543,
+          "dur": 316,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1-b-x0_35e2en.js",
+          "type": "script",
+          "start": 543,
+          "dur": 316,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3ufd6tga8x5rb.js",
+          "type": "script",
+          "start": 543,
+          "dur": 317,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/38vc83s9hqot-.js",
+          "type": "script",
+          "start": 543,
+          "dur": 317,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/26tp5zpn2ov4b.js",
+          "type": "script",
+          "start": 543,
+          "dur": 317,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0dp797581sw5n.js",
+          "type": "script",
+          "start": 543,
+          "dur": 326,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0mr1tqpw82r96.js",
+          "type": "script",
+          "start": 543,
+          "dur": 324,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1k15tmj4ykx9-.js",
+          "type": "script",
+          "start": 543,
+          "dur": 326,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1_a8wnu8t5yjo.js",
+          "type": "script",
+          "start": 543,
+          "dur": 329,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1mdfltpon528q.js",
+          "type": "script",
+          "start": 546,
+          "dur": 322,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/23lzx10_vpa7z.js",
+          "type": "script",
+          "start": 546,
+          "dur": 322,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1nwf_5w2d_3da.js",
+          "type": "script",
+          "start": 547,
+          "dur": 330,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/08ozx7-j5-fia.js",
+          "type": "script",
+          "start": 547,
+          "dur": 331,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/19r-v48lrylwa.js",
+          "type": "script",
+          "start": 547,
+          "dur": 327,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/262lqgfyn190a.js",
+          "type": "script",
+          "start": 547,
+          "dur": 331,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1zk4dtb22imc4.js",
+          "type": "script",
+          "start": 547,
+          "dur": 339,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2co4m9jfzv_g8.js",
+          "type": "script",
+          "start": 547,
+          "dur": 338,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1uiu7ph6fnmlj.js",
+          "type": "script",
+          "start": 547,
+          "dur": 339,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0dsgb9ri4hs7y.js",
+          "type": "script",
+          "start": 548,
+          "dur": 340,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3vapgeed-9qfe.js",
+          "type": "script",
+          "start": 548,
+          "dur": 340,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3pt6colyodbvc.js",
+          "type": "script",
+          "start": 548,
+          "dur": 340,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/sw.js",
+          "type": "fetch",
+          "start": 2210,
+          "dur": 158,
+          "size": 300
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3piknhf2ic90j.js",
+          "type": "script",
+          "start": 2367,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3qchbgm8beeh3.js",
+          "type": "script",
+          "start": 2367,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2zsmo9ixd-jok.js",
+          "type": "script",
+          "start": 2368,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0wanbcnvf5o6c.js",
+          "type": "script",
+          "start": 2500,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 2805,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 2808,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 2809,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/07a39a8a4660cc7c-s.0r6juujl39pe6.woff2",
+          "type": "css",
+          "start": 3274,
+          "dur": 2,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 3653,
+          "dur": 602,
+          "size": 32340
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 3655,
+          "dur": 623,
+          "size": 31780
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 3656,
+          "dur": 900,
+          "size": 90512
+        }
+      ],
+      "transfer": {
+        "requests": 53,
+        "failed": 1,
+        "transferBytes": 2958592,
+        "jsBytes": 1810633,
+        "cssBytes": 656071,
+        "imgBytes": 181006,
+        "fontBytes": 218644,
+        "otherBytes": 92238,
+        "supabase": 0,
+        "appServer": 53,
+        "failedUrls": [
+          "+2686ms net::ERR_ABORTED http://localhost:3000/sw.js"
+        ],
+        "t0": 1795956986079
+      }
+    },
+    {
+      "iteration": 3,
+      "wallClockMs": 4742,
+      "ttfb": 66,
+      "fcp": 908,
+      "lcp": 2328,
+      "cls": 0.0007,
+      "clsSources": [
+        {
+          "value": 0.0007,
+          "at": 2314,
+          "node": null
+        }
+      ],
+      "domContentLoaded": 771,
+      "loadEvent": 1634,
+      "domSize": 1261,
+      "longTasks": 13,
+      "longTasksMax": 579,
+      "tbtSyntheticMs": 1850,
+      "resources": [
+        {
+          "name": "http://localhost:3000/_next/static/media/237858b39a32779d-s.p.2cyn07wtgehh0.woff2",
+          "type": "link",
+          "start": 470,
+          "dur": 35,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+          "type": "link",
+          "start": 470,
+          "dur": 37,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/d902bc2bfdd0a4cb-s.p.1g73gv09-xcb6.woff2",
+          "type": "link",
+          "start": 470,
+          "dur": 39,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/e63b65bb308a9351-s.p.3j3877k49yy0l.woff2",
+          "type": "link",
+          "start": 470,
+          "dur": 40,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/db545dba463279ae-s.p.1cp9-4nby68jc.woff2",
+          "type": "link",
+          "start": 470,
+          "dur": 47,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1y35gwgdj_o4n.css",
+          "type": "link",
+          "start": 496,
+          "dur": 17,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3cdz9sl8qwvh7.css",
+          "type": "link",
+          "start": 496,
+          "dur": 20,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3xaeokn-126jd.js",
+          "type": "link",
+          "start": 496,
+          "dur": 27,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/25n2hk6zt1fxn.js",
+          "type": "script",
+          "start": 496,
+          "dur": 33,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/turbopack-18_5df4vs6w4n.js",
+          "type": "script",
+          "start": 496,
+          "dur": 130,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/36faaszwbype9.js",
+          "type": "script",
+          "start": 496,
+          "dur": 130,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/00a25c17zhx4j.js",
+          "type": "script",
+          "start": 496,
+          "dur": 134,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2cvd0assw1giz.js",
+          "type": "script",
+          "start": 496,
+          "dur": 142,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3b9_6mg7w35xc.js",
+          "type": "script",
+          "start": 496,
+          "dur": 131,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1-b-x0_35e2en.js",
+          "type": "script",
+          "start": 496,
+          "dur": 131,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3ufd6tga8x5rb.js",
+          "type": "script",
+          "start": 497,
+          "dur": 145,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/38vc83s9hqot-.js",
+          "type": "script",
+          "start": 497,
+          "dur": 146,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/26tp5zpn2ov4b.js",
+          "type": "script",
+          "start": 497,
+          "dur": 146,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0mr1tqpw82r96.js",
+          "type": "script",
+          "start": 497,
+          "dur": 147,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1k15tmj4ykx9-.js",
+          "type": "script",
+          "start": 497,
+          "dur": 149,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0dp797581sw5n.js",
+          "type": "script",
+          "start": 497,
+          "dur": 163,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1mdfltpon528q.js",
+          "type": "script",
+          "start": 497,
+          "dur": 162,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/23lzx10_vpa7z.js",
+          "type": "script",
+          "start": 497,
+          "dur": 162,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1_a8wnu8t5yjo.js",
+          "type": "script",
+          "start": 497,
+          "dur": 169,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/19r-v48lrylwa.js",
+          "type": "script",
+          "start": 497,
+          "dur": 162,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1nwf_5w2d_3da.js",
+          "type": "script",
+          "start": 497,
+          "dur": 167,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/262lqgfyn190a.js",
+          "type": "script",
+          "start": 497,
+          "dur": 203,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/08ozx7-j5-fia.js",
+          "type": "script",
+          "start": 497,
+          "dur": 204,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1zk4dtb22imc4.js",
+          "type": "script",
+          "start": 498,
+          "dur": 205,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2co4m9jfzv_g8.js",
+          "type": "script",
+          "start": 498,
+          "dur": 210,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1uiu7ph6fnmlj.js",
+          "type": "script",
+          "start": 498,
+          "dur": 208,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0dsgb9ri4hs7y.js",
+          "type": "script",
+          "start": 498,
+          "dur": 210,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3vapgeed-9qfe.js",
+          "type": "script",
+          "start": 498,
+          "dur": 213,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3pt6colyodbvc.js",
+          "type": "script",
+          "start": 498,
+          "dur": 213,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/sw.js",
+          "type": "fetch",
+          "start": 2066,
+          "dur": 156,
+          "size": 300
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3piknhf2ic90j.js",
+          "type": "script",
+          "start": 2249,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3qchbgm8beeh3.js",
+          "type": "script",
+          "start": 2251,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2zsmo9ixd-jok.js",
+          "type": "script",
+          "start": 2251,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0wanbcnvf5o6c.js",
+          "type": "script",
+          "start": 2323,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 2652,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 2657,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 2659,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/07a39a8a4660cc7c-s.0r6juujl39pe6.woff2",
+          "type": "css",
+          "start": 3100,
+          "dur": 2,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 3522,
+          "dur": 631,
+          "size": 32340
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 3523,
+          "dur": 637,
+          "size": 31780
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 3523,
+          "dur": 922,
+          "size": 90512
+        }
+      ],
+      "transfer": {
+        "requests": 47,
+        "failed": 1,
+        "transferBytes": 2935484,
+        "jsBytes": 1810633,
+        "cssBytes": 656071,
+        "imgBytes": 181006,
+        "fontBytes": 195536,
+        "otherBytes": 92238,
+        "supabase": 0,
+        "appServer": 47,
+        "failedUrls": [
+          "+2557ms net::ERR_ABORTED http://localhost:3000/sw.js"
+        ],
+        "t0": 1795956998328
+      }
+    },
+    {
+      "iteration": 4,
+      "wallClockMs": 4828,
+      "ttfb": 40,
+      "fcp": 844,
+      "lcp": 2308,
+      "cls": 0.0007,
+      "clsSources": [
+        {
+          "value": 0,
+          "at": 1733,
+          "node": null
+        },
+        {
+          "value": 0,
+          "at": 2106,
+          "node": null
+        },
+        {
+          "value": 0.0007,
+          "at": 2287,
+          "node": null
+        }
+      ],
+      "domContentLoaded": 925,
+      "loadEvent": 1731,
+      "domSize": 1261,
+      "longTasks": 10,
+      "longTasksMax": 545,
+      "tbtSyntheticMs": 1409,
+      "resources": [
+        {
+          "name": "http://localhost:3000/_next/static/media/237858b39a32779d-s.p.2cyn07wtgehh0.woff2",
+          "type": "link",
+          "start": 495,
+          "dur": 8,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/d902bc2bfdd0a4cb-s.p.1g73gv09-xcb6.woff2",
+          "type": "link",
+          "start": 496,
+          "dur": 11,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/e63b65bb308a9351-s.p.3j3877k49yy0l.woff2",
+          "type": "link",
+          "start": 496,
+          "dur": 11,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/db545dba463279ae-s.p.1cp9-4nby68jc.woff2",
+          "type": "link",
+          "start": 496,
+          "dur": 11,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+          "type": "link",
+          "start": 496,
+          "dur": 10,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1y35gwgdj_o4n.css",
+          "type": "link",
+          "start": 507,
+          "dur": 14,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3cdz9sl8qwvh7.css",
+          "type": "link",
+          "start": 507,
+          "dur": 23,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3xaeokn-126jd.js",
+          "type": "link",
+          "start": 507,
+          "dur": 26,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/25n2hk6zt1fxn.js",
+          "type": "script",
+          "start": 507,
+          "dur": 29,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/00a25c17zhx4j.js",
+          "type": "script",
+          "start": 507,
+          "dur": 97,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2cvd0assw1giz.js",
+          "type": "script",
+          "start": 507,
+          "dur": 100,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/turbopack-18_5df4vs6w4n.js",
+          "type": "script",
+          "start": 507,
+          "dur": 292,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/36faaszwbype9.js",
+          "type": "script",
+          "start": 507,
+          "dur": 294,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3b9_6mg7w35xc.js",
+          "type": "script",
+          "start": 507,
+          "dur": 294,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1-b-x0_35e2en.js",
+          "type": "script",
+          "start": 508,
+          "dur": 294,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3ufd6tga8x5rb.js",
+          "type": "script",
+          "start": 508,
+          "dur": 294,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/38vc83s9hqot-.js",
+          "type": "script",
+          "start": 508,
+          "dur": 295,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/26tp5zpn2ov4b.js",
+          "type": "script",
+          "start": 508,
+          "dur": 302,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0mr1tqpw82r96.js",
+          "type": "script",
+          "start": 508,
+          "dur": 303,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1k15tmj4ykx9-.js",
+          "type": "script",
+          "start": 508,
+          "dur": 305,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0dp797581sw5n.js",
+          "type": "script",
+          "start": 508,
+          "dur": 305,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1_a8wnu8t5yjo.js",
+          "type": "script",
+          "start": 508,
+          "dur": 309,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1mdfltpon528q.js",
+          "type": "script",
+          "start": 508,
+          "dur": 304,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/23lzx10_vpa7z.js",
+          "type": "script",
+          "start": 508,
+          "dur": 309,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/19r-v48lrylwa.js",
+          "type": "script",
+          "start": 508,
+          "dur": 311,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1nwf_5w2d_3da.js",
+          "type": "script",
+          "start": 508,
+          "dur": 313,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/262lqgfyn190a.js",
+          "type": "script",
+          "start": 508,
+          "dur": 314,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/08ozx7-j5-fia.js",
+          "type": "script",
+          "start": 508,
+          "dur": 314,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2co4m9jfzv_g8.js",
+          "type": "script",
+          "start": 508,
+          "dur": 323,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1zk4dtb22imc4.js",
+          "type": "script",
+          "start": 508,
+          "dur": 319,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1uiu7ph6fnmlj.js",
+          "type": "script",
+          "start": 508,
+          "dur": 320,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3vapgeed-9qfe.js",
+          "type": "script",
+          "start": 508,
+          "dur": 323,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3pt6colyodbvc.js",
+          "type": "script",
+          "start": 508,
+          "dur": 323,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0dsgb9ri4hs7y.js",
+          "type": "script",
+          "start": 508,
+          "dur": 322,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/sw.js",
+          "type": "fetch",
+          "start": 2162,
+          "dur": 187,
+          "size": 300
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3piknhf2ic90j.js",
+          "type": "script",
+          "start": 2251,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3qchbgm8beeh3.js",
+          "type": "script",
+          "start": 2252,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2zsmo9ixd-jok.js",
+          "type": "script",
+          "start": 2253,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0wanbcnvf5o6c.js",
+          "type": "script",
+          "start": 2538,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 2644,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 2649,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 2651,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/07a39a8a4660cc7c-s.0r6juujl39pe6.woff2",
+          "type": "css",
+          "start": 3059,
+          "dur": 28,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 3433,
+          "dur": 596,
+          "size": 32340
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 3434,
+          "dur": 618,
+          "size": 31780
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 3434,
+          "dur": 903,
+          "size": 90512
+        }
+      ],
+      "transfer": {
+        "requests": 47,
+        "failed": 1,
+        "transferBytes": 2946962,
+        "jsBytes": 1810633,
+        "cssBytes": 656071,
+        "imgBytes": 192484,
+        "fontBytes": 195536,
+        "otherBytes": 92238,
+        "supabase": 0,
+        "appServer": 47,
+        "failedUrls": [
+          "+2561ms net::ERR_ABORTED http://localhost:3000/sw.js"
+        ],
+        "t0": 1795957010334
+      }
+    },
+    {
+      "iteration": 5,
+      "wallClockMs": 4905,
+      "ttfb": 29,
+      "fcp": 1032,
+      "lcp": 2412,
+      "cls": 0.0007,
+      "clsSources": [
+        {
+          "value": 0,
+          "at": 1782,
+          "node": null
+        },
+        {
+          "value": 0.0007,
+          "at": 2387,
+          "node": null
+        }
+      ],
+      "domContentLoaded": 1078,
+      "loadEvent": 1747,
+      "domSize": 1261,
+      "longTasks": 11,
+      "longTasksMax": 553,
+      "tbtSyntheticMs": 1322,
+      "resources": [
+        {
+          "name": "http://localhost:3000/_next/static/media/237858b39a32779d-s.p.2cyn07wtgehh0.woff2",
+          "type": "link",
+          "start": 497,
+          "dur": 4,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/605ce01b664af129-s.p.0wgildi0cnwt9.woff2",
+          "type": "link",
+          "start": 498,
+          "dur": 3,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/d902bc2bfdd0a4cb-s.p.1g73gv09-xcb6.woff2",
+          "type": "link",
+          "start": 498,
+          "dur": 3,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/db545dba463279ae-s.p.1cp9-4nby68jc.woff2",
+          "type": "link",
+          "start": 498,
+          "dur": 6,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/e63b65bb308a9351-s.p.3j3877k49yy0l.woff2",
+          "type": "link",
+          "start": 498,
+          "dur": 7,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1y35gwgdj_o4n.css",
+          "type": "link",
+          "start": 508,
+          "dur": 2,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3cdz9sl8qwvh7.css",
+          "type": "link",
+          "start": 508,
+          "dur": 3,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3xaeokn-126jd.js",
+          "type": "link",
+          "start": 508,
+          "dur": 18,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/25n2hk6zt1fxn.js",
+          "type": "script",
+          "start": 508,
+          "dur": 22,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/00a25c17zhx4j.js",
+          "type": "script",
+          "start": 508,
+          "dur": 112,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2cvd0assw1giz.js",
+          "type": "script",
+          "start": 508,
+          "dur": 122,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/turbopack-18_5df4vs6w4n.js",
+          "type": "script",
+          "start": 508,
+          "dur": 104,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/36faaszwbype9.js",
+          "type": "script",
+          "start": 508,
+          "dur": 105,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3b9_6mg7w35xc.js",
+          "type": "script",
+          "start": 508,
+          "dur": 106,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1-b-x0_35e2en.js",
+          "type": "script",
+          "start": 508,
+          "dur": 108,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3ufd6tga8x5rb.js",
+          "type": "script",
+          "start": 508,
+          "dur": 123,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/38vc83s9hqot-.js",
+          "type": "script",
+          "start": 508,
+          "dur": 123,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/26tp5zpn2ov4b.js",
+          "type": "script",
+          "start": 508,
+          "dur": 124,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0mr1tqpw82r96.js",
+          "type": "script",
+          "start": 508,
+          "dur": 127,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1k15tmj4ykx9-.js",
+          "type": "script",
+          "start": 512,
+          "dur": 126,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0dp797581sw5n.js",
+          "type": "script",
+          "start": 512,
+          "dur": 169,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1mdfltpon528q.js",
+          "type": "script",
+          "start": 512,
+          "dur": 167,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/23lzx10_vpa7z.js",
+          "type": "script",
+          "start": 512,
+          "dur": 168,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1_a8wnu8t5yjo.js",
+          "type": "script",
+          "start": 512,
+          "dur": 176,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/19r-v48lrylwa.js",
+          "type": "script",
+          "start": 512,
+          "dur": 168,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1nwf_5w2d_3da.js",
+          "type": "script",
+          "start": 512,
+          "dur": 175,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/262lqgfyn190a.js",
+          "type": "script",
+          "start": 512,
+          "dur": 185,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/08ozx7-j5-fia.js",
+          "type": "script",
+          "start": 513,
+          "dur": 185,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1zk4dtb22imc4.js",
+          "type": "script",
+          "start": 513,
+          "dur": 187,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2co4m9jfzv_g8.js",
+          "type": "script",
+          "start": 513,
+          "dur": 192,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/1uiu7ph6fnmlj.js",
+          "type": "script",
+          "start": 513,
+          "dur": 192,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0dsgb9ri4hs7y.js",
+          "type": "script",
+          "start": 513,
+          "dur": 192,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3vapgeed-9qfe.js",
+          "type": "script",
+          "start": 513,
+          "dur": 195,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3pt6colyodbvc.js",
+          "type": "script",
+          "start": 513,
+          "dur": 196,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/sw.js",
+          "type": "fetch",
+          "start": 2211,
+          "dur": 168,
+          "size": 300
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3piknhf2ic90j.js",
+          "type": "script",
+          "start": 2337,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/3qchbgm8beeh3.js",
+          "type": "script",
+          "start": 2338,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/2zsmo9ixd-jok.js",
+          "type": "script",
+          "start": 2339,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/chunks/0wanbcnvf5o6c.js",
+          "type": "script",
+          "start": 2604,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 2753,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 2754,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 2777,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 2778,
+          "dur": 0,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/static/media/07a39a8a4660cc7c-s.0r6juujl39pe6.woff2",
+          "type": "css",
+          "start": 3188,
+          "dur": 2,
+          "size": 0
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 3542,
+          "dur": 460,
+          "size": 31780
+        },
+        {
+          "name": "http://localhost:3000/_next/image",
+          "type": "img",
+          "start": 3544,
+          "dur": 743,
+          "size": 90512
+        }
+      ],
+      "transfer": {
+        "requests": 47,
+        "failed": 1,
+        "transferBytes": 2946962,
+        "jsBytes": 1810633,
+        "cssBytes": 656071,
+        "imgBytes": 192484,
+        "fontBytes": 195536,
+        "otherBytes": 92238,
+        "supabase": 0,
+        "appServer": 47,
+        "failedUrls": [
+          "+2688ms net::ERR_ABORTED http://localhost:3000/sw.js"
+        ],
+        "t0": 1795957022444
+      }
+    }
+  ]
+}
