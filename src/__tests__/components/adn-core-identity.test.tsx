@@ -11,8 +11,8 @@
  * (misión §7: verificación en la aplicación real, no en jsdom).
  */
 
-import { describe, it, expect } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import React from 'react';
 import AdnCoreIdentity from '@/components/views/terminal/views/dashboard/AdnCoreIdentity';
 
@@ -56,5 +56,54 @@ describe('AdnCoreIdentity (NÚCLEO ADN · IDENTIDAD)', () => {
       third.unmount();
     }).not.toThrow();
     cleanup();
+  });
+});
+
+/* ── ADN-3D-TRIMODE-001 — UN componente, TRES modos (misión §5) ──────────── */
+
+describe('AdnCoreIdentity · modos (ADN-3D-TRIMODE-001)', () => {
+  afterEach(() => cleanup());
+
+  it('modo dashboard (default): conserva el chrome histórico del Inicio', () => {
+    render(<AdnCoreIdentity mode="dashboard" />);
+    expect(screen.getByText('ADNEGOCIO · INTERACTIVO')).toBeInTheDocument();
+    // Sigue siendo la tarjeta del dashboard: con marco.
+    expect(screen.getByTestId('adn-core-identity').className).toContain('rounded-2xl');
+    // Sin chrome de otros modos.
+    expect(screen.queryByTestId('adn-core-start')).toBeNull();
+    expect(screen.queryByTestId('adn-core-exit-hint')).toBeNull();
+  });
+
+  it('modo landing: presentación de marca + botón COMENZAR funcional', () => {
+    const onStart = vi.fn();
+    render(<AdnCoreIdentity mode="landing" onStart={onStart} />);
+    expect(screen.getByTestId('adn-core-landing-chrome')).toBeInTheDocument();
+    expect(screen.getByText('ADNegocio')).toBeInTheDocument();
+    const btn = screen.getByTestId('adn-core-start');
+    expect(btn).toHaveTextContent(/comenzar/i);
+    fireEvent.click(btn);
+    expect(onStart).toHaveBeenCalledTimes(1);
+    // Sin pista de screensaver en el landing.
+    expect(screen.queryByTestId('adn-core-exit-hint')).toBeNull();
+  });
+
+  it('modo landing: sin marco de tarjeta (lienzo completo, misión §2)', () => {
+    render(<AdnCoreIdentity mode="landing" onStart={() => {}} />);
+    const el = screen.getByTestId('adn-core-identity');
+    expect(el.className).not.toContain('rounded-2xl');
+    expect(el.className).not.toContain('border');
+  });
+
+  it('modo landing sin onStart: presentación sin botón (no rompe)', () => {
+    expect(() => render(<AdnCoreIdentity mode="landing" />)).not.toThrow();
+    expect(screen.queryByTestId('adn-core-start')).toBeNull();
+  });
+
+  it('modo screensaver: pista de salida y sin CTA de marca (misión §3)', () => {
+    render(<AdnCoreIdentity mode="screensaver" />);
+    expect(screen.getByTestId('adn-core-exit-hint')).toBeInTheDocument();
+    expect(screen.queryByTestId('adn-core-start')).toBeNull();
+    // A pantalla completa: sin marco de tarjeta.
+    expect(screen.getByTestId('adn-core-identity').className).not.toContain('rounded-2xl');
   });
 });

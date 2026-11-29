@@ -1,0 +1,129 @@
+{
+  "fecha": "2026-11-29T21:27:49.752Z",
+  "mision": "ADN-3D-TRIMODE-001",
+  "total": 20,
+  "pass": 20,
+  "fail": 0,
+  "resultados": [
+    {
+      "id": "dash-escritorio-1440-presente",
+      "desc": "núcleo ADN + fila KPI + tarjeta dólar presentes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "dash-escritorio-1440-top-fila-kpi",
+      "desc": "borde superior del núcleo == inicio de la fila Transacciones·Ticket·Unidades (≤3px)",
+      "ok": true,
+      "detail": "diff 0.0px"
+    },
+    {
+      "id": "dash-escritorio-1440-bottom-dolar",
+      "desc": "borde inferior del núcleo == límite inferior de Dólar informal · USD (≤3px)",
+      "ok": true,
+      "detail": "diff 0.0px"
+    },
+    {
+      "id": "dash-escritorio-1440-sin-solape",
+      "desc": "sin superposición con indicadores/tarjeta cambiaria",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "dash-escritorio-1440-sin-scroll-h",
+      "desc": "sin scroll horizontal",
+      "ok": true,
+      "detail": "scrollW 1440 vs 1440"
+    },
+    {
+      "id": "dash-escritorio-1440-canvas-vivo",
+      "desc": "canvas WebGL presente y animando",
+      "ok": true,
+      "detail": "bytes=46987/47404"
+    },
+    {
+      "id": "dash-escritorio-1440-tarjetas-intactas",
+      "desc": "tarjetas financieras intactas (ventas/transacciones/ticket/unidades)",
+      "ok": true,
+      "detail": "kpi-sales-card:true kpi-ops:true kpi-avg-ticket:true kpi-units:true"
+    },
+    {
+      "id": "dash-escritorio-1440-consola",
+      "desc": "cero errores de consola",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "dash-tablet-768-presente",
+      "desc": "núcleo ADN + fila KPI + tarjeta dólar presentes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "dash-tablet-768-apilado-sin-desborde",
+      "desc": "móvil/tablet: composición apilada, tarjetas íntegras, núcleo presente",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "dash-tablet-768-sin-scroll-h",
+      "desc": "sin scroll horizontal",
+      "ok": true,
+      "detail": "scrollW 768 vs 768"
+    },
+    {
+      "id": "dash-tablet-768-canvas-vivo",
+      "desc": "canvas WebGL presente y animando",
+      "ok": true,
+      "detail": "bytes=27913/28141"
+    },
+    {
+      "id": "dash-tablet-768-tarjetas-intactas",
+      "desc": "tarjetas financieras intactas (ventas/transacciones/ticket/unidades)",
+      "ok": true,
+      "detail": "kpi-sales-card:true kpi-ops:true kpi-avg-ticket:true kpi-units:true"
+    },
+    {
+      "id": "dash-tablet-768-consola",
+      "desc": "cero errores de consola",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "dash-movil-390-presente",
+      "desc": "núcleo ADN + fila KPI + tarjeta dólar presentes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "dash-movil-390-apilado-sin-desborde",
+      "desc": "móvil/tablet: composición apilada, tarjetas íntegras, núcleo presente",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "dash-movil-390-sin-scroll-h",
+      "desc": "sin scroll horizontal",
+      "ok": true,
+      "detail": "scrollW 390 vs 390"
+    },
+    {
+      "id": "dash-movil-390-canvas-vivo",
+      "desc": "canvas WebGL presente y animando",
+      "ok": true,
+      "detail": "bytes=44810/44525"
+    },
+    {
+      "id": "dash-movil-390-tarjetas-intactas",
+      "desc": "tarjetas financieras intactas (ventas/transacciones/ticket/unidades)",
+      "ok": true,
+      "detail": "kpi-sales-card:true kpi-ops:true kpi-avg-ticket:true kpi-units:true"
+    },
+    {
+      "id": "dash-movil-390-consola",
+      "desc": "cero errores de consola",
+      "ok": true,
+      "detail": ""
+    }
+  ]
+}
