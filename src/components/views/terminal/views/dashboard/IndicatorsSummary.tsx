@@ -1,40 +1,35 @@
 'use client';
 
 /**
- * ADNEGOCIO-DASH · REVERT #1749 + RE-EJECUCIÓN DE LA MISIÓN (2026-11-29)
- * — «Resumen de Indicadores»
+ * MISIÓN REDISEÑO EJECUTIVO 2026-11-23 · §3 — «Resumen de Indicadores»
  *
- * El propietario rechazó la ejecución de PR #1749: este archivo revierte su
- * rediseño y re-ejecuta la misión TAL COMO la describió:
- *  · El Resumen conserva ÚNICAMENTE los tres indicadores operativos
- *    (Transacciones · Ticket promedio · Unidades vendidas) en TRES columnas
- *    equilibradas en escritorio y apiladas a ancho completo en móvil.
- *  · La tarjeta del dólar informal SALE de esta sección y vuelve a su diseño
- *    original (SIN rediseño — ver InformalUsdRateCard): ahora se renderiza
- *    desde DashboardView, a la derecha de «Acciones recientes», con su
- *    contenido y textos EXACTOS de antes.
- *  · La tarjeta héroe de ventas netas y la nota de referencia USD se retiran
- *    de la sección (misión §1: «únicamente los tres indicadores operativos»).
- *    Sus datos siguen viviendo en el MISMO RPC y en el Ranking Comercial.
- *  · El contexto de períodos y el momento de actualización (antes dentro de
- *    la héroe) se conservan en el encabezado de sección — misma información.
- *  · El badge de variación recupera EXACTAMENTE el formato anterior
- *    (diferencia con formatCurrency + «CUP») — presentación idéntica a la
- *    que el propietario describe; cero cambios de cálculo.
+ * SUSTITUYE al velocímetro semicircular (retirado — la misión exige eliminarlo,
+ * no retocarlo) y a las mini-stats Ventas/Costos/Utilidad (la venta se repite
+ * en la tarjeta principal; costo y utilidad llegan N/D del RPC y no transmiten
+ * significado — el resultado financiero vive en Estados Financieros →
+ * Estado de rendimiento, pestaña reconstruida en esta misma misión).
  *
- * REGLAS INTACTAS (misión 2026-11-23 §3):
- *  · Transacciones y Ticket promedio comparan contra el MISMO TRAMO del mes
- *    anterior (valor anterior visible + variación absoluta y % con dirección).
- *    Sin base de comparación (anterior ≤ 0) NO se calcula porcentaje ni se
- *    divide entre cero.
- *  · Unidades vendidas: el RPC no expone unidades del período anterior →
- *    sin variación inventada.
+ * COMPOSICIÓN EJECUTIVA (misión §3) — cada indicador responde una pregunta:
+ *  · Ventas netas (CUP contable canónico): ¿cómo va el mes frente al MISMO
+ *    TRAMO del mes anterior? Valor actual, período anterior, variación
+ *    absoluta y porcentual con dirección. Sin base de comparación (anterior
+ *    ≤ 0) NO se calcula porcentaje ni se divide entre cero.
+ *  · Transacciones (documentos completados): ¿cuánta actividad?
+ *  · Ticket promedio: ¿cómo es la calidad de la venta?
+ *  · Unidades vendidas: ¿cuánto volumen? (el RPC no expone unidades del
+ *    período anterior → sin variación inventada).
  *
- * FUENTE ÚNICA (sin cambios): RPC get_sales_dashboard_analytics en DOS
- * llamadas (mes en curso acumulado + mismo tramo del mes anterior,
- * previousMonthEquivalentWindow, La Habana DST-safe) vía useProductComparison
- * — el MISMO hook y queryKey que consume el Ranking Comercial y la vista
- * «Comparar productos»: una sola consulta por superficie, sin N+1.
+ * FUENTE ÚNICA: RPC get_sales_dashboard_analytics en DOS llamadas (mes en
+ * curso acumulado + mismo tramo del mes anterior, previousMonthEquivalentWindow,
+ * La Habana DST-safe) vía useProductComparison — el MISMO hook y queryKey que
+ * consume el Ranking Comercial y la vista «Comparar productos»: una sola
+ * consulta por superficie, sin N+1 ni descargas completas al navegador.
+ *
+ * MONEDA: el importe principal es la valoración canónica del sistema (ventas
+ * netas en CUP contable). Lo cobrado en USD se muestra como REFERENCIA
+ * separada (nominal y equivalente canónico ya incluido) — nunca se suman
+ * monedas (misión §4.2/§7). Sin metas, semáforos ni porcentajes de cumplimiento
+ * inventados: la única base de comparación es el período anterior.
  */
 import React from 'react';
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, Minus, RefreshCw } from 'lucide-react';
@@ -42,6 +37,11 @@ import { cn, formatCurrency } from '@/lib/utils';
 import { useAuthStore } from '@/store';
 import { useProductComparison } from '@/hooks/api/useProductComparison';
 import { percentChange, previousMonthEquivalentWindow, toDateInputValue } from '@/lib/sales-dashboard/periods';
+// CP-FX-001 (FASE 1): tarjeta premium del dólar informal — MISMA fuente que
+// Inteligencia Cambiaria (/api/exchange-rates source=informal), sin segunda
+// fuente de datos. Se ubica tras el grid de KPIs: indicador financiero
+// externo (mercado cambiario) separado de los KPIs internos de la tienda.
+import { InformalUsdRateCard } from './InformalUsdRateCard';
 
 /** Variación absoluta con signo, redondeada al centavo. */
 function absDiff(current: number, previous: number): number {
@@ -62,9 +62,7 @@ const TONE_TEXT: Record<Tone, string> = {
   neutral: 'text-muted-foreground',
 };
 
-/** Badge compacto de variación % con dirección (null = sin base).
- *  Formato RESTAURADO del diseño anterior (revert #1749): la diferencia se
- *  presenta con formatCurrency + «CUP», tal como estaba antes del revert. */
+/** Badge compacto de variación % con dirección (null = sin base). */
 function VariationBadge({ pct, diff }: { pct: number | null; diff: number }) {
   const tone: Tone = pct === null ? 'neutral' : pct > 0 ? 'positive' : pct < 0 ? 'negative' : 'neutral';
   const Icon = pct === null ? Minus : pct > 0 ? ArrowUpRight : pct < 0 ? ArrowDownRight : Minus;
@@ -87,8 +85,7 @@ function VariationBadge({ pct, diff }: { pct: number | null; diff: number }) {
   );
 }
 
-/** Tarjeta compacta de indicador operativo (transacciones/ticket/unidades).
- *  Presentación RESTAURADA del diseño anterior (revert #1749). */
+/** Tarjeta compacta de indicador secundario (transacciones/ticket/unidades). */
 function KpiCard({
   label,
   value,
@@ -118,12 +115,12 @@ function KpiCard({
 
 function LoadingState() {
   return (
-    <div className="space-y-3" aria-busy="true" data-testid="indicators-summary-loading">
-      <div className="h-4 w-44 rounded bg-muted/20 animate-pulse" />
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div className="space-y-2.5" aria-busy="true" data-testid="indicators-summary-loading">
+      <div className="h-28 rounded-xl bg-muted/20 animate-pulse" />
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
         <div className="h-24 rounded-xl bg-muted/20 animate-pulse" />
         <div className="h-24 rounded-xl bg-muted/20 animate-pulse" />
-        <div className="h-24 rounded-xl bg-muted/20 animate-pulse" />
+        <div className="h-24 rounded-xl bg-muted/20 animate-pulse col-span-2 lg:col-span-1" />
       </div>
     </div>
   );
@@ -165,25 +162,70 @@ export function IndicatorsSummary() {
   const prev = kpi.prev;
   const ventanaAnterior = previousMonthEquivalentWindow(ventana);
 
+  const netoActual = kpi.net_cup;
+  const netoAnterior = prev.net_cup;
+  // Sin base válida (anterior ≤ 0) NO se calcula porcentaje (misión §3/§4.2).
+  const sinBase = netoAnterior <= 0;
+  const varVentas = sinBase ? null : percentChange(netoActual, netoAnterior);
+  const difVentas = absDiff(netoActual, netoAnterior);
+
   const varOps = prev.ops > 0 ? percentChange(kpi.ops, prev.ops) : null;
   const difOps = absDiff(kpi.ops, prev.ops);
 
   const varTicket = prev.avg_ticket_cup > 0 ? percentChange(kpi.avg_ticket_cup, prev.avg_ticket_cup) : null;
   const difTicket = absDiff(kpi.avg_ticket_cup, prev.avg_ticket_cup);
 
+  // Referencia separada de operaciones en USD (nominal + equivalente canónico
+  // ya incluido en las ventas netas) — nunca se suma a la cifra principal.
+  const usdNominal = kpi.collected_usd;
+  const usdEquiv = kpi.collected_cup_equiv;
+
   return (
-    <div className="min-w-0 space-y-3" data-testid="indicators-summary">
-      {/* Encabezado de sección + contexto de períodos (la misma información
-          que mostraba la héroe retirada — misión §1 «períodos conservados»). */}
-      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1">
-        <div className="flex items-center gap-2">
-          <h3 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">
-            Resumen de Indicadores
-          </h3>
+    <div className="min-w-0 space-y-2.5" data-testid="indicators-summary">
+      {/* Tarjeta principal: ventas netas del mes en curso vs mismo tramo del mes anterior */}
+      <section
+        className="rounded-xl border border-primary/15 bg-card p-4 sm:p-5 shadow-sm"
+        aria-label="Ventas netas del mes en curso comparadas con el mismo tramo del mes anterior"
+        data-testid="kpi-sales-card"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+              Ventas netas · mes en curso
+            </p>
+            <p className="mt-1 text-3xl sm:text-4xl font-black tabular-nums tracking-tight text-foreground leading-none" data-testid="kpi-sales-value">
+              {formatCurrency(netoActual)}
+              <span className="ml-1.5 text-xs font-bold text-muted-foreground">CUP</span>
+            </p>
+            {!sinBase && (
+              <p className="mt-1.5 text-[11px] text-muted-foreground tabular-nums" data-testid="kpi-sales-prev">
+                Período anterior: <span className="font-bold text-foreground">{formatCurrency(netoAnterior)}</span> CUP
+              </p>
+            )}
+          </div>
+          <div className="flex flex-col items-start sm:items-end gap-1.5">
+            {sinBase ? (
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-muted-foreground"
+                data-testid="kpi-sales-no-base"
+              >
+                Sin base de comparación
+              </span>
+            ) : (
+              <VariationBadge pct={varVentas} diff={difVentas} />
+            )}
+            {sinBase && (
+              <span className="text-[11px] font-black tabular-nums text-muted-foreground" data-testid="kpi-sales-diff">
+                {difVentas > 0 ? '+' : ''}{formatCurrency(difVentas)} CUP
+              </span>
+            )}
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[10px] text-muted-foreground">
+
+        {/* Contexto: fechas exactas de ambos períodos + momento de actualización */}
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[10px] text-muted-foreground">
           <span data-testid="kpi-periods" className="tabular-nums">
-            Mes en curso: {toDateInputValue(ventana.from)} — {toDateInputValue(ventana.to)}
+            {toDateInputValue(ventana.from)} — {toDateInputValue(ventana.to)}
             {' · vs '}
             {toDateInputValue(ventanaAnterior.from)} — {toDateInputValue(ventanaAnterior.to)}
           </span>
@@ -193,13 +235,10 @@ export function IndicatorsSummary() {
             </span>
           )}
         </div>
-      </header>
+      </section>
 
-      {/* Misión §1 (re-ejecutada) — tres indicadores operativos en TRES
-          columnas equilibradas (escritorio); apiladas a ancho completo en
-          móvil. El dólar informal ya NO vive aquí: DashboardView lo coloca a
-          la derecha de «Acciones recientes» con su diseño original. */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      {/* Indicadores secundarios: actividad y calidad de la venta */}
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
         <KpiCard
           label="Transacciones"
           value={kpi.ops.toLocaleString('es-CU')}
@@ -217,7 +256,7 @@ export function IndicatorsSummary() {
           testId="kpi-avg-ticket"
         />
         <div
-          className="rounded-xl border border-border bg-card p-3.5 shadow-sm"
+          className="rounded-xl border border-border bg-card p-3.5 shadow-sm col-span-2 lg:col-span-1"
           data-testid="kpi-units"
         >
           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Unidades vendidas</p>
@@ -229,6 +268,21 @@ export function IndicatorsSummary() {
           </p>
         </div>
       </div>
+
+      {/* CP-FX-001 — Tarjeta premium: dólar informal del mercado cubano.
+          La misma serie de Inteligencia Cambiaria (informal_latest), con
+          fecha real del dato, hora de actualización y variación diaria. */}
+      <InformalUsdRateCard />
+
+      {/* Referencia separada de USD (misión §4.2: no mezclar monedas) */}
+      {usdNominal !== 0 && (
+        <p className="text-[10px] leading-relaxed text-muted-foreground px-1" data-testid="kpi-usd-note">
+          Cobrado en USD del período: <span className="font-bold tabular-nums">{usdNominal.toFixed(2)} USD</span> en
+          billetes/transferencia · equivalente canónico{' '}
+          <span className="font-bold tabular-nums">{formatCurrency(usdEquiv)}</span> CUP
+          (ya incluido en las ventas netas; no se suma aparte).
+        </p>
+      )}
     </div>
   );
 }

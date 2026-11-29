@@ -4,16 +4,6 @@
  * InformalUsdRateCard — tarjeta premium del DÓLAR INFORMAL en el Panel de
  * Control (CP-FX-PREMIUM-DASHBOARD-AND-HISTORICAL-DATA-RECOVERY-001, FASE 1).
  *
- * ADNEGOCIO-DASH · REVERT #1749 (2026-11-29) — el propietario rechazó el
- * rediseño del PR #1749: este archivo RESTAURA el diseño original de la
- * tarjeta (textos, estados, chips y estructura EXACTOS de antes del revert).
- * Lo ÚNICO que cambia es su UBICACIÓN: deja el «Resumen de Indicadores» y
- * vive a la derecha de «Acciones recientes» (DashboardView), en una columna
- * estrecha — por eso la composición interna se mantiene VERTICAL (como ya se
- * veía en móvil), sin el reparto horizontal sm:flex-row que solo tenía
- * sentido a ancho completo. Cero cambios de datos: misma instancia, misma
- * consulta, mismo auto-refresh — sin segunda consulta ni duplicación.
- *
  * FUENTE ÚNICA: la MISMA API de Inteligencia Cambiaria
  * (/api/exchange-rates?currency=USD&source=informal&segment=3) — sin segunda
  * fuente de datos ni tasa independiente. El valor mostrado es
@@ -307,8 +297,7 @@ export function InformalUsdRateCard() {
         className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-success"
         data-testid="fx-status-chip"
       >
-        {/* Punto estático: sin animación permanente (misión §4 del revert). */}
-        <span className="h-1.5 w-1.5 rounded-full bg-success" aria-hidden="true" />
+        <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" aria-hidden="true" />
         Observada hoy
       </span>
     ) : (
@@ -372,11 +361,7 @@ export function InformalUsdRateCard() {
       {/* Acento premium superior */}
       <div className="h-1 w-full bg-gradient-to-r from-primary/60 to-transparent" aria-hidden="true" />
 
-      {/* Composición SIEMPRE vertical (revert #1749): la tarjeta vive ahora en
-          la columna derecha de «Acciones recientes» — el reparto horizontal
-          sm:flex-row solo tenía sentido a ancho completo. Textos, orden y
-          testids EXACTOS del diseño original. */}
-      <div className="flex flex-col gap-3 p-4">
+      <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         {/* Cotización principal */}
         <div className="flex items-start gap-3 min-w-0">
           <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -387,7 +372,7 @@ export function InformalUsdRateCard() {
               Dólar informal · USD
             </p>
             <p
-              className="mt-0.5 text-2xl font-black tabular-nums tracking-tight text-foreground leading-none"
+              className="mt-0.5 text-2xl sm:text-3xl font-black tabular-nums tracking-tight text-foreground leading-none"
               data-testid="fx-rate-value"
             >
               <span className="text-sm font-bold text-muted-foreground">1 USD = </span>
@@ -409,7 +394,7 @@ export function InformalUsdRateCard() {
         </div>
 
         {/* Variación + estado + acceso */}
-        <div className="flex flex-col items-start gap-2">
+        <div className="flex flex-col items-start gap-2 sm:items-end">
           {variationBadge}
           {statusChip}
           {state.status === 'ultima-disponible' && (
