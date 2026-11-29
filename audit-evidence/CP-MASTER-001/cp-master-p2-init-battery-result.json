@@ -1,0 +1,6 @@
+{
+  "generated": "2026-11-29T16:20:51.175Z",
+  "ok": true,
+  "http": 201,
+  "out": "[{\"verdict\":\"BATTERY-PASS\",\"gens_new_rollback\":0},{\"verdict\":\"net-zero-check\",\"gens_new_rollback\":0}]"
+}
