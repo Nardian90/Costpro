@@ -169,6 +169,7 @@
     "scripts/val004-apply-e2e.mjs",
     "scripts/val004-e2e-prototype.mjs",
     "scripts/e2e/cp-fin-hardening-battery.mjs",
+    "scripts/e2e/cp-fin-vale-posting-battery.mjs",
     "scripts/cpsec-fx-e2e-posture.mjs"
   ],
   "exceptions": {

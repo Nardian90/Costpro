@@ -9,36 +9,36 @@ BEGIN
 END $guard$;
 
 -- ═══ FIXTURES (todo se revierte al final) ══════════════════════════════════
-INSERT INTO auth.users (id, email) VALUES ('622856da-e85c-487b-a719-310a0cc769fc','bat-admint@cpmaster.invalid');
-INSERT INTO public.stores (id, name) VALUES ('69b6254c-0963-4577-8540-2986103a5906','BAT-CPM S1');
+INSERT INTO auth.users (id, email) VALUES ('a0c9b4b5-3d16-4574-9755-b3701e5e5362','bat-admint@cpmaster.invalid');
+INSERT INTO public.stores (id, name) VALUES ('cf716fd8-b123-420b-b6bb-13bf589519f0','BAT-CPM S1');
 INSERT INTO public.user_store_memberships (user_id, store_id, role, status)
-  VALUES ('622856da-e85c-487b-a719-310a0cc769fc','69b6254c-0963-4577-8540-2986103a5906','admin','active');
-UPDATE public.profiles SET active_store_id='69b6254c-0963-4577-8540-2986103a5906' WHERE id='622856da-e85c-487b-a719-310a0cc769fc';
+  VALUES ('a0c9b4b5-3d16-4574-9755-b3701e5e5362','cf716fd8-b123-420b-b6bb-13bf589519f0','admin','active');
+UPDATE public.profiles SET active_store_id='cf716fd8-b123-420b-b6bb-13bf589519f0' WHERE id='a0c9b4b5-3d16-4574-9755-b3701e5e5362';
 
 INSERT INTO public.products (id, store_id, name, sku, price, cost_average)
-  VALUES ('9e246103-7001-4565-b08a-fe4333180622','69b6254c-0963-4577-8540-2986103a5906','BAT-Prod-1','BAT-CPM-001',10,10),
-         ('bdbb93cc-1046-4859-92d8-c35b86d0f351','69b6254c-0963-4577-8540-2986103a5906','BAT-Prod-2','BAT-CPM-002',0,0);
+  VALUES ('0983cb53-6d68-483a-ab66-0a596700bca5','cf716fd8-b123-420b-b6bb-13bf589519f0','BAT-Prod-1','BAT-CPM-001',10,10),
+         ('8f263905-12a1-4491-a11c-a9fd55d4d92d','cf716fd8-b123-420b-b6bb-13bf589519f0','BAT-Prod-2','BAT-CPM-002',0,0);
 INSERT INTO public.inventory (store_id, product_id, quantity)
-  VALUES ('69b6254c-0963-4577-8540-2986103a5906','9e246103-7001-4565-b08a-fe4333180622',100), ('69b6254c-0963-4577-8540-2986103a5906','bdbb93cc-1046-4859-92d8-c35b86d0f351',100);
+  VALUES ('cf716fd8-b123-420b-b6bb-13bf589519f0','0983cb53-6d68-483a-ab66-0a596700bca5',100), ('cf716fd8-b123-420b-b6bb-13bf589519f0','8f263905-12a1-4491-a11c-a9fd55d4d92d',100);
 
 INSERT INTO public.fin_posting_generations (id, store_id, code, status)
-  VALUES ('fe074d83-4327-4841-8e83-60021d625da6','69b6254c-0963-4577-8540-2986103a5906','GEN-BAT-CPM','active');
+  VALUES ('75346135-2859-4abe-9f35-ec0ae65fd1f3','cf716fd8-b123-420b-b6bb-13bf589519f0','GEN-BAT-CPM','active');
 
 -- ═══ PRE — BUG con el código vivo (E2E = main) ═════════════════════════════
 -- Camino REAL de la app (/api/vale-salida): service_role + p_user_id del JWT
 SET LOCAL ROLE service_role;
 SET LOCAL request.jwt.claims TO '{"role":"service_role"}';
-SELECT public.create_vale_salida(p_store_id := '69b6254c-0963-4577-8540-2986103a5906', p_items := '[{"product_id":"9e246103-7001-4565-b08a-fe4333180622","quantity":2}]'::jsonb, p_production_order_id := NULL, p_notes := 'BAT-PRE', p_idempotency_key := 'bat-vale-pre-001', p_user_id := '622856da-e85c-487b-a719-310a0cc769fc', p_operation_date := NULL);
+SELECT public.create_vale_salida(p_store_id := 'cf716fd8-b123-420b-b6bb-13bf589519f0', p_items := '[{"product_id":"0983cb53-6d68-483a-ab66-0a596700bca5","quantity":2}]'::jsonb, p_production_order_id := NULL, p_notes := 'BAT-PRE', p_idempotency_key := 'bat-vale-pre-001', p_user_id := 'a0c9b4b5-3d16-4574-9755-b3701e5e5362', p_operation_date := NULL);
 
 -- Frontera de confianza: la RPC NO es ejecutable por authenticated directo
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims TO '{"sub":"622856da-e85c-487b-a719-310a0cc769fc","role":"authenticated"}';
+SET LOCAL request.jwt.claims TO '{"sub":"a0c9b4b5-3d16-4574-9755-b3701e5e5362","role":"authenticated"}';
 DO $deny$
 DECLARE v_err text; v_state text;
 BEGIN
   BEGIN
-    PERFORM public.create_vale_salida(p_store_id := '69b6254c-0963-4577-8540-2986103a5906',
-      p_items := '[{"product_id":"9e246103-7001-4565-b08a-fe4333180622","quantity":1}]'::jsonb, p_notes := 'BAT-DENY',
+    PERFORM public.create_vale_salida(p_store_id := 'cf716fd8-b123-420b-b6bb-13bf589519f0',
+      p_items := '[{"product_id":"0983cb53-6d68-483a-ab66-0a596700bca5","quantity":1}]'::jsonb, p_notes := 'BAT-DENY',
       p_idempotency_key := 'bat-vale-deny-001', p_user_id := NULL);
   EXCEPTION WHEN others THEN v_err := SQLERRM; v_state := SQLSTATE; END;
   IF v_err IS NULL OR (position('permission denied' in v_err) = 0 AND coalesce(v_state,'') <> '42501') THEN
@@ -107,6 +107,11 @@ END $pre$;
 --
 -- Rollback: supabase/rollbacks/20261129120000_rollback_cp_fin_fix_vale_posting.sql
 -- Idempotente: CREATE OR REPLACE + DROP TRIGGER IF EXISTS; re-ejecutable.
+-- NOTA security-contract: fin_post_document es función contratada; el drift
+-- legítimo de cuerpo se declara en ci-gate-allowlist.json
+-- (source_of_truth_baseline, con caducidad) hasta la re-certificación del
+-- surface desde LIVE tras aplicar en producción (mismo patrón que
+-- fin_rectification_apply/9 en CP-FIN-REM-001 PR-A).
 -- NO toca datos históricos: ningún asiento se modifica ni se crea aquí;
 -- los 4 vales históricos de ENERVIDA se regularizan SOLO con la compuerta
 -- G2-M13 (separación estricta corrección-de-código ↔ regularización).
@@ -114,11 +119,12 @@ END $pre$;
 
 
 -- ─── 1. Función interna: registro idempotente del motivo de no-contabilización ───
-CREATE OR REPLACE FUNCTION public.fin_record_skip(
-  p_doctype text, p_document_id uuid, p_event text, p_store_id uuid,
-  p_code text, p_detail text
-) RETURNS void
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = 'public', 'pg_temp' AS $$
+CREATE OR REPLACE FUNCTION public.fin_record_skip(p_doctype text, p_document_id uuid, p_event text, p_store_id uuid, p_code text, p_detail text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
 BEGIN
   -- Idempotente por (doc, evento, código, pendiente): incrementa attempts.
   -- Concurrencia serializada por el advisory lock de fin_post_document.
@@ -137,17 +143,18 @@ BEGIN
     VALUES
       (p_store_id, p_doctype, p_document_id, p_event, p_code, p_detail, 1);
   END IF;
-END $$;
+END
+$function$;
 
 REVOKE ALL ON FUNCTION public.fin_record_skip(text, uuid, text, uuid, text, text) FROM PUBLIC, anon;
 
 -- ─── 2. Motor: evidencia de skips + resolución al contabilizar ───
-CREATE OR REPLACE FUNCTION public.fin_post_document(
-  p_doctype text, p_document_id uuid, p_event text,
-  p_payment_ref uuid DEFAULT NULL::uuid, p_actor uuid DEFAULT NULL::uuid,
-  p_generation_id uuid DEFAULT NULL::uuid
-) RETURNS uuid
-LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'pg_temp' AS $$
+CREATE OR REPLACE FUNCTION public.fin_post_document(p_doctype text, p_document_id uuid, p_event text, p_payment_ref uuid DEFAULT NULL::uuid, p_actor uuid DEFAULT NULL::uuid, p_generation_id uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
 DECLARE
   v_rule public.fin_rule_versions%ROWTYPE;
   v_metrics jsonb; v_movs jsonb; t jsonb;
@@ -233,13 +240,18 @@ BEGIN
      AND event = p_event AND resolved_at IS NULL;
 
   RETURN v_entry_id;
-END $$;
+END
+$function$;
 
 REVOKE ALL ON FUNCTION public.fin_post_document(text, uuid, text, uuid, uuid, uuid) FROM PUBLIC, anon;
 
 -- ─── 3. Trigger de vales: reintento cuando llega el costo real ───
-CREATE OR REPLACE FUNCTION public.fin_trg_issue_slips() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = 'public', 'pg_temp' AS $$
+CREATE OR REPLACE FUNCTION public.fin_trg_issue_slips()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
 BEGIN
   IF NEW.status = 'completed' AND (
        TG_OP = 'INSERT'
@@ -255,7 +267,8 @@ BEGIN
     PERFORM public.fin_post_annulment_safe('VALE_SALIDA', NEW.id);
   END IF;
   RETURN COALESCE(NEW, OLD);
-END $$;
+END
+$function$;
 
 DROP TRIGGER IF EXISTS fin_trg_issue_slips ON public.issue_slips;
 CREATE TRIGGER fin_trg_issue_slips
@@ -265,7 +278,7 @@ CREATE TRIGGER fin_trg_issue_slips
 -- ═══ POST — mismo camino real, con el fix ══════════════════════════════════
 SET LOCAL ROLE service_role;
 SET LOCAL request.jwt.claims TO '{"role":"service_role"}';
-SELECT public.create_vale_salida(p_store_id := '69b6254c-0963-4577-8540-2986103a5906', p_items := '[{"product_id":"9e246103-7001-4565-b08a-fe4333180622","quantity":2}]'::jsonb, p_production_order_id := NULL, p_notes := 'BAT-POST-1', p_idempotency_key := 'bat-vale-post-001', p_user_id := '622856da-e85c-487b-a719-310a0cc769fc', p_operation_date := NULL);
+SELECT public.create_vale_salida(p_store_id := 'cf716fd8-b123-420b-b6bb-13bf589519f0', p_items := '[{"product_id":"0983cb53-6d68-483a-ab66-0a596700bca5","quantity":2}]'::jsonb, p_production_order_id := NULL, p_notes := 'BAT-POST-1', p_idempotency_key := 'bat-vale-post-001', p_user_id := 'a0c9b4b5-3d16-4574-9755-b3701e5e5362', p_operation_date := NULL);
 SET LOCAL ROLE postgres;
 SET LOCAL request.jwt.claims TO '{}';
 DO $post1$
@@ -275,7 +288,7 @@ BEGIN
   IF v <> 1 THEN RAISE EXCEPTION 'POST-1 FAILED: se esperaba 1 asiento, hay %', v; END IF;
   SELECT status, generation_id INTO v_status, v_gen FROM public.fin_entries
     WHERE document_type='VALE_SALIDA' AND document_id=(SELECT id FROM public.issue_slips WHERE notes='BAT-POST-1');
-  IF v_status IS DISTINCT FROM 'posted' OR v_gen IS DISTINCT FROM 'fe074d83-4327-4841-8e83-60021d625da6' THEN
+  IF v_status IS DISTINCT FROM 'posted' OR v_gen IS DISTINCT FROM '75346135-2859-4abe-9f35-ec0ae65fd1f3' THEN
     RAISE EXCEPTION 'POST-2 FAILED: status=% gen=%', v_status, v_gen; END IF;
   SELECT coalesce(sum(CASE m.sense WHEN 'debito' THEN m.amount ELSE -m.amount END),0) INTO v_bal
     FROM public.fin_movements m WHERE m.entry_id IN
@@ -296,7 +309,7 @@ END $post1$;
 -- Idempotencia del camino real: repetir el envío (misma idempotency_key)
 SET LOCAL ROLE service_role;
 SET LOCAL request.jwt.claims TO '{"role":"service_role"}';
-SELECT public.create_vale_salida(p_store_id := '69b6254c-0963-4577-8540-2986103a5906', p_items := '[{"product_id":"9e246103-7001-4565-b08a-fe4333180622","quantity":2}]'::jsonb, p_production_order_id := NULL, p_notes := 'BAT-POST-1', p_idempotency_key := 'bat-vale-post-001', p_user_id := '622856da-e85c-487b-a719-310a0cc769fc', p_operation_date := NULL);
+SELECT public.create_vale_salida(p_store_id := 'cf716fd8-b123-420b-b6bb-13bf589519f0', p_items := '[{"product_id":"0983cb53-6d68-483a-ab66-0a596700bca5","quantity":2}]'::jsonb, p_production_order_id := NULL, p_notes := 'BAT-POST-1', p_idempotency_key := 'bat-vale-post-001', p_user_id := 'a0c9b4b5-3d16-4574-9755-b3701e5e5362', p_operation_date := NULL);
 SET LOCAL ROLE postgres;
 SET LOCAL request.jwt.claims TO '{}';
 DO $post2$
@@ -310,7 +323,7 @@ END $post2$;
 -- Vale con costo cero: sin asiento PERO con evidencia investigable (§5.5)
 SET LOCAL ROLE service_role;
 SET LOCAL request.jwt.claims TO '{"role":"service_role"}';
-SELECT public.create_vale_salida(p_store_id := '69b6254c-0963-4577-8540-2986103a5906', p_items := '[{"product_id":"bdbb93cc-1046-4859-92d8-c35b86d0f351","quantity":1}]'::jsonb, p_production_order_id := NULL, p_notes := 'BAT-POST-0', p_idempotency_key := 'bat-vale-post-000', p_user_id := '622856da-e85c-487b-a719-310a0cc769fc', p_operation_date := NULL);
+SELECT public.create_vale_salida(p_store_id := 'cf716fd8-b123-420b-b6bb-13bf589519f0', p_items := '[{"product_id":"8f263905-12a1-4491-a11c-a9fd55d4d92d","quantity":1}]'::jsonb, p_production_order_id := NULL, p_notes := 'BAT-POST-0', p_idempotency_key := 'bat-vale-post-000', p_user_id := 'a0c9b4b5-3d16-4574-9755-b3701e5e5362', p_operation_date := NULL);
 SET LOCAL ROLE postgres;
 SET LOCAL request.jwt.claims TO '{}';
 DO $post3$
@@ -355,8 +368,12 @@ END $post5$;
 -- ============================================================================
 
 -- ─── 1. Trigger de vales: versión original (20261113120100) ───
-CREATE OR REPLACE FUNCTION public.fin_trg_issue_slips() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = 'public', 'pg_temp' AS $$
+CREATE OR REPLACE FUNCTION public.fin_trg_issue_slips()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
 BEGIN
   IF NEW.status = 'completed' AND (TG_OP = 'INSERT' OR OLD.status <> 'completed') THEN
     PERFORM public.fin_post_document_safe('VALE_SALIDA', NEW.id, 'reconocimiento');
@@ -365,7 +382,8 @@ BEGIN
     PERFORM public.fin_post_annulment_safe('VALE_SALIDA', NEW.id);
   END IF;
   RETURN COALESCE(NEW, OLD);
-END $$;
+END
+$function$;
 
 DROP TRIGGER IF EXISTS fin_trg_issue_slips ON public.issue_slips;
 CREATE TRIGGER fin_trg_issue_slips
@@ -373,12 +391,12 @@ CREATE TRIGGER fin_trg_issue_slips
   FOR EACH ROW EXECUTE FUNCTION public.fin_trg_issue_slips();
 
 -- ─── 2. Motor: versión original (20261120120000, sin skips) ───
-CREATE OR REPLACE FUNCTION public.fin_post_document(
-  p_doctype text, p_document_id uuid, p_event text,
-  p_payment_ref uuid DEFAULT NULL::uuid, p_actor uuid DEFAULT NULL::uuid,
-  p_generation_id uuid DEFAULT NULL::uuid
-) RETURNS uuid
-LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'pg_temp' AS $$
+CREATE OR REPLACE FUNCTION public.fin_post_document(p_doctype text, p_document_id uuid, p_event text, p_payment_ref uuid DEFAULT NULL::uuid, p_actor uuid DEFAULT NULL::uuid, p_generation_id uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
 DECLARE
   v_rule public.fin_rule_versions%ROWTYPE;
   v_metrics jsonb; v_movs jsonb; t jsonb;
@@ -444,7 +462,8 @@ BEGIN
   END LOOP;
 
   RETURN v_entry_id;
-END $$;
+END
+$function$;
 
 -- ─── 3. Elimina la función interna de skips ───
 DROP FUNCTION IF EXISTS public.fin_record_skip(text, uuid, text, uuid, text, text);
@@ -464,7 +483,7 @@ BEGIN
 END $rest1$;
 SET LOCAL ROLE service_role;
 SET LOCAL request.jwt.claims TO '{"role":"service_role"}';
-SELECT public.create_vale_salida(p_store_id := '69b6254c-0963-4577-8540-2986103a5906', p_items := '[{"product_id":"9e246103-7001-4565-b08a-fe4333180622","quantity":1}]'::jsonb, p_production_order_id := NULL, p_notes := 'BAT-RESTORE', p_idempotency_key := 'bat-vale-restore-001', p_user_id := '622856da-e85c-487b-a719-310a0cc769fc', p_operation_date := NULL);
+SELECT public.create_vale_salida(p_store_id := 'cf716fd8-b123-420b-b6bb-13bf589519f0', p_items := '[{"product_id":"0983cb53-6d68-483a-ab66-0a596700bca5","quantity":1}]'::jsonb, p_production_order_id := NULL, p_notes := 'BAT-RESTORE', p_idempotency_key := 'bat-vale-restore-001', p_user_id := 'a0c9b4b5-3d16-4574-9755-b3701e5e5362', p_operation_date := NULL);
 SET LOCAL ROLE postgres;
 SET LOCAL request.jwt.claims TO '{}';
 DO $rest2$

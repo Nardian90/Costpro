@@ -48,6 +48,11 @@
 --
 -- Rollback: supabase/rollbacks/20261129120000_rollback_cp_fin_fix_vale_posting.sql
 -- Idempotente: CREATE OR REPLACE + DROP TRIGGER IF EXISTS; re-ejecutable.
+-- NOTA security-contract: fin_post_document es función contratada; el drift
+-- legítimo de cuerpo se declara en ci-gate-allowlist.json
+-- (source_of_truth_baseline, con caducidad) hasta la re-certificación del
+-- surface desde LIVE tras aplicar en producción (mismo patrón que
+-- fin_rectification_apply/9 en CP-FIN-REM-001 PR-A).
 -- NO toca datos históricos: ningún asiento se modifica ni se crea aquí;
 -- los 4 vales históricos de ENERVIDA se regularizan SOLO con la compuerta
 -- G2-M13 (separación estricta corrección-de-código ↔ regularización).
@@ -56,11 +61,12 @@
 BEGIN;
 
 -- ─── 1. Función interna: registro idempotente del motivo de no-contabilización ───
-CREATE OR REPLACE FUNCTION public.fin_record_skip(
-  p_doctype text, p_document_id uuid, p_event text, p_store_id uuid,
-  p_code text, p_detail text
-) RETURNS void
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = 'public', 'pg_temp' AS $$
+CREATE OR REPLACE FUNCTION public.fin_record_skip(p_doctype text, p_document_id uuid, p_event text, p_store_id uuid, p_code text, p_detail text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
 BEGIN
   -- Idempotente por (doc, evento, código, pendiente): incrementa attempts.
   -- Concurrencia serializada por el advisory lock de fin_post_document.
@@ -79,17 +85,18 @@ BEGIN
     VALUES
       (p_store_id, p_doctype, p_document_id, p_event, p_code, p_detail, 1);
   END IF;
-END $$;
+END
+$function$;
 
 REVOKE ALL ON FUNCTION public.fin_record_skip(text, uuid, text, uuid, text, text) FROM PUBLIC, anon;
 
 -- ─── 2. Motor: evidencia de skips + resolución al contabilizar ───
-CREATE OR REPLACE FUNCTION public.fin_post_document(
-  p_doctype text, p_document_id uuid, p_event text,
-  p_payment_ref uuid DEFAULT NULL::uuid, p_actor uuid DEFAULT NULL::uuid,
-  p_generation_id uuid DEFAULT NULL::uuid
-) RETURNS uuid
-LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'pg_temp' AS $$
+CREATE OR REPLACE FUNCTION public.fin_post_document(p_doctype text, p_document_id uuid, p_event text, p_payment_ref uuid DEFAULT NULL::uuid, p_actor uuid DEFAULT NULL::uuid, p_generation_id uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
 DECLARE
   v_rule public.fin_rule_versions%ROWTYPE;
   v_metrics jsonb; v_movs jsonb; t jsonb;
@@ -175,13 +182,18 @@ BEGIN
      AND event = p_event AND resolved_at IS NULL;
 
   RETURN v_entry_id;
-END $$;
+END
+$function$;
 
 REVOKE ALL ON FUNCTION public.fin_post_document(text, uuid, text, uuid, uuid, uuid) FROM PUBLIC, anon;
 
 -- ─── 3. Trigger de vales: reintento cuando llega el costo real ───
-CREATE OR REPLACE FUNCTION public.fin_trg_issue_slips() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = 'public', 'pg_temp' AS $$
+CREATE OR REPLACE FUNCTION public.fin_trg_issue_slips()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
 BEGIN
   IF NEW.status = 'completed' AND (
        TG_OP = 'INSERT'
@@ -197,7 +209,8 @@ BEGIN
     PERFORM public.fin_post_annulment_safe('VALE_SALIDA', NEW.id);
   END IF;
   RETURN COALESCE(NEW, OLD);
-END $$;
+END
+$function$;
 
 DROP TRIGGER IF EXISTS fin_trg_issue_slips ON public.issue_slips;
 CREATE TRIGGER fin_trg_issue_slips

@@ -165,7 +165,7 @@
   "total_considerados": 651,
   "total_incluidos": 236,
   "total_excluidos": 415,
-  "digest": "d48170e0e59a8bfcb2d353e22364bae6e58d5138d76f2c8ff0bb44e247196dc0",
+  "digest": "5e7cfa51d1c19b6ddd5fbf0326099606755c52f1488fc93f312c679e9ce727a4",
   "archivos": [
     {
       "nombre": "202401230001_add_get_users_for_encargado.sql",
@@ -6468,14 +6468,14 @@
     },
     {
       "nombre": "20261129120000_cp_fin_fix_vale_posting.sql",
-      "bytes": 10473,
-      "sha256_original": "da328560b8ba2a9046735c65fe22ab53e894584ef7cec396bf35087c9c4be085",
+      "bytes": 10858,
+      "sha256_original": "acad9e49fa6c462d6a3c01af7fafbb21828f00f35d9f82acdde833f75e78d082",
       "estado": "incluido",
       "razon": null,
       "timestamp": "20261129",
       "observaciones": [],
       "posicion": 236,
-      "sha256_generado": "da328560b8ba2a9046735c65fe22ab53e894584ef7cec396bf35087c9c4be085"
+      "sha256_generado": "acad9e49fa6c462d6a3c01af7fafbb21828f00f35d9f82acdde833f75e78d082"
     },
     {
       "nombre": "AUDIT_FIXES.md",

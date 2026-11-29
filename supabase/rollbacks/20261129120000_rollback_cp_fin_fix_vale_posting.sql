@@ -8,8 +8,12 @@
 BEGIN;
 
 -- ─── 1. Trigger de vales: versión original (20261113120100) ───
-CREATE OR REPLACE FUNCTION public.fin_trg_issue_slips() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = 'public', 'pg_temp' AS $$
+CREATE OR REPLACE FUNCTION public.fin_trg_issue_slips()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
 BEGIN
   IF NEW.status = 'completed' AND (TG_OP = 'INSERT' OR OLD.status <> 'completed') THEN
     PERFORM public.fin_post_document_safe('VALE_SALIDA', NEW.id, 'reconocimiento');
@@ -18,7 +22,8 @@ BEGIN
     PERFORM public.fin_post_annulment_safe('VALE_SALIDA', NEW.id);
   END IF;
   RETURN COALESCE(NEW, OLD);
-END $$;
+END
+$function$;
 
 DROP TRIGGER IF EXISTS fin_trg_issue_slips ON public.issue_slips;
 CREATE TRIGGER fin_trg_issue_slips
@@ -26,12 +31,12 @@ CREATE TRIGGER fin_trg_issue_slips
   FOR EACH ROW EXECUTE FUNCTION public.fin_trg_issue_slips();
 
 -- ─── 2. Motor: versión original (20261120120000, sin skips) ───
-CREATE OR REPLACE FUNCTION public.fin_post_document(
-  p_doctype text, p_document_id uuid, p_event text,
-  p_payment_ref uuid DEFAULT NULL::uuid, p_actor uuid DEFAULT NULL::uuid,
-  p_generation_id uuid DEFAULT NULL::uuid
-) RETURNS uuid
-LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public', 'pg_temp' AS $$
+CREATE OR REPLACE FUNCTION public.fin_post_document(p_doctype text, p_document_id uuid, p_event text, p_payment_ref uuid DEFAULT NULL::uuid, p_actor uuid DEFAULT NULL::uuid, p_generation_id uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
 DECLARE
   v_rule public.fin_rule_versions%ROWTYPE;
   v_metrics jsonb; v_movs jsonb; t jsonb;
@@ -97,7 +102,8 @@ BEGIN
   END LOOP;
 
   RETURN v_entry_id;
-END $$;
+END
+$function$;
 
 -- ─── 3. Elimina la función interna de skips ───
 DROP FUNCTION IF EXISTS public.fin_record_skip(text, uuid, text, uuid, text, text);

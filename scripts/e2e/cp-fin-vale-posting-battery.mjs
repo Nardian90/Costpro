@@ -4,6 +4,9 @@
 // MECANISMO (lección CP-INFRA-011 + patrón cp-fin-hardening-battery): TODO en
 // UNA SOLA llamada multi-sentencia transaccional BEGIN ... ROLLBACK contra la
 // BD E2E AISLADA (CostproE2E). DDL transaccional → cero residuos.
+// Aislamiento: equivalente SQL del guard e2e/fixtures/assert-isolated-db de
+// CP-INFRA-011 — la centinela public.e2e_is_isolated_db() se verifica DENTRO
+// de la propia transacción y el REF está fijado fail-closed a CostproE2E.
 //
 // Estructura:
 //   PRE    — reproduce el BUG con el código vivo: create_vale_salida (camino

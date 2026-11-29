@@ -75,7 +75,7 @@ describe('CP-MASTER-001 P1 — 20261129120000_cp_fin_fix_vale_posting.sql', () =
     expect(MIG).toContain(
       'CREATE OR REPLACE FUNCTION public.fin_record_skip('
     );
-    expect(MIG).toContain('SECURITY DEFINER SET search_path = \'public\', \'pg_temp\'');
+    expect(MIG).toContain("SET search_path TO 'public', 'pg_temp'");
     expect(stripComments(MIG)).toContain('attempts = attempts + 1');
     // Patrón 20261113120700: sin EXECUTE para PUBLIC/anon
     expect(MIG).toContain(
@@ -86,7 +86,7 @@ describe('CP-MASTER-001 P1 — 20261129120000_cp_fin_fix_vale_posting.sql', () =
   it('5. el contrato de salida del motor no cambia (firma y asiento idénticos al certificado)', () => {
     // Firma exacta preservada (los 6 parámetros del motor canonical 20261120120000)
     expect(MIG).toContain(
-      'CREATE OR REPLACE FUNCTION public.fin_post_document(\n  p_doctype text, p_document_id uuid, p_event text,\n  p_payment_ref uuid DEFAULT NULL::uuid, p_actor uuid DEFAULT NULL::uuid,\n  p_generation_id uuid DEFAULT NULL::uuid\n) RETURNS uuid'
+      "CREATE OR REPLACE FUNCTION public.fin_post_document(p_doctype text, p_document_id uuid, p_event text, p_payment_ref uuid DEFAULT NULL::uuid, p_actor uuid DEFAULT NULL::uuid, p_generation_id uuid DEFAULT NULL::uuid)"
     );
     // No altera otros dominios: ni RPC de lectura, ni reglas (tabla/política), ni triggers ajenos
     expect(MIG).not.toContain('fin_get_');
@@ -113,7 +113,7 @@ describe('CP-MASTER-001 P1 — 20261129120000_cp_fin_fix_vale_posting.sql', () =
     expect(ROLL).toContain('DROP FUNCTION IF EXISTS public.fin_record_skip(text, uuid, text, uuid, text, text)');
     // El rollback NO ejecuta cambios de datos de primer nivel (los INSERT del
     // cuerpo restaurado del motor viven DENTRO de la función, no se ejecutan aquí)
-    const topLevel = ROLL.replace(/\$\$[\s\S]*?\$\$;/g, '$$…$$;');
+    const topLevel = ROLL.replace(/\$(\w*)\$[\s\S]*?\$\1\$;/g, '$BODY$;');
     expect(topLevel).not.toMatch(/INSERT INTO public\.fin_/i);
     expect(topLevel).not.toMatch(/DELETE FROM public\.fin_/i);
     expect(ROLL).not.toMatch(/DELETE FROM public\.fin_(entries|movements|posting_errors)/i);
