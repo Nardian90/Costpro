@@ -27,9 +27,22 @@
  *                     indicado y persistencia del storageState en --save-state.
  *   auth-open       — con --state (storageState): apertura del shell
  *                     autenticado (vista inicial) desde contexto nuevo.
+ *                     shellReadyMs = aparición del marcador dashboard-ready
+ *                     + siguiente frame de pintura, medido EN PÁGINA
+ *                     (performance.now() desde navigationStart; INDEPENDIENTE
+ *                     del LCP — antes se copiaba el LCP, que NO es el tiempo
+ *                     hasta contenido utilizable).
  *   nav:<view>      — con --state: toque en el menú real → vista utilizable.
  *                     Por iteración mide PASO FRÍO (1ª visita al chunk de la
  *                     vista) y PASO CALIENTE (2ª visita, chunk cacheado).
+ *                     ⚠️ LCP/FCP/TBT del JSON corresponden al DOCUMENTO
+ *                     INICIAL (carga del shell) y el CLS del documento
+ *                     ACUMULA los desplazamientos de TODAS las navegaciones
+ *                     de la iteración — no son métricas aisladas de la vista.
+ *                     Métrica POR TRANSICIÓN: transColdMs/transWarmMs (tap →
+ *                     marcador + 1 frame, en página) y transColdCls/
+ *                     transWarmCls (layout shifts SIN input reciente dentro
+ *                     de la ventana tap→marcador+300ms).
  *   tap:<view>      — con --state: latencia de respuesta táctil de un control
  *                     representativo dentro de la vista (event timing +
  *                     siguiente pintura; indicador sintético, NO INP).
@@ -200,6 +213,15 @@ async function newMobileContext(browser, opts) {
     // Recolector temprano (document start): tareas largas + event timing.
     window.__perfLT = [];
     window.__perfEvents = [];
+    // PERF-ADN-MOBILE-001 (cierre): bitácora de layout shifts con marca de
+    // tiempo — permite CLS POR TRANSICIÓN (ventana tap→marcador) además del
+    // CLS acumulado del documento que ya calcula harvestNavMetrics().
+    window.__perfShifts = [];
+    // PrimerAppearance/paint de los marcadores data-perf-marker: medido en
+    // página (performance.now() relativo a navigationStart), INDEPENDIENTE
+    // del LCP (no usa PerformanceObserver de LCP). Resolución ±1 frame por
+    // el debounce de rAF (sobrecargo bajo del escaneo por mutación).
+    window.__markers = {};
     try {
       new PerformanceObserver((l) => {
         for (const e of l.getEntries()) {
@@ -218,6 +240,37 @@ async function newMobileContext(browser, opts) {
         }
       }).observe({ type: 'event', buffered: true, durationThreshold: 16 });
     } catch { /* event timing no soportado */ }
+    try {
+      new PerformanceObserver((l) => {
+        for (const e of l.getEntries()) {
+          if (!e.hadRecentInput) window.__perfShifts.push({ v: e.value, t: e.startTime });
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
+    } catch { /* layout-shift no soportado */ }
+    const stampPaint = (rec) => requestAnimationFrame(() => { rec.paintedAt = performance.now(); });
+    const scan = () => {
+      const els = document.querySelectorAll('[data-perf-marker],[data-testid="financial-statements-view"]');
+      for (const el of els) {
+        const name = el.getAttribute('data-perf-marker') || 'financial-statements-view';
+        if (!window.__markers[name]) {
+          const rec = { appearedAt: performance.now() };
+          window.__markers[name] = rec;
+          stampPaint(rec);
+        }
+      }
+    };
+    let pending = false;
+    const scanDebounced = () => {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(() => { pending = false; scan(); });
+    };
+    const start = () => {
+      new MutationObserver(scanDebounced).observe(document.documentElement, { childList: true, subtree: true });
+      scan();
+    };
+    if (document.documentElement) start();
+    else document.addEventListener('readystatechange', start, { once: true });
   });
   return ctx;
 }
@@ -442,6 +495,42 @@ async function pageNow(page) {
   return page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(performance.now()))));
 }
 
+// PERF-ADN-MOBILE-001 (cierre): nombre lógico del marcador a partir de su
+// selector ([data-perf-marker="X"] → X; [data-testid="Y"] → Y).
+function markerNameOf(selector) {
+  const m = selector.match(/data-perf-marker="([^"]+)"/) || selector.match(/data-testid="([^"]+)"/);
+  if (!m) throw new Error(`Selector de marcador no soportado para medición en página: ${selector}`);
+  return m[1];
+}
+
+/** {
+  appearedAt, paintedAt } del marcador (performance.now() en página) o null. */
+async function readMarker(page, name) {
+  return page.evaluate((n) => {
+    const rec = window.__markers && window.__markers[n];
+    if (!rec) return null;
+    return { appearedAt: Math.round(rec.appearedAt), paintedAt: Math.round(rec.paintedAt || rec.appearedAt) };
+  }, name);
+}
+
+/** Borra el registro del marcador para poder medir una NUEVA aparición
+ *  (el elemento se remonta en cada switch de vista → se re-detecta). */
+async function resetMarker(page, name) {
+  await page.evaluate((n) => { if (window.__markers) delete window.__markers[n]; }, name);
+}
+
+/** CLS por transición: suma de layout shifts sin input reciente dentro de
+ *  la ventana [fromMs, toMs] (performance.now() en página). */
+async function shiftsInWindow(page, fromMs, toMs) {
+  return page.evaluate(({ from, to }) => {
+    const inWin = (window.__perfShifts || []).filter((s) => s.t >= from && s.t <= to);
+    return {
+      cls: Number(inWin.reduce((a, s) => a + s.v, 0).toFixed(4)),
+      count: inWin.length,
+    };
+  }, { from: fromMs, to: toMs });
+}
+
 // ── Escenarios ───────────────────────────────────────────────────────────────
 
 async function runLanding(args, warm) {
@@ -524,9 +613,21 @@ async function runAuthOpen(args) {
     await dismissCookieConsent(page); // el banner tapa la barra inferior
     await waitSettled(page, args.timeout, args.settle);
     const m = await harvestNavMetrics(page);
-    // Tiempo hasta contenido utilizable del shell (marcador de la vista inicial)
-    const shellReadyMs = m.lcp; // se reemplaza abajo con medición real
-    results.push({ iteration: i + 1, wallClockMs: Date.now() - t0, shellReadyMs, ...m, transfer: { ...acc } });
+    // PERF-ADN-MOBILE-001 (cierre): tiempo real hasta contenido utilizable =
+    // aparición del marcador dashboard-ready (KPIs cargados) + siguiente
+    // frame de pintura, medido EN PÁGINA (performance.now() desde
+    // navigationStart). Antes se copiaba m.lcp — NO es lo mismo: el LCP es
+    // el elemento más grande visible (puede dispararse antes/después del
+    // contenido utilizable). Ahora es independiente del LCP por construcción.
+    const marker = await readMarker(page, markerNameOf(view.marker));
+    const markerReadyMs = marker ? marker.appearedAt : null;
+    const markerPaintMs = marker ? marker.paintedAt : null;
+    const shellReadyMs = markerPaintMs; // contenido utilizable = marcador pintado
+    results.push({
+      iteration: i + 1, wallClockMs: Date.now() - t0,
+      shellReadyMs, markerReadyMs, markerPaintMs,
+      ...m, transfer: { ...acc },
+    });
     await ctx.close();
   }
   await browser.close();
@@ -552,25 +653,46 @@ async function runNav(args, viewKey) {
     await dismissCookieConsent(page); // el banner tapa la barra inferior
     await page.waitForTimeout(500);
 
+    // PERF-ADN-MOBILE-001 (cierre): medición POR TRANSICIÓN. Los LCP/FCP/
+    // TBT/CLS de harvestNavMetrics (abajo) corresponden al DOCUMENTO inicial
+    // de la iteración (carga del shell) y el CLS ACUMULA los desplazamientos
+    // de TODAS las navegaciones de la iteración — NO son métricas aisladas
+    // de cada vista. Por cada transición se mide ahora: tap → aparición del
+    // marcador de la vista + siguiente frame (en página) y los layout shifts
+    // de ESA ventana (sin input reciente).
+    const mName = markerNameOf(view.marker);
+    const dashName = markerNameOf(VIEWS.dashboard.marker);
+
     // PASO FRÍO: 1ª visita al chunk de la vista (descarga + montaje)
     const t0cold = await pageNow(page);
+    await resetMarker(page, mName);
     await tapViewPath(page, view);
     await page.locator(view.marker).first().waitFor({ state: 'visible', timeout: args.timeout });
     const t1cold = await pageNow(page);
     const navColdMs = Math.round(t1cold - t0cold);
+    const coldMarker = await readMarker(page, mName);
+    const coldPaint = coldMarker ? coldMarker.paintedAt : t1cold;
+    const transColdMs = coldMarker ? Math.round(coldPaint - t0cold) : null;
+    const transColdCls = await shiftsInWindow(page, t0cold, coldPaint + 300);
 
     // Volver a la vista inicial para el paso caliente
     await page.waitForTimeout(400);
+    await resetMarker(page, dashName);
     await tapViewPath(page, VIEWS.dashboard);
     await page.locator(VIEWS.dashboard.marker).first().waitFor({ state: 'visible', timeout: args.timeout });
     await page.waitForTimeout(400);
 
     // PASO CALIENTE: chunk cacheado, solo montaje + datos
     const t0warm = await pageNow(page);
+    await resetMarker(page, mName);
     await tapViewPath(page, view);
     await page.locator(view.marker).first().waitFor({ state: 'visible', timeout: args.timeout });
     const t1warm = await pageNow(page);
     const navWarmMs = Math.round(t1warm - t0warm);
+    const warmMarker = await readMarker(page, mName);
+    const warmPaint = warmMarker ? warmMarker.paintedAt : t1warm;
+    const transWarmMs = warmMarker ? Math.round(warmPaint - t0warm) : null;
+    const transWarmCls = await shiftsInWindow(page, t0warm, warmPaint + 300);
 
     await waitSettled(page, args.timeout, args.settle);
     const m = await harvestNavMetrics(page);
@@ -578,6 +700,12 @@ async function runNav(args, viewKey) {
       iteration: i + 1,
       navColdMs,
       navWarmMs,
+      transColdMs,
+      transWarmMs,
+      transColdCls: transColdCls.cls,
+      transColdShifts: transColdCls.count,
+      transWarmCls: transWarmCls.cls,
+      transWarmShifts: transWarmCls.count,
       ...m,
       transfer: { ...acc },
     });
@@ -656,7 +784,7 @@ function aggregate(results) {
     networkKey: args.network,
     settleMs: args.settle,
     iter: args.iter,
-    note: 'Emulación Chromium — NO es un teléfono físico. TBT es sintético (lab). nav*/tap* son indicadores sintéticos propios, NO Core Web Vitals de campo.',
+    note: 'Emulación Chromium — NO es un teléfono físico. TBT es sintético (lab). nav*/tap* son indicadores sintéticos propios, NO Core Web Vitals de campo. En nav:* los LCP/FCP/TBT corresponden AL DOCUMENTO INICIAL de la iteración (carga del shell) y el CLS del documento ACUMULA los desplazamientos de todas las navegaciones dentro de la iteración — las métricas aisladas por transición son transColdMs/transWarmMs y transColdCls/transWarmCls (ventana tap→marcador+1 frame). En auth-open shellReadyMs = aparición del marcador dashboard-ready + siguiente frame (medido en página, independiente del LCP).',
     startedAt: new Date().toISOString(),
   };
 
