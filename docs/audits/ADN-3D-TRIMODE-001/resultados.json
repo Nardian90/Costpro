@@ -1,129 +1,37 @@
 {
-  "fecha": "2026-11-29T21:27:49.752Z",
   "mision": "ADN-3D-TRIMODE-001",
-  "total": 20,
-  "pass": 20,
-  "fail": 0,
-  "resultados": [
+  "fecha": "2026-11-30",
+  "metodo": "scripts/adn-trimode-verificacion-ui.mjs por secciones contra el servidor dev con login real (app ejecutada, no solo compila)",
+  "secciones": [
     {
-      "id": "dash-escritorio-1440-presente",
-      "desc": "núcleo ADN + fila KPI + tarjeta dólar presentes",
-      "ok": true,
-      "detail": ""
+      "id": "§1 MODO DASHBOARD",
+      "checks": 20,
+      "pass": 20,
+      "nota": "alineación exacta 0.0px (top fila KPI / bottom Dólar informal) en 1440×900; sin scroll horizontal ni solapes en 1440/768/390; canvas WebGL vivo en los 3 viewports; tarjetas financieras intactas; cero errores de consola"
     },
     {
-      "id": "dash-escritorio-1440-top-fila-kpi",
-      "desc": "borde superior del núcleo == inicio de la fila Transacciones·Ticket·Unidades (≤3px)",
-      "ok": true,
-      "detail": "diff 0.0px"
+      "id": "§3 MODO SCREENSAVER",
+      "checks": 9,
+      "pass": 9,
+      "nota": "activación automática (override 15s, mismo camino de código) y manual (icono); Escape y clic salen; scroll del dashboard preservado exacto (600→600); sesión intacta"
     },
     {
-      "id": "dash-escritorio-1440-bottom-dolar",
-      "desc": "borde inferior del núcleo == límite inferior de Dólar informal · USD (≤3px)",
-      "ok": true,
-      "detail": "diff 0.0px"
-    },
-    {
-      "id": "dash-escritorio-1440-sin-solape",
-      "desc": "sin superposición con indicadores/tarjeta cambiaria",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "id": "dash-escritorio-1440-sin-scroll-h",
-      "desc": "sin scroll horizontal",
-      "ok": true,
-      "detail": "scrollW 1440 vs 1440"
-    },
-    {
-      "id": "dash-escritorio-1440-canvas-vivo",
-      "desc": "canvas WebGL presente y animando",
-      "ok": true,
-      "detail": "bytes=46987/47404"
-    },
-    {
-      "id": "dash-escritorio-1440-tarjetas-intactas",
-      "desc": "tarjetas financieras intactas (ventas/transacciones/ticket/unidades)",
-      "ok": true,
-      "detail": "kpi-sales-card:true kpi-ops:true kpi-avg-ticket:true kpi-units:true"
-    },
-    {
-      "id": "dash-escritorio-1440-consola",
-      "desc": "cero errores de consola",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "id": "dash-tablet-768-presente",
-      "desc": "núcleo ADN + fila KPI + tarjeta dólar presentes",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "id": "dash-tablet-768-apilado-sin-desborde",
-      "desc": "móvil/tablet: composición apilada, tarjetas íntegras, núcleo presente",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "id": "dash-tablet-768-sin-scroll-h",
-      "desc": "sin scroll horizontal",
-      "ok": true,
-      "detail": "scrollW 768 vs 768"
-    },
-    {
-      "id": "dash-tablet-768-canvas-vivo",
-      "desc": "canvas WebGL presente y animando",
-      "ok": true,
-      "detail": "bytes=27913/28141"
-    },
-    {
-      "id": "dash-tablet-768-tarjetas-intactas",
-      "desc": "tarjetas financieras intactas (ventas/transacciones/ticket/unidades)",
-      "ok": true,
-      "detail": "kpi-sales-card:true kpi-ops:true kpi-avg-ticket:true kpi-units:true"
-    },
-    {
-      "id": "dash-tablet-768-consola",
-      "desc": "cero errores de consola",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "id": "dash-movil-390-presente",
-      "desc": "núcleo ADN + fila KPI + tarjeta dólar presentes",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "id": "dash-movil-390-apilado-sin-desborde",
-      "desc": "móvil/tablet: composición apilada, tarjetas íntegras, núcleo presente",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "id": "dash-movil-390-sin-scroll-h",
-      "desc": "sin scroll horizontal",
-      "ok": true,
-      "detail": "scrollW 390 vs 390"
-    },
-    {
-      "id": "dash-movil-390-canvas-vivo",
-      "desc": "canvas WebGL presente y animando",
-      "ok": true,
-      "detail": "bytes=44810/44525"
-    },
-    {
-      "id": "dash-movil-390-tarjetas-intactas",
-      "desc": "tarjetas financieras intactas (ventas/transacciones/ticket/unidades)",
-      "ok": true,
-      "detail": "kpi-sales-card:true kpi-ops:true kpi-avg-ticket:true kpi-units:true"
-    },
-    {
-      "id": "dash-movil-390-consola",
-      "desc": "cero errores de consola",
-      "ok": true,
-      "detail": ""
+      "id": "§2 LANDING + MÓVIL",
+      "checks": 6,
+      "pass": 6,
+      "nota": "intro tras el loading con canvas vivo; COMENZAR anónimo → modal de acceso; COMENZAR autenticado → dashboard; móvil 390 sin overflow (re-verificado con las reglas de salto finales)"
     }
-  ]
+  ],
+  "total_checks": 35,
+  "total_pass": 35,
+  "e2e_local_fix": {
+    "descripcion": "6 fallos del run E2E del PR (intro interceptando navegación sembrada) corregidos con reglas de salto + siembra del flag en los specs",
+    "validacion_local_bd_aislada": "cpfin-reconciliation 3/3 · pos-checkout 23/23 (E2E-POS-009 P0 incluido) · fc-template-picker 1-6 ✓ · inventory-integrity INV-008 ✓ · data-hygiene-guard PASS net delta=0"
+  },
+  "ci_pr_1758": {
+    "CI": "success",
+    "Test Coverage": "success",
+    "E2E Aislado (CostproE2E)": "success",
+    "head": "a43cde24a"
+  }
 }
