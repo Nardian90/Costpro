@@ -768,7 +768,13 @@ export default function TerminalShell() {
               showTips={currentView === 'cost-sheets' || currentView === 'ipv'}
             />
           }>
-            <AnimatePresence mode="popLayout">
+            {/* PERF-ADN-MOBILE-001: mode="wait" — popLayout mide el layout y
+                posiciona en absolute el árbol SALIENTE en CADA cambio de vista
+                (tarea larga de 1.9–2.6s en CPU 4× con ~50 botones montados),
+                encareciendo el cierre de la hoja «Más» + switch. "wait"
+                encadena salida→entrada sin medir el árbol saliente (fade de
+                0.15s conservado). */}
+            <AnimatePresence mode="wait">
               <motion.div
                 key={currentView}
                 // PERF-ADN-MOBILE-001: marcador de contenido utilizable por vista
