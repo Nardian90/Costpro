@@ -131,7 +131,9 @@ const VIEWS = {
     marker: '[data-perf-marker="pos-ready"]',
     probeTap: {
       name: 'POS: abrir búsqueda de productos',
-      selector: '[data-perf-marker="pos-ready"] button[aria-label*="uscar" i], [data-perf-marker="pos-ready"] input[type="search"]',
+      // Entrada de búsqueda inline del POS (POSAutocomplete): id estable
+      // (el aria-label es dependiente del modo de búsqueda: nombre vs SKU).
+      selector: '[data-perf-marker="pos-ready"] #pos-search-input',
       waitFor: 'input:focus, [role="dialog"], [role="listbox"]',
     },
   },

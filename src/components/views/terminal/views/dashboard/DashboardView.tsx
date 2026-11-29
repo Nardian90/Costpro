@@ -46,6 +46,9 @@ import { CommercialRanking } from './CommercialRanking';
 // fuente de datos (sin segunda consulta). La vista completa (store-dashboard
 // sin aside) lo presenta como sección propia de ancho acotado.
 import { InformalUsdRateCard } from './InformalUsdRateCard';
+// PERF-ADN-MOBILE-001: esqueleto con la composición real del Inicio (alturas
+// calibradas por medición) — ver DashboardLoadingSkeleton.tsx.
+import { DashboardLoadingSkeleton } from './DashboardLoadingSkeleton';
 
 // Lazy load heavy dashboard components to improve TBT and LCP
 // REMEDIACIÓN (fix/dashboard-contextual-kpi-actions): el Inicio usa el KPI
@@ -171,86 +174,6 @@ function StoreDashboardGate() {
 export default function DashboardView({ embedded = false, aside = undefined }: { embedded?: boolean; aside?: React.ReactNode } = {}) {
   if (embedded) return <DashboardViewImpl embedded aside={aside} />;
   return <StoreDashboardGate />;
-}
-
-/**
- * DashboardLoadingSkeleton — PERF-ADN-MOBILE-001 (ADNEGOCIO-MOBILE-PERF-001).
- *
- * CLS 0.29–0.54 medido en TODA la plataforma autenticada (objetivo ≤ 0.1):
- * el gate de datos del Inicio (StateRenderer por defecto → ViewLoadingSplash
- * de ~200px) era reemplazado por el contenido real de ~700–1000px, desplazando
- * todo lo inferior (chat de Darian incluido). Este esqueleto replica la
- * COMPOSICIÓN REAL sección por sección —mismos grids, alturas y espaciados
- * que el contenido cargado— para que la transición carga→contenido no
- * desplace el flujo del documento.
- *
- * Idioma visual: mismo patrón que los esqueletos internos de IndicatorsSummary
- * (h-4 + grid 1/sm:3 × h-28), CommercialRanking (tarjeta p-4 + h-10 +
- * 4×h-11) e InformalUsdRateCard (tarjeta con strip + p-4). Solo presentación:
- * no toca consultas ni lógica de datos.
- */
-function DashboardLoadingSkeleton() {
-  return (
-    <div className="flex flex-col gap-8" aria-busy="true" aria-label="Cargando panel de control">
-      {/* Resumen de Indicadores — espejo del esqueleto interno de IndicatorsSummary */}
-      <section className="space-y-2.5" aria-hidden="true">
-        <div className="h-4 w-44 rounded bg-muted/20 animate-pulse" />
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="h-28 rounded-xl bg-muted/20 animate-pulse" />
-          <div className="h-28 rounded-xl bg-muted/20 animate-pulse" />
-          <div className="h-28 rounded-xl bg-muted/20 animate-pulse" />
-        </div>
-      </section>
-
-      {/* Acciones recientes (2/3) + Mercado cambiario (1/3) — mismo grid del aside */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8 items-start" aria-hidden="true">
-        <div className="lg:col-span-2">
-          <div className="h-4 w-36 rounded bg-muted/20 animate-pulse mb-3" />
-          <div className="space-y-2">
-            <div className="h-12 rounded-xl bg-muted/20 animate-pulse" />
-            <div className="h-12 rounded-xl bg-muted/20 animate-pulse" />
-            <div className="h-12 rounded-xl bg-muted/20 animate-pulse" />
-          </div>
-        </div>
-        <div>
-          <div className="h-4 w-32 rounded bg-muted/20 animate-pulse mb-3" />
-          <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
-            <div className="h-1 w-full bg-gradient-to-r from-primary/50 via-primary/20 to-transparent" />
-            <div className="flex items-center gap-3 p-4">
-              <div className="h-10 w-10 rounded-xl bg-muted/40 animate-pulse" />
-              <div className="min-w-0 flex-1 space-y-2">
-                <div className="h-3 w-28 rounded bg-muted/40 animate-pulse" />
-                <div className="h-7 w-44 rounded bg-muted/40 animate-pulse" />
-              </div>
-              <div className="h-6 w-24 rounded-full bg-muted/40 animate-pulse" />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Ranking Comercial — espejo del esqueleto interno de CommercialRanking */}
-      <section className="rounded-xl border border-border bg-card p-4 shadow-sm space-y-3" aria-hidden="true">
-        <div className="h-10 rounded-lg bg-muted/20 animate-pulse" />
-        <div className="space-y-2">
-          <div className="h-11 rounded-lg bg-muted/20 animate-pulse" />
-          <div className="h-11 rounded-lg bg-muted/20 animate-pulse" />
-          <div className="h-11 rounded-lg bg-muted/20 animate-pulse" />
-          <div className="h-11 rounded-lg bg-muted/20 animate-pulse" />
-        </div>
-      </section>
-
-      {/* Resumen de actividad — mismo grid 2/4 de los SummaryPill */}
-      <section className="space-y-4" aria-hidden="true">
-        <div className="h-4 w-36 rounded bg-muted/20 animate-pulse" />
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <div className="h-16 rounded-xl bg-muted/20 animate-pulse" />
-          <div className="h-16 rounded-xl bg-muted/20 animate-pulse" />
-          <div className="h-16 rounded-xl bg-muted/20 animate-pulse" />
-          <div className="h-16 rounded-xl bg-muted/20 animate-pulse" />
-        </div>
-      </section>
-    </div>
-  );
 }
 
 /**
