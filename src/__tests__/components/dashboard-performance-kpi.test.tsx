@@ -432,11 +432,14 @@ describe('DashboardView embebido — composición ejecutiva (misión rediseño 2
     expect(screen.queryByTestId('sales-speedometer')).not.toBeInTheDocument();
     expect(screen.queryByTestId('kpi-mini-stats')).not.toBeInTheDocument();
     expect(screen.queryByTestId('performance-kpi')).not.toBeInTheDocument();
-    // La composición KPI consume la fuente canónica de ventas (RPC ×2)
-    expect(screen.getByTestId('kpi-sales-value').textContent).toContain(formatCurrency(1600000));
-    // Variación % contra el mismo tramo del mes anterior (500k/1.1M = +45.5%)
-    // — badge del héroe, acotado a la tarjeta principal.
-    expect(within(screen.getByTestId('kpi-sales-card')).getByTestId('kpi-variation-badge').textContent).toContain('45.5%');
+    // ADNEGOCIO-DASH (2026-11-29 §1): el Resumen de Indicadores conserva
+    // ÚNICAMENTE los tres indicadores operativos — la tarjeta héroe de ventas
+    // se retiró de la sección y el mercado cambiario vive junto a las
+    // acciones recientes (§2).
+    expect(screen.getByTestId('kpi-ops')).toBeInTheDocument();
+    expect(screen.getByTestId('kpi-avg-ticket')).toBeInTheDocument();
+    expect(screen.getByTestId('kpi-units')).toBeInTheDocument();
+    expect(screen.queryByTestId('kpi-sales-card')).not.toBeInTheDocument();
   });
 });
 
