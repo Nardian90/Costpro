@@ -103,6 +103,27 @@ const RecentActivityPanel = dynamic(
   }
 );
 
+// ADN-DASHBOARD-INTEGRATION-001: «NÚCLEO ADN · IDENTIDAD» — componente 3D
+// autocontenido que vive DEBAJO de Acciones recientes (misma columna derecha
+// del Resumen de Indicadores). Chunk lazy con ssr:false: three.js queda
+// fuera del first-load JS. El skeleton reserva exactamente la altura del
+// componente (misma regla min-h que su className) — sin CLS al resolver el
+// chunk. GATE 9 intacto: con conversación activa toda la sección (recents +
+// núcleo ADN) se desmonta y el effect del componente libera WebGL/GPU.
+const AdnCoreIdentity = dynamic(
+  () => import('./AdnCoreIdentity').then(m => m.default),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        aria-hidden="true"
+        data-testid="adn-core-loading"
+        className="min-h-[420px] lg:min-h-[540px] w-full rounded-2xl border border-border/40 bg-muted/10 animate-pulse"
+      />
+    ),
+  }
+);
+
 export default function AICommandCenterView() {
   // GATE 9: estado inicial (dashboard + bienvenida + recents) vs conversación
   // activa (prioridad conversacional). El ChatBot notifica vía callback — sin
@@ -121,14 +142,26 @@ export default function AICommandCenterView() {
       {/* CAMBIO 1 — Dashboard de la tienda activa (solo estado inicial; la
           conversación activa lo desmonta — GATE 9).
           DASHBOARD V3 — FASE 4/5: RecentActivityPanel viaja como `aside`
-          (al lado del gráfico circular en desktop; única instancia). */}
+          (al lado del gráfico circular en desktop; única instancia).
+          ADN-DASHBOARD-INTEGRATION-001: el NÚCLEO ADN · IDENTIDAD completa
+          la columna derecha, DEBAJO de Acciones recientes — sin panel
+          adicional: el propio componente es la escena (fondo cinematográfico
+          integrado al Dashboard oscuro). */}
       {!hasActiveConversation && (
         <section
           aria-label="Dashboard de la tienda activa"
           data-testid="inicio-store-dashboard"
           className="w-full px-3 sm:px-6 pt-4"
         >
-          <DashboardView embedded aside={<RecentActivityPanel />} />
+          <DashboardView
+            embedded
+            aside={
+              <div className="flex flex-col gap-6 min-w-0">
+                <RecentActivityPanel />
+                <AdnCoreIdentity className="min-h-[420px] lg:min-h-[540px]" />
+              </div>
+            }
+          />
         </section>
       )}
 
