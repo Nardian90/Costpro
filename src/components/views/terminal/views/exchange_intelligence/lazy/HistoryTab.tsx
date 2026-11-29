@@ -26,6 +26,7 @@ import {
   BarChart3 as BarChartIcon,
   CandlestickChart,
   ChevronDown,
+  RotateCcw,
   Settings2,
 } from 'lucide-react';
 import { format, parseISO, differenceInCalendarDays, addDays } from 'date-fns';
@@ -40,6 +41,22 @@ import {
 // IC-UX-HISTORY-004 §3: consulta del archivo COMPLETA y COMPARTIDA entre
 // tabs (caché en memoria + deduplicación en vuelo — sin peticiones dobles).
 import { loadExchangeArchive, getCachedArchiveRows } from '@/lib/exchange-intelligence/archive-loader';
+// CP-FX-UX-REDESIGN-002 (FASE 1): filtros persistentes + rango por defecto
+// del mes actual (fecha operativa de Cuba). El estado del filtro se persiste
+// por usuario con useUserPreferences (mecanismo canónico de la app: tabla
+// `user_preferences` con RLS + fallback localStorage `costpro:`) — el tab
+// se DESMONTA al cambiar de pestaña, así que el useState volátil perdía la
+// selección; la preferencia sobrevive a cambios de tab, navegación,
+// recarga y reapertura del mismo usuario.
+import { getOperativeDate } from '@/lib/operative-date';
+import {
+  defaultHistoryFilter,
+  sanitizeHistoryFilter,
+  resolveHistoryRange,
+  HISTORY_PRESET_DAYS,
+  type HistoryFilterState,
+} from '@/lib/exchange-intelligence/history-filters';
+import { useUserPreferences } from '@/hooks/useUserPreferences';
 
 // ═══ Paleta de colores coordinada con el primer tab ═══
 // Asignación categórica consistente entre tabs (IC-DIVIZA 2026-10-26):
@@ -287,21 +304,42 @@ function HistoryTab({
   // ─── Resumen de procedencia de la serie informal unificada ───
   const provenance = useMemo(() => summarizeInformalProvenance(series), [series]);
 
-  // ─── Rango: presets + fecha inicio/fin custom ───
-  // IC-UX-HISTORY-004 §4: default «Todo» — mostrar el histórico informal
-  // COMPLETO disponible, sin recortar a 7/30/90 sin pedirlo el usuario.
-  const presets = [
-    { label: '7 días', value: 7 },
-    { label: '30 días', value: 30 },
-    { label: '90 días', value: 90 },
-    { label: 'Todo', value: 9999 },
-  ];
-  const [preset, setPreset] = useState(9999);
-  const [useCustomRange, setUseCustomRange] = useState(false);
-  const [startDate, setStartDate] = useState<Date | undefined>(undefined);
-  const [endDate, setEndDate] = useState<Date | undefined>(undefined);
+  // ─── Rango: presets (7/30/90) + fecha inicio/fin personalizada ───
+  // CP-FX-UX-REDESIGN-002 (FASE 1, misión §1):
+  //   - Rango INICIAL = mes actual (primer día civil del mes en curso →
+  //     fecha operativa de Cuba). NUNCA «todo el histórico» por defecto.
+  //   - La opción «Todo el período» queda ELIMINADA por completo (sin botón,
+  //     sin preset, sin el antiguo valor 9999): el usuario puede elegir
+  //     manualmente un rango amplio con los selectores de fecha, pero
+  //     «todo» jamás existe como selección automática ni botón.
+  //   - Persistencia por usuario vía useUserPreferences — se restaura
+  //     EXACTAMENTE como fue seleccionado (fechas 'yyyy-MM-dd' civiles).
+  //   - «Restablecer» devuelve al mes actual (misión §1.4), que se calcula
+  //     DINÁMICAMENTE en cada restablecimiento (nunca valor fijo).
+  const operativeToday = getOperativeDate();
+  const defaultFilter = useMemo(() => defaultHistoryFilter(operativeToday), [operativeToday]);
+  const { value: persistedFilter, update: updateFilter } = useUserPreferences<HistoryFilterState>(
+    'exchange-intelligence:history-filters',
+    defaultFilter,
+  );
+  // Saneado del valor persistido (formato viejo o corrupto → mes actual).
+  const historyFilter = useMemo(
+    () => sanitizeHistoryFilter(persistedFilter, operativeToday),
+    [persistedFilter, operativeToday],
+  );
+  // ¿El filtro actual es el rango por defecto? (para el estado del botón Restablecer)
+  const isDefaultFilter = useMemo(
+    () => historyFilter.mode === defaultFilter.mode
+      && historyFilter.start === defaultFilter.start
+      && historyFilter.end === defaultFilter.end
+      && historyFilter.presetDays === defaultFilter.presetDays,
+    [historyFilter, defaultFilter],
+  );
   const [startPickerOpen, setStartPickerOpen] = useState(false);
   const [endPickerOpen, setEndPickerOpen] = useState(false);
+  // Fechas del rango personalizado como Date (solo para el Calendar UI).
+  const startDate = historyFilter.mode === 'custom' && historyFilter.start ? parseISO(historyFilter.start) : undefined;
+  const endDate = historyFilter.mode === 'custom' && historyFilter.end ? parseISO(historyFilter.end) : undefined;
 
   // ─── Panel Avanzado colapsable (Modo / Tendencia / Proyectar al futuro) ───
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -328,19 +366,19 @@ function HistoryTab({
   const [variationSource, setVariationSource] = useState<VariationSource>('both');
 
   // ─── Filtrado de datos (sobre la serie unificada) ───
+  // CP-FX-UX-REDESIGN-002: el rango se resuelve en fechas de CALENDARIO
+  // (cadenas 'yyyy-MM-dd', comparación lexicográfica exacta — inmune al
+  // off-by-one UTC↔local: parseISO produce medianoche UTC y el Calendar
+  // medianoche local, y en Cuba UTC-5 el día «Desde» quedaba excluido).
+  // Los presets son ventanas calendario ancladas al último dato disponible
+  // (misión FASE 6: los huecos sin cotización no comprimen el tiempo).
+  const resolvedRange = useMemo(
+    () => resolveHistoryRange(historyFilter, series[series.length - 1]?.date ?? operativeToday),
+    [historyFilter, series, operativeToday],
+  );
   const filtered = useMemo(() => {
-    if (useCustomRange && startDate && endDate) {
-      return series.filter((d: UnifiedHistoryPoint) => {
-        try {
-          const date = parseISO(d.date);
-          return date >= startDate && date <= endDate;
-        } catch {
-          return false;
-        }
-      });
-    }
-    return series.slice(-preset);
-  }, [series, preset, useCustomRange, startDate, endDate]);
+    return series.filter(d => d.date >= resolvedRange.start && d.date <= resolvedRange.end);
+  }, [series, resolvedRange]);
 
   // ─── Calcular R² de cada método para elegir el default y mostrar info de confiabilidad ───
   const trendR2Info = useMemo(() => {
@@ -701,34 +739,55 @@ function HistoryTab({
       <div className="bg-card rounded-2xl border-2 border-border p-4 space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-black uppercase tracking-widest text-muted-foreground mr-1">Rango:</span>
-          {presets.map(r => (
+          {/* CP-FX-UX-REDESIGN-002 (FASE 1 §1.3): la opción «Todo el período»
+              NO existe — sin botón ni funcionalidad. Presets = ventanas
+              calendario de 7/30/90 días ancladas al último dato disponible. */}
+          {HISTORY_PRESET_DAYS.map(days => (
             <button
-              key={r.value}
-              onClick={() => {
-                setPreset(r.value);
-                setUseCustomRange(false);
-              }}
+              key={days}
+              onClick={() => updateFilter({ ...historyFilter, mode: 'preset', presetDays: days })}
+              aria-pressed={historyFilter.mode === 'preset' && historyFilter.presetDays === days}
               className={cn(
                 'px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-widest transition-all min-h-[36px] border',
-                !useCustomRange && preset === r.value
+                historyFilter.mode === 'preset' && historyFilter.presetDays === days
                   ? 'bg-primary text-primary-foreground shadow-md border-primary'
                   : 'bg-background text-muted-foreground hover:bg-primary/10 hover:text-primary border-border',
               )}
             >
-              {r.label}
+              {days} días
             </button>
           ))}
           <button
-            onClick={() => setUseCustomRange(!useCustomRange)}
+            onClick={() => updateFilter({ ...historyFilter, mode: 'custom' })}
+            aria-pressed={historyFilter.mode === 'custom'}
             className={cn(
               'px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-widest transition-all min-h-[36px] border flex items-center gap-1.5',
-              useCustomRange
+              historyFilter.mode === 'custom'
                 ? 'bg-primary text-primary-foreground shadow-md border-primary'
                 : 'bg-background text-muted-foreground hover:bg-primary/10 hover:text-primary border-border',
             )}
           >
             <CalendarIcon className="w-3.5 h-3.5" />
             Personalizado
+          </button>
+
+          {/* Restablecer → SIEMPRE al mes actual (misión §1.4) — dinámico,
+              nunca al histórico completo. Se calcula en el momento del clic. */}
+          <button
+            onClick={() => updateFilter(defaultHistoryFilter(getOperativeDate()))}
+            disabled={isDefaultFilter}
+            title="Restablecer el rango al mes actual"
+            aria-label="Restablecer filtros al mes actual"
+            data-testid="history-reset-filters"
+            className={cn(
+              'px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-widest transition-all min-h-[36px] border flex items-center gap-1.5',
+              isDefaultFilter
+                ? 'bg-background text-muted-foreground/60 border-border cursor-default opacity-60'
+                : 'bg-background text-muted-foreground hover:bg-primary/10 hover:text-primary border-border',
+            )}
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Restablecer
           </button>
 
           {/* Botón Avanzado colapsable */}
@@ -748,8 +807,17 @@ function HistoryTab({
           </button>
         </div>
 
+        {/* Rango efectivo visible (fecha → fecha) — feedback honesto del filtro */}
+        <p className="text-xs text-muted-foreground" data-testid="history-active-range">
+          Mostrando <strong className="text-foreground font-mono">{resolvedRange.start}</strong> →{' '}
+          <strong className="text-foreground font-mono">{resolvedRange.end}</strong>
+          {' · '}
+          {filtered.length} fechas
+          {historyFilter.mode === 'preset' ? ' (ventana calendario)' : ' (rango personalizado)'}
+        </p>
+
         {/* Date pickers (solo si custom range activo) */}
-        {useCustomRange && (
+        {historyFilter.mode === 'custom' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border/50">
             <div className="flex items-center gap-2">
               <span className="text-xs font-black uppercase tracking-widest text-muted-foreground shrink-0">Desde:</span>
@@ -765,7 +833,10 @@ function HistoryTab({
                     mode="single"
                     selected={startDate}
                     onSelect={(d) => {
-                      setStartDate(d);
+                      if (!d) return;
+                      // La selección se persiste como día civil 'yyyy-MM-dd'
+                      // (misión §1.2: se restaura exactamente como se eligió).
+                      updateFilter({ ...historyFilter, start: format(d, 'yyyy-MM-dd') });
                       setStartPickerOpen(false);
                     }}
                     initialFocus
@@ -789,7 +860,8 @@ function HistoryTab({
                     mode="single"
                     selected={endDate}
                     onSelect={(d) => {
-                      setEndDate(d);
+                      if (!d) return;
+                      updateFilter({ ...historyFilter, end: format(d, 'yyyy-MM-dd') });
                       setEndPickerOpen(false);
                     }}
                     initialFocus
@@ -895,7 +967,7 @@ function HistoryTab({
               <div className={cn(
                 'mt-2 px-3 py-2 rounded-lg border text-xs flex items-start gap-2',
                 reliabilityInfo.level === 'alta' ? 'bg-green-500/10 border-green-500/30 text-green-700 dark:text-green-400'
-                : reliabilityInfo.level === 'media' ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-400'
+                : reliabilityInfo.level === 'media' ? 'bg-warning/10 border-warning/30 text-warning'
                 : 'bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-400'
               )}>
                 <span className="font-black uppercase shrink-0">

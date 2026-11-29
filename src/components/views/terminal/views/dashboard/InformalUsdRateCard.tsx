@@ -302,7 +302,7 @@ export function InformalUsdRateCard() {
       </span>
     ) : (
       <span
-        className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400"
+        className="inline-flex items-center gap-1.5 rounded-full bg-warning/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-warning"
         data-testid="fx-status-chip"
         title="No existe registro de la fecha operativa: se muestra la última cotización real disponible con su fecha"
       >
@@ -359,7 +359,7 @@ export function InformalUsdRateCard() {
       data-testid="fx-card"
     >
       {/* Acento premium superior */}
-      <div className="h-1 w-full bg-gradient-to-r from-primary/60 via-amber-500/40 to-transparent" aria-hidden="true" />
+      <div className="h-1 w-full bg-gradient-to-r from-primary/60 to-transparent" aria-hidden="true" />
 
       <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         {/* Cotización principal */}
@@ -398,7 +398,7 @@ export function InformalUsdRateCard() {
           {variationBadge}
           {statusChip}
           {state.status === 'ultima-disponible' && (
-            <p className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold" data-testid="fx-stale-note">
+            <p className="text-[10px] text-warning font-semibold" data-testid="fx-stale-note">
               Pendiente de actualización — no se presenta como tasa de hoy
             </p>
           )}

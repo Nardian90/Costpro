@@ -199,7 +199,7 @@ describe('ExchangeIntelligenceView — informal Diviza + elToque', () => {
       expect(screen.getByText('839')).toBeInTheDocument();
     });
     // Badge honesto con proveedor
-    expect(screen.getByText(/Real · Diviza/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Real · Diviza$/)).toBeInTheDocument();
     // NO muestra badge de estimación
     expect(screen.queryByText(/^Estimada$/)).not.toBeInTheDocument();
     // Sin aviso de arrastre (la tasa es de la fecha operativa)
@@ -240,7 +240,7 @@ describe('ExchangeIntelligenceView — informal Diviza + elToque', () => {
     expect(screen.getByText(/^Real · Diviza$/)).toBeInTheDocument();
     expect(screen.getAllByText(/675/).length).toBeGreaterThan(0);
     // El archivo elToque no se cita como proveedor vigente
-    expect(screen.queryByText(/Real · elToque/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Real · elToque$/)).not.toBeInTheDocument();
   });
 
   it('estimación histórica NUNCA alimenta la vigente: solo estimada → "Sin dato fiable" (CP-FX-001)', async () => {
@@ -269,8 +269,8 @@ describe('ExchangeIntelligenceView — informal Diviza + elToque', () => {
       expect(screen.getAllByText(/Sin dato fiable/i).length).toBeGreaterThan(0);
     });
     // Nunca se presenta como Real (ni como valor vigente etiquetado Estimada)
-    expect(screen.queryByText(/Real · Diviza/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Real · elToque/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Real · Diviza$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Real · elToque$/)).not.toBeInTheDocument();
   });
 
   it('Diviza (hoy) gana a elToque (ayer) por frescura', async () => {
@@ -286,8 +286,8 @@ describe('ExchangeIntelligenceView — informal Diviza + elToque', () => {
       expect(screen.getByText('839')).toBeInTheDocument();
     });
     // La vigente es Diviza, no la elToque antigua
-    expect(screen.getByText(/Real · Diviza/i)).toBeInTheDocument();
-    expect(screen.queryByText(/Real · elToque/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/^Real · Diviza$/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Real · elToque$/)).not.toBeInTheDocument();
     // Y NO hay arrastre porque la fecha operativa sí tiene Diviza
     expect(screen.queryByText(/Usando último valor/i)).not.toBeInTheDocument();
   });
@@ -314,7 +314,7 @@ describe('ExchangeIntelligenceView — informal Diviza + elToque', () => {
       expect(screen.getByText('840')).toBeInTheDocument();
     });
     // La tarjeta muestra la Diviza REAL, no la virtual elToque de 675
-    expect(screen.getByText(/Real · Diviza/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Real · Diviza$/)).toBeInTheDocument();
     expect(screen.queryByText(/^Real · elToque$/)).not.toBeInTheDocument();
     // Sin arrastre: la captura real es de la fecha operativa
     expect(screen.queryByText(/Usando último valor/i)).not.toBeInTheDocument();
@@ -339,7 +339,7 @@ describe('ExchangeIntelligenceView — informal Diviza + elToque', () => {
     await waitFor(() => {
       expect(screen.getByText('840')).toBeInTheDocument();
     });
-    expect(screen.getByText(/Real · Diviza/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Real · Diviza$/)).toBeInTheDocument();
     // SIN aviso de antigüedad: existe fila de la fecha operativa (prioridad)
     expect(screen.queryByText(/Usando último valor/i)).not.toBeInTheDocument();
     // La hora del proveedor de la fila correcta (no la futura legado sin sello)
@@ -364,7 +364,7 @@ describe('ExchangeIntelligenceView — informal Diviza + elToque', () => {
     // Hora de CAPTURA de CostPro (valor diagnóstico), visible
     expect(screen.getByTestId('costpro-captured').textContent).toMatch(/Captura ADNegocio:/);
     // Procedencia correcta
-    expect(screen.getByText(/Real · Diviza/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Real · Diviza$/)).toBeInTheDocument();
   });
 });
 
@@ -459,7 +459,7 @@ describe('ExchangeIntelligenceView — botón «Actualizar BD (7 días)» (IC-DI
     await waitFor(() => {
       expect(screen.getByText('840')).toBeInTheDocument();
     });
-    expect(screen.getByText(/Real · Diviza/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Real · Diviza$/)).toBeInTheDocument();
     // Se llamó al endpoint de captura con days=7 (POST autenticado)
     const refreshCall = calls.find(c => c.url.includes('/api/exchange-rates/refresh'));
     expect(refreshCall).toBeDefined();
@@ -553,7 +553,7 @@ describe('ExchangeIntelligenceView — botón «Actualizar BD (7 días)» (IC-DI
     await waitFor(() => {
       expect(screen.getByText('840')).toBeInTheDocument();
     });
-    expect(screen.getByText(/Real · Diviza/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Real · Diviza$/)).toBeInTheDocument();
 
     await clickActualizarBD();
 
@@ -822,7 +822,7 @@ describe('ExchangeIntelligenceView — navegación sin «Impacto Precios» (IC-U
     expect(screen.queryByText(/Análisis de Impacto/i)).toBeNull();
   });
 
-  it('el resto de la navegación queda INTACTO (Histórico, Variaciones, Mi Producto, Alertas, Simulador, Configuración)', async () => {
+  it('CP-FX-UX-REDESIGN-002 (FASE 3): navegación CONSOLIDADA — único tab «Simulador»; «Variaciones» y «Mi Producto» ELIMINADAS', async () => {
     mockRatesApi([bccRow(TODAY, 380), divizaRow(TODAY, 839)]);
     render(<ExchangeIntelligenceView />);
 
@@ -833,12 +833,16 @@ describe('ExchangeIntelligenceView — navegación sin «Impacto Precios» (IC-U
     // UnifiedTabs renderiza la lista dos veces (navegación desktop y móvil):
     // se deduplica por texto y se exige el conjunto EXACTO de pestañas.
     const labels = [...new Set(screen.getAllByRole('tab').map(t => (t.textContent ?? '').trim()))];
-    expect(labels.some(l => l.includes('Impacto'))).toBe(false);
-    for (const esperada of ['Dashboard', 'Histórico', 'Variaciones', 'Mi Producto', 'Alertas', 'Simulador', 'Configuración']) {
+    // Las tabs consolidadas NO existen (sus experiencias viven DENTRO del
+    // Simulador como secciones A/B/C + franja de contexto de mercado).
+    expect(labels.some(l => l.includes('Variaciones'))).toBe(false);
+    expect(labels.some(l => l.includes('Mi Producto'))).toBe(false);
+    // El conjunto exacto: Dashboard, Histórico, Simulador, Alertas y (admin)
+    // Configuración — 5 pestañas en total.
+    for (const esperada of ['Dashboard', 'Histórico', 'Simulador', 'Alertas', 'Configuración']) {
       expect(labels.some(l => l.includes(esperada))).toBe(true);
     }
-    // Sin pestañas fantasma: exactamente las 7 esperadas (admin ve Configuración).
-    expect(labels).toHaveLength(7);
+    expect(labels).toHaveLength(5);
   });
 
   it('criterio 9 (defensa): las filas elToque del archivo NO llegan a la consulta por defecto de la vista', async () => {

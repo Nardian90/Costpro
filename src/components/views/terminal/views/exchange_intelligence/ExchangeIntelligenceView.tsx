@@ -26,11 +26,16 @@ import {
   X,
   ChevronDown,
 } from 'lucide-react';
-// FIX: Code splitting — HistoryTab y VariationsTab usan recharts (1.8MB)
-// Se cargan con lazy solo cuando el usuario abre esas tabs
+// FIX: Code splitting — HistoryTab usa recharts (1.8MB); se carga con
+// lazy solo cuando el usuario abre esa tab.
+// CP-FX-UX-REDESIGN-002 (FASE 3): SIMULADOR UNIFICADO — el nuevo
+// lazy/SimulatorTab.tsx consolida «Mi Producto» (tab ELIMINADO tras la
+// migración funcional completa), el «Simulador de Escenarios» (antes
+// inline en este archivo), el «Simulador de inversión» y la tabla de
+// variaciones (antes tab «Variaciones», ELIMINADO — su información vive
+// ahora como franja compacta de contexto dentro del Simulador).
 const HistoryTab = lazy(() => import('./lazy/HistoryTab'));
-const VariationsTab = lazy(() => import('./lazy/VariationsTab'));
-const MiProductoTab = lazy(() => import('./lazy/MiProductoTab'));
+const SimulatorTab = lazy(() => import('./lazy/SimulatorTab'));
 import { supabase } from '@/lib/supabaseClient';
 import { toast } from 'sonner';
 import { useIntervalWhenVisible } from '@/hooks/ui/use-interval-when-visible';
@@ -42,6 +47,11 @@ import { getOperativeDate, BUSINESS_TIMEZONE, byOperativeDateFirstThenFreshness 
 // IC-DIVIZA-003: registro único de fuentes — la informal ACTIVA es Diviza;
 // elToque es archivo histórico y jamás alimenta la tasa vigente.
 import { isActiveInformalSource } from '@/lib/exchange-sources';
+// CP-FX-UX-REDESIGN-002 (FASE 4/6): proyección del Dashboard con el MOTOR
+// COMPARTIDO (misma serie+ventana+modelo que Simulador e Histórico →
+// mismos resultados) y helpers de calendario civil puro.
+import { forecastDatedSeries, type DatedPoint } from '@/lib/exchange-intelligence/forecast';
+import { shiftDays } from '@/lib/exchange-intelligence/history-filters';
 
 /**
  * IC-2: Inteligencia Cambiaria — AUDIT-2/3/5: Conectado a datos reales de Supabase.
@@ -106,18 +116,21 @@ interface HistoryPoint {
 const ALL_TABS = [
   { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
   { id: 'history', label: 'Histórico', icon: TrendingUp },
-  { id: 'variations', label: 'Variaciones', icon: Activity },
-  // IC-UX-HISTORY-004 §2: «Impacto Precios» ELIMINADA — duplicaba la
-  // finalidad de «Mi Producto» (mismas fórmulas USD×tasa, margen y
-  // proyección). Sus aportes útiles (veredicto de utilidad/margen real,
-  // ajuste de precio necesario, pérdida mensual por unidades vendidas,
-  // comparativa informal vs BCC) viven ahora en «Mi Producto» con la
-  // lógica centralizada y probada en src/lib/exchange-intelligence/
-  // product-analysis.ts. La pestaña desaparece del navegador, del render
-  // y de los imports (nada del componente se carga aunque se pida).
-  { id: 'mi-producto', label: 'Mi Producto', icon: DollarSign },
-  { id: 'alerts', label: 'Alertas', icon: Bell },
+  // CP-FX-UX-REDESIGN-002 (FASE 3): consolidación de los simuladores.
+  // Las tabs «Variaciones» y «Mi Producto» quedan ELIMINADAS del
+  // navegador (del render y de los imports — nada del componente se
+  // carga aunque se pida):
+  //   - «Mi Producto» → SECCIÓN B del Simulador (funcionalidad íntegra:
+  //     veredicto, utilidad/margen real, precio recomendado, ajuste
+  //     necesario, pérdida mensual, historia 3 momentos, comparativa
+  //     informal vs BCC — ahora con recargo/margen bruto explícitos).
+  //   - «Variaciones» → franja compacta de mercado + SECCIÓN A
+  //     (simulador de inversión) dentro del Simulador.
+  //   - «Simulador de Escenarios» → SECCIÓN C del Simulador.
+  // El tab independiente «simulator» (antes «Simulador de Escenarios»)
+  // pasa a ser el UNICO tab «Simulador».
   { id: 'simulator', label: 'Simulador', icon: Target },
+  { id: 'alerts', label: 'Alertas', icon: Bell },
   { id: 'configuracion', label: 'Configuración', icon: RefreshCw },
 ];
 
@@ -741,20 +754,17 @@ export function ExchangeIntelligenceView() {
               />
             )}
             {activeTab === 'history' && <Suspense fallback={<div className="flex items-center justify-center py-24"><RefreshCw className="w-8 h-8 animate-spin text-primary" /></div>}><HistoryTab data={historyData} bccSegment={bccSegment} /></Suspense>}
-            {activeTab === 'variations' && <Suspense fallback={<div className="flex items-center justify-center py-24"><RefreshCw className="w-8 h-8 animate-spin text-primary" /></div>}><VariationsTab data={historyData} /></Suspense>}
-            {/* IC-UX-HISTORY-004 §2: sin pestaña «impact» — el análisis del
-                efecto cambiario sobre un producto vive SOLO en Mi Producto
-                (fuente única de la verdad, sin duplicación de cálculos).
-                informalUsd se pasa TAL CUAL (number | null): sin tasa
-                informal verificada Mi Producto muestra «sin dato fiable»
-                en vez de calcular con un valor inventado. */}
-            {activeTab === 'mi-producto' && (
+            {/* CP-FX-UX-REDESIGN-002 (FASE 3): SIMULADOR ÚNICO. informalUsd
+                se pasa TAL CUAL (number | null): sin tasa informal
+                verificada el Simulador muestra «sin dato fiable» en vez de
+                calcular con un valor inventado (nunca `?? 0`: calcular con
+                0 era el riesgo del simulador antiguo — FASE 6.1). */}
+            {activeTab === 'simulator' && (
               <Suspense fallback={<div className="flex items-center justify-center py-24"><RefreshCw className="w-8 h-8 animate-spin text-primary" /></div>}>
-                <MiProductoTab historyData={historyData} informalUsd={usdInformal} officialUsd={usdOfficial} bccSegment={bccSegment} />
+                <SimulatorTab historyData={historyData} informalUsd={usdInformal} officialUsd={usdOfficial} bccSegment={bccSegment} />
               </Suspense>
             )}
             {activeTab === 'alerts' && <AlertsTab diffPct={parseFloat(diffPct) || 0} historyData={historyData} />}
-            {activeTab === 'simulator' && <SimulatorTab informalUsd={usdInformal ?? 0} officialUsd={usdOfficial} historyData={historyData} />}
             {activeTab === 'configuracion' && (
               <ConfiguracionTab
                 onManualCapture={handleManualCapture}
@@ -892,7 +902,7 @@ export function ExchangeIntelligenceView() {
               </div>
               {uploadResult.errors.length > 0 ? (
                 <details className="text-xs">
-                  <summary className="cursor-pointer text-amber-600 font-bold">
+                  <summary className="cursor-pointer text-warning font-bold">
                     {uploadResult.errors.length} error(es) — click para ver
                   </summary>
                   <ul className="mt-2 space-y-1 max-h-40 overflow-y-auto">
@@ -1082,42 +1092,6 @@ function getBrechaStatus(stats: ReturnType<typeof calcBrechaStats>) {
   };
 }
 
-/**
- * Regresión lineal simple (mínimos cuadrados) sobre una serie de valores.
- * Retorna slope (pendiente por paso), intercept, r2 (bondad de ajuste) y el
- * valor proyectado a N pasos hacia adelante.
- *
- * R² cercano a 1 → tendencia lineal fuerte (proyección confiable).
- * R² cercano a 0 → sin tendencia lineal clara (proyección NO confiable).
- */
-function forecastTrend(
-  values: number[],
-  stepsAhead: number,
-): { slope: number; intercept: number; projected: number; r2: number; confidence: 'high' | 'medium' | 'low' } | null {
-  if (values.length < 5) return null;
-  const n = values.length;
-  const xs = values.map((_, i) => i);
-  const sumX = xs.reduce((a, b) => a + b, 0);
-  const sumY = values.reduce((a, b) => a + b, 0);
-  const sumXY = xs.reduce((s, x, i) => s + x * values[i], 0);
-  const sumXX = xs.reduce((s, x) => s + x * x, 0);
-  const denom = n * sumXX - sumX * sumX;
-  if (denom === 0) return null;
-  const slope = (n * sumXY - sumX * sumY) / denom;
-  const intercept = (sumY - slope * sumX) / n;
-
-  const meanY = sumY / n;
-  const ssTot = values.reduce((s, y) => s + (y - meanY) ** 2, 0);
-  const ssRes = values.reduce((s, y, i) => s + (y - (slope * i + intercept)) ** 2, 0);
-  const r2 = ssTot > 0 ? 1 - ssRes / ssTot : 0;
-
-  const projected = slope * (n - 1 + stepsAhead) + intercept;
-  let confidence: 'high' | 'medium' | 'low' = 'low';
-  if (r2 >= 0.7) confidence = 'high';
-  else if (r2 >= 0.4) confidence = 'medium';
-
-  return { slope, intercept, projected, r2, confidence };
-}
 
 /**
  * Calcula la volatilidad (desviación estándar) de los cambios diarios de una
@@ -1220,8 +1194,18 @@ function DashboardTab({
   onManualCapture?: (days: number) => void;
   capturing?: boolean;
 }) {
-  // IC-DIVIZA-002 (misión §5): horas del proveedor y de la captura,
-  // convertidas a la zona horaria de Cuba (texto + valor, nunca solo color).
+  // ═══ CP-FX-UX-REDESIGN-002 (FASE 4) — DASHBOARD POR NIVELES ═══
+  // Estructura: N1 tasas principales (2 tarjetas) · N2 brecha compacta ·
+  // N3 indicadores de mercado agrupados (detalles estadísticos en
+  // desplegable) · N4 proyección identificada como estimación · N5 análisis
+  // ejecutivo dinámico. Se ELIMINÓ la duplicación de diffPct / z-score /
+  // promedio 90d / proyección / explicación (cada dato vive UNA vez).
+  //
+  // FASE 6 (consistencia): UNA sola serie informal canónica — deduplicada
+  // por fecha (un punto/día), solo observaciones, ascendente — alimenta la
+  // variación diaria, mensual, volatilidad y proyección. Antes existían DOS
+  // series divergentes (una sin deduplicar, con filas virtuales cf y
+  // ventanas «slice(-N)» por filas, no calendario).
   const formatInCubaTz = (iso: string | null | undefined): string => {
     if (!iso) return '';
     try {
@@ -1237,103 +1221,119 @@ function DashboardTab({
       return '';
     }
   };
-  // ─── Cálculos científicos de brecha y forecast ───
-  const brechaStats = useMemo(
-    () => calcBrechaStats(rates, bccSegment, 90),
-    [rates, bccSegment],
-  );
+
+  // ─── Serie informal canónica (dedup por fecha, observada, ascendente) ───
+  const byVigenteLocal = byOperativeDateFirstThenFreshness(operativeDate ?? getOperativeDate());
+  const informalDated = useMemo(() => {
+    const rows = rates
+      .filter(r => isInformalSource(r.source) && r.currency === 'USD' && isObservedCaptureRow(r))
+      .sort(byVigenteLocal);
+    const seen = new Set<string>();
+    const desc: DatedPoint[] = [];
+    for (const r of rows) {
+      if (!seen.has(r.rate_date)) {
+        seen.add(r.rate_date);
+        desc.push({ date: r.rate_date, value: r.rate });
+      }
+    }
+    return desc.reverse(); // ascendente por fecha
+  }, [rates, operativeDate]);
+
+  /** Valor de la observación más reciente con fecha ≤ (última fecha − n días). */
+  const valueNDaysBefore = (nDays: number): number | null => {
+    if (informalDated.length === 0) return null;
+    const last = informalDated[informalDated.length - 1];
+    const target = shiftDays(last.date, -nDays);
+    let best: number | null = null;
+    for (const p of informalDated) {
+      if (p.date <= target) best = p.value;
+    }
+    return best;
+  };
+
+  const informalLast = informalDated[informalDated.length - 1] ?? null;
+  const informalToday = informalLast?.value ?? informalUsd ?? null;
+  const informalYesterday = informalDated.length >= 2 ? informalDated[informalDated.length - 2].value : null;
+  const informalDailyChange = informalToday != null && informalYesterday != null ? informalToday - informalYesterday : 0;
+  const informalDailyChangePct =
+    informalYesterday != null && informalYesterday > 0 ? (informalDailyChange / informalYesterday) * 100 : 0;
+
+  // Variación mensual (ventana CALENDARIO de 30 días — antes «slice(-30)
+  // filas»: contaba el día de hoy dos veces por la virtual cf).
+  const monthStartValue = valueNDaysBefore(30);
+  const monthChange =
+    informalToday != null && monthStartValue != null && monthStartValue > 0
+      ? ((informalToday - monthStartValue) / monthStartValue) * 100
+      : null;
+
+  // ─── BCC: variación diaria sobre la serie deduplicada del segmento ───
+  const officialDated = useMemo(() => {
+    const rows = rates
+      .filter(r => r.source === 'BCC' && r.currency === 'USD' && r.segment === bccSegment)
+      .sort(byVigenteLocal);
+    const seen = new Set<string>();
+    const desc: DatedPoint[] = [];
+    for (const r of rows) {
+      if (!seen.has(r.rate_date)) {
+        seen.add(r.rate_date);
+        desc.push({ date: r.rate_date, value: r.rate });
+      }
+    }
+    return desc.reverse();
+  }, [rates, bccSegment, operativeDate]);
+  const officialToday = officialDated[officialDated.length - 1]?.value ?? officialUsd;
+  const officialYesterday = officialDated.length >= 2 ? officialDated[officialDated.length - 2].value : null;
+  const officialDailyChange = officialToday != null && officialYesterday != null ? officialToday - officialYesterday : 0;
+  const officialDailyChangePct =
+    officialYesterday != null && officialYesterday > 0 ? (officialDailyChange / officialYesterday) * 100 : 0;
+
+  // ─── Estadísticas de la brecha (90 días, serie deduplicada) ───
+  const brechaStats = useMemo(() => calcBrechaStats(rates, bccSegment, 90), [rates, bccSegment]);
   const brechaStatus = useMemo(() => getBrechaStatus(brechaStats), [brechaStats]);
 
-  // Variación 30 días (mantenida para Card 2)
-  const usdInformalRates = rates.filter((r: ExchangeRate) => isInformalSource(r.source) && r.currency === 'USD');
-  const last30 = usdInformalRates.slice(-30);
-  const monthStart = last30[0]?.rate ?? informalUsd ?? 0;
-  const monthEnd = last30[last30.length - 1]?.rate ?? informalUsd ?? 0;
-  const monthChange = monthStart > 0 ? ((monthEnd - monthStart) / monthStart) * 100 : 0;
-  // Días reales en la ventana (en caso de que haya menos de 30 muestras)
-  const monthWindowDays = last30.length;
+  // ─── Indicadores de mercado ───
+  // Volatilidad 7d: σ de los cambios DIARIOS dentro de la ventana calendario
+  // de 7 días (antes: últimas 8 FILAS sin dedup — duplicaba hoy por la
+  // virtual cf — y toFixed(0) hacía ver «0%» una volatilidad de 0.4%).
+  const last7Calendar = informalDated.filter(p => informalLast && p.date >= shiftDays(informalLast.date, -6));
+  const volatility7d = calcVolatility(last7Calendar.map(p => p.value));
+  const weekStartValue = valueNDaysBefore(7);
+  const weeklyChange =
+    informalToday != null && weekStartValue != null && weekStartValue > 0
+      ? ((informalToday - weekStartValue) / weekStartValue) * 100
+      : null;
 
-  // ─── Variación diaria (vs día anterior) para ambas tarjetas ───
-  // FIX-BADGE-REAL: Ordenar DESC por fecha + captured_at para garantizar
-  // que tomamos hoy (no ayer).
-  // IC-DIVIZA-002: informales REALES con prioridad de fecha operativa (una
-  // fila futura legado no dispara el «vs ayer»). Para la variación diaria se
-  // usa la serie deduplicada por fecha (un punto/día).
-  // IC-DIVIZA-003: isInformalSource = isActiveInformalSource → la serie es
-  // la del proveedor ACTIVO (Diviza); el archivo elToque no entra.
-  const byVigenteLocal = byOperativeDateFirstThenFreshness(operativeDate ?? getOperativeDate());
-  const usdInformalRatesLocal = rates
-    .filter((r: ExchangeRate) => isInformalSource(r.source) && r.currency === 'USD')
-    .sort(byVigenteLocal);
-  // Deduplicar por fecha: si hoy hay varias capturas, gana la más fresca.
-  const seenDates = new Set<string>();
-  const informalByDateDesc: ExchangeRate[] = [];
-  for (const r of usdInformalRatesLocal) {
-    if (!seenDates.has(r.rate_date)) {
-      seenDates.add(r.rate_date);
-      informalByDateDesc.push(r);
-    }
-  }
-  const informalToday = informalByDateDesc[0]?.rate;
-  const informalYesterday = informalByDateDesc[1]?.rate;
-  const informalDailyChange = (informalToday != null && informalYesterday != null)
-    ? informalToday - informalYesterday
-    : 0;
-  const informalDailyChangePct = (informalYesterday != null && informalYesterday > 0)
-    ? (informalDailyChange / informalYesterday) * 100
-    : 0;
+  // ─── Proyección 10 días: MOTOR COMPARTIDO (FASE 6.8) ───
+  // Misma serie (deduplicada), misma ventana 30d, mismo motor que el
+  // Simulador y el Histórico — misma respuesta para las mismas entradas.
+  const forecast10d = useMemo(() => forecastDatedSeries(informalDated, 30, 10), [informalDated]);
 
-  // BCC: últimos 2 registros oficiales para el segmento seleccionado
-  const usdOfficialRatesLocal = rates
-    .filter((r: ExchangeRate) => r.source === 'BCC' && r.currency === 'USD' && r.segment === bccSegment)
-    .sort(byVigenteLocal);
-  const officialToday = usdOfficialRatesLocal[0]?.rate;
-  const officialYesterday = usdOfficialRatesLocal[1]?.rate;
-  const officialDailyChange = (officialToday != null && officialYesterday != null)
-    ? officialToday - officialYesterday
-    : 0;
-  const officialDailyChangePct = (officialYesterday != null && officialYesterday > 0)
-    ? (officialDailyChange / officialYesterday) * 100
-    : 0;
-
-  // KPIs secundarios (no duplican Card 2):
-  // 1) Volatilidad 7 días del USD informal (std-dev de cambios diarios)
-  const last7Informal = usdInformalRates.slice(-8).map((r: ExchangeRate) => r.rate);
-  const volatility7d = calcVolatility(last7Informal);
-
-  // 2) Cambio semanal (%) — último 7 días
-  const weekStart = last7Informal[0] ?? informalUsd ?? 0;
-  const weekEnd = last7Informal[last7Informal.length - 1] ?? informalUsd ?? 0;
-  const weeklyChange = weekStart > 0 ? ((weekEnd - weekStart) / weekStart) * 100 : 0;
-
-  // 3) Proyección 10 días (regresión lineal sobre últimos 30 días)
-  const last30Values = usdInformalRates.slice(-30).map((r: ExchangeRate) => r.rate);
-  const forecast10d = useMemo(() => forecastTrend(last30Values, 10), [last30Values]);
-  const forecastProjection = forecast10d?.projected ?? informalUsd ?? 0;
-  const forecastR2 = forecast10d?.r2 ?? 0;
-  const forecastConfidence = forecast10d?.confidence ?? 'low';
-
-  // Tendencia visual de la brecha (deprecada la antigua clasificación por umbral fijo)
   const trend = brechaStatus?.level ?? 'normal';
   const trendColor =
-    trend === 'critical' || trend === 'risk'
-      ? 'text-destructive'
-      : trend === 'warning'
-        ? 'text-warning'
-        : 'text-success';
+    trend === 'critical' || trend === 'risk' ? 'text-destructive' : trend === 'warning' ? 'text-warning' : 'text-success';
   const trendBg =
-    trend === 'critical' || trend === 'risk'
-      ? 'bg-destructive/15'
-      : trend === 'warning'
-        ? 'bg-warning/15'
-        : 'bg-success/15';
+    trend === 'critical' || trend === 'risk' ? 'bg-destructive/10' : trend === 'warning' ? 'bg-warning/10' : 'bg-success/10';
 
   const segmentShortLabel = segmentShortLabels?.[bccSegment] ?? bccSegment;
   const segmentDescription = segmentDescriptions?.[bccSegment] ?? '';
 
+  // N5: análisis ejecutivo DINÁMICO — texto generado con los valores
+  // vigentes (misión §N5: «a partir de los valores vigentes, no estático»).
+  const executiveText = useMemo(() => {
+    if (informalUsd == null) {
+      return 'No hay una tasa informal verificada en este momento: los indicadores de brecha no deben leerse sin ese dato. Captura la tasa informal desde Configuración o consulta el Histórico.';
+    }
+    const brecha = diffPct === '—' ? null : diffPct;
+    const mes =
+      monthChange != null ? `${monthChange >= 0 ? '+' : ''}${monthChange.toFixed(0)}% en el último mes` : null;
+    return `La brecha cambiaria se sitúa en torno al ${brecha ?? '—'}%: la tasa informal supera a la oficial en ${diff.toFixed(0)} CUP/USD.`
+      + (mes ? ` En el último mes, el dólar informal aumentó un ${monthChange!.toFixed(0)}%.` : '')
+      + ' Para las empresas que reponen mercancías en USD, esta variación exige revisar el costo de reposición y los precios de venta — usa el Simulador para dimensionar el ajuste.';
+  }, [informalUsd, diffPct, diff, monthChange]);
+
   return (
-    <div className="space-y-4 sm:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      {/* ─── Abanico colapsable: Segmento BCC + Actualizar BD (admin) ─── */}
+    <div className="space-y-4 sm:space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-500">
+      {/* ─── N0: Segmento BCC + Actualizar BD (admin) — colapsable ─── */}
       <details className="rounded-xl border border-border bg-muted/20 overflow-hidden">
         <summary className="w-full flex items-center justify-between p-3 cursor-pointer hover:bg-muted/30 transition-colors min-h-[44px] list-none [&::-webkit-details-marker]:hidden">
           <div className="flex items-center gap-2">
@@ -1345,7 +1345,6 @@ function DashboardTab({
           <ChevronDown className="w-4 h-4 text-muted-foreground" />
         </summary>
         <div className="p-3 border-t border-border/30 space-y-3">
-          {/* Selector de segmento */}
           <div className="flex flex-wrap gap-2">
             {(Object.entries(segmentLabels) as [string, string][]).map(([seg, label]) => (
               <button
@@ -1363,7 +1362,6 @@ function DashboardTab({
               </button>
             ))}
           </div>
-          {/* Botón Actualizar BD — solo admin */}
           {isAdmin && onManualCapture && (
             <div className="flex items-center justify-between gap-3 p-3 rounded-xl bg-primary/5 border border-primary/20">
               <div className="min-w-0">
@@ -1383,228 +1381,173 @@ function DashboardTab({
         </div>
       </details>
 
-      {/* ── Tarjetas BCC e Informal — superficie unificada, acento único ── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {/* Tarjeta BCC — superficie neutra; semántica solo en badges */}
-        <div className="rounded-2xl border-2 border-border bg-card p-6 hover:shadow-lg transition-shadow">
-          <div className="relative z-10">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center">
-                  <DollarSign className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <h3 className="text-base font-black uppercase tracking-widest text-foreground">
-                    BCC — Oficial
-                  </h3>
-                  <p className="text-sm text-muted-foreground">Banco Central de Cuba</p>
-                </div>
+      {/* ═══ NIVEL 1 — Indicadores principales: dos tarjetas compactas ═══ */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Tarjeta BCC — Oficial */}
+        <div className="rounded-2xl border-2 border-border bg-card p-5 hover:shadow-lg transition-shadow">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center">
+                <DollarSign className="w-4.5 h-4.5" aria-hidden="true" />
               </div>
-              <div className="flex items-center gap-1">
-                <InfoTooltip title="Segmentos BCC">
-                  <p className="mb-2">
-                    El BCC publica <strong>3 segmentos</strong> de tipo de cambio oficial:
-                  </p>
-                  <ul className="space-y-1.5 list-disc pl-4">
-                    <li><strong>Estatal:</strong> empresas estatales y entidades del gobierno.</li>
-                    <li><strong>CADECA:</strong> casas de cambio para operaciones del público.</li>
-                    <li><strong>MIPYMES:</strong> empresas privadas (default). Tasa para importaciones y operaciones comerciales del sector no estatal.</li>
-                  </ul>
-                  <p className="mt-2 pt-2 border-t border-border/50">
-                    Selecciona arriba el segmento que aplica a tu negocio. La tasa mostrada cambia según el segmento.
-                  </p>
-                </InfoTooltip>
-                <span className="px-2 py-1 rounded-lg bg-primary/20 text-sm font-black uppercase tracking-widest text-primary border border-primary/40">
-                  {segmentShortLabel}
-                </span>
+              <div>
+                <h3 className="text-sm font-black uppercase tracking-widest text-foreground">BCC · Oficial {segmentShortLabel}</h3>
+                <p className="text-xs text-muted-foreground">Banco Central de Cuba</p>
               </div>
             </div>
-            <div className="flex items-baseline gap-2 mb-2">
-              <span className="text-4xl font-black font-mono text-foreground">{officialUsd.toFixed(0)}</span>
-              <span className="text-sm font-bold text-muted-foreground">CUP / USD</span>
-            </div>
-            {officialIsCarryForward && (
-              <div className="mb-2 px-2 py-1 rounded-md bg-warning/15 border border-warning/30 text-xs text-warning font-bold flex items-center gap-1.5">
-                <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>Tasa de la fecha operativa ({operativeDate ?? 'hoy'}) no disponible. Usando último valor de {officialRateDate}</span>
-              </div>
-            )}
-            <div className="flex items-center gap-2 text-sm flex-wrap">
-              <span className={cn('flex items-center gap-1 font-bold', officialDailyChange >= 0 ? 'text-destructive' : 'text-success')}>
-                {officialDailyChange >= 0 ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
-                {officialDailyChange >= 0 ? '+' : ''}{officialDailyChange.toFixed(0)} CUP
-                ({officialDailyChangePct >= 0 ? '+' : ''}{officialDailyChangePct.toFixed(0)}%) vs ayer
+            <div className="flex items-center gap-1">
+              <InfoTooltip title="Segmentos BCC">
+                <p className="mb-2">
+                  El BCC publica <strong>3 segmentos</strong> de tipo de cambio oficial:
+                </p>
+                <ul className="space-y-1.5 list-disc pl-4">
+                  <li><strong>Estatal:</strong> empresas estatales y entidades del gobierno.</li>
+                  <li><strong>CADECA:</strong> casas de cambio para operaciones del público.</li>
+                  <li><strong>MIPYMES:</strong> empresas privadas (default). Tasa para importaciones y operaciones comerciales del sector no estatal.</li>
+                </ul>
+              </InfoTooltip>
+              <span className="px-2 py-1 rounded-lg bg-primary/20 text-xs font-black uppercase tracking-widest text-primary border border-primary/40">
+                {segmentShortLabel}
               </span>
             </div>
-            <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
-              Tasa oficial para segmento <strong className="text-primary">{segmentShortLabel}</strong>. {segmentDescription}
-            </p>
           </div>
+          <div className="flex items-baseline gap-2 mb-2">
+            <span className="text-3xl font-black font-mono text-foreground">{officialUsd.toFixed(0)}</span>
+            <span className="text-sm font-bold text-muted-foreground">CUP / USD</span>
+          </div>
+          {officialIsCarryForward && (
+            <div className="mb-2 px-2 py-1 rounded-md bg-warning/15 border border-warning/30 text-xs text-warning font-bold flex items-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Tasa de la fecha operativa ({operativeDate ?? 'hoy'}) no disponible. Usando último valor de {officialRateDate}</span>
+            </div>
+          )}
+          <div className="flex items-center gap-2 text-sm flex-wrap">
+            <span className={cn('flex items-center gap-1 font-bold', officialDailyChange >= 0 ? 'text-destructive' : 'text-success')}>
+              {officialDailyChange >= 0 ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
+              {officialDailyChange >= 0 ? '+' : ''}{officialDailyChange.toFixed(0)} CUP
+              ({officialDailyChangePct >= 0 ? '+' : ''}{officialDailyChangePct.toFixed(1)}%) vs ayer
+            </span>
+            <span className="text-xs text-muted-foreground font-mono">{officialDated[officialDated.length - 1]?.date ?? ''}</span>
+          </div>
+          <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
+            Tasa oficial para segmento <strong className="text-primary">{segmentShortLabel}</strong>. {segmentDescription}
+          </p>
         </div>
 
-        {/* Tarjeta Informal — misma superficie; badge honesto con proveedor */}
-        <div className="rounded-2xl border-2 border-border bg-card p-6 hover:shadow-lg transition-shadow">
-          <div className="relative z-10">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center">
-                  <TrendingUp className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <div>
-                  <h3 className="text-base font-black uppercase tracking-widest text-foreground flex items-center flex-wrap">
-                    Informal
-                    <InfoTooltip
-                      title="Tasa informal — proveedor y método"
-                    >
-                      <p className="mb-1">
-                        Capturada del proveedor activo <strong>Diviza</strong> (cubadivisas.com):
-                        mediana del mercado informal, actualizada cada 30 minutos con su
-                        hora visible.
-                      </p>
-                      <p className="mt-1">
-                        La serie informal anterior (elToque, hasta 2026-07-28) se conserva
-                        como <strong>archivo histórico</strong> con su procedencia original y
-                        NO participa en la tasa vigente (IC-DIVIZA-003). Si la captura de
-                        Diviza falla, NO se inventa valor: se usa el último valor real
-                        disponible con su fecha visible.
-                      </p>
-                    </InfoTooltip>
-                    {/* Badge honesto: método + proveedor. Una estimación NUNCA
-                        se etiqueta como Real. Texto + color (no solo color). */}
-                    {informalUsd == null ? (
-                      <span className="ml-2 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-widest border bg-muted text-muted-foreground border-border">
-                        Sin dato fiable
-                      </span>
-                    ) : informalCaptureMethod === 'real' ? (
-                      <span className="ml-2 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-widest border bg-success/15 text-success border-success/30">
-                        Real · {informalProvider ?? 'proveedor'}
-                      </span>
-                    ) : (
-                      <span className="ml-2 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-widest border bg-warning/15 text-warning border-warning/30">
-                        Estimada
-                      </span>
-                    )}
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    Mercado informal · {informalProvider === 'Diviza' ? 'Diviza (cubadivisas.com)' : 'sin dato del proveedor activo'}
-                  </p>
-                </div>
+        {/* Tarjeta Informal — fuente activa Diviza */}
+        <div className="rounded-2xl border-2 border-border bg-card p-5 hover:shadow-lg transition-shadow">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center">
+                <TrendingUp className="w-4.5 h-4.5" aria-hidden="true" />
               </div>
-              <div className="flex items-center gap-1">
-                <InfoTooltip title="Variación 30 días — cálculo">
-                  <p className="mb-2">
-                    El porcentaje de variación se calcula así:
-                  </p>
-                  <code className="block bg-muted/60 rounded-md p-2 text-xs font-mono">
-                    var% = ((tasaHoy − tasaHace{monthWindowDays}d) / tasaHace{monthWindowDays}d) × 100
-                  </code>
-                  <p className="mt-2">
-                    Valores usados en este cálculo:
-                  </p>
-                  <ul className="list-disc pl-4 mt-1 space-y-0.5">
-                    <li>Tasa hace {monthWindowDays} días: <strong>{monthStart.toFixed(0)} CUP/USD</strong></li>
-                    <li>Tasa actual: <strong>{monthEnd.toFixed(0)} CUP/USD</strong></li>
-                    <li>Variación: <strong>{monthChange >= 0 ? '+' : ''}{monthChange.toFixed(0)}%</strong></li>
-                    <li>Ventana: <strong>{monthWindowDays} días</strong> {monthWindowDays < 30 && '(menos de 30 días de histórico disponible)'}</li>
-                  </ul>
-                  <p className="mt-2 pt-2 border-t border-border/50 text-xs">
-                    <strong>Significado:</strong> positivo = el CUP se devaluó (USD subió). Negativo = el CUP se apreció.
-                  </p>
-                </InfoTooltip>
-                <span className="px-2 py-1 rounded-lg bg-muted text-sm font-black uppercase tracking-widest text-foreground border border-border">
-                  Diario
-                </span>
+              <div>
+                <h3 className="text-sm font-black uppercase tracking-widest text-foreground flex items-center flex-wrap gap-1.5">
+                  InformalReal · Diviza
+                  {informalUsd == null ? (
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-widest border bg-muted text-muted-foreground border-border">Sin dato fiable</span>
+                  ) : informalCaptureMethod === 'real' ? (
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-widest border bg-success/15 text-success border-success/30">Real · {informalProvider ?? 'proveedor'}</span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-widest border bg-warning/15 text-warning border-warning/30">Estimada</span>
+                  )}
+                </h3>
+                <p className="text-xs text-muted-foreground">Mercado informal · cubadivisas.com</p>
               </div>
             </div>
-            <div className="flex items-baseline gap-2 mb-2">
-              {informalUsd == null ? (
-                <span className="text-4xl font-black font-mono text-muted-foreground">—</span>
-              ) : (
-                <span className="text-4xl font-black font-mono text-foreground">{(informalUsd ?? 0).toFixed(0)}</span>
-              )}
-              <span className="text-sm font-bold text-muted-foreground">CUP / USD</span>
+            <InfoTooltip title="Tasa informal — proveedor y método">
+              <p className="mb-1">
+                Capturada del proveedor activo <strong>Diviza</strong> (cubadivisas.com): mediana del mercado informal, actualizada cada 30 minutos con su hora visible.
+              </p>
+              <p className="mt-1">
+                La serie informal anterior (elToque, hasta 2026-07-28) se conserva como <strong>archivo histórico</strong> y NO participa en la tasa vigente. Si la captura de Diviza falla, NO se inventa valor: se usa el último valor real disponible con su fecha visible.
+              </p>
+            </InfoTooltip>
+          </div>
+          <div className="flex items-baseline gap-2 mb-2">
+            {informalUsd == null ? (
+              <span className="text-3xl font-black font-mono text-muted-foreground">—</span>
+            ) : (
+              <span className="text-3xl font-black font-mono text-foreground">{informalUsd.toFixed(0)}</span>
+            )}
+            <span className="text-sm font-bold text-muted-foreground">CUP / USD</span>
+          </div>
+          {informalUsd == null && (
+            <div className="mb-2 px-2 py-1 rounded-md bg-destructive/10 border border-destructive/30 text-xs text-destructive font-bold flex items-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Sin dato fiable disponible — captura la informal desde Configuración</span>
             </div>
-            {informalUsd == null && (
-              <div className="mb-2 px-2 py-1 rounded-md bg-destructive/10 border border-destructive/30 text-xs text-destructive font-bold flex items-center gap-1.5">
-                <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>Sin dato fiable disponible — captura la informal desde Configuración</span>
-              </div>
-            )}
-            {informalIsCarryForward && informalUsd != null && (
-              <div className="mb-2 px-2 py-1 rounded-md bg-warning/15 border border-warning/30 text-xs text-warning font-bold flex items-center gap-1.5">
-                <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>
-                  Tasa de la fecha operativa ({operativeDate ?? 'hoy'}) no disponible. Usando último valor real del{' '}
-                  {informalRateDate} ({informalProvider})
-                </span>
-              </div>
-            )}
-            {/* IC-DIVIZA-002 (misión §5): trazabilidad de frescura en la tarjeta —
-                hora de actualización del PROVEEDOR (Diviza) y hora de captura de
-                ADNegocio, ambas convertidas a la zona horaria de Cuba. Solo cuando
-                la tasa mostrada es real del proveedor que la publicó. */}
-            {informalUsd != null && informalCaptureMethod === 'real' && (
-              <div className="mb-2 flex flex-col gap-0.5 text-xs text-muted-foreground">
-                {informalProvider === 'Diviza' && informalSourceUpdatedAt && (
-                  <span className="flex items-center gap-1.5" data-testid="diviza-source-updated">
-                    <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    Diviza actualizó: {formatInCubaTz(informalSourceUpdatedAt)} (Cuba)
-                  </span>
-                )}
-                {informalCapturedAt && (
-                  <span className="flex items-center gap-1.5" data-testid="costpro-captured">
-                    <RefreshCw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    Captura ADNegocio: {formatInCubaTz(informalCapturedAt)} (Cuba)
-                  </span>
-                )}
-              </div>
-            )}
-            <div className="flex flex-col gap-1 text-sm">
-              {/* Variación diaria (vs ayer) */}
-              <span className={cn('flex items-center gap-1 font-bold', informalDailyChange >= 0 ? 'text-destructive' : 'text-success')}>
-                {informalDailyChange >= 0 ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
-                {informalDailyChange >= 0 ? '+' : ''}{informalDailyChange.toFixed(0)} CUP
-                ({informalDailyChangePct >= 0 ? '+' : ''}{informalDailyChangePct.toFixed(0)}%) vs ayer
+          )}
+          {informalIsCarryForward && informalUsd != null && (
+            <div className="mb-2 px-2 py-1 rounded-md bg-warning/15 border border-warning/30 text-xs text-warning font-bold flex items-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>
+                Tasa de la fecha operativa ({operativeDate ?? 'hoy'}) no disponible. Usando último valor real del {informalRateDate} ({informalProvider})
               </span>
-              {/* Variación mensual (vs {monthWindowDays} días) */}
+            </div>
+          )}
+          {/* Trazabilidad de frescura (IC-DIVIZA-002 §5): hora del PROVEEDOR
+              y de captura, en Cuba — fecha de observación ≠ hora de captura. */}
+          {informalUsd != null && informalCaptureMethod === 'real' && (
+            <div className="mb-2 flex flex-col gap-0.5 text-xs text-muted-foreground">
+              {informalProvider === 'Diviza' && informalSourceUpdatedAt && (
+                <span className="flex items-center gap-1.5" data-testid="diviza-source-updated">
+                  <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  Diviza actualizó: {formatInCubaTz(informalSourceUpdatedAt)} (Cuba)
+                </span>
+              )}
+              {informalCapturedAt && (
+                <span className="flex items-center gap-1.5" data-testid="costpro-captured">
+                  <RefreshCw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  Captura ADNegocio: {formatInCubaTz(informalCapturedAt)} (Cuba)
+                </span>
+              )}
+              <span className="flex items-center gap-1.5">
+                <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                Fecha de observación: {informalRateDate || operativeDate || '—'} (Cuba)
+              </span>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <span className={cn('flex items-center gap-1 font-bold', informalDailyChange >= 0 ? 'text-destructive' : 'text-success')}>
+              {informalDailyChange >= 0 ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
+              {informalDailyChange >= 0 ? '+' : ''}{informalDailyChange.toFixed(0)} CUP
+              ({informalDailyChangePct >= 0 ? '+' : ''}{informalDailyChangePct.toFixed(1)}%) vs ayer
+            </span>
+            {monthChange != null && (
               <span className={cn('flex items-center gap-1 font-bold text-xs', monthChange >= 0 ? 'text-destructive/80' : 'text-success/80')}>
                 {monthChange >= 0 ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}
-                {monthChange >= 0 ? '+' : ''}{monthChange.toFixed(0)}% ({monthWindowDays} días)
+                {monthChange >= 0 ? '+' : ''}{monthChange.toFixed(0)}% en 30 días
               </span>
-            </div>
+            )}
+            <span className="text-xs text-muted-foreground font-mono">{informalLast?.date ?? ''}</span>
           </div>
         </div>
       </div>
 
-      {/* ── Tarjeta Brecha — semántica moderada por estado, sin gradientes ── */}
+      {/* ═══ NIVEL 2 — Brecha cambiaria: componente compacto ═══ */}
       <div className={cn(
-        'rounded-2xl border-2 bg-card p-6',
+        'rounded-2xl border-2 bg-card p-5',
         trend === 'critical' || trend === 'risk' ? 'border-destructive/40' :
         trend === 'warning' ? 'border-warning/40' : 'border-success/40'
       )}>
-        <div className="flex items-start justify-between mb-4 gap-4">
-          <div className="flex items-center gap-3">
-            <div className={cn(
-              'w-12 h-12 rounded-xl flex items-center justify-center shrink-0',
-              trend === 'critical' || trend === 'risk' ? 'bg-destructive/15' : trend === 'warning' ? 'bg-warning/15' : 'bg-success/15'
-            )}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center shrink-0',
+              trend === 'critical' || trend === 'risk' ? 'bg-destructive/15' : trend === 'warning' ? 'bg-warning/15' : 'bg-success/15')}>
               {trend === 'critical' || trend === 'risk' || brechaStatus?.isAbruptChange
-                ? <AlertTriangle className={cn('w-6 h-6', trendColor)} aria-hidden="true" />
-                : <Activity className={cn('w-6 h-6', trendColor)} aria-hidden="true" />}
+                ? <AlertTriangle className={cn('w-5 h-5', trendColor)} aria-hidden="true" />
+                : <Activity className={cn('w-5 h-5', trendColor)} aria-hidden="true" />}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-black uppercase tracking-widest text-foreground">Brecha Cambiaria</h3>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm font-black uppercase tracking-widest text-foreground">Brecha cambiaria</h3>
                 <InfoTooltip title="Brecha Cambiaria — cálculo y clasificación">
-                  <p className="mb-2">
-                    <strong>Fórmula:</strong>
-                  </p>
+                  <p className="mb-2"><strong>Fórmula (misma convención en toda la app):</strong></p>
                   <code className="block bg-muted/60 rounded-md p-2 text-xs font-mono">
                     brecha% = ((tasaInformal − tasaOficial) / tasaOficial) × 100
                   </code>
-                  <p className="mt-3 mb-1">
-                    <strong>Clasificación (estándar FMI / Reinhart-Rogoff):</strong>
-                  </p>
+                  <p className="mt-3 mb-1"><strong>Clasificación (estándar FMI / Reinhart-Rogoff):</strong></p>
                   <ul className="list-disc pl-4 space-y-0.5 text-xs">
                     <li>&lt;5% → Estable (régimen fijo/administrado)</li>
                     <li>5-15% → Presión leve (flotación administrada)</li>
@@ -1612,23 +1555,25 @@ function DashboardTab({
                     <li>30-50% → Desalineación seria</li>
                     <li>&gt;50% → Crisis cambiaria / dolarización</li>
                   </ul>
-                  <p className="mt-3 mb-1">
-                    <strong>Análisis estadístico (90 días):</strong>
-                  </p>
-                  <ul className="list-disc pl-4 space-y-0.5 text-xs">
-                    <li>Promedio 90 días: <strong>{brechaStats?.avg.toFixed(0) ?? '—'}%</strong></li>
-                    <li>Desviación estándar: <strong>{brechaStats?.std.toFixed(0) ?? '—'}%</strong></li>
-                    <li>Z-score actual: <strong>{brechaStats?.zScore.toFixed(0) ?? '—'}σ</strong> ({Math.abs(brechaStats?.zScore ?? 0) > 2 ? 'anómalo' : 'normal'})</li>
-                    <li>Δ 7 días: <strong>{brechaStats && brechaStats.delta7d >= 0 ? '+' : ''}{brechaStats?.delta7d.toFixed(0) ?? '—'}pp</strong></li>
-                    <li>Volatilidad diaria: <strong>{brechaStats?.dailyChangeStd.toFixed(0) ?? '—'}pp/día</strong></li>
-                    <li>Muestras: <strong>{brechaStats?.samples ?? 0}</strong></li>
-                  </ul>
-                  <p className="mt-3 pt-2 border-t border-border/50 text-xs">
-                    Un <strong>|z-score| &gt; 2</strong> o un <strong>|Δ7d| &gt; 2×σ diaria</strong> indica anomalía estadística al 95% de confianza, incluso si el valor absoluto parece bajo.
-                  </p>
+                  {brechaStats && (
+                    <>
+                      <p className="mt-3 mb-1"><strong>Análisis estadístico (90 días):</strong></p>
+                      <ul className="list-disc pl-4 space-y-0.5 text-xs">
+                        <li>Promedio: <strong>{brechaStats.avg.toFixed(1)}%</strong></li>
+                        <li>Desviación estándar: <strong>{brechaStats.std.toFixed(1)}%</strong></li>
+                        <li>Z-score actual: <strong>{brechaStats.zScore.toFixed(1)}σ</strong> ({Math.abs(brechaStats.zScore) > 2 ? 'anómalo' : 'normal'})</li>
+                        <li>Δ 7 días: <strong>{brechaStats.delta7d >= 0 ? '+' : ''}{brechaStats.delta7d.toFixed(1)}pp</strong></li>
+                        <li>Muestras: <strong>{brechaStats.samples}</strong></li>
+                      </ul>
+                    </>
+                  )}
                 </InfoTooltip>
+                <span className={cn('text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border', trendColor,
+                  trend === 'warning' ? 'border-warning/30 bg-warning/10' : trend === 'normal' ? 'border-success/30 bg-success/10' : 'border-destructive/30 bg-destructive/10')}>
+                  {brechaStatus?.label ?? '—'}
+                </span>
               </div>
-              <p className="text-sm text-muted-foreground">Diferencia entre oficial e informal</p>
+              <p className="text-xs text-muted-foreground">Diferencia entre oficial e informal — el mismo cálculo en el Histórico y el Simulador</p>
             </div>
           </div>
           <div className="text-right shrink-0">
@@ -1636,178 +1581,148 @@ function DashboardTab({
             <p className="text-sm text-muted-foreground">+{diff.toFixed(0)} CUP</p>
           </div>
         </div>
-
-        {/* Métricas científicas compactas */}
+        {/* Evolución respecto al período anterior — una sola línea compacta */}
         {brechaStats && (
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mb-4">
-            <div className="bg-background/60 rounded-lg p-2 border border-border/50 text-center">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Promedio 90d</p>
-              <p className="text-sm font-black font-mono text-foreground">{brechaStats.avg.toFixed(0)}%</p>
-            </div>
-            <div className="bg-background/60 rounded-lg p-2 border border-border/50 text-center">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Desv. estándar</p>
-              <p className="text-sm font-black font-mono text-foreground">{brechaStats.std.toFixed(0)}%</p>
-            </div>
-            <div className="bg-background/60 rounded-lg p-2 border border-border/50 text-center">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Z-score</p>
-              <p className={cn('text-sm font-black font-mono', Math.abs(brechaStats.zScore) > 2 ? 'text-warning' : 'text-foreground')}>
-                {brechaStats.zScore.toFixed(0)}σ
-              </p>
-            </div>
-            <div className="bg-background/60 rounded-lg p-2 border border-border/50 text-center">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Δ 7 días</p>
-              <p className={cn('text-sm font-black font-mono', brechaStats.isAbruptChange ? 'text-destructive' : 'text-foreground')}>
-                {brechaStats.delta7d >= 0 ? '+' : ''}{brechaStats.delta7d.toFixed(0)}pp
-              </p>
-            </div>
-            <div className="bg-background/60 rounded-lg p-2 border border-border/50 text-center">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Clasif. FMI</p>
-              <p className={cn('text-xs font-black uppercase', trendColor)}>{brechaStatus?.internationalLabel ?? '—'}</p>
-            </div>
-          </div>
+          <p className="mt-3 pt-3 border-t border-border/60 text-xs text-muted-foreground">
+            Promedio 90 días: <strong className="text-foreground font-mono">{brechaStats.avg.toFixed(1)}%</strong>
+            {' · '}respecto al promedio: <strong className={cn('font-mono', brechaStats.current >= brechaStats.avg ? 'text-destructive' : 'text-success')}>
+              {brechaStats.current >= brechaStats.avg ? '+' : ''}{(brechaStats.current - brechaStats.avg).toFixed(1)}pp
+            </strong>
+            {' · '}últimos 7 días: <strong className={cn('font-mono', brechaStats.delta7d >= 0 ? 'text-destructive' : 'text-success')}>
+              {brechaStats.delta7d >= 0 ? '+' : ''}{brechaStats.delta7d.toFixed(1)}pp
+            </strong>
+            {brechaStatus?.isAbruptChange && ' · cambio abrupto detectado (anomalía estadística)'}
+          </p>
         )}
+        {brechaStatus && (
+          <p className="mt-2 text-sm text-foreground leading-relaxed">{brechaStatus.explanation}</p>
+        )}
+      </div>
 
-        <div className={cn('flex items-start gap-2 px-4 py-3 rounded-xl border', trendBg,
-          trend === 'critical' || trend === 'risk' ? 'border-destructive/30' :
-          trend === 'warning' ? 'border-warning/30' : 'border-success/30'
-        )}>
-          {brechaStatus?.isAbruptChange
-            ? <AlertTriangle className={cn('w-5 h-5 shrink-0 mt-0.5', trendColor)} />
-            : trend === 'critical' || trend === 'risk'
-              ? <AlertTriangle className={cn('w-5 h-5 shrink-0 mt-0.5', trendColor)} />
-              : <Activity className={cn('w-5 h-5 shrink-0 mt-0.5', trendColor)} />}
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-black uppercase tracking-widest mb-1" style={{ color: 'currentColor' }}>
-              <span className={trendColor}>{brechaStatus?.label ?? 'Análisis no disponible'}</span>
+      {/* ═══ NIVEL 3 — Indicadores de mercado: UNA tarjeta agrupada ═══ */}
+      <div className="rounded-2xl border-2 border-border bg-card p-5">
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="text-sm font-black uppercase tracking-widest text-foreground">Indicadores de mercado</h3>
+          <p className="text-xs text-muted-foreground">
+            Serie informal deduplicada · ref. {informalLast?.date ?? '—'} (Cuba)
+          </p>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+          <div className="bg-background/60 rounded-lg p-2.5 border border-border/50">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-0.5">Volatilidad 7 días</p>
+            <p className={cn('text-base font-black font-mono', volatility7d > 5 ? 'text-destructive' : volatility7d > 2 ? 'text-warning' : 'text-success')}>
+              {volatility7d.toFixed(1)}%
             </p>
-            <p className="text-sm text-foreground leading-relaxed">
-              {brechaStatus?.explanation ?? 'No hay suficientes datos históricos para análisis estadístico. Se requieren al menos 5 muestras de la brecha.'}
+          </div>
+          <div className="bg-background/60 rounded-lg p-2.5 border border-border/50">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-0.5">Cambio semanal</p>
+            <p className={cn('text-base font-black font-mono', weeklyChange == null ? 'text-muted-foreground' : weeklyChange >= 0 ? 'text-destructive' : 'text-success')}>
+              {weeklyChange != null ? `${weeklyChange >= 0 ? '+' : ''}${weeklyChange.toFixed(1)}%` : '—'}
+            </p>
+          </div>
+          <div className="bg-background/60 rounded-lg p-2.5 border border-border/50">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-0.5">Cambio mensual</p>
+            <p className={cn('text-base font-black font-mono', monthChange == null ? 'text-muted-foreground' : monthChange >= 0 ? 'text-destructive' : 'text-success')}>
+              {monthChange != null ? `${monthChange >= 0 ? '+' : ''}${monthChange.toFixed(1)}%` : '—'}
+            </p>
+          </div>
+          <div className="bg-background/60 rounded-lg p-2.5 border border-border/50">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-0.5">Presión cambiaria</p>
+            <p className={cn('text-xs font-black uppercase leading-tight pt-1', trendColor)}>
+              {brechaStatus?.internationalLabel ?? '—'}
             </p>
           </div>
         </div>
+        {/* Detalles estadísticos — desplegable secundario (misión §N3) */}
+        <details className="mt-3 group">
+          <summary className="text-xs font-bold uppercase tracking-widest text-muted-foreground cursor-pointer hover:text-foreground min-h-[36px] flex items-center gap-1.5 list-none [&::-webkit-details-marker]:hidden">
+            <ChevronDown className="w-3.5 h-3.5 transition-transform group-open:rotate-180" aria-hidden="true" />
+            Detalles estadísticos (90 días)
+          </summary>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 mt-2">
+            <div className="bg-muted/30 rounded-lg p-2 border border-border/50">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-0.5">Promedio brecha 90d</p>
+              <p className="text-sm font-black font-mono text-foreground">{brechaStats ? `${brechaStats.avg.toFixed(1)}%` : '—'}</p>
+            </div>
+            <div className="bg-muted/30 rounded-lg p-2 border border-border/50">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-0.5">Desv. estándar</p>
+              <p className="text-sm font-black font-mono text-foreground">{brechaStats ? `${brechaStats.std.toFixed(1)}%` : '—'}</p>
+            </div>
+            <div className="bg-muted/30 rounded-lg p-2 border border-border/50">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-0.5">Z-score</p>
+              <p className={cn('text-sm font-black font-mono', brechaStats && Math.abs(brechaStats.zScore) > 2 ? 'text-warning' : 'text-foreground')}>
+                {brechaStats ? `${brechaStats.zScore.toFixed(1)}σ` : '—'}
+              </p>
+            </div>
+            <div className="bg-muted/30 rounded-lg p-2 border border-border/50">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-0.5">Volatilidad diaria brecha</p>
+              <p className="text-sm font-black font-mono text-foreground">{brechaStats ? `${brechaStats.dailyChangeStd.toFixed(1)}pp/día` : '—'}</p>
+            </div>
+          </div>
+          <p className="text-[11px] text-muted-foreground mt-2">
+            |z-score| &gt; 2 o |Δ7d| &gt; 2×σ diaria indican anomalía estadística al 95% de confianza. Muestras: {brechaStats?.samples ?? 0}.
+          </p>
+        </details>
       </div>
 
-      {/* ── KPIs secundarios — sin duplicar Card 2 ── */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <KpiCard
-          label="Volatilidad 7 días"
-          value={`${volatility7d.toFixed(0)}%`}
-          icon={Sigma}
-          color={volatility7d > 5 ? 'risk' : volatility7d > 2 ? 'warning' : 'success'}
-          subtitle="σ de cambios diarios del USD informal"
-          tooltip={
-            <InfoTooltip title="Volatilidad 7 días">
-              <p className="mb-2">
-                Es la <strong>desviación estándar</strong> de los cambios porcentuales diarios del USD informal en los últimos 7 días.
+      {/* ═══ NIVEL 4 — Proyección: bloque compacto, identificada como ESTIMACIÓN ═══ */}
+      <div className="rounded-2xl border-2 border-border bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary border border-primary/25 flex items-center justify-center">
+              <Target className="w-4.5 h-4.5" aria-hidden="true" />
+            </div>
+            <div>
+              <h3 className="text-sm font-black uppercase tracking-widest text-foreground flex items-center gap-1.5">
+                Proyección a 10 días
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-widest border bg-warning/10 text-warning border-warning/30">Estimación</span>
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                Regresión lineal · ventana 30 días · {forecast10d.windowLabel}
               </p>
-              <code className="block bg-muted/60 rounded-md p-2 text-xs font-mono">
-                σ = √(Σ((Δᵢ − Δ̄)²) / N)
-              </code>
-              <p className="mt-2 text-xs">
-                <strong>Interpretación:</strong> valores altos indican que la tasa está oscilando mucho día a día (incertidumbre). Valores bajos indican estabilidad.
-              </p>
-              <p className="mt-1 text-xs">
-                <strong>Umbrales típicos:</strong> &lt;2% estable, 2-5% volátil, &gt;5% muy volátil.
-              </p>
-            </InfoTooltip>
-          }
-        />
-        <KpiCard
-          label="Cambio semanal"
-          value={`${weeklyChange >= 0 ? '+' : ''}${weeklyChange.toFixed(0)}%`}
-          icon={weeklyChange >= 0 ? TrendingUp : TrendingDown}
-          color={weeklyChange > 5 ? 'risk' : weeklyChange > 2 ? 'warning' : 'success'}
-          subtitle="USD informal últimos 7 días"
-          tooltip={
-            <InfoTooltip title="Cambio semanal — cálculo">
-              <p className="mb-2">
-                Variación porcentual del USD informal en los últimos 7 días:
-              </p>
-              <code className="block bg-muted/60 rounded-md p-2 text-xs font-mono">
-                var% = ((tasaHoy − tasaHace7d) / tasaHace7d) × 100
-              </code>
-              <ul className="list-disc pl-4 mt-2 text-xs space-y-0.5">
-                <li>Tasa hace 7 días: <strong>{weekStart.toFixed(0)} CUP</strong></li>
-                <li>Tasa actual: <strong>{weekEnd.toFixed(0)} CUP</strong></li>
-                <li>Variación: <strong>{weeklyChange >= 0 ? '+' : ''}{weeklyChange.toFixed(0)}%</strong></li>
-              </ul>
-            </InfoTooltip>
-          }
-        />
-        <KpiCard
-          label="Proyección 10 días"
-          value={`${forecastProjection.toFixed(0)} CUP`}
-          icon={Target}
-          color={forecastConfidence === 'high' ? 'success' : forecastConfidence === 'medium' ? 'warning' : 'risk'}
-          subtitle={`Regresión lineal · R²=${forecastR2.toFixed(4)} · conf.${forecastConfidence === 'high' ? 'alta' : forecastConfidence === 'medium' ? 'media' : 'baja'}`}
-          tooltip={
-            <InfoTooltip title="Proyección 10 días — regresión lineal">
-              <p className="mb-2">
-                Proyección del USD informal a 10 días usando <strong>regresión lineal por mínimos cuadrados</strong> sobre los últimos 30 días:
-              </p>
-              <code className="block bg-muted/60 rounded-md p-2 text-xs font-mono">
-                tasa(t) = m·t + b
-              </code>
-              <ul className="list-disc pl-4 mt-2 text-xs space-y-0.5">
-                <li>Pendiente (m): <strong>{forecast10d?.slope.toFixed(0) ?? '—'} CUP/día</strong></li>
-                <li>R² (bondad de ajuste): <strong>{forecastR2.toFixed(4)}</strong></li>
-                <li>Tasa actual: <strong>{(informalUsd ?? 0).toFixed(0)} CUP</strong></li>
-                <li>Proyección +10 días: <strong>{forecastProjection.toFixed(0)} CUP</strong></li>
-              </ul>
-              <p className="mt-2 text-xs pt-2 border-t border-border/50">
-                <strong>Confianza:</strong> R² ≥ 0.7 alta · 0.4-0.7 media · &lt;0.4 baja (no usar para decisiones).
-              </p>
-              <p className="mt-1 text-xs">
-                <strong>Limitación:</strong> la regresión lineal asume que la tendencia reciente continúa. No modela quiebres de régimen ni eventos imprevistos.
-              </p>
-            </InfoTooltip>
-          }
-        />
+            </div>
+          </div>
+          <div className="text-right">
+            {forecast10d.reliable && forecast10d.projectedRate != null ? (
+              <>
+                <p className="text-2xl font-black font-mono text-foreground">{forecast10d.projectedRate.toFixed(0)} <span className="text-xs font-bold text-muted-foreground">CUP/USD</span></p>
+                <p className={cn('text-xs font-bold', forecast10d.confidence === 'alta' ? 'text-success' : forecast10d.confidence === 'media' ? 'text-warning' : 'text-destructive')}>
+                  R²={forecast10d.r2.toFixed(2)} · confianza {forecast10d.confidence}
+                </p>
+              </>
+            ) : (
+              <p className="text-sm font-bold text-muted-foreground max-w-xs text-right">Sin proyección confiable</p>
+            )}
+          </div>
+        </div>
+        <p className="text-xs text-muted-foreground leading-relaxed mt-3 border-t border-border/60 pt-3">
+          {forecast10d.reliable ? (
+            <>
+              Escenario estadístico, <strong>no una garantía</strong>: recta sobre {forecast10d.model?.samples ?? 0} observaciones de los últimos 30 días
+              (pendiente {forecast10d.model && forecast10d.model.slope >= 0 ? '+' : ''}{forecast10d.model?.slope.toFixed(2)} CUP/día). La regresión asume que la
+              tendencia reciente continúa; no modela quiebres de régimen. El mismo motor alimenta el Simulador y el Histórico.
+            </>
+          ) : (
+            <>
+              {forecast10d.note} No se presenta estimación sin evidencia suficiente (R² &lt; 0.40): la decisión debe tomarse con la observación vigente
+              ({informalToday != null ? `${informalToday.toFixed(0)} CUP/USD` : 'sin dato'}).
+            </>
+          )}
+        </p>
       </div>
 
-      {/* ── Análisis Ejecutivo ── */}
-      <div className={cn('rounded-2xl p-6 border-2', trendBg,
+      {/* ═══ NIVEL 5 — Análisis ejecutivo: interpretación, no repetición ═══ */}
+      <div className={cn('rounded-2xl border-2 p-5', trendBg,
         trend === 'critical' || trend === 'risk' ? 'border-destructive/40' :
         trend === 'warning' ? 'border-warning/40' : 'border-success/40'
       )}>
-        <div className="flex items-center gap-3 mb-3">
+        <div className="flex items-center gap-3 mb-2">
           {brechaStatus?.isAbruptChange || trend === 'critical' || trend === 'risk'
-            ? <AlertTriangle className={cn('w-6 h-6', trendColor)} />
-            : <Activity className={cn('w-6 h-6', trendColor)} />}
-          <h3 className="text-lg font-black uppercase tracking-tight text-foreground">Análisis Ejecutivo</h3>
+            ? <AlertTriangle className={cn('w-5 h-5', trendColor)} aria-hidden="true" />
+            : <Activity className={cn('w-5 h-5', trendColor)} aria-hidden="true" />}
+          <h3 className="text-sm font-black uppercase tracking-widest text-foreground">Análisis ejecutivo</h3>
         </div>
-        <p className="text-sm text-foreground leading-relaxed mb-3">
-          La brecha entre la tasa oficial ({officialUsd.toFixed(0)} CUP) y la informal ({(informalUsd ?? 0).toFixed(0)} CUP) es de <strong className={trendColor}>{diffPct}%</strong>.{' '}
-          {brechaStatus
-            ? brechaStatus.explanation
-            : 'No hay suficientes datos históricos para análisis estadístico. Se requieren al menos 5 muestras de la brecha.'}
-        </p>
-        {brechaStats && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4">
-            <div className="bg-background/60 rounded-lg p-2 border border-border/50">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Brecha actual</p>
-              <p className={cn('text-sm font-black font-mono', trendColor)}>{brechaStats.current.toFixed(0)}%</p>
-            </div>
-            <div className="bg-background/60 rounded-lg p-2 border border-border/50">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">vs Promedio 90d</p>
-              <p className="text-sm font-black font-mono text-foreground">
-                {brechaStats.current >= brechaStats.avg ? '+' : ''}{(brechaStats.current - brechaStats.avg).toFixed(0)}pp
-              </p>
-            </div>
-            <div className="bg-background/60 rounded-lg p-2 border border-border/50">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Z-score</p>
-              <p className={cn('text-sm font-black font-mono', Math.abs(brechaStats.zScore) > 2 ? 'text-warning' : 'text-foreground')}>
-                {brechaStats.zScore.toFixed(0)}σ {Math.abs(brechaStats.zScore) > 2 && '⚠'}
-              </p>
-            </div>
-            <div className="bg-background/60 rounded-lg p-2 border border-border/50">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Proyección 10d</p>
-              <p className={cn('text-sm font-black font-mono', forecastProjection > (informalUsd ?? 0) ? 'text-destructive' : 'text-success')}>
-                {forecastProjection.toFixed(0)} CUP
-              </p>
-            </div>
-          </div>
-        )}
+        <p className="text-sm text-foreground leading-relaxed">{executiveText}</p>
       </div>
     </div>
   );
@@ -1833,51 +1748,74 @@ function DashboardTab({
 // TAB 5: Alertas Estratégicas — calculadas desde datos reales
 // ════════════════════════════════════════════════════════════════════
 function AlertsTab({ diffPct, historyData }: any) {
+  // CP-FX-UX-REDESIGN-002 (FASE 6): CONSISTENCIA de Alertas con el resto
+  // del módulo — antes usaba umbrales de brecha absolutos propios
+  // (300/400%) que contradecían la escala FMI del Dashboard (5/15/30/50%)
+  // y ventanas «slice(-N)» por FILAS (30 observaciones ≠ 30 días cuando
+  // hay huecos o duplicados). Ahora: serie deduplicada por fecha, ventanas
+  // de CALENDARIO y la MISMA escala FMI que la tarjeta de brecha.
   const informalData = historyData.filter((d: any) => d.informal != null);
-  const last30 = informalData.slice(-30);
-  const startRate = last30[0]?.informal ?? 0;
-  const endRate = last30[last30.length - 1]?.informal ?? 0;
-  const monthlyChange = startRate > 0 ? ((endRate - startRate) / startRate) * 100 : 0;
+  const lastDate = informalData[informalData.length - 1]?.date ?? null;
+
+  /** Valor de la observación más reciente con fecha ≤ (última − n días). */
+  const valueNDaysBefore = (nDays: number): number | null => {
+    if (!lastDate || informalData.length === 0) return null;
+    const target = shiftDays(lastDate, -nDays);
+    let best: number | null = null;
+    for (const d of informalData) {
+      if (d.date <= target) best = d.informal as number;
+    }
+    return best;
+  };
+  const endRate = informalData[informalData.length - 1]?.informal ?? null;
+
+  const start30 = valueNDaysBefore(30);
+  const monthlyChange =
+    endRate != null && start30 != null && start30 > 0 ? ((endRate - start30) / start30) * 100 : null;
+
+  const start7 = valueNDaysBefore(7);
+  const weeklyChange =
+    endRate != null && start7 != null && start7 > 0 ? ((endRate - start7) / start7) * 100 : null;
 
   const allRates = informalData.map((d: any) => d.informal).filter(Boolean);
-  const maxRate = Math.max(...allRates);
-  const minRate = Math.min(...allRates);
-  const maxDate = informalData.find((d: any) => d.informal === maxRate)?.date;
-  const minDate = informalData.find((d: any) => d.informal === minRate)?.date;
+  const maxRate = allRates.length ? Math.max(...allRates) : null;
+  const minRate = allRates.length ? Math.min(...allRates) : null;
+  const maxDate = maxRate != null ? informalData.find((d: any) => d.informal === maxRate)?.date : null;
+  const minDate = minRate != null ? informalData.find((d: any) => d.informal === minRate)?.date : null;
 
-  const lastWeek = informalData.slice(-7);
-  const weekStart = lastWeek[0]?.informal ?? 0;
-  const weekEnd = lastWeek[lastWeek.length - 1]?.informal ?? 0;
-  const weeklyChange = weekStart > 0 ? ((weekEnd - weekStart) / weekStart) * 100 : 0;
+  // Escala FMI — MISMA semántica que getBrechaStatus (Dashboard):
+  // >50 crisis · >30 seria · >15 moderada · >5 leve · resto estable.
+  const brechaLevel: 'critical' | 'high' | 'medium' | 'low' =
+    diffPct > 50 ? 'critical' : diffPct > 30 ? 'high' : diffPct > 15 ? 'medium' : diffPct > 5 ? 'medium' : 'low';
 
   const alerts = [
-    {
+    monthlyChange != null && {
       level: monthlyChange > 15 ? 'critical' : monthlyChange > 8 ? 'high' : monthlyChange > 3 ? 'medium' : 'low',
       title: 'Variación mensual del USD informal',
-      message: `El USD informal ha ${monthlyChange >= 0 ? 'crecido' : 'decrecido'} ${Math.abs(monthlyChange).toFixed(0)}% en los últimos 30 días (de ${startRate.toFixed(0)} a ${endRate.toFixed(0)} CUP).`,
-      recommendation: monthlyChange > 10 ? 'Revisar precios de venta urgentemente' : monthlyChange > 5 ? 'Monitorear de cerca semanalmente' : 'Sin acción requerida',
+      message: `El USD informal ha ${monthlyChange >= 0 ? 'crecido' : 'decrecido'} ${Math.abs(monthlyChange).toFixed(0)}% en los últimos 30 días (de ${start30?.toFixed(0)} a ${endRate?.toFixed(0)} CUP).`,
+      recommendation: monthlyChange > 10 ? 'Revisar precios de venta urgentemente — usa el Simulador' : monthlyChange > 5 ? 'Monitorear de cerca semanalmente' : 'Sin acción requerida',
     },
     {
-      level: diffPct > 400 ? 'high' : diffPct > 300 ? 'medium' : 'low',
+      level: brechaLevel,
       title: 'Brecha cambiaria',
-      message: `La brecha entre tasa oficial e informal es del ${diffPct.toFixed(0)}%.`,
-      recommendation: diffPct > 400 ? 'Riesgo de pérdida de margen — revisar estrategia de precios' : 'Niveles normales',
+      message: `La brecha entre tasa oficial e informal es del ${diffPct.toFixed(0)}% (escala FMI: >5% presión leve, >15% moderada, >30% seria, >50% crisis).`,
+      recommendation: diffPct > 30 ? 'Riesgo de pérdida de margen — revisar estrategia de reposición y precios' : diffPct > 15 ? 'Monitorear el costo de reposición semanalmente' : 'Niveles consistentes con la clasificación vigente',
     },
-    {
+    weeklyChange != null && {
       level: weeklyChange > 5 ? 'high' : weeklyChange > 2 ? 'medium' : 'low',
       title: 'Cambio semanal',
       message: `El USD informal ha variado ${weeklyChange >= 0 ? '+' : ''}${weeklyChange.toFixed(0)}% en los últimos 7 días.`,
       recommendation: weeklyChange > 5 ? 'Volatilidad alta — considerar ajustes preventivos' : 'Variación normal',
     },
-    {
-      level: 'low',
+    maxRate != null && minRate != null && {
+      level: 'low' as const,
       title: 'Rango histórico',
       message: `Máximo: ${maxRate.toFixed(0)} CUP (${maxDate}) · Mínimo: ${minRate.toFixed(0)} CUP (${minDate}).`,
       recommendation: 'Usar como referencia para análisis de tendencias',
     },
-  ];
+  ].filter(Boolean) as { level: string; title: string; message: string; recommendation: string }[];
 
-  // ACCESIBILIDAD: bordes y fondos más visibles
+  // ACCESIBILIDAD: bordes y fondos visibles; texto + color (nunca solo color).
   const levelColors: Record<string, { bg: string; border: string; text: string; icon: any }> = {
     critical: { bg: 'bg-destructive/15', border: 'border-destructive/50', text: 'text-destructive', icon: AlertTriangle },
     high: { bg: 'bg-warning/15', border: 'border-warning/50', text: 'text-warning', icon: AlertTriangle },
@@ -1891,11 +1829,11 @@ function AlertsTab({ diffPct, historyData }: any) {
         const c = levelColors[alert.level];
         const Icon = c.icon;
         return (
-          <div key={i} className={cn('rounded-2xl p-5 border-2 flex items-start gap-4', c.bg, c.border)}>
+          <div key={i} className={cn('rounded-2xl p-4 sm:p-5 border-2 flex items-start gap-4', c.bg, c.border)}>
             <div className={cn('w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border', c.bg, c.border)}>
               <Icon className={cn('w-5 h-5', c.text)} />
             </div>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 mb-1 flex-wrap">
                 <span className={cn('text-sm font-black uppercase tracking-widest px-2 py-0.5 rounded-md', c.bg, c.text)}>
                   {alert.level === 'critical' ? 'Crítico' : alert.level === 'high' ? 'Alto' : alert.level === 'medium' ? 'Medio' : 'Bajo'}
@@ -1910,527 +1848,29 @@ function AlertsTab({ diffPct, historyData }: any) {
           </div>
         );
       })}
+      {alerts.length === 0 && (
+        <div className="rounded-2xl border-2 border-border bg-card p-6 text-center">
+          <p className="text-sm text-muted-foreground">Sin datos suficientes para evaluar alertas todavía.</p>
+        </div>
+      )}
     </div>
   );
 }
 
 // ════════════════════════════════════════════════════════════════════
-// TAB 6: Simulador Empresarial — basado en modelos de tendencia
+// TAB 6: SIMULADOR — experiencia unificada (CP-FX-UX-REDESIGN-002,
+// FASE 3). El componente vive en ./lazy/SimulatorTab.tsx (code splitting,
+// recharts-free) y consolida las cuatro experiencias antes fragmentadas:
+//   SECCIÓN A · Simulador de inversión (antes en «Variaciones»);
+//   SECCIÓN B · Costo y margen de producto (antes tab «Mi Producto»,
+//               ELIMINADO como tab independiente tras la migración);
+//   SECCIÓN C · Simulador de escenarios (antes este componente inline);
+//   franja compacta de mercado (antes tabla de «Variaciones»).
+// Toda proyección usa el motor compartido src/lib/exchange-intelligence/
+// forecast.ts — con igual serie + igual ventana + igual modelo produce el
+// MISMO resultado que el Dashboard y el Histórico (raíz del 843 vs 989
+// resuelta por construcción: ya no existen 4 regresiones divergentes).
 // ════════════════════════════════════════════════════════════════════
-
-// ─── Modelos de tendencia disponibles para el simulador ───
-type TrendModelId = 'linear' | 'sma7' | 'sma30' | 'poly2';
-const TREND_MODELS: { id: TrendModelId; label: string; description: string }[] = [
-  { id: 'linear', label: 'Regresión lineal', description: 'Ajuste y = m·x + b. Tendencia direccional simple. Útil para escenarios donde la tasa sube/baja de forma constante.' },
-  { id: 'sma7', label: 'Media móvil 7d', description: 'Continúa la SMA de 7 días asumiendo que los próximos 7 días serán como el promedio de la última semana.' },
-  { id: 'sma30', label: 'Media móvil 30d', description: 'Continúa la SMA de 30 días asumiendo que los próximos 7 días serán como el promedio del último mes.' },
-  { id: 'poly2', label: 'Regresión polinomial (grado 2)', description: 'Ajuste cuadrático y = a·x² + b·x + c. Captura aceleración/desaceleración. Mejor para tendencias no lineales.' },
-];
-
-function SimulatorTab({ informalUsd, officialUsd, historyData }: any) {
-  // ─── Tasa: formal o informal ───
-  const [rateSource, setRateSource] = useState<'informal' | 'oficial'>('informal');
-  const rateSourceMeta = {
-    informal: { label: 'Informal', color: 'text-primary', current: informalUsd, colorClass: 'bg-primary' },
-    oficial: { label: 'BCC (oficial)', color: 'text-primary', current: officialUsd, colorClass: 'bg-primary' },
-  }[rateSource];
-
-  // ─── Datos de la tasa seleccionada ───
-  const dataForRate = (historyData as any[]).filter(d =>
-    rateSource === 'informal' ? d.informal != null : d.oficial != null
-  );
-  const valuesForRate: number[] = (dataForRate as any[])
-    .map(d => (rateSource === 'informal' ? d.informal : d.oficial))
-    .filter((v): v is number => v != null);
-
-  // ─── Tipo de inicio: fecha o valor manual ───
-  const [startMode, setStartMode] = useState<'date' | 'manual'>('manual');
-  const [manualStartRate, setManualStartRate] = useState(String(rateSourceMeta.current.toFixed(0)));
-  const [startIdx, setStartIdx] = useState(Math.max(0, dataForRate.length - 8));
-  const [costUsd, setCostUsd] = useState('100');
-
-  // Reset cuando cambia la tasa
-  React.useEffect(() => {
-    setManualStartRate(String((rateSource === 'informal' ? informalUsd : officialUsd).toFixed(0)));
-    setStartIdx(Math.max(0, dataForRate.length - 8));
-  }, [rateSource]);
-
-  // ─── Helpers: regresión lineal y polinomial grado 2 (locales para no depender del exterior) ───
-  function linearReg(values: number[]): { slope: number; intercept: number; r2: number } | null {
-    if (values.length < 2) return null;
-    const n = values.length;
-    const xs = values.map((_, i) => i);
-    const sumX = xs.reduce((a, b) => a + b, 0);
-    const sumY = values.reduce((a, b) => a + b, 0);
-    const sumXY = xs.reduce((s, x, i) => s + x * values[i], 0);
-    const sumXX = xs.reduce((s, x) => s + x * x, 0);
-    const denom = n * sumXX - sumX * sumX;
-    if (denom === 0) return null;
-    const slope = (n * sumXY - sumX * sumY) / denom;
-    const intercept = (sumY - slope * sumX) / n;
-    const meanY = sumY / n;
-    const ssTot = values.reduce((s, y) => s + (y - meanY) ** 2, 0);
-    const ssRes = values.reduce((s, y, i) => s + (y - (slope * i + intercept)) ** 2, 0);
-    const r2 = ssTot > 0 ? 1 - ssRes / ssTot : 0;
-    return { slope, intercept, r2 };
-  }
-
-  function polyReg2(values: number[]): { a: number; b: number; c: number; r2: number } | null {
-    if (values.length < 4) return null;
-    const n = values.length;
-    let S4 = 0, S3 = 0, S2 = 0, S1 = 0, S0 = n;
-    let Sxy = 0, Sx2y = 0, Sy = 0;
-    for (let i = 0; i < n; i++) {
-      const x = i, y = values[i];
-      S4 += x ** 4; S3 += x ** 3; S2 += x ** 2; S1 += x;
-      Sxy += x * y; Sx2y += x * x * y; Sy += y;
-    }
-    const det = S4 * (S2 * S0 - S1 * S1) - S3 * (S3 * S0 - S1 * S2) + S2 * (S3 * S1 - S2 * S2);
-    if (Math.abs(det) < 1e-9) return null;
-    const a = (Sx2y * (S2 * S0 - S1 * S1) - Sxy * (S3 * S0 - S1 * S2) + Sy * (S3 * S1 - S2 * S2)) / det;
-    const b = (S4 * (Sxy * S0 - Sy * S1) - S3 * (Sx2y * S0 - Sy * S2) + S2 * (Sx2y * S1 - Sxy * S2)) / det;
-    const c = (S4 * (S2 * Sy - S1 * Sxy) - S3 * (S3 * Sy - S1 * Sx2y) + S2 * (S3 * Sxy - S2 * Sx2y)) / det;
-    // R²
-    const meanY = Sy / n;
-    const ssTot = values.reduce((s, y) => s + (y - meanY) ** 2, 0);
-    const ssRes = values.reduce((s, y, i) => s + (y - (a * i * i + b * i + c)) ** 2, 0);
-    const r2 = ssTot > 0 ? 1 - ssRes / ssTot : 0;
-    return { a, b, c, r2 };
-  }
-
-  function smaLast(values: number[], window: number): number | null {
-    if (values.length === 0) return null;
-    const slice = values.slice(-window).filter(v => v != null);
-    if (slice.length === 0) return null;
-    return slice.reduce((a, b) => a + b, 0) / slice.length;
-  }
-
-  // ─── Calcular proyección a 7 días para cada modelo ───
-  const horizon = 7; // siempre +7 días
-  const projections = useMemo(() => {
-    if (valuesForRate.length < 5) return null;
-
-    const results: Record<TrendModelId, { rate7d: number | null; r2: number; model: any }> = {
-      linear: { rate7d: null, r2: 0, model: null },
-      sma7: { rate7d: null, r2: 0, model: null },
-      sma30: { rate7d: null, r2: 0, model: null },
-      poly2: { rate7d: null, r2: 0, model: null },
-    };
-
-    // Lineal
-    const lin = linearReg(valuesForRate);
-    if (lin) {
-      const n = valuesForRate.length;
-      results.linear = {
-        rate7d: lin.slope * (n - 1 + horizon) + lin.intercept,
-        r2: lin.r2,
-        model: lin,
-      };
-    }
-
-    // Polinomial grado 2
-    const poly = polyReg2(valuesForRate);
-    if (poly) {
-      const n = valuesForRate.length;
-      const x = n - 1 + horizon;
-      results.poly2 = {
-        rate7d: poly.a * x * x + poly.b * x + poly.c,
-        r2: poly.r2,
-        model: poly,
-      };
-    }
-
-    // SMA 7d — R² simulado contra la SMA misma (no es un verdadero R² pero damos un indicador)
-    const sma7Last = smaLast(valuesForRate, 7);
-    if (sma7Last != null) {
-      // R² aproximado: 1 - varianza(residuos contra SMA) / varianza(total)
-      const sma7Series = valuesForRate.map((_, i) => {
-        const slice = valuesForRate.slice(Math.max(0, i - 6), i + 1);
-        return slice.reduce((a, b) => a + b, 0) / slice.length;
-      });
-      const mean = valuesForRate.reduce((a, b) => a + b, 0) / valuesForRate.length;
-      const ssTot = valuesForRate.reduce((s, y) => s + (y - mean) ** 2, 0);
-      const ssRes = valuesForRate.reduce((s, y, i) => s + (y - sma7Series[i]) ** 2, 0);
-      const r2 = ssTot > 0 ? 1 - ssRes / ssTot : 0;
-      results.sma7 = { rate7d: sma7Last, r2, model: { avg: sma7Last } };
-    }
-
-    // SMA 30d — similar
-    const sma30Last = smaLast(valuesForRate, 30);
-    if (sma30Last != null) {
-      const sma30Series = valuesForRate.map((_, i) => {
-        const slice = valuesForRate.slice(Math.max(0, i - 29), i + 1);
-        return slice.reduce((a, b) => a + b, 0) / slice.length;
-      });
-      const mean = valuesForRate.reduce((a, b) => a + b, 0) / valuesForRate.length;
-      const ssTot = valuesForRate.reduce((s, y) => s + (y - mean) ** 2, 0);
-      const ssRes = valuesForRate.reduce((s, y, i) => s + (y - sma30Series[i]) ** 2, 0);
-      const r2 = ssTot > 0 ? 1 - ssRes / ssTot : 0;
-      results.sma30 = { rate7d: sma30Last, r2, model: { avg: sma30Last } };
-    }
-
-    return results;
-  }, [valuesForRate]);
-
-  // ─── Seleccionar el modelo con MAYOR R² como default ───
-  // (El usuario pidió "el de menos r2 supongo verdad" — interpretamos como pregunta retórica
-  //  y usamos el de MAYOR R² que es el más confiable científicamente.)
-  const defaultModelId = useMemo(() => {
-    if (!projections) return 'linear' as TrendModelId;
-    let best: TrendModelId = 'linear';
-    let bestR2 = -Infinity;
-    (Object.keys(projections) as TrendModelId[]).forEach(id => {
-      const r2 = projections[id].r2;
-      if (r2 > bestR2) {
-        bestR2 = r2;
-        best = id;
-      }
-    });
-    return best;
-  }, [projections]);
-
-  const [selectedModel, setSelectedModel] = useState<TrendModelId>('linear');
-  React.useEffect(() => {
-    setSelectedModel(defaultModelId);
-  }, [defaultModelId]);
-
-  // ─── Valores base para la simulación ───
-  const startRate = startMode === 'manual'
-    ? (parseFloat(manualStartRate) || rateSourceMeta.current)
-    : ((rateSource === 'informal' ? dataForRate[startIdx]?.informal : dataForRate[startIdx]?.oficial) ?? rateSourceMeta.current);
-  const currentRate = rateSourceMeta.current;
-  const proj7d = projections?.[selectedModel]?.rate7d ?? currentRate;
-  const projR2 = projections?.[selectedModel]?.r2 ?? 0;
-
-  const usd = parseFloat(costUsd) || 0;
-  const costAtStart = usd * startRate;
-  const costNow = usd * currentRate;
-  const costIn7d = usd * proj7d;
-  const changeToNow = costNow - costAtStart;
-  const changeToNowPct = costAtStart > 0 ? (changeToNow / costAtStart) * 100 : 0;
-  const changeTo7d = costIn7d - costNow;
-  const changeTo7dPct = costNow > 0 ? (changeTo7d / costNow) * 100 : 0;
-
-  return (
-    <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="bg-card rounded-2xl border-2 border-border p-6">
-        <div className="flex items-center justify-between mb-2 flex-wrap gap-3">
-          <div>
-            <h3 className="text-base font-black uppercase tracking-widest text-foreground">Simulador de Escenarios</h3>
-            <p className="text-sm text-muted-foreground mt-1">
-              Compara el costo de un producto en una tasa inicial vs. la tasa actual y la proyección a 7 días según el modelo de tendencia seleccionado.
-            </p>
-          </div>
-          {/* Toggle elToque / BCC */}
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-muted/50 border border-border">
-            <button
-              onClick={() => setRateSource('informal')}
-              className={cn(
-                'px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-widest transition-all min-h-[32px]',
-                rateSource === 'informal'
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-              aria-pressed={rateSource === 'informal'}
-            >
-              Informal
-            </button>
-            <button
-              onClick={() => setRateSource('oficial')}
-              className={cn(
-                'px-3 py-1.5 rounded-lg text-xs font-black uppercase tracking-widest transition-all min-h-[32px]',
-                rateSource === 'oficial'
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-              aria-pressed={rateSource === 'oficial'}
-            >
-              BCC (oficial)
-            </button>
-          </div>
-        </div>
-
-        <p className="text-xs text-muted-foreground italic mb-4">
-          Modelo por defecto: <strong className="text-primary">{TREND_MODELS.find(m => m.id === defaultModelId)?.label}</strong> (mayor R² = {projR2.toFixed(4)}). Puedes cambiarlo abajo.
-        </p>
-
-        {/* ─── Configuración: modo de inicio, valor inicial, costo ─── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <div>
-            <label className="text-sm font-black uppercase tracking-widest text-foreground block mb-2">
-              Tipo de tasa inicial
-            </label>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setStartMode('manual')}
-                className={cn(
-                  'flex-1 px-3 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all min-h-[40px] border',
-                  startMode === 'manual' ? 'bg-primary text-primary-foreground border-primary' : 'bg-background text-muted-foreground border-border hover:bg-primary/10',
-                )}
-              >
-                Valor manual
-              </button>
-              <button
-                onClick={() => setStartMode('date')}
-                className={cn(
-                  'flex-1 px-3 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all min-h-[40px] border',
-                  startMode === 'date' ? 'bg-primary text-primary-foreground border-primary' : 'bg-background text-muted-foreground border-border hover:bg-primary/10',
-                )}
-              >
-                Fecha histórica
-              </button>
-            </div>
-          </div>
-
-          {startMode === 'manual' ? (
-            <div>
-              <label className="text-sm font-black uppercase tracking-widest text-foreground block mb-2">
-                Tasa inicial (CUP/USD)
-              </label>
-              <input
-                type="number"
-                value={manualStartRate}
-                onChange={e => setManualStartRate(e.target.value)}
-                className="w-full h-12 px-3 rounded-xl border-2 border-border bg-background text-sm font-bold min-h-[44px] text-foreground font-mono"
-                step="1"
-                min="0"
-              />
-              <p className="text-xs text-muted-foreground mt-1">Valor de referencia desde el que comparar</p>
-            </div>
-          ) : (
-            <div>
-              <label className="text-sm font-black uppercase tracking-widest text-foreground block mb-2">
-                Fecha inicial
-              </label>
-              <select
-                value={startIdx}
-                onChange={e => setStartIdx(Number(e.target.value))}
-                className="w-full h-12 px-3 rounded-xl border-2 border-border bg-background text-sm font-bold min-h-[44px] text-foreground"
-              >
-                {dataForRate.map((d: any, i: number) => {
-                  const v = rateSource === 'informal' ? d.informal : d.oficial;
-                  return (
-                    <option key={i} value={i}>
-                      {d.date} — {v?.toFixed(0)} CUP
-                    </option>
-                  );
-                })}
-              </select>
-              <p className="text-xs text-muted-foreground mt-1">Tasa en esa fecha: <strong>{startRate.toFixed(0)} CUP/USD</strong></p>
-            </div>
-          )}
-
-          <div>
-            <label className="text-sm font-black uppercase tracking-widest text-foreground block mb-2">
-              Costo del producto (USD)
-            </label>
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-black text-muted-foreground">$</span>
-              <input
-                type="number"
-                value={costUsd}
-                onChange={e => setCostUsd(e.target.value)}
-                className="w-full h-12 pl-7 pr-3 rounded-xl border-2 border-border bg-background text-sm font-bold min-h-[44px] text-foreground font-mono"
-                step="0.01"
-                min="0"
-              />
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">Costo base para la simulación</p>
-          </div>
-        </div>
-
-        {/* ─── Selector de modelo de tendencia ─── */}
-        <div className="mb-6">
-          <label className="text-sm font-black uppercase tracking-widest text-foreground block mb-2">
-            Modelo de tendencia para proyección a 7 días
-          </label>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-            {TREND_MODELS.map(m => {
-              const proj = projections?.[m.id];
-              const r2 = proj?.r2 ?? 0;
-              const isDefault = m.id === defaultModelId;
-              const isSelected = m.id === selectedModel;
-              return (
-                <button
-                  key={m.id}
-                  onClick={() => setSelectedModel(m.id)}
-                  title={m.description}
-                  className={cn(
-                    'p-3 rounded-xl text-left border-2 transition-all',
-                    isSelected
-                      ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-                      : 'bg-background text-foreground border-border hover:bg-primary/10 hover:border-primary/50',
-                  )}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs font-black uppercase tracking-widest">{m.label}</span>
-                    {isDefault && (
-                      <span className={cn(
-                        'text-[10px] font-black px-1.5 py-0.5 rounded',
-                        isSelected ? 'bg-white/20 text-white' : 'bg-primary/15 text-primary'
-                      )}>
-                        DEFAULT
-                      </span>
-                    )}
-                  </div>
-                  <p className={cn('text-xs font-mono', isSelected ? 'text-white/80' : 'text-muted-foreground')}>
-                    R² = {r2.toFixed(4)}
-                  </p>
-                  <p className={cn('text-xs font-mono mt-0.5', isSelected ? 'text-white' : 'text-foreground')}>
-                    Proy. +7d: {proj?.rate7d != null ? proj.rate7d.toFixed(0) : '—'} CUP
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-          <p className="text-xs text-muted-foreground italic mt-2">
-            {TREND_MODELS.find(m => m.id === selectedModel)?.description}
-          </p>
-        </div>
-
-        {/* ─── Resultados: 3 etapas ─── */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Etapa 1: Tasa inicial */}
-          <div className="rounded-xl p-4 bg-blue-500/10 border-2 border-blue-500/30">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-7 h-7 rounded-lg bg-blue-500/20 flex items-center justify-center border border-blue-500/40">
-                <span className="text-xs font-black text-blue-500">1</span>
-              </div>
-              <span className="text-xs font-black uppercase tracking-widest text-blue-500">Tasa inicial</span>
-            </div>
-            <p className="text-xs text-muted-foreground mb-2">
-              {startMode === 'manual' ? 'Valor manual' : dataForRate[startIdx]?.date ?? '—'}
-            </p>
-            <div className="space-y-1 text-sm">
-              <div className="flex justify-between">
-                <span className="text-xs text-muted-foreground">Tasa:</span>
-                <span className={cn('font-black font-mono', rateSourceMeta.color)}>{startRate.toFixed(0)} CUP</span>
-              </div>
-              <div className="flex justify-between border-t border-border/50 pt-1">
-                <span className="text-xs font-black text-muted-foreground">Costo:</span>
-                <span className="font-black font-mono text-foreground">{costAtStart.toFixed(0)} CUP</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Etapa 2: Hoy */}
-          <div className="rounded-xl p-4 bg-amber-500/10 border-2 border-amber-500/30">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-7 h-7 rounded-lg bg-amber-500/20 flex items-center justify-center border border-amber-500/40">
-                <span className="text-xs font-black text-amber-600 dark:text-amber-400">2</span>
-              </div>
-              <span className="text-xs font-black uppercase tracking-widest text-amber-600 dark:text-amber-400">Hoy</span>
-            </div>
-            <p className="text-xs text-muted-foreground mb-2">Tasa actual ({rateSourceMeta.label})</p>
-            <div className="space-y-1 text-sm">
-              <div className="flex justify-between">
-                <span className="text-xs text-muted-foreground">Tasa:</span>
-                <span className={cn('font-black font-mono', rateSourceMeta.color)}>{currentRate.toFixed(0)} CUP</span>
-              </div>
-              <div className="flex justify-between border-t border-border/50 pt-1">
-                <span className="text-xs font-black text-muted-foreground">Costo:</span>
-                <span className="font-black font-mono text-foreground">{costNow.toFixed(0)} CUP</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-xs text-muted-foreground">Δ vs inicial:</span>
-                <span className={cn('font-black font-mono', changeToNow >= 0 ? 'text-destructive' : 'text-success')}>
-                  {changeToNow >= 0 ? '+' : ''}{changeToNow.toFixed(0)} CUP ({changeToNowPct >= 0 ? '+' : ''}{changeToNowPct.toFixed(0)}%)
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Etapa 3: +7 días proyectado */}
-          <div className="rounded-xl p-4 bg-primary/5 border-2 border-primary/30">
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-7 h-7 rounded-lg bg-primary/15 flex items-center justify-center border border-primary/30">
-                <span className="text-xs font-black text-primary">3</span>
-              </div>
-              <span className="text-xs font-black uppercase tracking-widest text-primary">+7 días (proy.)</span>
-            </div>
-            <p className="text-xs text-muted-foreground mb-2">
-              Modelo: {TREND_MODELS.find(m => m.id === selectedModel)?.label} · R² = {projR2.toFixed(4)}
-            </p>
-            <div className="space-y-1 text-sm">
-              <div className="flex justify-between">
-                <span className="text-xs text-muted-foreground">Tasa proy.:</span>
-                <span className="font-black font-mono text-primary">{proj7d.toFixed(0)} CUP</span>
-              </div>
-              <div className="flex justify-between border-t border-border/50 pt-1">
-                <span className="text-xs font-black text-muted-foreground">Costo proy.:</span>
-                <span className="font-black font-mono text-foreground">{costIn7d.toFixed(0)} CUP</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-xs text-muted-foreground">Δ vs hoy:</span>
-                <span className={cn('font-black font-mono', changeTo7d >= 0 ? 'text-destructive' : 'text-success')}>
-                  {changeTo7d >= 0 ? '+' : ''}{changeTo7d.toFixed(0)} CUP ({changeTo7dPct >= 0 ? '+' : ''}{changeTo7dPct.toFixed(0)}%)
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* ─── Veredicto narrativo ─── */}
-        <div className={cn('mt-4 rounded-xl p-4 border-2',
-          changeToNow >= 0 && changeTo7d >= 0 ? 'bg-destructive/10 border-destructive/30' :
-          changeToNow < 0 && changeTo7d < 0 ? 'bg-success/10 border-success/30' :
-          'bg-warning/10 border-warning/30'
-        )}>
-          <p className="text-sm text-foreground leading-relaxed">
-            Para <strong>{usd.toFixed(0)} USD</strong> de mercancía con tasa inicial de{' '}
-            <strong className="text-blue-500">{startRate.toFixed(0)} CUP/USD</strong> ({rateSourceMeta.label}),
-            el costo era <strong>{costAtStart.toFixed(0)} CUP</strong>. Hoy la tasa es{' '}
-            <strong className={rateSourceMeta.color}>{currentRate.toFixed(0)} CUP/USD</strong>, por lo que el costo actual es{' '}
-            <strong>{costNow.toFixed(0)} CUP</strong> — {changeToNow >= 0 ? '+' : ''}{changeToNowPct.toFixed(0)}% ({changeToNow >= 0 ? '+' : ''}{changeToNow.toFixed(0)} CUP).{' '}
-            <span className="text-primary">
-              Según el modelo <strong>{TREND_MODELS.find(m => m.id === selectedModel)?.label}</strong> (R² = {projR2.toFixed(4)}),
-              en <strong>7 días</strong> la tasa proyectada es <strong>{proj7d.toFixed(0)} CUP/USD</strong> — {changeTo7d >= 0 ? '+' : ''}{changeTo7dPct.toFixed(0)}% ({changeTo7d >= 0 ? '+' : ''}{changeTo7d.toFixed(0)} CUP) respecto a hoy.
-            </span>
-            {projR2 < 0.4 && (
-              <span className="block mt-2 text-warning">⚠ R² bajo ({projR2.toFixed(4)}) — la proyección de este modelo no es confiable. Considera otro modelo.</span>
-            )}
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ── Componentes auxiliares ──
-function KpiCard({ label, value, icon: Icon, color, subtitle, tooltip }: any) {
-  const colorMap: Record<string, string> = {
-    primary: 'text-primary bg-primary/15',
-    success: 'text-success bg-success/15',
-    warning: 'text-warning bg-warning/15',
-    risk: 'text-destructive bg-destructive/15',
-  };
-  const cls = colorMap[color] || colorMap.primary;
-  return (
-    <div className="bg-card rounded-2xl border-2 border-border p-5 hover:shadow-lg transition-shadow">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-1">
-          <span className="text-sm font-black uppercase tracking-widest text-foreground">{label}</span>
-          {tooltip}
-        </div>
-        <div className={cn('w-10 h-10 rounded-xl flex items-center justify-center border border-border', cls)}>
-          <Icon className="w-5 h-5" />
-        </div>
-      </div>
-      <p className="text-2xl font-black font-mono text-foreground">{value}</p>
-      <p className="text-sm text-muted-foreground mt-1">{subtitle}</p>
-    </div>
-  );
-}
-
-function StatBox({ label, value, color }: any) {
-  return (
-    <div className="bg-muted/40 rounded-xl p-4 text-center border border-border">
-      <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-1">{label}</p>
-      <p className={cn('text-lg font-black font-mono', color)}>{value}</p>
-    </div>
-  );
-}
-
 // ════════════════════════════════════════════════════════════════════
 // TAB: CONFIGURACIÓN — carga de datos, Excel, histórico, scraping
 // ════════════════════════════════════════════════════════════════════
