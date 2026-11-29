@@ -17,6 +17,9 @@ import { hasCostproSession } from '@/lib/fcEntry';
 const CyberShell = dynamic(() => import('@/components/ui/CyberShell'), { ssr: false });
 const TerminalShell = dynamic(() => import('@/components/views/TerminalShell'), { ssr: false });
 const LandingPage = dynamic(() => import('./LandingPage'), { ssr: false });
+// ADN-3D-TRIMODE-001 (misión §2): presentación de marca tras el loading —
+// chunk lazy (comparte el three.js del núcleo ADN).
+const AdnBrandIntro = dynamic(() => import('@/components/landing/AdnBrandIntro'), { ssr: false });
 
 /* ── Auth-aware page with independent splash ──
  *
@@ -31,6 +34,25 @@ export default function HomePageClient() {
   const [isReady, setIsReady] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [splashDismissed, setSplashDismissed] = useState(false);
+  // ADN-3D-TRIMODE-001 (misión §2): fase «intro de marca» entre el loading y
+  // la experiencia habitual. Reglas de salto (no interponerse a la intención
+  // del usuario ni a enlaces profundos):
+  //   · intención explícita en la URL (?login=1, ?returnTo, ?view, ?tab) →
+  //     la entrada pide un destino concreto: intro fuera;
+  //   · ya visto en ESTA sesión del navegador (sessionStorage) → fuera
+  //     («primera experiencia»: una vez por sesión, no en cada reload);
+  //   · resto → intro (primera experiencia de marca, misión §2).
+  const [introFinished, setIntroFinished] = useState(false);
+  const [skipIntro] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const explicita = sp.has('login') || sp.has('returnTo') || sp.has('view') || sp.has('tab');
+      return explicita || sessionStorage.getItem('adn-intro-hecho') === '1';
+    } catch {
+      return false;
+    }
+  });
   const t = useTranslations('splash');
 
   // FC ACCESS FLOW FIX (2026-09-16): cuando la autenticación se resuelve con un
@@ -119,11 +141,58 @@ export default function HomePageClient() {
   // errores; mientras !isReady, lo visible tras el fade es el estado de carga real.
   const showSplash = !splashDismissed;
   const showLogin = !isReady || !isAuthenticated;
+  // ADN-3D-TRIMODE-001 (misión §2): tras el loading, la PRIMERA experiencia es
+  // la presentación de marca. Requiere la sesión ya resuelta (para saber a
+  // dónde lleva COMENZAR) y el splash retirado — el núcleo nunca se ve
+  // incompleto ni hay destello (misión §2).
+  const showIntro = isReady && splashDismissed && !introFinished && !skipIntro;
+
+  // COMENZAR (misión §2): autenticado → dashboard; no autenticado → landing
+  // habitual CON su modal de acceso (?login=1 — mecanismo existente; sin
+  // tocar rutas, permisos ni auth).
+  const handleIntroDone = useCallback(() => {
+    try {
+      // Una vez por sesión del navegador: los reloads posteriores entran
+      // directo a la app (el intro es la PRIMERA experiencia, no una valla).
+      sessionStorage.setItem('adn-intro-hecho', '1');
+    } catch {
+      /* noop */
+    }
+    setIntroFinished(true);
+    if (!isAuthenticated && typeof window !== 'undefined') {
+      try {
+        const u = new URL(window.location.href);
+        if (!u.searchParams.has('login')) {
+          u.searchParams.set('login', '1');
+          window.history.replaceState({}, '', u.pathname + '?' + u.searchParams.toString() + u.hash);
+        }
+      } catch {
+        /* noop */
+      }
+    }
+  }, [isAuthenticated]);
+
+  // Precarga del destino durante el intro: al pulsar COMENZAR no hay hueco de
+  // chunk (el resto del intro es puro render de marca — misión §6).
+  useEffect(() => {
+    if (!showIntro) return;
+    const t = window.setTimeout(() => {
+      void import('@/components/ui/CyberShell');
+      void import('@/components/views/TerminalShell');
+      if (!isAuthenticated) void import('./LandingPage');
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [showIntro, isAuthenticated]);
 
   return (
     <div className="relative min-h-screen w-full">
       {isReady ? (
-        showLogin ? (
+        showIntro ? (
+          // ADN-3D-TRIMODE-001 (misión §2): presentación de marca a pantalla
+          // completa con botón COMENZAR — transición elegante a la experiencia
+          // habitual según el estado de autenticación.
+          <AdnBrandIntro onDone={handleIntroDone} />
+        ) : showLogin ? (
           <Suspense fallback={
             <div className="min-h-screen w-full flex items-center justify-center bg-background">
               <ViewLoadingSplash label={t('main')} showTips={false} />

@@ -38,6 +38,10 @@ import dynamic from 'next/dynamic';
 import { useIsMobile } from '@/hooks/ui/useMobile';
 import ChunkErrorBoundary from '@/components/ui/ChunkErrorBoundary';
 import MobileSafeContainer from '@/components/ui/MobileSafeContainer';
+// ADN-3D-TRIMODE-001 (misión §3): protector de pantalla por inactividad —
+// el hook SOLO vive dentro del shell autenticado (Timer jamás en landing).
+import { useIdleScreensaver } from '@/hooks/ui/useIdleScreensaver';
+import { ScreensaverOverlay } from '@/components/views/terminal/ScreensaverOverlay';
 import { useKeyboardShortcuts } from '@/hooks/ui/useKeyboardShortcuts';
 import { KeyboardShortcutsModal } from '@/components/ui/KeyboardShortcutsModal';
 import { NavigationBreadcrumb } from '@/components/ui/NavigationBreadcrumb';
@@ -226,6 +230,12 @@ export default function TerminalShell() {
 
   // Monitor if active store is deleted by another admin
   useStoreDeletedMonitor();
+  // ADN-3D-TRIMODE-001 (misión §3): 5 minutos completos sin interacción →
+  // NÚCLEO ADN a pantalla completa. Un único juego de listeners (window),
+  // suspendido con pestaña oculta, sin tocar sesión ni formularios. La salida
+  // (Escape/interacción) restaura EXACTAMENTE esta vista: nada se desmonta —
+  // el overlay solo la cubre.
+  useIdleScreensaver();
   // F3-T06: detectar tiendas inactivas operativamente (sin ventas/recepciones/movimientos en 30+ días)
   // Solo lo ejecuta el admin; emite notificación proactiva para sugerir pausar tiendas inactivas.
   useStoreInactivityMonitor();
@@ -864,6 +874,11 @@ export default function TerminalShell() {
 
       {/* NOTA: HelpFloatingButton removido — se superponía con ChatBot (ambos en bottom-right).
           El acceso a ayuda ya está disponible desde el botón "?" del Header global. */}
+
+      {/* ADN-3D-TRIMODE-001 (misión §3/§4): protector de pantalla — overlay a
+          pantalla completa sobre el dashboard MONTADO (estado/filtros/scroll
+          intactos); desmontaje al salir libera la GPU del núcleo ADN. */}
+      <ScreensaverOverlay />
     </div>
   );
 }
