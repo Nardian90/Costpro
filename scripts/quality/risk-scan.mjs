@@ -1,0 +1,226 @@
+#!/usr/bin/env node
+/**
+ * risk-scan.mjs — Escáner objetivo del registro de riesgos (CP-BRA-001)
+ * Ciclo diario: docs/quality/business-rules/RISK-OPERATING-MODEL.md
+ *
+ * SOLO LECTURA. Sin dependencias externas (node stdlib). Re-ejecutable.
+ * Salida: informe JSON por stdout + /tmp/risk-scan-last.json.
+ *
+ * Uso:
+ *   node scripts/quality/risk-scan.mjs              # informe completo
+ *   node scripts/quality/risk-scan.mjs --probe R-30 # una sola sonda
+ *   node scripts/quality/risk-scan.mjs --strict     # exit 1 si hay inconsistencias o riesgos AUTO abiertos con sonda fallida
+ *   REMOTE_CHECK=1 GITHUB_PAT=... node scripts/quality/risk-scan.mjs --probe R-36  # sonda remota de branch protection
+ */
+
+import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from "node:fs";
+import { execSync } from "node:child_process";
+import path from "node:path";
+
+const REPO = path.resolve(import.meta.dirname, "..", "..");
+const REG_JSON = path.join(REPO, "docs/quality/business-rules/risk-register.json");
+const REG_MD = path.join(REPO, "docs/quality/business-rules/RISK-REGISTER.md");
+
+const args = process.argv.slice(2);
+const flag = (s) => args.includes(s);
+const probeArg = (() => {
+  const i = args.indexOf("--probe");
+  return i >= 0 ? args[i + 1] : null;
+})();
+
+const read = (p) => { try { return readFileSync(p, "utf8"); } catch { return null; } };
+const exists = (p) => existsSync(p);
+const sh = (cmd) => { try { return execSync(cmd, { encoding: "utf8", cwd: REPO, stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return null; } };
+
+// ---------------------------------------------------------------- carga y esquema
+function loadRegister() {
+  const raw = read(REG_JSON);
+  if (!raw) return { error: `no se pudo leer ${REG_JSON}` };
+  let reg;
+  try { reg = JSON.parse(raw); } catch (e) { return { error: `JSON invalido: ${e.message}` }; }
+  const problems = [];
+  const { status, klass } = reg.vocabulary;
+  const seen = new Set();
+  for (const r of reg.risks) {
+    if (seen.has(r.id)) problems.push(`ID duplicado en JSON: ${r.id}`);
+    seen.add(r.id);
+    if (!status.includes(r.status)) problems.push(`${r.id}: status invalido '${r.status}'`);
+    if (!klass.includes(r.klass)) problems.push(`${r.id}: klass invalida '${r.klass}'`);
+    if (r.status === "OPEN" && !r.evidence?.length) problems.push(`${r.id}: OPEN sin evidencia`);
+  }
+  return { reg, problems };
+}
+
+function checkConsistency(reg) {
+  const md = read(REG_MD) ?? "";
+  const mdIds = new Set([...md.matchAll(/\bR-\d{1,2}b?\b/g)].map((m) => m[0]));
+  const jsonIds = new Set(reg.risks.map((r) => r.id));
+  const problems = [];
+  for (const id of jsonIds) if (!mdIds.has(id)) problems.push(`${id} existe en JSON pero no en el MD`);
+  for (const id of mdIds) if (!jsonIds.has(id)) problems.push(`${id} aparece en el MD pero no en el JSON`);
+  return problems;
+}
+
+// ---------------------------------------------------------------- sondas (solo lectura)
+const probes = {
+  "R-30": () => {
+    const vit = read(path.join(REPO, "vitest.config.ts")) ?? "";
+    const doc = read(path.join(REPO, "docs/branch-protection.md")) ?? "";
+    const m = vit.match(/global:\s*\{\s*lines:\s*(\d+),\s*functions:\s*(\d+),\s*branches:\s*(\d+),\s*statements:\s*(\d+)/);
+    const docSays80 = doc.includes("80%");
+    const ok = !m || !docSays80;
+    return { open: !ok, note: `umbrales reales=${m ? m.slice(1).join("/") : "no encontrados"}; doc menciona 80%=${docSays80}` };
+  },
+  "R-32": () => {
+    const f = read(path.join(REPO, "src/lib/auth-middleware.ts")) ?? "";
+    const warns = (f.match(/console\.warn\('\[withAuth\] SUPABASE_SERVICE_ROLE_KEY not configured/g) ?? []).length;
+    return { open: warns > 0, note: `warnings fail-silent en withAuth: ${warns} (se esperan 0 si se remedia)` };
+  },
+  "R-23": () => {
+    const dir = path.join(REPO, "supabase/migrations");
+    let guard = 0, files = 0;
+    try {
+      for (const f of readdirSync(dir)) {
+        if (!f.endsWith(".sql")) continue;
+        const c = read(path.join(dir, f));
+        files++;
+        // señal precisa: CHECK de dominio sobre conversion_factor o validacion explicita <= 0 / invalid
+        if (/CHECK\s*\([^)]{0,60}conversion_factor[^)]{0,40}>\s*0/i.test(c)) guard++;
+        else if (/conversion_factor[^;\n]{0,40}<=\s*0/i.test(c) || /ERR_.*CONVERSION|CONVERSION_FACTOR.*(INVALID|VALID)/i.test(c)) guard++;
+      }
+    } catch { /* sin migraciones */ }
+    return { open: guard === 0, note: `migraciones revisadas=${files}; guard preciso de conversion_factor=${guard} (0 = riesgo abierto)` };
+  },
+  "R-19": () => {
+    const dir = path.join(REPO, "supabase/migrations");
+    let restricted = false;
+    try {
+      for (const f of readdirSync(dir)) {
+        if (!f.endsWith(".sql")) continue;
+        const c = read(path.join(dir, f));
+        const blocks = c.split(/(?=CREATE (?:OR REPLACE )?(?:POLICY|FUNCTION))/i);
+        for (const b of blocks) {
+          if (!/products_tenant_update/i.test(b)) continue;
+          if (/(has_store_role_as|NOT\s+.*clerk|clerk[^;]{0,40}no|role\s*IN\s*\(\s*'?(admin|manager|encargado))/i.test(b)) restricted = true;
+        }
+      }
+    } catch { /* ignore */ }
+    return { open: !restricted, note: `filtro de rol DENTRO de products_tenant_update=${restricted} (false = riesgo abierto; memberships simples NO cuentan)` };
+  },
+  "R-16": () => {
+    const dir = path.join(REPO, "supabase/migrations");
+    let dedup = false;
+    try {
+      for (const f of readdirSync(dir)) {
+        if (!f.endsWith(".sql")) continue;
+        const c = read(path.join(dir, f));
+        if (/ALTER\s+TABLE\s+(public\.)?"?customers"?[\s\S]{0,240}UNIQUE/i.test(c) ||
+            /UNIQUE[\s\S]{0,240}ON\s+(public\.)?"?customers"?/i.test(c) ||
+            /create_customer_local|ERR_CUSTOMER_DUPLICATE/i.test(c)) dedup = true;
+      }
+    } catch { /* ignore */ }
+    return { open: !dedup, note: `dedup/UNIQUE preciso sobre customers=${dedup} (false = riesgo abierto)` };
+  },
+  "R-34": () => {
+    const dir = path.join(REPO, "supabase/migrations");
+    const tables = ["roles", "tax_configurations", "bulk_confirmation_tokens", "idempotency_keys"];
+    const enabled = [];
+    try {
+      for (const f of readdirSync(dir)) {
+        if (!f.endsWith(".sql")) continue;
+        const c = read(path.join(dir, f)) ?? "";
+        for (const t of tables) {
+          if (enabled.includes(t)) continue;
+          if (new RegExp(`ENABLE\\s+ROW\\s+LEVEL\\s+SECURITY[^;]*[\\s\\S]{0,120}.ON\\s+("${t}"|public\\.${t})`, "i").test(c) ||
+              new RegExp(`ON\\s+(public\\.)?"?${t}"?[^;]{0,40};[\\s\\S]{0,200}ENABLE\\s+ROW\\s+LEVEL`, "i").test(c)) enabled.push(t);
+        }
+      }
+    } catch { /* ignore */ }
+    const missing = tables.filter((t) => !enabled.includes(t));
+    return { open: missing.length > 0, note: `RLS habilitado: ${enabled.join(",") || "ninguna"}; sin RLS: ${missing.join(",") || "ninguna"}` };
+  },
+  "R-35": () => {
+    const patterns = [/github_pat_[A-Za-z0-9_]{20,}/, /sb_secret_[A-Za-z0-9_\-]{10,}/, /sbp_[A-Za-z0-9_]{20,}/];
+    const hits = [];
+    let tracked = [];
+    try { tracked = sh("git ls-files").split("\n").filter(Boolean); } catch { /* ignore */ }
+    for (const f of tracked) {
+      if (!/\.(ts|tsx|js|cjs|mjs|md|json|sql|sh|ya?ml|txt)$/.test(f)) continue;
+      const c = read(path.join(REPO, f));
+      if (!c) continue;
+      for (const p of patterns) if (p.test(c)) hits.push(f);
+    }
+    const envIgnored = sh("git check-ignore -q .env && echo si") === "si";
+    return { open: true, note: `secretos en archivos versionados=${hits.length ? hits.join(",") : "0 (correcto)"}; .env ignorado=${envIgnored}. El riesgo se considera OPEN mientras exista rotacion pendiente (ver nota del JSON)`, secret_hits: hits };
+  },
+  "R-36": () => {
+    if (!process.env.REMOTE_CHECK) {
+      return { open: true, note: "verificacion local: docs/branch-protection.md existe=" + exists(path.join(REPO, "docs/branch-protection.md")) + ". Para verificar contra GitHub: REMOTE_CHECK=1 GITHUB_PAT=<pat> node scripts/quality/risk-scan.mjs --probe R-36" };
+    }
+    try {
+      const out = execSync("curl -s -o /dev/null -w '%{http_code}' -H \"Authorization: Bearer $GITHUB_PAT\" https://api.github.com/repos/Nardian90/Costpro/branches/main/protection", { encoding: "utf8" });
+      const code = parseInt(out, 10);
+      return { open: code === 404, note: `GET branches/main/protection HTTP=${code} (404 = SIN proteccion, riesgo abierto; 200 = protegido)` };
+    } catch (e) {
+      return { open: true, note: "verificacion remota fallo: " + e.message.slice(0, 120) };
+    }
+  },
+};
+
+// ---------------------------------------------------------------- higiene general
+function hygiene() {
+  let tracked = [];
+  try { tracked = sh("git ls-files").split("\n").filter(Boolean); } catch { /* ignore */ }
+  const envTracked = tracked.filter((f) => /^\.env/.test(path.basename(f)) || /\.env$/.test(f));
+  let todo = 0;
+  try {
+    todo = parseInt(sh("grep -rIl --exclude-dir=node_modules --exclude-dir=.next -E 'TODO|FIXME' src scripts 2>/dev/null | wc -l") ?? "0", 10);
+  } catch { /* ignore */ }
+  return { tracked_env_files: envTracked, files_with_todo_or_fixme: todo };
+}
+
+// ---------------------------------------------------------------- main
+const report = { ts: new Date().toISOString(), repo: REPO, checks: [], summary: {} };
+
+const loaded = loadRegister();
+if (loaded.error) {
+  report.fatal = loaded.error;
+  writeFileSync("/tmp/risk-scan-last.json", JSON.stringify(report, null, 2));
+  console.log(JSON.stringify(report, null, 2));
+  process.exit(1);
+}
+const { reg, problems: schemaProblems } = loaded;
+
+report.checks.push({ id: "schema", ok: schemaProblems.length === 0, note: schemaProblems.join("; ") || "esquema JSON valido" });
+report.checks.push({ id: "consistency-md-json", ok: true, ...(await (async () => {
+  const p = checkConsistency(reg);
+  return { ok: p.length === 0, note: p.join("; ") || "MD y JSON consistentes" };
+})()) });
+
+const idsToProbe = probeArg ? [probeArg] : Object.keys(probes);
+for (const id of idsToProbe) {
+  const fn = probes[id];
+  if (!fn) { report.checks.push({ id, ok: false, note: "sonda desconocida" }); continue; }
+  try {
+    const r = fn();
+    const risk = reg.risks.find((x) => x.id === id);
+    report.checks.push({ id, ok: true, risk_status: risk?.status ?? "?", risk_klass: risk?.klass ?? "?", risk_still_open: !!r.open, note: r.note, ...(r.secret_hits ? { secret_hits: r.secret_hits } : {}) });
+  } catch (e) {
+    report.checks.push({ id, ok: false, note: "sonda fallo: " + e.message.slice(0, 160) });
+  }
+}
+report.hygiene = hygiene();
+report.summary = {
+  total: reg.risks.length,
+  by_status: reg.risks.reduce((a, r) => ((a[r.status] = (a[r.status] ?? 0) + 1), a), {}),
+  by_klass_open: reg.risks.filter((r) => r.status === "OPEN").reduce((a, r) => ((a[r.klass] = (a[r.klass] ?? 0) + 1), a), {}),
+  probes_with_automated_signal: Object.keys(probes).length,
+};
+
+try { writeFileSync("/tmp/risk-scan-last.json", JSON.stringify(report, null, 2)); } catch { /* /tmp puede no existir */ }
+console.log(JSON.stringify(report, null, 2));
+
+if (flag("--strict")) {
+  const bad = report.checks.filter((c) => !c.ok || c.risk_still_open);
+  process.exit(bad.length ? 1 : 0);
+}
