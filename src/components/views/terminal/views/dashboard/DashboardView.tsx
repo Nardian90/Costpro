@@ -271,7 +271,9 @@ function DashboardViewImpl({ embedded = false, aside = undefined }: { embedded?:
           const totalTransfer = summary?.total_transfer || 0;
 
           return (
-            <div className="flex flex-col gap-8">
+            // PERF-ADN-MOBILE-001: marcador data-gated del Inicio — aparece
+            // cuando el contenido real (KPIs cargados) es visible, no antes.
+            <div className="flex flex-col gap-8" data-perf-marker="dashboard-ready">
               {/* ADNEGOCIO-DASH (2026-11-29 · §1) — Resumen de Indicadores:
                   únicamente los TRES indicadores operativos (Transacciones,
                   Ticket promedio, Unidades vendidas) en tres columnas

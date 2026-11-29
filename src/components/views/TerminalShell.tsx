@@ -771,6 +771,13 @@ export default function TerminalShell() {
             <AnimatePresence mode="popLayout">
               <motion.div
                 key={currentView}
+                // PERF-ADN-MOBILE-001: marcador de contenido utilizable por vista
+                // (scripts/perf/measure-mobile.js). El motion.div vive DENTRO del
+                // Suspense → solo se pinta cuando el chunk de la vista cargó y
+                // montó (la raíz sustituye al fallback). 'dashboard' se excluye:
+                // su marcador es data-gated (KPIs cargados, no solo el shell) y
+                // vive en DashboardViewImpl (data-perf-marker="dashboard-ready").
+                data-perf-marker={currentView === 'dashboard' ? undefined : `${currentView}-ready`}
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
