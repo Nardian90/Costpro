@@ -1,21 +1,28 @@
 'use client';
 
 /**
- * MISIÓN REDISEÑO EJECUTIVO 2026-11-23 · §3 — «Resumen de Indicadores»
- * ADNEGOCIO-DASH (2026-11-29 · §1) — REORGANIZACIÓN: el Resumen de Indicadores
- * conserva ÚNICAMENTE los tres indicadores operativos (Transacciones · Ticket
- * promedio · Unidades vendidas), distribuidos en TRES columnas equilibradas en
- * escritorio y apiladas sin comprimir en móvil.
+ * ADNEGOCIO-DASH · REVERT #1749 + RE-EJECUCIÓN DE LA MISIÓN (2026-11-29)
+ * — «Resumen de Indicadores»
  *
- *   · La tarjeta héroe de ventas netas se RETIRA de esta sección (misión
- *     2026-11-29 §1: «mantener únicamente los tres indicadores operativos»).
- *     Sus datos siguen viviendo en el MISMO RPC y en el Ranking Comercial —
- *     sin cambiar cálculos ni fuentes (§1/§6 de la misión).
- *   · La tarjeta del dólar informal (mercado cambiario) se REUBICA a la
- *     columna derecha de «Acciones recientes» (misión §2) — InformalUsdRateCard
- *     ya no vive aquí; se renderiza desde DashboardView.
+ * El propietario rechazó la ejecución de PR #1749: este archivo revierte su
+ * rediseño y re-ejecuta la misión TAL COMO la describió:
+ *  · El Resumen conserva ÚNICAMENTE los tres indicadores operativos
+ *    (Transacciones · Ticket promedio · Unidades vendidas) en TRES columnas
+ *    equilibradas en escritorio y apiladas a ancho completo en móvil.
+ *  · La tarjeta del dólar informal SALE de esta sección y vuelve a su diseño
+ *    original (SIN rediseño — ver InformalUsdRateCard): ahora se renderiza
+ *    desde DashboardView, a la derecha de «Acciones recientes», con su
+ *    contenido y textos EXACTOS de antes.
+ *  · La tarjeta héroe de ventas netas y la nota de referencia USD se retiran
+ *    de la sección (misión §1: «únicamente los tres indicadores operativos»).
+ *    Sus datos siguen viviendo en el MISMO RPC y en el Ranking Comercial.
+ *  · El contexto de períodos y el momento de actualización (antes dentro de
+ *    la héroe) se conservan en el encabezado de sección — misma información.
+ *  · El badge de variación recupera EXACTAMENTE el formato anterior
+ *    (diferencia con formatCurrency + «CUP») — presentación idéntica a la
+ *    que el propietario describe; cero cambios de cálculo.
  *
- * REGLAS CONSERVADAS tal cual (2026-11-23):
+ * REGLAS INTACTAS (misión 2026-11-23 §3):
  *  · Transacciones y Ticket promedio comparan contra el MISMO TRAMO del mes
  *    anterior (valor anterior visible + variación absoluta y % con dirección).
  *    Sin base de comparación (anterior ≤ 0) NO se calcula porcentaje ni se
@@ -23,11 +30,11 @@
  *  · Unidades vendidas: el RPC no expone unidades del período anterior →
  *    sin variación inventada.
  *
- * FUENTE ÚNICA (sin cambios): RPC get_sales_dashboard_analytics en DOS llamadas
- * (mes en curso acumulado + mismo tramo del mes anterior,
- * previousMonthEquivalentWindow, La Habana DST-safe) vía useProductComparison —
- * el MISMO hook y queryKey que consume el Ranking Comercial y la vista
- * «Comparar productos»: una sola consulta por superficie.
+ * FUENTE ÚNICA (sin cambios): RPC get_sales_dashboard_analytics en DOS
+ * llamadas (mes en curso acumulado + mismo tramo del mes anterior,
+ * previousMonthEquivalentWindow, La Habana DST-safe) vía useProductComparison
+ * — el MISMO hook y queryKey que consume el Ranking Comercial y la vista
+ * «Comparar productos»: una sola consulta por superficie, sin N+1.
  */
 import React from 'react';
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, Minus, RefreshCw } from 'lucide-react';
@@ -55,18 +62,12 @@ const TONE_TEXT: Record<Tone, string> = {
   neutral: 'text-muted-foreground',
 };
 
-/**
- * Badge compacto de variación % con dirección (null = sin base).
- * `unit`: 'CUP' (importe, con centavos) | 'ops' (conteo, entero sin unidad).
- * El VALOR de la diferencia no cambia — solo su presentación legible.
- */
-function VariationBadge({ pct, diff, unit = 'CUP' }: { pct: number | null; diff: number; unit?: 'CUP' | 'ops' }) {
+/** Badge compacto de variación % con dirección (null = sin base).
+ *  Formato RESTAURADO del diseño anterior (revert #1749): la diferencia se
+ *  presenta con formatCurrency + «CUP», tal como estaba antes del revert. */
+function VariationBadge({ pct, diff }: { pct: number | null; diff: number }) {
   const tone: Tone = pct === null ? 'neutral' : pct > 0 ? 'positive' : pct < 0 ? 'negative' : 'neutral';
   const Icon = pct === null ? Minus : pct > 0 ? ArrowUpRight : pct < 0 ? ArrowDownRight : Minus;
-  const diffLabel =
-    unit === 'ops'
-      ? `${diff > 0 ? '+' : ''}${Math.round(diff).toLocaleString('es-CU')}`
-      : `${diff > 0 ? '+' : ''}${formatCurrency(diff)} CUP`;
   return (
     <span className="flex items-center gap-2">
       <span
@@ -80,20 +81,20 @@ function VariationBadge({ pct, diff, unit = 'CUP' }: { pct: number | null; diff:
         {pct !== null ? `${pct > 0 ? '+' : ''}${pct.toFixed(1)}%` : 'Sin base'}
       </span>
       <span className={cn('text-[11px] font-black tabular-nums', TONE_TEXT[tone])} data-testid="kpi-variation-diff">
-        {diffLabel}
+        {diff > 0 ? '+' : ''}{formatCurrency(diff)} CUP
       </span>
     </span>
   );
 }
 
-/** Tarjeta compacta de indicador operativo (transacciones/ticket/unidades). */
+/** Tarjeta compacta de indicador operativo (transacciones/ticket/unidades).
+ *  Presentación RESTAURADA del diseño anterior (revert #1749). */
 function KpiCard({
   label,
   value,
   sub,
   pct,
   diff,
-  unit,
   testId,
 }: {
   label: string;
@@ -101,19 +102,15 @@ function KpiCard({
   sub?: string;
   pct: number | null;
   diff: number;
-  unit?: 'CUP' | 'ops';
   testId: string;
 }) {
   return (
-    <div
-      className="rounded-xl border border-border bg-card p-4 shadow-sm transition-shadow hover:shadow-md"
-      data-testid={testId}
-    >
+    <div className="rounded-xl border border-border bg-card p-3.5 shadow-sm" data-testid={testId}>
       <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{label}</p>
-      <p className="mt-1.5 text-2xl font-black tabular-nums tracking-tight text-foreground">{value}</p>
+      <p className="mt-1.5 text-xl font-black tabular-nums tracking-tight text-foreground">{value}</p>
       {sub && <p className="mt-0.5 text-[10px] text-muted-foreground tabular-nums">{sub}</p>}
-      <div className="mt-2.5">
-        <VariationBadge pct={pct} diff={diff} unit={unit} />
+      <div className="mt-2">
+        <VariationBadge pct={pct} diff={diff} />
       </div>
     </div>
   );
@@ -121,12 +118,12 @@ function KpiCard({
 
 function LoadingState() {
   return (
-    <div className="space-y-2.5" aria-busy="true" data-testid="indicators-summary-loading">
+    <div className="space-y-3" aria-busy="true" data-testid="indicators-summary-loading">
       <div className="h-4 w-44 rounded bg-muted/20 animate-pulse" />
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="h-28 rounded-xl bg-muted/20 animate-pulse" />
-        <div className="h-28 rounded-xl bg-muted/20 animate-pulse" />
-        <div className="h-28 rounded-xl bg-muted/20 animate-pulse" />
+        <div className="h-24 rounded-xl bg-muted/20 animate-pulse" />
+        <div className="h-24 rounded-xl bg-muted/20 animate-pulse" />
+        <div className="h-24 rounded-xl bg-muted/20 animate-pulse" />
       </div>
     </div>
   );
@@ -176,8 +173,8 @@ export function IndicatorsSummary() {
 
   return (
     <div className="min-w-0 space-y-3" data-testid="indicators-summary">
-      {/* Encabezado de sección + contexto de períodos (misma información que
-          mostraba la tarjeta héroe — conservada por misión §1 «períodos»). */}
+      {/* Encabezado de sección + contexto de períodos (la misma información
+          que mostraba la héroe retirada — misión §1 «períodos conservados»). */}
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1">
         <div className="flex items-center gap-2">
           <h3 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">
@@ -198,8 +195,10 @@ export function IndicatorsSummary() {
         </div>
       </header>
 
-      {/* Misión 2026-11-29 §1 — tres indicadores operativos en TRES columnas
-          equilibradas (escritorio); apiladas a ancho completo en móvil (§5). */}
+      {/* Misión §1 (re-ejecutada) — tres indicadores operativos en TRES
+          columnas equilibradas (escritorio); apiladas a ancho completo en
+          móvil. El dólar informal ya NO vive aquí: DashboardView lo coloca a
+          la derecha de «Acciones recientes» con su diseño original. */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <KpiCard
           label="Transacciones"
@@ -207,7 +206,6 @@ export function IndicatorsSummary() {
           sub={`antes: ${prev.ops.toLocaleString('es-CU')}`}
           pct={varOps}
           diff={difOps}
-          unit="ops"
           testId="kpi-ops"
         />
         <KpiCard
@@ -216,18 +214,17 @@ export function IndicatorsSummary() {
           sub={`antes: ${formatCurrency(prev.avg_ticket_cup)}`}
           pct={varTicket}
           diff={difTicket}
-          unit="CUP"
           testId="kpi-avg-ticket"
         />
         <div
-          className="rounded-xl border border-border bg-card p-4 shadow-sm transition-shadow hover:shadow-md"
+          className="rounded-xl border border-border bg-card p-3.5 shadow-sm"
           data-testid="kpi-units"
         >
           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Unidades vendidas</p>
-          <p className="mt-1.5 text-2xl font-black tabular-nums tracking-tight text-foreground">
+          <p className="mt-1.5 text-xl font-black tabular-nums tracking-tight text-foreground">
             {kpi.units_sold.toLocaleString('es-CU')}
           </p>
-          <p className="mt-2.5 text-[10px] leading-relaxed text-muted-foreground">
+          <p className="mt-2 text-[10px] text-muted-foreground">
             El histórico del período anterior no expone unidades: sin variación inventada.
           </p>
         </div>
