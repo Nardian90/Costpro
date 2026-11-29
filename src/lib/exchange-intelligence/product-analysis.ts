@@ -1,39 +1,45 @@
 /**
- * product-analysis.ts — Cálculos puros de «Mi Producto» (IC-UX-HISTORY-004 §3).
+ * product-analysis.ts — Cálculos puros del análisis de producto.
  *
- * MISIÓN IC-UX-HISTORY-004: «Mi producto» pasa a ser la HERRAMIENTA PRINCIPAL
- * para analizar el efecto de la variación cambiaria sobre un producto. Las
- * fórmulas YA EXISTÍAN (tab «Mi Producto» + antigua «Impacto Precios»,
- * eliminada por duplicar la finalidad — misión §2); este módulo las
- * CENTRALIZA sin cambiarlas, para poder probar su exactitud de forma
- * aislada y evitar duplicar la lógica en dos vistas.
+ * CP-FX-UX-REDESIGN-002 (FASE 3, misión §3.B «AUDITAR LOS CÁLCULOS DEL
+ * MARGEN»): se AUDITÓ la fórmula histórica y se hizo explícita la
+ * distinción que antes se confundía:
  *
- * FÓRMULAS (conservadas verbatim de las vistas originales):
+ *   - RECARGO sobre costo (markup):   precio = costo × (1 + pct/100).
+ *     Con 30%: 980 → 1274 CUP. El «margen real» histórico de esta vista
+ *     (utilidad/costo de reposición) es ESTA semántica y se CONSERVA
+ *     íntegra en `realMarginPct` (sin cambio silencioso de significado).
+ *   - MARGEN BRUTO sobre precio de venta: precio = costo / (1 − pct/100).
+ *     Con 30%: 980 → 1400 CUP. El margen bruto contable equivalente al
+ *     recargo del 30% es 30/130 ≈ 23,1% (no 30%): ambos conceptos
+ *     conviven ahora explícitamente en la interfaz y en las salidas
+ *     (`realMarginOnSalesPct` = utilidad/precio de venta).
+ *
+ * La interfaz identifica SIN AMBIGÜEDAD cuál introduce el usuario; el
+ * default es 'markup' — exactamente la fórmula histórica (compatibilidad
+ * total: las pruebas existentes no cambian de significado).
+ *
+ * FÓRMULAS BASE (conservadas verbatim de las vistas originales):
  *   costoX        = USD × tasa(X)                    [conversión del costo]
- *   precioVenta   = costoCompra × (1 + margen/100)   [precio fijado en su día]
+ *   precioVenta   = f(costo; modo de precio)          [markup o margen bruto]
  *   costoHoy      = USD × tasaHoy                    [reposición]
  *   utilidadReal  = precioVenta − costoHoy           [por unidad]
- *   margenReal%   = utilidadReal / costoHoy × 100
- *   precioRecHoy  = costoHoy × (1 + margen/100)      [para mantener el margen]
  *   ajuste        = precioRecHoy − precioVenta       [Δ necesario, con signo]
- *   proyección    = regresión lineal mínimos cuadrados y = m·x + b sobre las
- *                   observaciones visibles (mín. 5 muestras); confiable si
- *                   R² ≥ 0.4 (media), alta si ≥ 0.7 (mismo umbral que las
- *                   vistas originales).
+ *   proyección    = motor compartido forecast.ts (misión §3.2: una sola
+ *                   implementación con eje x en días reales y puerta R²).
  *
- * Diferenciación de valores (misión §3: «Diferencia valores introducidos por
- * el usuario, valores leídos del sistema y resultados calculados»):
- *   - introducidos por el usuario: costUsd, marginPct, unitsPerMonth,
- *     forecastDays, purchaseDateIdx;
- *   - leídos del sistema: purchaseRate, currentRate, forecastRate (de la
- *     serie histórica);
+ * Diferenciación de valores (misión §3):
+ *   - introducidos por el usuario: costUsd, marginPct, pricingMode,
+ *     unitsPerMonth, forecastDays, purchaseDateIdx;
+ *   - leídos del sistema: purchaseRate, currentRate, forecastRate;
  *   - calculados: TODO el resultado de computeProductAnalysis.
  *
  * Módulo PURO (sin React ni efectos) — determinista para las mismas
- * entradas; la memoización de la vista solo depende de [serie, escenario],
- * NO de campos no relacionados (misión §3 rendimiento: editar el nombre del
- * producto no recalcula la serie ni la regresión).
+ * entradas.
  */
+
+/** Modo de precio del usuario (misión §3.B: identificar explícitamente). */
+export type PricingMode = 'markup' | 'margin';
 
 export interface ProductAnalysisInput {
   /** Costo del producto en USD (usuario). */
@@ -42,12 +48,15 @@ export interface ProductAnalysisInput {
   purchaseRate: number;
   /** Tasa vigente del escenario seleccionado (sistema). */
   currentRate: number;
-  /** Tasa proyectada a forecastDays (regresión; null si no hay modelo). */
+  /** Tasa proyectada a forecastDays (motor compartido; null si no hay modelo). */
   forecastRate: number | null;
   /** Días de la proyección (usuario). */
   forecastDays: number;
-  /** Margen deseado sobre el costo, % (usuario). */
+  /** Porcentaje deseado (usuario) — recargo sobre costo o margen bruto según pricingMode. */
   marginPct: number;
+  /** Modo de precio: 'markup' = recargo sobre costo (default, fórmula
+   * histórica) · 'margin' = margen bruto sobre precio de venta. */
+  pricingMode?: PricingMode;
   /** Unidades vendidas al mes (usuario) — proyección de pérdida mensual. */
   unitsPerMonth: number;
 }
@@ -56,17 +65,23 @@ export interface ProductAnalysisResult {
   // ── Compra (fecha seleccionada) ──
   /** Costo convertido en la compra: USD × tasa(compra) [CUP]. */
   costAtPurchaseCup: number;
-  /** Precio de venta fijado entonces: costo compra × (1 + margen) [CUP]. */
+  /** Precio de venta fijado entonces según el modo de precio [CUP]. */
   salePriceSetCup: number;
   // ── Hoy (tasa vigente del escenario) ──
   /** Costo de reposición hoy: USD × tasa(hoy) [CUP]. */
   costNowCup: number;
-  /** Precio recomendado hoy para mantener el margen [CUP]. */
+  /** Precio recomendado hoy para mantener el objetivo de precio [CUP]. */
   recommendedPriceNowCup: number;
   /** Utilidad real por unidad si vende al precio fijado [CUP, con signo]. */
   realUtilityPerUnitCup: number;
-  /** Margen real sobre el costo de reposición hoy [%]. */
+  /** Recargo real sobre el costo de reposición hoy [%] (fórmula histórica,
+   * conservada SIN cambio de significado: utilidad/costo × 100). */
   realMarginPct: number;
+  /** Margen bruto real sobre el PRECIO DE VENTA fijado [%] (contable:
+   * utilidad/precio × 100 — nunca confundir con recargo). */
+  realMarginOnSalesPct: number;
+  /** Modo de precio usado (para etiquetas coherentes en la interfaz). */
+  pricingMode: PricingMode;
   /** Ajuste de precio necesario: recomendado hoy − fijado [CUP, con signo]. */
   priceAdjustmentCup: number;
   /** Ajuste de precio necesario [% sobre el precio fijado, con signo]. */
@@ -80,14 +95,14 @@ export interface ProductAnalysisResult {
   costChangeCup: number;
   /** Δ % del costo de reposición desde la compra [con signo]. */
   costChangePct: number;
-  // ── Proyección (regresión; valores null cuando no hay modelo) ──
+  // ── Proyección (motor compartido; valores null cuando no hay modelo) ──
   /** Costo proyectado a forecastDays [CUP | null]. */
   costFutureCup: number | null;
   /** Precio recomendado proyectado a forecastDays [CUP | null]. */
   recommendedPriceFutureCup: number | null;
   /** Δ % del costo proyectado vs hoy [con signo | null]. */
   costChangeFuturePct: number | null;
-  /** ¿Hay proyección disponible (aunque su confianza sea baja)? */
+  /** ¿Hay proyección disponible? */
   hasForecast: boolean;
 }
 
@@ -97,10 +112,12 @@ export const FORECAST_R2_MIN = 0.4;
 export const FORECAST_R2_HIGH = 0.7;
 
 /**
- * Regresión lineal por mínimos cuadrados idéntica a la de las vistas
- * originales (misma fórmula, extraída para probarla): y = m·x + b sobre los
- * índices de las observaciones. Devuelve null con <5 muestras (mismo mínimo
- * que las vistas) o si la recta es indeterminada (denominador 0).
+ * Regresión lineal por mínimos cuadrados con x = índice de observación
+ * (fórmula histórica, extraída para probarla). DEPRECADA para proyección:
+ * comprime los huecos de la serie (misión §3.2) — el motor de proyección
+ * es src/lib/exchange-intelligence/forecast.ts (x = días reales). Se
+ * conserva para compatibilidad con consumidores existentes del ajuste por
+ * índice y para su prueba unitaria.
  */
 export interface LinearModel {
   slope: number;
@@ -131,23 +148,48 @@ export function linearRegression(values: number[]): LinearModel | null {
 }
 
 /**
- * Cálculo central de «Mi Producto». Todas las salidas se derivan de las
- * entradas con las fórmulas documentadas arriba — sin supuestos silenciosos
- * ni datos inventados: si falta la tasa vigente la vista NO llama a esta
- * función (estado «sin dato fiable»), y sin modelo de proyección los campos
- * future quedan null.
+ * Precio de venta según el MODO de precio (misión §3.B — auditoría del
+ * margen: dos conceptos, dos fórmulas, JAMÁS mezcladas):
+ *   - 'markup': precio = costo × (1 + pct/100)  — recargo sobre costo.
+ *   - 'margin': precio = costo / (1 − pct/100)  — margen bruto sobre PVP.
+ * Con margen ≥ 100% el denominador es ≤ 0: configuración IMPOSIBLE → null
+ * (la vista lo comunica; nunca un precio infinito o inventado).
  */
-export function computeProductAnalysis(input: ProductAnalysisInput): ProductAnalysisResult {
+export function salePriceFromCost(
+  cost: number,
+  pct: number,
+  mode: PricingMode,
+): number | null {
+  if (!Number.isFinite(cost) || cost < 0) return null;
+  if (mode === 'markup') return cost * (1 + pct / 100);
+  const denominator = 1 - pct / 100;
+  if (denominator <= 0) return null;
+  return cost / denominator;
+}
+
+/**
+ * Cálculo central de análisis de producto. Todas las salidas se derivan de
+ * las entradas con las fórmulas documentadas — sin supuestos silenciosos
+ * ni datos inventados: si falta la tasa vigente la vista NO llama a esta
+ * función (estado «sin dato fiable»), y sin proyección los campos future
+ * quedan null. Con pricingMode='margin' y pct ≥ 100 devuelve null
+ * (configuración imposible), igual que con tasa fiable ausente.
+ */
+export function computeProductAnalysis(input: ProductAnalysisInput): ProductAnalysisResult | null {
   const { costUsd, purchaseRate, currentRate, forecastRate, marginPct, unitsPerMonth } = input;
+  const pricingMode: PricingMode = input.pricingMode ?? 'markup';
 
   const costAtPurchaseCup = costUsd * purchaseRate;
-  const salePriceSetCup = costAtPurchaseCup * (1 + marginPct / 100);
+  const salePriceSetCup = salePriceFromCost(costAtPurchaseCup, marginPct, pricingMode);
+  if (salePriceSetCup == null) return null; // margen bruto ≥ 100%: imposible
 
   const costNowCup = costUsd * currentRate;
-  const recommendedPriceNowCup = costNowCup * (1 + marginPct / 100);
+  const recommendedPriceNowCup = salePriceFromCost(costNowCup, marginPct, pricingMode)!;
 
   const realUtilityPerUnitCup = salePriceSetCup - costNowCup;
   const realMarginPct = costNowCup > 0 ? (realUtilityPerUnitCup / costNowCup) * 100 : 0;
+  const realMarginOnSalesPct =
+    salePriceSetCup > 0 ? (realUtilityPerUnitCup / salePriceSetCup) * 100 : 0;
 
   const priceAdjustmentCup = recommendedPriceNowCup - salePriceSetCup;
   const priceAdjustmentPct = salePriceSetCup > 0 ? (priceAdjustmentCup / salePriceSetCup) * 100 : 0;
@@ -162,7 +204,7 @@ export function computeProductAnalysis(input: ProductAnalysisInput): ProductAnal
   const hasForecast = forecastRate != null && Number.isFinite(forecastRate);
   const costFutureCup = hasForecast ? costUsd * (forecastRate as number) : null;
   const recommendedPriceFutureCup = hasForecast
-    ? (costFutureCup as number) * (1 + marginPct / 100)
+    ? salePriceFromCost(costFutureCup as number, marginPct, pricingMode)
     : null;
   const costChangeFuturePct =
     hasForecast && costNowCup > 0
@@ -176,6 +218,8 @@ export function computeProductAnalysis(input: ProductAnalysisInput): ProductAnal
     recommendedPriceNowCup,
     realUtilityPerUnitCup,
     realMarginPct,
+    realMarginOnSalesPct,
+    pricingMode,
     priceAdjustmentCup,
     priceAdjustmentPct,
     isLosing,
