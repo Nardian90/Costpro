@@ -238,7 +238,12 @@ test.describe('Inventario — flujo UI', () => {
     product = await seedProduct(store, { name: 'Producto E2E InvUI', price: 100, cost: 60, quantity: 30 });
 
     await sb.update('profiles', `id=eq.${adminId}`, { active_store_id: store.id });
-    await page.addInitScript(([key, val]: any) => window.localStorage.setItem(key, val), [
+    await page.addInitScript(([key, val]: any) => {
+      window.localStorage.setItem(key, val);
+      // ADN-3D-TRIMODE-001: intro de marca marcado como visto en la sesión de
+      // la prueba — la entrada sembrada va directa a su destino.
+      window.sessionStorage.setItem('adn-intro-hecho', '1');
+    }, [
       `sb-${(process.env.NEXT_PUBLIC_SUPABASE_URL || '').match(/https?:\/\/([a-z0-9]+)\.supabase\.co/)?.[1]}-auth-token`,
       JSON.stringify({
         access_token: admin.token, token_type: 'bearer', expires_in: 3600,

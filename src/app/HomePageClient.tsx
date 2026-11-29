@@ -35,14 +35,20 @@ export default function HomePageClient() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [splashDismissed, setSplashDismissed] = useState(false);
   // ADN-3D-TRIMODE-001 (misión §2): fase «intro de marca» entre el loading y
-  // la experiencia habitual. Con intención explícita en la URL (?login=1 o
-  // ?returnTo) el intro NO interrumpe el flujo pedido.
+  // la experiencia habitual. Reglas de salto (no interponerse a la intención
+  // del usuario ni a enlaces profundos):
+  //   · intención explícita en la URL (?login=1, ?returnTo, ?view, ?tab) →
+  //     la entrada pide un destino concreto: intro fuera;
+  //   · ya visto en ESTA sesión del navegador (sessionStorage) → fuera
+  //     («primera experiencia»: una vez por sesión, no en cada reload);
+  //   · resto → intro (primera experiencia de marca, misión §2).
   const [introFinished, setIntroFinished] = useState(false);
   const [skipIntro] = useState(() => {
     if (typeof window === 'undefined') return true;
     try {
       const sp = new URLSearchParams(window.location.search);
-      return sp.get('login') === '1' || Boolean(sp.get('returnTo'));
+      const explicita = sp.has('login') || sp.has('returnTo') || sp.has('view') || sp.has('tab');
+      return explicita || sessionStorage.getItem('adn-intro-hecho') === '1';
     } catch {
       return false;
     }
@@ -145,6 +151,13 @@ export default function HomePageClient() {
   // habitual CON su modal de acceso (?login=1 — mecanismo existente; sin
   // tocar rutas, permisos ni auth).
   const handleIntroDone = useCallback(() => {
+    try {
+      // Una vez por sesión del navegador: los reloads posteriores entran
+      // directo a la app (el intro es la PRIMERA experiencia, no una valla).
+      sessionStorage.setItem('adn-intro-hecho', '1');
+    } catch {
+      /* noop */
+    }
     setIntroFinished(true);
     if (!isAuthenticated && typeof window !== 'undefined') {
       try {
