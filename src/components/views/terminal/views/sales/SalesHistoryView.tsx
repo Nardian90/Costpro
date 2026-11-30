@@ -18,6 +18,8 @@ import { DocumentStatusBadge, canReverse } from '@/components/ui/DocumentStatusB
 import { canAdminReverseSaleInStore } from '@/lib/roles';
 import { ReverseDocumentModal } from '@/components/ui/ReverseDocumentModal';
 import { useUIStore, useAuthStore } from '@/store';
+// CP-FIN-SUBMAYOR-001 (FASE 5): acción «Ver contabilización» por venta.
+import { VerContabilizacionAction } from '@/components/views/terminal/views/financial_statements/submayor/VerContabilizacionAction';
 import { TaxCalculationModal } from './TaxCalculationModal';
 import { SalesSummaryTab } from './SalesSummaryTab';
 import { SalesProductTab, exportProductTabToExcel, type ProductModalityFilterValue } from './SalesProductTab';
@@ -703,6 +705,18 @@ export default function SalesHistoryView() {
                               >
                                 <Eye className="w-4 h-4" />
                               </button>
+                              {/* CP-FIN-SUBMAYOR-001 (FASE 5): contabilización que
+                                  el motor generó para esta venta (completadas:
+                                  las pendientes/anuladas no contabilizan). */}
+                              {activeStoreId && txn.status === 'completed' && (
+                                <VerContabilizacionAction
+                                  storeId={activeStoreId}
+                                  documentType="VENTA"
+                                  documentId={txn.id}
+                                  label={`Venta ${txn.id.slice(0, 8)}`}
+                                  testId={`ver-contabilizacion-venta-${String(txn.id).slice(0, 8)}`}
+                                />
+                              )}
                               {canReverseTx && canAdminReverseTx && (
                                 <button type="button"
                                   onClick={() => setReverseTarget({
