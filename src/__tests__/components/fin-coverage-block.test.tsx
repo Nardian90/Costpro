@@ -16,10 +16,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-const rpcMock = vi.fn(async (name: string, args: Record<string, unknown>) => {
-  void name; void args;
-  return { data: [], error: null };
-});
+type RpcResult = { data: FinCoverageRow[] | null; error: { message: string } | null };
+const rpcMock = vi.fn(async (_name: string, _args: Record<string, unknown>): Promise<RpcResult> => ({
+  data: [] as FinCoverageRow[] | null,
+  error: null,
+}));
 
 vi.mock('@/lib/supabaseClient', () => ({
   supabase: {
