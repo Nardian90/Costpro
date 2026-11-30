@@ -2,47 +2,46 @@
   "modo": "--apply-replay",
   "transporte": "api",
   "ref": "lguovmvrozxgssupkwpf",
-  "inicio": "2026-11-14T21:39:54.494Z",
+  "inicio": "2026-11-30T16:37:59.250Z",
   "pasos": [
     {
       "nombre": "guard-identidad-replay",
       "ok": true,
       "detalle": "identidad validada (centinela diferido al final del replay: desviación documentada)",
-      "ts": "2026-11-14T21:39:54.495Z"
+      "ts": "2026-11-30T16:37:59.251Z"
     },
     {
       "nombre": "tabla-estado-replay",
       "ok": true,
       "detalle": "e2e_infra.e2e_migrations_replay_state (IF NOT EXISTS)",
-      "ts": "2026-11-14T21:40:02.331Z"
+      "ts": "2026-11-30T16:38:05.222Z"
     },
     {
       "nombre": "baseline-ya-aplicado",
       "ok": true,
       "detalle": "sha coincide — reanudación",
-      "ts": "2026-11-14T21:40:04.462Z"
+      "ts": "2026-11-30T16:38:07.383Z"
     },
     {
-      "nombre": "replay-completo",
-      "ok": true,
-      "detalle": "baseline OK + tramo: 3 aplicadas en esta corrida + 165 reanudadas = 168/168",
-      "ts": "2026-11-14T21:40:16.357Z"
+      "nombre": "replay 20261116120000_cp_fin_t12_privilege_hardening.sql",
+      "ok": false,
+      "detalle": "(HTTP 400) Failed to run sql query: ERROR:  P0001: PRIV-HARDENING-PRECOND: llamadores internos T12 ausentes (fin_post_document_annulment=f, fin_t12_block_receipt_annulment=t) — estado T12 incompleto\nCONTEXT:  PL/pgSQL function inline_code_block line 13 at RAISE\n (posición 175)",
+      "ts": "2026-11-30T16:38:19.549Z"
     },
     {
-      "nombre": "centinela-rest-instalado",
-      "ok": true,
-      "detalle": "HTTP 200 — public.e2e_is_isolated_db() === true",
-      "ts": "2026-11-14T21:40:19.515Z"
-    },
-    {
-      "nombre": "guard-normal-final",
-      "ok": true,
-      "detalle": "estado final: guard normal acepta el destino",
-      "ts": "2026-11-14T21:40:20.290Z"
+      "nombre": "resultado",
+      "ok": false,
+      "detalle": "la migración [redacted-largo].sql FALLÓ en la posición 175 — replay DETENIDO. Diagnóstico registrado; no se borra ni repara nada.",
+      "ts": "2026-11-30T16:38:19.549Z"
     }
   ],
-  "manifest_sha256": "c9bf745b6c23e1949a08c2eae2fb2faea35281730b468232860435252fa8f9e9",
-  "manifest_total_tramo": 168,
-  "aplicadas_esta_corrida": 3,
-  "omitidas_reanudacion": 165
+  "manifest_sha256": "189f1937fe03d765cdb63521acf0a492a7194f27e4c01f6182954375331c8642",
+  "manifest_total_tramo": 240,
+  "fallo": {
+    "fase": "tramo",
+    "archivo": "20261116120000_cp_fin_t12_privilege_hardening.sql",
+    "posicion": 175,
+    "error": "(HTTP 400) Failed to run sql query: ERROR:  P0001: PRIV-HARDENING-PRECOND: llamadores internos T12 ausentes (fin_post_document_annulment=f, fin_t12_block_receipt_annulment=t) — estado T12 incompleto\nCONTEXT:  PL/pgSQL function inline_code_block line 13 at RAISE\n"
+  },
+  "error": "la migración [redacted-largo].sql FALLÓ en la posición 175 — replay DETENIDO. Diagnóstico registrado; no se borra ni repara nada."
 }

@@ -2,25 +2,25 @@
   "modo": "--inspect",
   "transporte": "api",
   "ref": "lguovmvrozxgssupkwpf",
-  "inicio": "2026-11-14T14:13:48.955Z",
+  "inicio": "2026-11-30T16:37:35.885Z",
   "pasos": [
     {
       "nombre": "identidad-management-api",
       "ok": true,
       "detalle": "nombre=CostproE2E ref=lguovmvrozxgssupkwpf region=us-east-1 estado=ACTIVE_HEALTHY",
-      "ts": "2026-11-14T14:13:49.295Z"
+      "ts": "2026-11-30T16:37:36.077Z"
     },
     {
       "nombre": "guard-identidad-sin-centinela",
       "ok": true,
       "detalle": "identidad validada (excepción §3.3)",
-      "ts": "2026-11-14T14:13:49.295Z"
+      "ts": "2026-11-30T16:37:36.077Z"
     },
     {
       "nombre": "inspeccion-read-only",
       "ok": true,
-      "detalle": "tablas_public=178 funciones_public=614 centinela=true",
-      "ts": "2026-11-14T14:14:03.775Z"
+      "detalle": "tablas_public=186 funciones_public=668 centinela=true",
+      "ts": "2026-11-30T16:37:49.801Z"
     }
   ],
   "identidad": {
@@ -56,12 +56,15 @@
       "commission_rules",
       "cost_sheet_templates",
       "cost_sheets",
+      "cp_cost_nominal_20261114_audit",
+      "cp_cost_nominal_pp64_20261115_audit",
       "customers",
       "devolution_items",
       "devolutions",
       "document_sequences",
       "exchange_rate_audit",
       "exchange_rates",
+      "fin_account_mapping",
       "fin_categories",
       "fin_document_types",
       "fin_entries",
@@ -69,8 +72,12 @@
       "fin_movements",
       "fin_opening_balances",
       "fin_posting_errors",
+      "fin_posting_generations",
+      "fin_reconciliation_config",
+      "fin_reconciliation_snapshots",
       "fin_rule_versions",
       "fiscal_closings",
+      "gaceta_posts",
       "idempotency_keys",
       "idempotency_registry",
       "inventory",
@@ -134,6 +141,7 @@
       "purchase_orders",
       "quotation_items",
       "quotations",
+      "rate_limit_buckets",
       "receipt_items",
       "receipt_tasa_audit",
       "receipts",
@@ -210,7 +218,7 @@
       "workers",
       "z_reports"
     ],
-    "public_funciones": 614,
+    "public_funciones": 668,
     "extensiones": [
       "btree_gist@1.7",
       "pg_cron@1.6.4",
@@ -953,6 +961,196 @@
         "nombre": "20261108140300_data_integrity_remediation_001_rpc_permissions.sql",
         "estado": "aplicada",
         "sha256": "cd35f370eb637880d65f8fd326792a4d30c169e1aa5eff94c1b0a6964022aff3"
+      },
+      {
+        "nombre": "20261108141000_sales_dashboard_analytics.sql",
+        "estado": "aplicada",
+        "sha256": "9176348ee6248cc39e4be80f91d9bf20bbacaf810594bf756a92670caba9af5e"
+      },
+      {
+        "nombre": "20261108150000_cp_operational_classification.sql",
+        "estado": "aplicada",
+        "sha256": "d52e88d8a2dc952d44b93ccceb01a453990d449478e70c0f45bfd1dc96ebb368"
+      },
+      {
+        "nombre": "20261108200000_cp_doc_sc006_store_code.sql",
+        "estado": "aplicada",
+        "sha256": "0ec5c7e14e9cae0cca6b01e4f37c2435d22400b9d7aefab5ff175aaa0025e2a8"
+      },
+      {
+        "nombre": "20261108201000_cp_doc_sc006_receipt_document_number.sql",
+        "estado": "aplicada",
+        "sha256": "07b481d6143f46fa5e3084c76a21ba15d95dd78674e3934289c8b6edca01734a"
+      },
+      {
+        "nombre": "20261108220000_sales_dashboard_stores_comparison.sql",
+        "estado": "aplicada",
+        "sha256": "a7be71ca11219574c809dd4243868d8b99a24052cdbb816f3718ae31661412fa"
+      },
+      {
+        "nombre": "20261110090000_cp_operational_class_default_venta.sql",
+        "estado": "aplicada",
+        "sha256": "a4e514c1732fd8c9d993576f6b982ffd83a7350c2cd51e2742857f0dec86375e"
+      },
+      {
+        "nombre": "20261110120000_cp_infra_020_truncate_breaker.sql",
+        "estado": "aplicada",
+        "sha256": "e1d388ad1020b69f5bb1ef20365cf60711b96a194d73c0b17b016ac23d8b5447"
+      },
+      {
+        "nombre": "20261110120000_cp_plantillas_privadas_propietario.sql",
+        "estado": "aplicada",
+        "sha256": "fbe9a0f17c43eeb534f8e51749524d9c13ba117a8c0b2fa72af7504d36d8e434"
+      },
+      {
+        "nombre": "20261111120000_cp_catalogo_master_gestion_tienda.sql",
+        "estado": "aplicada",
+        "sha256": "0826952331a8cecfaba8e4fc935b0451a8e0dd0db9b0597d4e9e8731aa88c4cb"
+      },
+      {
+        "nombre": "20261111130000_cp_data_integrity_trigger_acl_normalization.sql",
+        "estado": "aplicada",
+        "sha256": "244d9313203ea45fd5f039a1df1cdfdbcc886e8217ec5dc21e2cf06d73d5b6f5"
+      },
+      {
+        "nombre": "20261112120000_cp_catalogo_sku_inmutable.sql",
+        "estado": "aplicada",
+        "sha256": "43d1faee9578f07fd547f8f616bb9c5da2baf64d76edc686ef89442bca6af1f1"
+      },
+      {
+        "nombre": "20261112180000_cp_payrolls_sc406.sql",
+        "estado": "aplicada",
+        "sha256": "4255a3ad3b8cbde3c32b14f54c92ad3e82f0037046b092e4bbec6e3f12795096"
+      },
+      {
+        "nombre": "20261113120000_cp_fin_partida_doble_base.sql",
+        "estado": "aplicada",
+        "sha256": "638a660ea39671e35f2892d60ff6f2d23b66a96fee66533dc192a25fd948ee73"
+      },
+      {
+        "nombre": "20261113120100_cp_fin_partida_doble_motor.sql",
+        "estado": "aplicada",
+        "sha256": "e7ac17eff98bb32f1c71aa4d0a2c56f412ef3c44e83ffd186d37c7498f38259e"
+      },
+      {
+        "nombre": "20261113120200_cp_fin_endurecimiento_rls.sql",
+        "estado": "aplicada",
+        "sha256": "de885c5ba856af21d2151f35467dbbfe6de855570b5d16826eca8dd2069a3809"
+      },
+      {
+        "nombre": "20261113120300_cp_fin_triggers_diferidos.sql",
+        "estado": "aplicada",
+        "sha256": "3d0b1e494740dd5b6a68735f96f5a5d6978a5adaeec894a5365ef719d92f14e9"
+      },
+      {
+        "nombre": "20261113120400_cp_fin_fix_metricas_nomina_flujo.sql",
+        "estado": "aplicada",
+        "sha256": "429cf5ebba46c3fe8396e7443bd5a151a05f738d9cf97f8001a83918e29ab48d"
+      },
+      {
+        "nombre": "20261113120500_cp_fin_fix_sentidos_pago.sql",
+        "estado": "aplicada",
+        "sha256": "19c6779070bc67e6ce69d8fe9fbc2a44c2dc6800e7416364df4339ee9bb2c8d7"
+      },
+      {
+        "nombre": "20261113120600_cp_fin_fix_audit_logs_check.sql",
+        "estado": "aplicada",
+        "sha256": "7d4fb088e3a039d4d9b64e38171ba5f830f7ccd15c42e03a9ff5ed4e12a6def2"
+      },
+      {
+        "nombre": "20261113120700_cp_fin_fix_acl_funciones.sql",
+        "estado": "aplicada",
+        "sha256": "f628f1527c2d8063e6e366a5c21ddef664b1b5a271d2fc76eec7496f9e5e5ccc"
+      },
+      {
+        "nombre": "20261113120800_fix_servicios_recibidos_moneda_documento.sql",
+        "estado": "aplicada",
+        "sha256": "50d09c665918aef68748295af8c5c92cc8df4f87e482f5b6b902589d4d73fc76"
+      },
+      {
+        "nombre": "20261113140000_cp_products_audit_store_id.sql",
+        "estado": "aplicada",
+        "sha256": "1306a30848f2413a49fb5ae07d4d6fe81aa0a42dabf2312216d55b0aa3f7823f"
+      },
+      {
+        "nombre": "20261113140100_cp_catalogo_importador_maestro.sql",
+        "estado": "aplicada",
+        "sha256": "e7b1508fa17ce4a78c82a7f3ada4d213ac38c32828baa5a8ced7c99271da37e7"
+      },
+      {
+        "nombre": "20261113140200_cp_fin_acl_reconcile.sql",
+        "estado": "aplicada",
+        "sha256": "13d5045c231b2eadfc3c46494b316368695057b85b34854155e1cb34e0943ab5"
+      },
+      {
+        "nombre": "20261114120000_cp_fin_semantica_total_amount_cup.sql",
+        "estado": "aplicada",
+        "sha256": "44a775480bdbdc9d98f61867e72c88e2689cfb37766883e81347cb246def28e4"
+      },
+      {
+        "nombre": "20261114140000_cp_fin_ciclo_devolucion_divisa.sql",
+        "estado": "aplicada",
+        "sha256": "2cfc45807e8aa47ae56ead052807376b6138021cd80637f49c93e267489a92c7"
+      },
+      {
+        "nombre": "20261114160000_cp_receipt_items_immutable.sql",
+        "estado": "aplicada",
+        "sha256": "f3bbd5fb37241f7a94a4f6fd773d6c19e8e695e67ef2ccd5e16d806be41be2af"
+      },
+      {
+        "nombre": "20261114180000_cp_sec_payroll_privacy.sql",
+        "estado": "aplicada",
+        "sha256": "0578ebb1ea4b56c042e7260c9804e599feef10e7234950ec97aa62ad45c87fec"
+      },
+      {
+        "nombre": "20261114180100_cp_sec_privileges_minimo.sql",
+        "estado": "aplicada",
+        "sha256": "3b6a2feeb1dbbd94f021f1e695209b33b1b4edce0ab015d820ce83a592a11911"
+      },
+      {
+        "nombre": "20261114180200_cp_commission_constraint_dedup.sql",
+        "estado": "aplicada",
+        "sha256": "c970109a2bc0fee27b3e4216870a10f67db7334fc1934286a23c5e133e1eda15"
+      },
+      {
+        "nombre": "20261114180300_cp_infra_020_breaker_v2.sql",
+        "estado": "aplicada",
+        "sha256": "20af628075cff058fefbfc77673a3874264d3a682e657409f8aabe4824d579c1"
+      },
+      {
+        "nombre": "20261114180400_cp_sec_rate_limit_store.sql",
+        "estado": "aplicada",
+        "sha256": "e5dcd4b90f7cfc67f3580d3545081961959db90db52c4b0de5dd49cce83b3b68"
+      },
+      {
+        "nombre": "20261114180500_cp_fix_legal_incidents_audit_whitelist.sql",
+        "estado": "aplicada",
+        "sha256": "fa619857700e0eceb773dd35afdcf383dde0e3fee35701279ddd0a250f69bf53"
+      },
+      {
+        "nombre": "20261114190000_cp_cost_nominal_1cup.sql",
+        "estado": "aplicada",
+        "sha256": "76894c57086b8b1e5251345e02304af513cd9c3a898f4e5cf62f739118599243"
+      },
+      {
+        "nombre": "20261114190100_cp_operational_class_venta_prod.sql",
+        "estado": "aplicada",
+        "sha256": "9c995669a554870c0e70e56098ce82dbfbe8184eca8a5ece83fca6fa957d59eb"
+      },
+      {
+        "nombre": "20261114190200_cp_import_flow_recurrence_fix.sql",
+        "estado": "aplicada",
+        "sha256": "a45b0c9f7e46510a71aec9cb028976666d7340b68d5262d9ff9dff3366294989"
+      },
+      {
+        "nombre": "20261114190300_cp_cost_audit_rls.sql",
+        "estado": "aplicada",
+        "sha256": "e370ef17d043a0db60807a2f01c5dea606c5a17ba5d0dc4b7d46cec6d235d979"
+      },
+      {
+        "nombre": "20261115100000_cp_fin_t12_partial_reversal_guard.sql",
+        "estado": "aplicada",
+        "sha256": "3429613c4bd26e33843be28b8174c336a785189330033433309bec6573e19481"
       },
       {
         "nombre": "BASELINE:production-schema-snapshot-20260828.sql",
