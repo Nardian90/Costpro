@@ -1,0 +1,208 @@
+{
+  "gate_functions": {
+    "is_admin": [
+      {
+        "args": "",
+        "secdef": true,
+        "cfg": [
+          "search_path=public"
+        ],
+        "def": "CREATE OR REPLACE FUNCTION public.is_admin()\n RETURNS boolean\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\nBEGIN\n  RETURN EXISTS (\n    SELECT 1\n    FROM public.profiles\n    WHERE id = auth.uid()\n      AND role IN ('admin', 'superadmin')\n  );\nEND;\n$function$\n"
+      }
+    ],
+    "can_manage_store_as": [
+      {
+        "args": "p_user_id uuid, p_store_id uuid",
+        "secdef": true,
+        "cfg": [
+          "search_path=public, pg_temp"
+        ],
+        "def": "CREATE OR REPLACE FUNCTION public.can_manage_store_as(p_user_id uuid, p_store_id uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\nBEGIN\n  IF p_user_id IS NULL OR p_store_id IS NULL THEN RETURN false; END IF;\n  -- Nivel administrativo de plataforma (admin|superadmin) delegado al check\n  -- central is_admin_check — la misma fuente confiable de is_admin()/RLS\n  -- (20261027120000 has_store_access_as_superadmin_policy).\n  IF public.is_admin_check(p_user_id) THEN RETURN true; END IF;\n  -- Membresía operativa de GESTIÓN en la tienda específica (canManageStore):\n  -- clerk/warehouse/usuario/costo NO gestionan.\n  RETURN EXISTS (\n    SELECT 1 FROM public.user_store_memberships m\n    WHERE m.user_id = p_user_id\n      AND m.store_id = p_store_id\n      AND m.status = 'active'\n      AND m.role IN ('admin', 'manager', 'encargado')\n  );\nEND;\n$function$\n"
+      }
+    ]
+  },
+  "acl_named": [
+    {
+      "grantee_role": "postgres",
+      "privilege_type": "EXECUTE"
+    },
+    {
+      "grantee_role": "authenticated",
+      "privilege_type": "EXECUTE"
+    },
+    {
+      "grantee_role": "service_role",
+      "privilege_type": "EXECUTE"
+    }
+  ],
+  "has_function_privilege": {
+    "anon": false,
+    "authenticated": true,
+    "service_role": true,
+    "PUBLIC": false
+  },
+  "rls_policies": [
+    {
+      "schemaname": "public",
+      "tablename": "fin_document_types",
+      "policyname": "fin_document_types_select",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "fin_document_types",
+      "policyname": "fin_document_types_update",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "is_admin()",
+      "with_check": "is_admin()"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "fin_entries",
+      "policyname": "fin_entries_select",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(is_admin() OR has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text]))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "fin_posting_errors",
+      "policyname": "fin_post_err_select",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(((store_id IS NULL) AND is_admin()) OR ((store_id IS NOT NULL) AND (is_admin() OR has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text]))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "fin_posting_errors",
+      "policyname": "fin_post_err_update",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(((store_id IS NULL) AND is_admin()) OR ((store_id IS NOT NULL) AND (is_admin() OR has_store_role(store_id, ARRAY['admin'::text]))))",
+      "with_check": "(((store_id IS NULL) AND is_admin()) OR ((store_id IS NOT NULL) AND (is_admin() OR has_store_role(store_id, ARRAY['admin'::text]))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "issue_slips",
+      "policyname": "issue_slips_store_isolation",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(store_id = ANY (current_user_store_ids()))",
+      "with_check": "(store_id = ANY (current_user_store_ids()))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "stores",
+      "policyname": "stores_delete_admin_only",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "(is_global_admin() OR has_store_role(id, ARRAY['admin'::text]))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "stores",
+      "policyname": "stores_insert_admin_manager",
+      "roles": "{authenticated}",
+      "cmd": "INSERT",
+      "qual": null,
+      "with_check": "(EXISTS ( SELECT 1\n   FROM profiles\n  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['admin'::user_role, 'manager'::user_role])))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "stores",
+      "policyname": "stores_select_authenticated",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "(is_global_admin() OR is_store_member(id))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "stores",
+      "policyname": "stores_tenant_delete",
+      "roles": "{authenticated}",
+      "cmd": "DELETE",
+      "qual": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN (is_superadmin() OR ((tenant_id = current_user_tenant_id()) AND is_admin()))\n    ELSE is_admin()\nEND",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "stores",
+      "policyname": "stores_tenant_select",
+      "roles": "{authenticated}",
+      "cmd": "SELECT",
+      "qual": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN (is_superadmin() OR (tenant_id = current_user_tenant_id()))\n    ELSE (is_superadmin() OR (is_admin() AND (NOT (tenant_id IS DISTINCT FROM current_user_tenant_id()))) OR (id = ANY (current_user_store_ids())))\nEND",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "stores",
+      "policyname": "stores_tenant_update",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN (is_superadmin() OR ((tenant_id = current_user_tenant_id()) AND is_admin()))\n    ELSE (is_admin() OR has_store_access(id))\nEND",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "stores",
+      "policyname": "stores_update_member_roles",
+      "roles": "{authenticated}",
+      "cmd": "UPDATE",
+      "qual": "(is_global_admin() OR has_store_role(id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text]))",
+      "with_check": "(is_global_admin() OR has_store_role(id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text]))"
+    }
+  ],
+  "behavior_tests": [
+    {
+      "name": "anon llama a la RPC (sin EXECUTE)",
+      "result": "ERROR (esperado fail-closed): 42501 permission denied for function fin_coverage_report"
+    },
+    {
+      "name": "authenticated consolidado sin JWT (auth.uid() NULL → deny)",
+      "result": "ERROR (esperado fail-closed): P0001 ERR_PERMISSION_DENIED: vista consolidada solo para admin/superadmin"
+    },
+    {
+      "name": "authenticated tienda específica sin JWT (deny)",
+      "result": "ERROR (esperado fail-closed): P0001 ERR_PERMISSION_DENIED: sin acceso de gestión a la tienda 00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "name": "service_role consolidado sin JWT",
+      "result": "ERROR (esperado fail-closed): P0001 ERR_PERMISSION_DENIED: vista consolidada solo para admin/superadmin"
+    }
+  ],
+  "stores": [
+    {
+      "id": "43a4dabc-b8b4-4b66-82b3-0c75335ca5d1",
+      "name": "COSTPRO (Prueba)",
+      "is_archived": false
+    },
+    {
+      "id": "5e6fe821-5465-48b1-b3f1-3aa3182edc38",
+      "name": "ENERVIDA-VITALLCONS",
+      "is_archived": false
+    },
+    {
+      "id": "8eb56fa3-7e22-408e-a44b-8f14cdd7f52f",
+      "name": "FERROCARRIL VITALLCONS",
+      "is_archived": false
+    },
+    {
+      "id": "899d2503-d000-41d2-89f0-0827f4ac37ab",
+      "name": "PUERTO PADRE",
+      "is_archived": false
+    },
+    {
+      "id": "bc94e3d0-32c3-4f2f-8e42-d46a341f9451",
+      "name": "SHADDAI",
+      "is_archived": false
+    }
+  ]
+}
