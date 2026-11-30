@@ -25,10 +25,10 @@
  *     pasa como `aside` del dashboard para que quede AL LADO del gráfico
  *     circular en desktop (apilado en mobile) — única representación
  *     canónica; la instancia duplicada al final del Inicio se retiró.
- *   - ADN-3D-TRIMODE-001 (misión §1): el NÚCLEO ADN · IDENTIDAD se integra
- *     en el grid de IndicatorsSummary vía slot `media` (filas compartidas con
- *     los indicadores y la tarjeta cambiaria — altura estricta); el aside
- *     queda solo con Acciones recientes.
+ *   - ADN-UX-3D-INTEGRATION-001: el NÚCLEO ADN deja el grid de indicadores
+ *     (ya no viaja como slot `media`) y pasa a capa ambiental de fondo del
+ *     Panel de Control — AdnCoreAmbient dentro de DashboardViewImpl, visible
+ *     SOLO en dark+enhanced, sin competir con los KPIs.
  *   - DASHBOARD V3 (FASE 6): "Alertas Críticas" sale del widget del dashboard
  *     y pasa al final del Inicio, después de Darian (DashboardAlertsSection,
  *     autocontenida). Sin duplicar: una sola instancia.
@@ -112,30 +112,6 @@ const RecentActivityPanel = dynamic(
   }
 );
 
-// ADN-DASHBOARD-INTEGRATION-001 + ADN-3D-TRIMODE-001 (misión §1/§5): el
-// «NÚCLEO ADN · IDENTIDAD» viaja ahora como slot `media` del DashboardView —
-// se integra en el MISMO grid de IndicatorsSummary (áreas compartidas), de
-// modo que su borde superior ES la línea de inicio de la fila de indicadores
-// (Transacciones · Ticket promedio · Unidades vendidas) y su borde inferior
-// ES el límite inferior de la tarjeta «Dólar informal · USD», a cualquier
-// resolución y sin alturas arbitrarias. Chunk lazy con ssr:false: three.js
-// queda fuera del first-load JS. El skeleton llena la celda del grid (sin
-// CLS). GATE 9 intacto: con conversación activa toda la sección (indicadores
-// + núcleo ADN) se desmonta y el effect del componente libera WebGL/GPU.
-const AdnCoreIdentity = dynamic(
-  () => import('./AdnCoreIdentity').then(m => m.default),
-  {
-    ssr: false,
-    loading: () => (
-      <div
-        aria-hidden="true"
-        data-testid="adn-core-loading"
-        className="h-full min-h-[240px] w-full rounded-2xl border border-border/40 bg-muted/10 animate-pulse"
-      />
-    ),
-  }
-);
-
 export default function AICommandCenterView() {
   // GATE 9: estado inicial (dashboard + bienvenida + recents) vs conversación
   // activa (prioridad conversacional). El ChatBot notifica vía callback — sin
@@ -154,11 +130,10 @@ export default function AICommandCenterView() {
       {/* CAMBIO 1 — Dashboard de la tienda activa (solo estado inicial; la
           conversación activa lo desmonta — GATE 9).
           DASHBOARD V3 — FASE 4/5: RecentActivityPanel viaja como `aside`
-          (al lado del gráfico circular en desktop; única instancia).
-          ADN-DASHBOARD-INTEGRATION-001: el NÚCLEO ADN · IDENTIDAD completa
-          la columna derecha, DEBAJO de Acciones recientes — sin panel
-          adicional: el propio componente es la escena (fondo cinematográfico
-          integrado al Dashboard oscuro). */}
+          (al lado de los indicadores en desktop; única instancia).
+          ADN-UX-3D-INTEGRATION-001: el NÚCLEO ADN ya no viaja como slot
+          `media` — es la capa ambiental de fondo del Panel de Control
+          (AdnCoreAmbient dentro de DashboardViewImpl, dark+enhanced). */}
       {!hasActiveConversation && (
         <section
           aria-label="Dashboard de la tienda activa"
@@ -167,11 +142,6 @@ export default function AICommandCenterView() {
         >
           <DashboardView
             embedded
-            media={
-              // ADN-3D-TRIMODE-001 modo dashboard: la celda del grid gobierna la
-              // altura (filas kpis+dólar) — el componente se adapta con h-full.
-              <AdnCoreIdentity mode="dashboard" className="h-full min-h-[240px]" />
-            }
             aside={
               <div className="flex flex-col gap-6 min-w-0">
                 <RecentActivityPanel />
