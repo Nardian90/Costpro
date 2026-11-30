@@ -248,7 +248,12 @@ BEGIN
                ELSE CASE WHEN l.sense = 'credito' THEN l.amount_cup ELSE -l.amount_cup END
              END) OVER (
                PARTITION BY l.category_code
-               ORDER BY l.economic_date, l.posted_at, l.id
+               -- FIX CP-FIN-SUBMAYOR-REVIEW-001: MISMO orden canónico del
+               -- orden de presentación (incluye entry_id). Con posted_at
+               -- idéntico (backfills), un desempate sólo por id cruzaba el
+               -- orden de presentación y el saldo mostrado no encadenaba
+               -- fila a fila (hallado por batería en vivo, 8/173 filas).
+               ORDER BY l.economic_date, l.posted_at, l.entry_id, l.id
                ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
              ), 2) AS saldo_acumulado
     FROM lines l
@@ -445,9 +450,15 @@ BEGIN
 
   -- Comprobación de partida doble (tolerancia 0,01 — la misma del motor:
   -- fin_post_document rechaza ERR_UNBALANCED por encima de esa cifra).
+  -- FIX CP-FIN-SUBMAYOR-REVIEW-001: la consulta REFERENCIABA los alias m.*
+  -- SIN cláusula FROM → 42P01 (missing FROM-clause entry for table "m") en
+  -- cada invocación del RPC. Hallado por la batería funcional en vivo contra
+  -- la BD aislada (los gates estáticos/componentes no ejecutan este SQL).
   SELECT round(coalesce(sum(CASE WHEN m.sense = 'debito' THEN m.amount_cup ELSE 0 END), 0), 2),
          round(coalesce(sum(CASE WHEN m.sense = 'credito' THEN m.amount_cup ELSE 0 END), 0), 2)
-    INTO v_debe, v_haber;
+    INTO v_debe, v_haber
+    FROM public.fin_movements m
+    WHERE m.entry_id = p_entry_id;
   v_comp := jsonb_build_object(
     'total_debe', v_debe, 'total_haber', v_haber,
     'diferencia', round(v_debe - v_haber, 2),

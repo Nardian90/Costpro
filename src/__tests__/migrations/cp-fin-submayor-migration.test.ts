@@ -162,6 +162,33 @@ describe('migración 20261130120000 — submayor contable: contrato estático', 
     expect(s).not.toMatch(/UPDATE\s+public\.fin_entries/i);
   });
 
+  it('regresión CP-FIN-SUBMAYOR-REVIEW-001: la comprobación de partida doble trae FROM (sin alias huérfanos)', () => {
+    const s = mig();
+    // 42P01 hallado en vivo: la consulta de comprobación referenciaba m.sense /
+    // m.amount_cup SIN FROM → fin_get_entry_detail fallaba SIEMPRE (los gates
+    // estáticos y de componente con API mockeada no ejecutan este SQL).
+    expect(s).toMatch(
+      /INTO v_debe, v_haber\s+FROM public\.fin_movements m\s+WHERE m\.entry_id = p_entry_id;/,
+    );
+    // Guardia estructural: el cuerpo de fin_get_entry_detail usa el alias m
+    // y contiene una cláusula de origen (FROM/JOIN fin_movements m) por cada
+    // sentencia que lo usa (partidas + comprobación + 3 ramas de relacionados).
+    const cuerpo = s.slice(
+      s.indexOf('FUNCTION public.fin_get_entry_detail'),
+      s.indexOf('FUNCTION public.fin_get_entries_for_document'),
+    );
+    expect((cuerpo.match(/\bm\.\w+/g) ?? []).length).toBeGreaterThan(0);
+    expect(
+      (cuerpo.match(/(?:FROM|JOIN)\s+public\.fin_movements m\b/g) ?? []).length,
+    ).toBeGreaterThanOrEqual(5);
+    // La ventana del saldo acumulado usa el MISMO orden canónico que la
+    // presentación (fecha, posted_at, entry_id, id) para que el saldo
+    // encadene fila a fila incluso con posted_at idéntico (backfills).
+    expect(s).toMatch(
+      /ORDER BY l\.economic_date, l\.posted_at, l\.entry_id, l\.id\s+ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW/,
+    );
+  });
+
   it('ACL endurecida: service_role exclusivo (patrón fin_get_category_detail)', () => {
     const s = mig();
     expect((s.match(/REVOKE EXECUTE ON FUNCTION public\.fin_get_\w+\([^)]*\) FROM PUBLIC, anon, authenticated/g) ?? []).length).toBe(3);
