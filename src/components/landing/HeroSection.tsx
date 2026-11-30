@@ -38,17 +38,24 @@
  *   - Animaciones solo transform/opacity (GPU); partículas solo en
  *     mode-enhanced y pausadas fuera de pantalla (IntersectionObserver).
  *   - Offsets deterministas (arrays fijos): hidratación estable, sin Math.random.
+ *
+ * SIMPLIFICACIÓN DE LA PRIMERA PRESENTACIÓN (ADN-ENHANCED-AMBIENT-001 · PARTE 1):
+ *   El primer pantallazo se concentra en: identidad (wordmark), NÚCLEO ADN 3D
+ *   como protagonista, mensaje principal y buscador ⌘K + acceso por la
+ *   navegación («Acceder»). La pieza editorial N.01–N.04 («los cuatro
+ *   malabares») y el selector «¿Qué quieres hacer?» (3 caminos) se
+ *   TRASLADAN a PathsSection — segunda presentación tras el hero (flujo) o
+ *   escena siguiente del capítulo INICIO (cine). Contenido, rutas y
+ *   funcionalidades intactos: nada se elimina, solo se reubica.
  * ============================================================================
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, useReducedMotion, useTransform, useMotionValue, type MotionValue } from 'framer-motion';
+import { motion, useReducedMotion, type MotionValue } from 'framer-motion';
 import {
-  ChevronDown, ArrowRight,
-  Search, X,
-  Calculator, LayoutGrid, PlayCircle,
+  ArrowRight,
+  Search,
 } from 'lucide-react';
-import { enterFichaDeCosto } from '@/lib/fcEntry';
 import { entrarACostpro } from '@/lib/auth-recovery';
 import { BrandWordmark } from '@/components/landing/BrandWordmark';
 // ADN-UX-3D-INTEGRATION-001: el NÚCLEO ADN como firma de fondo del hero —
@@ -372,206 +379,6 @@ function HeroHeadline() {
     </h1>
   );
 }
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   LOS CUATRO MALABARES — pieza editorial ESTÁTICA del hero (decorativa,
-   aria-hidden; lectura accesible completa vía sr-only en el bloque padre)
-   ─────────────────────────────────────────────────────────────────────────
-   ADN-LANDING-FINAL-POLISH-003 §5:
-   - ELIMINADO por completo el movimiento vertical cíclico (la flotación
-     `y:[0,-6,0] repeat:Infinity` del diseño anterior) y con él cualquier
-     bucle, marquee o retorno: la pieza es ESTÁTICA — sin framer-motion —
-     y se lee perfecta desde la primera pintura, con o sin movimiento.
-   - Composición asimétrica tipo mesa de edición: los cuatro problemas reales
-     conviven en una misma escena y cada uno tiene identidad gráfica propia:
-       N.01 ventas en cuadernos   → papel pautado con margen de cuaderno
-       N.02 inventario en papel   → retícula de hoja de control (celdas)
-       N.03 costos a ojo          → anotación serif con subrayado manual
-       N.04 deudas en chats       → fragmento de conversación (burbuja)
-   - Recursos sobrios: numeración editorial, hairlines, un solo acento verde.
-   - Rotaciones ligeras FIJAS (±1.5°): transmiten el desorden sin animar nada.
-   - Posiciones en % sobre un contenedor con aspect-ratio: la composición
-     escala sin solapes de 1024 a 1920 (validado en RESPONSIVE_VISUAL_VALIDATION).
-   ======================================================================== */
-const SHEET_CELLS: ReadonlyArray<'tick' | 'cross' | 'blank'> = [
-  'tick', 'blank', 'blank', 'cross',
-  'blank', 'tick', 'blank', 'blank',
-  'cross', 'blank', 'blank', 'tick',
-  'blank', 'cross', 'blank', 'blank',
-];
-
-function SceneLabel({ n, context, className = '' }: { n: string; context: string; className?: string }) {
-  return (
-    <span
-      className={`absolute -top-[9px] bg-[#05070A] px-2 font-mono text-[9px] uppercase tracking-[0.28em] text-white/35 ${className}`}
-    >
-      {n} — {context}
-    </span>
-  );
-}
-
-function ProblemsEditorialScene({ exitProgress }: { exitProgress?: MotionValue<number> | null }) {
-  /* ADN-005 — coreografía de salida: al consumirse el pasillo del Acto 1, los
-     cuatro fragmentos del caos SE RECOGEN hacia la línea ADN (borde derecho)
-     — «lo disperso → un solo sistema». Sin progreso de salida (móvil,
-     reduced-motion, flujo) la pieza permanece ESTÁTICA (misión 003 §5). */
-  return (
-    <div
-      aria-hidden="true"
-      className="relative hidden lg:block w-full max-w-[440px] aspect-[440/330] select-none [@media(max-height:800px)_and_(min-height:761px)]:max-w-[390px]! [@media(max-height:760px)_and_(min-height:661px)]:max-w-[340px]! [@media(max-height:660px)]:max-w-[300px]!"
-    >
-      {/* Marcas de registro — la mesa de edición */}
-      <span className="absolute top-0 left-0 h-3 w-3 border-t border-l border-white/20" />
-      <span className="absolute top-0 right-0 h-3 w-3 border-t border-r border-white/20" />
-      <span className="absolute bottom-0 left-0 h-3 w-3 border-b border-l border-white/20" />
-      <span className="absolute bottom-0 right-0 h-3 w-3 border-b border-r border-white/20" />
-
-      {/* N.01 — ventas en cuadernos: papel pautado con margen verde */}
-      <DriftFragment
-        mv={exitProgress}
-        className="absolute left-[0%] top-[1%] w-[52%] rotate-[-1.5deg]"
-        base={-1.5}
-        x={70} y={-44} r={-2}
-        range={[0.05, 0.62]}
-      >
-        <div
-          className="relative border border-white/[0.09] bg-white/[0.02] px-4 pb-4 pt-3"
-          style={{
-            backgroundImage:
-              'repeating-linear-gradient(to bottom, transparent 0px, transparent 23px, rgba(255,255,255,0.055) 23px, rgba(255,255,255,0.055) 24px)',
-          }}
-        >
-          <span className="absolute bottom-0 top-0 left-[26px] w-px bg-[#22c55e]/35" />
-          <SceneLabel n="N.01" context="cuaderno" className="left-3" />
-          <p className="pl-7 pt-[2px] font-[family-name:var(--font-editorial)] italic text-white/85" style={{ fontSize: 'clamp(20px, 2.1vw, 27px)', lineHeight: 1.15 }}>
-            ventas en<br />cuadernos
-          </p>
-        </div>
-      </DriftFragment>
-
-      {/* N.02 — inventario en papel: hoja de control con celdas */}
-      <DriftFragment
-        mv={exitProgress}
-        className="absolute right-[1%] top-[28%] w-[45%] rotate-[1.25deg]"
-        base={1.25}
-        x={120} y={-12} r={1.5}
-        range={[0.16, 0.72]}
-      >
-        <div className="relative border border-white/[0.09] bg-white/[0.02] p-3">
-          <SceneLabel n="N.02" context="papel" className="left-3" />
-          <p className="mb-2.5 mt-1 font-mono text-[10px] uppercase tracking-[0.22em] text-white/55">
-            inventario<br />en papel
-          </p>
-          <div className="grid grid-cols-4 border border-white/[0.09]">
-            {SHEET_CELLS.map((cell, i) => (
-              <span
-                key={i}
-                className="flex h-[22px] items-center justify-center border border-white/[0.07] font-mono text-[10px]"
-              >
-                {cell === 'tick' && <span className="text-[#22c55e]">✓</span>}
-                {cell === 'cross' && <span className="text-white/30">×</span>}
-              </span>
-            ))}
-          </div>
-        </div>
-      </DriftFragment>
-
-      {/* N.03 — costos a ojo: anotación serif con subrayado manual (SVG fijo) */}
-      <DriftFragment
-        mv={exitProgress}
-        className="absolute left-[7%] top-[58%] w-[46%] rotate-[-0.75deg]"
-        base={-0.75}
-        x={150} y={-72} r={-2.5}
-        range={[0.28, 0.86]}
-      >
-        <div className="relative pt-1">
-          <SceneLabel n="N.03" context="estimación" className="left-2" />
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/55">costos</p>
-          <p className="font-[family-name:var(--font-editorial)] italic text-white/85" style={{ fontSize: 'clamp(30px, 3vw, 42px)', lineHeight: 1.05 }}>
-            a ojo
-          </p>
-          <svg viewBox="0 0 120 10" className="mt-0.5 h-[9px] w-[46%]" preserveAspectRatio="none">
-            <path d="M2 7 Q 30 2.5 60 6 T 118 4.5" fill="none" stroke="#22c55e" strokeWidth="2.4" strokeLinecap="round" opacity="0.9" />
-          </svg>
-        </div>
-      </DriftFragment>
-
-      {/* N.04 — deudas en chats: fragmento de conversación (puntos estáticos) */}
-      <DriftFragment
-        mv={exitProgress}
-        className="absolute bottom-[8%] right-[2%] w-[52%] rotate-[1deg]"
-        base={1}
-        x={190} y={30} r={2}
-        range={[0.34, 0.95]}
-      >
-        <div className="relative rounded-2xl rounded-bl-sm border border-white/[0.11] bg-white/[0.03] px-4 py-3">
-          <SceneLabel n="N.04" context="chats" className="right-3" />
-          <p className="font-mono text-[11px] leading-relaxed text-white/65">
-            deudas <span className="text-white/40">en</span> chats
-          </p>
-          <span className="mt-2 flex gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-white/25" />
-            <span className="h-1.5 w-1.5 rounded-full bg-white/25" />
-            <span className="h-1.5 w-1.5 rounded-full bg-white/25" />
-          </span>
-        </div>
-      </DriftFragment>
-
-      {/* Pie editorial — el mensaje aprobado, en la base de la mesa */}
-      <DriftFragment
-        mv={exitProgress}
-        className="absolute bottom-0 left-[7%] font-mono text-[10px] uppercase tracking-[0.26em] text-white/40"
-        fadeOnly
-        range={[0.1, 0.55]}
-      >
-        Lo disperso — <span className="text-[#22c55e]">un solo sistema</span>
-      </DriftFragment>
-    </div>
-  );
-}
-
-/* Fragmento del caos que SE RECOGE hacia la línea ADN durante la salida del
-   Acto 1 (solo escritorio con movimiento). Sin `mv` (móvil / reduced-motion)
-   renderiza el div estático ORIGINAL — píxel-idéntico a la misión 003.
-   El motion.div hereda el className completo: la rotación base viaja en el
-   transform inline (mismo ángulo que la clase en reposo → píxel-idéntico). */
-function DriftFragment({
-  mv, className, base = 0, x = 0, y = 0, r = 0, range, fadeOnly = false,
-  children,
-}: {
-  mv?: MotionValue<number> | null;
-  className: string;
-  base?: number;
-  x?: number;
-  y?: number;
-  r?: number;
-  range: [number, number];
-  fadeOnly?: boolean;
-  children: React.ReactNode;
-}) {
-  /* Hooks estables: si no hay progreso se usa un MotionValue neutro. */
-  const neutral = useMotionValue(0);
-  const source = mv ?? neutral;
-  const translate = useTransform(
-    source,
-    range,
-    [`rotate(${base}deg)`, `translate3d(${x}px, ${y}px, 0px) rotate(${base + r}deg)`],
-  );
-  const opacity = useTransform(source, range, [1, 0.06]);
-
-  if (!mv) return <div className={className}>{children}</div>;
-
-  return (
-    <motion.div
-      aria-hidden="true"
-      className={className}
-      style={fadeOnly ? { opacity } : { transform: translate, opacity }}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
 /* ═══════════════════════════════════════════════════════════════════════════
    CINTA EDITORIAL — módulos REALES de la plataforma (sin datos inventados)
    Pausa al hover; estática con prefers-reduced-motion (CSS en globals.css).
@@ -625,10 +432,11 @@ export interface HeroSectionProps {
   setShowMobileNav: (v: boolean) => void;
   setShowCommandPalette?: (v: boolean) => void;
   setLoginDefaultTab?: (tab: 'login' | 'register') => void;
-  onOpenDemo?: () => void;
   /* ADN-005 — progreso de salida del Acto 1 (0→1 durante el pasillo fijado).
-     Solo presente en escritorio con movimiento permitido; los fragmentos del
-     caos se recogen hacia la línea ADN con este valor. */
+     Solo presente en escritorio con movimiento permitido; la firma 3D se
+     recede con este valor. Los fragmentos del caos ya no viven aquí: su
+     pieza editorial y el selector de caminos pasaron a PathsSection
+     (segunda presentación, ADN-ENHANCED-AMBIENT-001). */
   exitProgress?: MotionValue<number> | null;
 }
 
@@ -642,20 +450,16 @@ export default function HeroSection({
   setShowMobileNav,
   setShowCommandPalette,
   setLoginDefaultTab,
-  onOpenDemo,
   exitProgress,
 }: HeroSectionProps) {
-  const [searchFocused, setSearchFocused] = React.useState(false);
   const reduceMotion = useReducedMotion();
 
-  // FIX #006: Search input connected to Command Palette via prop
+  // FIX #006 → ADN-ENHANCED-AMBIENT-001: el trigger ⌘K (ahora un botón real)
+  // sigue conectado a la Command Palette vía prop.
   const handleSearchFocus = () => {
-    setSearchFocused(true);
     // Notify parent to open Command Palette
     if (setShowCommandPalette) setShowCommandPalette(true);
   };
-
-  const handleSearchBlur = () => setSearchFocused(false);
 
   /* ADN-005: este componente ES la escena del Acto 1 — llena la caja fijada
      (h-full dentro de .act-scene--pinned). El header fijo ya no vive aquí:
@@ -795,196 +599,40 @@ export default function HeroSection({
                       Conocer las funcionalidades
                     </button>
                   </motion.div>
-                </div>
 
-                {/* Pieza memorable ESTÁTICA (ADN-LANDING-FINAL-POLISH-003 §5):
-                    los cuatro malabares como fragmentos editoriales sobre la
-                    mesa — sin bucles ni movimiento automático */}
-                <div className="lg:col-span-5 mt-10 lg:mt-0 flex items-center">
-                  <ProblemsEditorialScene exitProgress={exitProgress} />
-                </div>
-              </div>
-
-              {/* ── SELECTOR DE TRES CAMINOS (FIX-ENTRY 2026-09-20) ──
-                  Una decisión, tres intenciones — NO tres botones iguales.
-                  Jerarquía derivada del usuario, no arbitraria:
-                    1. Ficha de Costo (PRIMARIA)   → la única promesa «gratis» real.
-                    2. Entrar a ADNegocio (SECUNDARIA) → plataforma completa, requiere cuenta.
-                    3. Ver demostración (EXPLORATORIA) → conocer el producto, sin registro.
-                  Reestilo editorial: numeración mono, hairline y flecha — la
-                  estructura (eyebrow + título + descripción + acción) conserva la
-                  diferenciación accesible; 1 tab stop por tarjeta, target ≥44px. */}
-              <motion.div
-                initial={reduceMotion ? false : { opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 1.42, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-                className="mt-[clamp(14px,2.6svh,44px)] w-full [@media(max-height:950px)]:mt-[clamp(6px,1.4svh,22px)] [@media(max-height:760px)]:mt-[clamp(4px,0.9svh,12px)]!"
-              >
-                {/* ADN-005: cabecera del selector fusionada con la navegación
-                    secundaria (búsqueda ⌘K + explorar) — una sola fila, la
-                    búsqueda abre la misma paleta que antes. */}
-                <div className="flex items-center gap-4 sm:gap-5 mb-4 [@media(max-height:1100px)]:mb-2 [@media(max-height:950px)]:mb-2">
-                  <h2 className="text-base sm:text-lg font-semibold text-white/85 tracking-tight whitespace-nowrap">
-                    ¿Qué quieres hacer?
-                  </h2>
-                  <span className="h-px flex-1 bg-white/[0.08]" aria-hidden="true" />
-                  <div
-                    className={`relative hidden sm:flex items-center gap-2.5 px-3.5 py-2 rounded-lg border transition-all duration-300 w-64 ${
-                      searchFocused
-                        ? 'bg-white/[0.05] border-[#22c55e]/40 shadow-[0_0_24px_rgba(34,197,94,0.07)]'
-                        : 'bg-white/[0.03] border-white/[0.08] hover:border-white/[0.16]'
-                    }`}
+                  {/* ── BUSCADOR — accesible desde el primer momento ──
+                      (ADN-ENHANCED-AMBIENT-001 · PARTE 1): el selector de
+                      caminos y los fragmentos editoriales se trasladaron a
+                      PathsSection (segunda presentación); la búsqueda ⌘K
+                      permanece en el hero como trigger editorial propio —
+                      abre la MISMA paleta de comandos de siempre. Antes era
+                      un input readOnly con onFocus; ahora es un botón real
+                      (target ≥36px, visible también en móvil). */}
+                  <motion.div
+                    initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 1.36, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+                    className="mt-[clamp(10px,2svh,26px)] [@media(max-height:950px)]:mt-[clamp(6px,1.2svh,16px)] [@media(max-height:760px)]:mt-2!"
                   >
-                    <Search className="w-3.5 h-3.5 text-white/30 shrink-0" />
-                    <input
-                      type="text"
-                      placeholder="Buscar en la plataforma…"
-                      className="flex-1 min-w-0 bg-transparent font-mono text-[11px] text-white/70 placeholder-white/30 outline-none"
-                      onFocus={handleSearchFocus}
-                      onBlur={handleSearchBlur}
-                      readOnly
+                    <button
+                      type="button"
+                      onClick={handleSearchFocus}
                       aria-label="Buscar funciones"
-                    />
-                    <kbd className="flex items-center px-1.5 py-0.5 rounded-md bg-white/[0.05] border border-white/[0.08] text-[9px] text-white/35 font-mono">
-                      ⌘K
-                    </kbd>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => document.querySelector('#features')?.scrollIntoView({ behavior: 'smooth' })}
-                    className="group hidden md:flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 rounded-md"
-                    aria-label="Explorar funcionalidades"
-                  >
-                    <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/40 group-hover:text-white/70 transition-colors">
-                      Explorar
-                    </span>
-                    <motion.span
-                      animate={reduceMotion ? undefined : { y: [0, 5, 0] }}
-                      transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-                      className="inline-flex"
+                      data-testid="hero-search"
+                      className="group flex w-full max-w-sm items-center gap-2.5 px-3.5 py-2.5 rounded-lg border border-white/[0.08] bg-white/[0.03] text-left transition-all duration-300 hover:border-white/[0.16] hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070A]"
                     >
-                      <ChevronDown className="w-4 h-4 text-white/40 group-hover:text-white/70 transition-colors" />
-                    </motion.span>
-                  </button>
+                      <Search className="w-3.5 h-3.5 text-white/30 shrink-0 group-hover:text-white/50 transition-colors" aria-hidden="true" />
+                      <span className="flex-1 min-w-0 truncate font-mono text-[11px] text-white/50 group-hover:text-white/65 transition-colors">
+                        Buscar en la plataforma…
+                      </span>
+                      <kbd className="flex items-center px-1.5 py-0.5 rounded-md bg-white/[0.05] border border-white/[0.08] text-[9px] text-white/35 font-mono">
+                        ⌘K
+                      </kbd>
+                    </button>
+                  </motion.div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 text-left">
-
-                  {/* ── CAMINO 1 · PRIMARIA — Ficha de Costo gratis ── */}
-                  <motion.a
-                    href="/fc/"
-                    data-testid="path-ficha-costo"
-                    aria-label="Ficha de Costo gratis, módulo de ADNegocio. Crea y calcula fichas conforme a la Resolución 148 de 2023, con tu cuenta de Google o como invitado."
-                    onClick={(e) => {
-                      e.preventDefault();
-                      void enterFichaDeCosto(() => { if (setLoginDefaultTab) setLoginDefaultTab('login'); setShowLoginModal(true); });
-                    }}
-                    className="group relative flex flex-col rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5 [@media(max-height:1100px)]:py-3 [@media(max-height:950px)]:py-2.5 [@media(max-height:760px)]:py-2! transition-all duration-300 hover:border-[#22c55e]/45 hover:bg-white/[0.045] hover:-translate-y-0.5 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070A]"
-                  >
-                    <span className="flex items-center justify-between mb-5 [@media(max-height:1100px)]:mb-2.5" aria-hidden="true">
-                      <span className="w-9 h-9 rounded-lg border border-white/10 bg-white/[0.04] flex items-center justify-center">
-                        <Calculator className="w-[18px] h-[18px] text-[#22c55e]" strokeWidth={1.5} />
-                      </span>
-                      <span className="px-2.5 py-0.5 rounded-full border border-[#22c55e]/40 text-[10px] font-bold uppercase tracking-widest text-[#22c55e]">
-                        Gratis
-                      </span>
-                    </span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/40 mb-2" aria-hidden="true">
-                      01 — Ficha de Costo · Res. 148/2023
-                    </span>
-                    <span className="text-lg font-bold text-white tracking-tight mb-1.5 [@media(max-height:1100px)]:text-base [@media(max-height:660px)]:text-sm!">
-                      Ficha de Costo gratis
-                    </span>
-                    <span className="text-[13px] leading-relaxed text-white/55 mb-6 [@media(max-height:1100px)]:mb-2.5 [@media(max-height:1100px)]:line-clamp-2 [@media(max-height:760px)_and_(min-height:661px)]:text-xs! [@media(max-height:660px)]:text-[11px]!">
-                      Crea y calcula fichas conforme a la Res. 148/2023. Con tu cuenta de Google o como invitado — sin instalar nada.
-                    </span>
-                    <span className="mt-auto inline-flex items-center gap-2 text-sm font-bold text-[#22c55e] [@media(max-height:760px)_and_(min-height:661px)]:text-xs! [@media(max-height:660px)]:text-[11px]!" aria-hidden="true">
-                      Crear ficha gratis
-                      <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transform-none" />
-                    </span>
-                  </motion.a>
-
-                  {/* ── CAMINO 2 · SECUNDARIA — Entrar a ADNegocio ── */}
-                  <motion.a
-                    href="/"
-                    data-testid="path-costpro"
-                    aria-label="Entrar a ADNegocio, la plataforma completa: tiendas, inventario, punto de venta y vitrina digital. Requiere cuenta."
-                    onClick={(e) => {
-                      e.preventDefault();
-                      // CP-AUTH-RESILIENCE-003 (2026-11-08): el CTA «Entrar a la plataforma»
-                      // JAMÁS recarga ni navega con `window.location.assign('/')`.
-                      // Antes confiaba en la PRESENCIA de `sb-*-auth-token` (no prueba
-                      // de autenticación): con un token residual/vencido, la
-                      // verificación del shell expulsaba al landing de nuevo y el
-                      // usuario quedaba atrapado en recargas sin ver el modal.
-                      // Ahora: recuperación real vía Supabase Auth
-                      // (src/lib/auth-recovery.ts) — sesión válida → shell reactivo;
-                      // irrecuperable → limpieza controlada + modal; auth caída →
-                      // modal con reconexión. El modal queda SIEMPRE disponible.
-                      void entrarACostpro({
-                        openLogin: () => {
-                          if (setLoginDefaultTab) setLoginDefaultTab('login');
-                          setShowLoginModal(true);
-                        },
-                        setLoginDefaultTab,
-                      });
-                    }}
-                    className="group relative flex flex-col rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5 [@media(max-height:1100px)]:py-3 [@media(max-height:950px)]:py-2.5 [@media(max-height:760px)]:py-2! transition-all duration-300 hover:border-[#22c55e]/45 hover:bg-white/[0.045] hover:-translate-y-0.5 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070A]"
-                  >
-                    <span className="flex items-center justify-between mb-5 [@media(max-height:1100px)]:mb-2.5" aria-hidden="true">
-                      <span className="w-9 h-9 rounded-lg border border-white/10 bg-white/[0.04] flex items-center justify-center">
-                        <LayoutGrid className="w-[18px] h-[18px] text-white/65" strokeWidth={1.5} />
-                      </span>
-                    </span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/40 mb-2" aria-hidden="true">
-                      02 — Plataforma completa
-                    </span>
-                    <span className="text-lg font-bold text-white tracking-tight mb-1.5 [@media(max-height:1100px)]:text-base [@media(max-height:660px)]:text-sm!">
-                      Entrar a ADNegocio
-                    </span>
-                    <span className="text-[13px] leading-relaxed text-white/55 mb-6 [@media(max-height:1100px)]:mb-2.5 [@media(max-height:1100px)]:line-clamp-2 [@media(max-height:760px)_and_(min-height:661px)]:text-xs! [@media(max-height:660px)]:text-[11px]!">
-                      Gestiona todas tus tiendas: inventario, punto de venta, reportes y vitrina digital en un solo lugar.
-                    </span>
-                    <span className="mt-auto inline-flex items-center gap-2 text-sm font-bold text-[#22c55e] [@media(max-height:760px)_and_(min-height:661px)]:text-xs! [@media(max-height:660px)]:text-[11px]!" aria-hidden="true">
-                      Entrar
-                      <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transform-none" />
-                    </span>
-                  </motion.a>
-
-                  {/* ── CAMINO 3 · EXPLORATORIA — Ver demostración ── */}
-                  <motion.button
-                    type="button"
-                    data-testid="path-demo"
-                    aria-label="Ver demostración de ADNegocio: recorre la plataforma en dos minutos, sin registro."
-                    onClick={onOpenDemo}
-                    className="group relative flex flex-col rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5 [@media(max-height:1100px)]:py-3 [@media(max-height:950px)]:py-2.5 [@media(max-height:760px)]:py-2! transition-all duration-300 hover:border-[#22c55e]/45 hover:bg-white/[0.045] hover:-translate-y-0.5 motion-reduce:transform-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070A] text-left cursor-pointer"
-                  >
-                    <span className="flex items-center justify-between mb-5 [@media(max-height:1100px)]:mb-2.5" aria-hidden="true">
-                      <span className="w-9 h-9 rounded-lg border border-white/10 bg-white/[0.04] flex items-center justify-center">
-                        <PlayCircle className="w-[18px] h-[18px] text-white/65" strokeWidth={1.5} />
-                      </span>
-                    </span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/40 mb-2" aria-hidden="true">
-                      03 — Sin registro
-                    </span>
-                    <span className="text-lg font-bold text-white tracking-tight mb-1.5 [@media(max-height:1100px)]:text-base [@media(max-height:660px)]:text-sm!">
-                      Ver demostración
-                    </span>
-                    <span className="text-[13px] leading-relaxed text-white/55 mb-6 [@media(max-height:1100px)]:mb-2.5 [@media(max-height:1100px)]:line-clamp-2 [@media(max-height:760px)_and_(min-height:661px)]:text-xs! [@media(max-height:660px)]:text-[11px]!">
-                      Recorre la plataforma en 2 minutos y descubre cómo automatiza tus fichas de costo.
-                    </span>
-                    <span className="mt-auto inline-flex items-center gap-2 text-sm font-bold text-white/85 group-hover:text-white transition-colors" aria-hidden="true">
-                      Ver demo
-                      <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transform-none" />
-                    </span>
-                  </motion.button>
-                </div>
-              </motion.div>
-
-              {/* ADN-005: la búsqueda (⌘K) y «Explorar» viven ahora en la
-                  cabecera del selector de caminos (una sola fila editorial).
-                  La cinta inferior conserva el ritmo al pie de la escena. */}
-
+              </div>
             </div>
           </div>
 

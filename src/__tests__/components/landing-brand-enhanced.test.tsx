@@ -185,17 +185,23 @@ describe('ADN-BRAND-REBUILD-001 — BrandWordmark', () => {
   });
 
   it('contrato ADN-LANDING-FINAL-POLISH-003: pieza de problemas ESTÁTICA y máscara de la «g»', () => {
-    const hero = read('src/components/landing/HeroSection.tsx');
-    // §5: sin ciclo vertical — la flotación cíclica de los chips está eliminada
-    // (el único bucle restante del hero es el micro-indicador de scroll,
-    // aprobado en 002 y ajeno a esta pieza)
-    expect(hero).not.toContain('y: [0, -6, 0]');
-    expect(hero).toContain('ProblemsEditorialScene');
-    expect(hero).not.toContain('ChaosToOrderChips');
+    // ADN-ENHANCED-AMBIENT-001 (PARTE 1): la pieza editorial N.01–N.04 se
+    // TRASLADÓ del hero a PathsSection (segunda presentación) — misma pieza
+    // estática (sin DriftFragment: la coreografía de salida del Acto 1
+    // desaparece con la reubicación), sin framer-motion.
+    const paths = read('src/components/landing/PathsSection.tsx');
+    expect(paths).toContain('ProblemsEditorialScene');
+    expect(paths).not.toContain('DriftFragment');
+    expect(paths).not.toContain('exitProgress');
     // Los cuatro problemas reales siguen presentes, cada uno con identidad
     for (const label of ['ventas en', 'inventario', 'a ojo', 'deudas']) {
-      expect(hero).toContain(label);
+      expect(paths).toContain(label);
     }
+    // El hero ya no contiene la pieza (el primer pantallazo es limpio)
+    const hero = read('src/components/landing/HeroSection.tsx');
+    expect(hero).not.toContain('ProblemsEditorialScene');
+    expect(hero).not.toContain('y: [0, -6, 0]');
+    expect(hero).not.toContain('ChaosToOrderChips');
     // §4: la máscara del titular cubre la descendente de la «g» (Instrument Serif)
     expect(hero).toContain('pb-[0.34em]');
     expect(hero).toContain("y: '146%'");
@@ -205,13 +211,37 @@ describe('ADN-BRAND-REBUILD-001 — BrandWordmark', () => {
     expect(brand).toContain('WORDMARK_INK_BOTTOM');
   });
 
-  it('contrato de fuente: el hero mantiene los 3 caminos de entrada (FIX-ENTRY)', () => {
+  it('contrato de fuente: los caminos viven en PathsSection con los MISMOS testids y handlers', () => {
+    // ADN-ENHANCED-AMBIENT-001 (PARTE 1): los caminos viven en PathsSection
+    // con los MISMOS testids, handlers y recuperaciones reales; el hero
+    // conserva su CTA principal (entrarACostpro) y el buscador ⌘K.
+    const paths = read('src/components/landing/PathsSection.tsx');
+    // Los testids viajan en el array de datos PATHS (data-testid={p.testid})
+    expect(paths).toContain("testid: 'path-ficha-costo'");
+    expect(paths).toContain("testid: 'path-costpro'");
+    expect(paths).toContain("testid: 'path-demo'");
+    // Los caminos conservan la recuperación real de sesión (sin recargas;
+    // entrarACostpro → auth-recovery, ficha → fcEntry — mismos módulos del hero)
+    expect(paths).toContain('entrarACostpro');
+    expect(paths).toContain('enterFichaDeCosto');
+    expect(paths).toContain("from '@/lib/auth-recovery'");
+    expect(paths).toContain("from '@/lib/fcEntry'");
+    // El hero conserva: CTA de entrada real + buscador (primer pantallazo)
     const hero = read('src/components/landing/HeroSection.tsx');
-    expect(hero).toContain('data-testid="path-ficha-costo"');
-    expect(hero).toContain('data-testid="path-costpro"');
-    expect(hero).toContain('data-testid="path-demo"');
-    // El CTA principal conserva la recuperación real de sesión (sin recargas)
     expect(hero).toContain('entrarACostpro');
-    expect(hero).toContain('enterFichaDeCosto');
+    expect(hero).toContain('data-testid="hero-search"');
+    expect(hero).toContain('setShowCommandPalette');
+  });
+
+  it('contrato ADN-ENHANCED-AMBIENT-001: segunda presentación registrada en cine y flujo', () => {
+    // El registro cinematográfico contiene la escena de caminos del capítulo 0
+    const registry = read('src/components/landing/cinema/sceneRegistry.tsx');
+    expect(registry).toContain('chapter: 0');
+    expect(registry).toContain("inKind: 'sweep'");
+    // LandingPage la inyecta con props vivas en AMBOS modos
+    const landing = read('src/app/LandingPage.tsx');
+    expect(landing).toContain('PathsSection');
+    expect(landing).toContain('variant="scene"');
+    expect(landing).toContain('variant="flow"');
   });
 });

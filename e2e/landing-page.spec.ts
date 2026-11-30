@@ -25,11 +25,42 @@ test.describe('Landing Page', () => {
     expect(linkCount).toBeGreaterThanOrEqual(2);
   });
 
-  test('should display hero section', async ({ page }) => {
+  /**
+   * ADN-ENHANCED-AMBIENT-001 (PARTE 1): los tres caminos viven en la segunda
+   * presentación del landing (escena del capítulo INICIO en modo cine /
+   * bloque en flujo tras el hero). Avanza el scroll — corredor del escenario
+   * o página — hasta revelarlos; no hace clic.
+   */
+  async function revealPaths(page: import('@playwright/test').Page) {
+    const target = page.getByTestId('path-ficha-costo');
+    // Determinista: reinicia al inicio del corredor y avanza EXACTAMENTE un
+    // viewport por paso (1 escena por viewport en cine), esperando el snap
+    // direccional (0.18-0.55 s + retardo) antes de cada comprobación.
+    for (let round = 0; round < 3; round++) {
+      if (await target.isVisible().catch(() => false)) return;
+      await page.mouse.wheel(0, -30000);
+      await page.waitForTimeout(1600);
+      for (let i = 0; i < 4; i++) {
+        if (await target.isVisible().catch(() => false)) return;
+        const vh = await page.evaluate(() => window.innerHeight);
+        await page.mouse.wheel(0, vh);
+        await page.waitForTimeout(1600);
+      }
+    }
+  }
+
+  test('should display hero section with simplified first presentation', async ({ page }) => {
     await waitForLandingPage(page);
 
-    // FIX-ENTRY (2026-09-20): el hero presenta un selector de 3 caminos
-    // (Ficha de Costo · COSTPRO · Demostración) — ya no «Comenzar Gratis».
+    // ADN-ENHANCED-AMBIENT-001 (PARTE 1): el primer pantallazo concentra
+    // identidad + mensaje + buscador; el selector de caminos vive en la
+    // segunda presentación. El buscador ⌘K permanece en el hero.
+    await expect(page.getByTestId('hero-search')).toBeVisible({ timeout: 10000 });
+
+    // Los 3 caminos (Ficha de Costo · COSTPRO · Demostración) siguen
+    // disponibles: se revelan avanzando el scroll y se verifican visibles.
+    await revealPaths(page);
+
     const fcPath = page.getByTestId('path-ficha-costo');
     await expect(fcPath).toBeVisible({ timeout: 10000 });
 

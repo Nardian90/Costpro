@@ -421,7 +421,9 @@ function DashboardViewImpl({ embedded = false, aside = undefined }: { embedded?:
 /** Small summary pill for SalesSummary detail metrics */
 function SummaryPill({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <div className="flex items-center gap-2 p-3 rounded-xl bg-card border border-border/50">
+    /* ADN-ENHANCED-AMBIENT-001 (PARTE 3): tarjeta de indicador con fondo
+       rgba al 86% en dark+enhanced (el núcleo 3D se intuye detrás). */
+    <div className="adn-surface-translucent flex items-center gap-2 p-3 rounded-xl bg-card border border-border/50">
       <div className="text-muted-foreground">{icon}</div>
       <div className="min-w-0">
         <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wider truncate">{label}</p>
