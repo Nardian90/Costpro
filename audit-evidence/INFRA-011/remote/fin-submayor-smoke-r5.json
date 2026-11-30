@@ -1,0 +1,51 @@
+{
+  "fecha": "2026-11-30T18:57:11.286Z",
+  "ref": "lguovmvrozxgssupkwpf",
+  "pasos": [
+    {
+      "n": "sin-filtro: HTTP 200 + indicadores",
+      "ok": true,
+      "d": "movimientos=376 · asientos=188 · debe=445080 · haber=445080 · dif=0 · equilibrados=188 · desequilibrados=0"
+    },
+    {
+      "n": "sin-filtro: equilibrio comparte universo con asientos (R5)",
+      "ok": true,
+      "d": "188+0=188 vs asientos=188"
+    },
+    {
+      "n": "filtro cuenta=PAS_SERV_PEND (Servicios pendientes de pago): HTTP 200",
+      "ok": true,
+      "d": "movimientos=173 · asientos=173 · equilibrados=173 · desequilibrados=0"
+    },
+    {
+      "n": "filtro cuenta: R5 — equilibrio con el MISMO universo de asientos",
+      "ok": true,
+      "d": "173+0 = 173 vs asientos=173"
+    },
+    {
+      "n": "fin_get_entry_detail: comprobación de partida doble",
+      "ok": true,
+      "d": "asiento=0b2a0264… · debe=100 · haber=100 · equilibrado=true · partidas=2"
+    },
+    {
+      "n": "fin_get_entries_for_document: trazabilidad al documento",
+      "ok": true,
+      "d": "documento=FIX17-P1 · asientos del documento=1"
+    },
+    {
+      "n": "gate F2 negativo (sin identidad): ERR_UNAUTHORIZED",
+      "ok": true,
+      "d": "HTTP 400"
+    }
+  ],
+  "contexto": {
+    "store_id": "9635e633-387f-411d-bc15-7d2b6179aae4",
+    "store_name": "Enervida",
+    "dmin": "2026-11-13",
+    "dmax": "2026-11-24",
+    "asientos": 188,
+    "admin": "0c13aa78-0411-4eb0-b766-ce9dcd6b58c3"
+  },
+  "resultado": "OK",
+  "fin": "2026-11-30T18:57:19.062Z"
+}

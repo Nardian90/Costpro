@@ -106,6 +106,19 @@ describe('migración 20261130120000 — submayor contable: contrato estático', 
     expect(s).toContain('WHERE m.entry_id IN (SELECT id FROM entries_set)');
   });
 
+  it('R5 (revisión): equilibrio sobre los asientos VISIBLES del filtro', () => {
+    const s = mig();
+    // El universo de entry_totals son los asientos con al menos una línea
+    // en el conjunto filtrado (comparte universo con el indicador
+    // «Asientos»); con filtro de cuenta ya no mezcla los asientos del
+    // período completo con los visibles en el panel.
+    expect(s).toContain('WHERE m.entry_id IN (SELECT entry_id FROM lines)');
+    // El equilibrio de cada asiento se evalúa sobre TODAS sus líneas
+    // (hecho del asiento completo, no de las líneas que pasan el filtro).
+    expect(s).toContain("'asientos_equilibrados', (SELECT count(*) FROM entry_totals WHERE abs(debe - haber) <= 0.01)");
+    expect(s).toContain("'asientos_desequilibrados', (SELECT count(*) FROM entry_totals WHERE abs(debe - haber) > 0.01)");
+  });
+
   it('saldo acumulado naturaleza-aware sobre el conjunto completo', () => {
     const s = mig();
     // Naturaleza: activo/gasto débito−crédito; resto crédito−débito

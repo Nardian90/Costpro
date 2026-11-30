@@ -195,14 +195,21 @@ BEGIN
     WHERE (p_category IS NULL OR m.category_code = p_category)
       AND (p_currency IS NULL OR coalesce(m.currency_origin, m.currency) = p_currency)
   ),
-  -- Totales por ASIENTO sobre TODAS sus líneas (el equilibrio es un hecho
-  -- del asiento completo, no de las líneas que pasen el filtro de cuenta).
+  -- Totales por ASIENTO sobre TODAS sus líneas. PULIDO R5
+  -- (CP-FIN-SUBMAYOR-REVIEW-001): el UNIVERSO pasa a ser los asientos
+  -- VISIBLES en el filtro (los que tienen al menos una línea en `lines`) —
+  -- así el indicador «Equilibrio» comparte universo con «Asientos» y el
+  -- panel no mezcla 188 asientos del período con 173 visibles — pero el
+  -- equilibrio de cada asiento se evalúa sobre TODAS sus líneas (es un
+  -- hecho del asiento completo, no de las líneas que pasen el filtro de
+  -- cuenta). Sin filtro de cuenta/moneda el conjunto de asientos es el
+  -- mismo (mismos entry_ids) y el resultado es idéntico al previo.
   entry_totals AS (
     SELECT m.entry_id,
            round(sum(CASE WHEN m.sense = 'debito' THEN m.amount_cup ELSE 0 END), 2) AS debe,
            round(sum(CASE WHEN m.sense = 'credito' THEN m.amount_cup ELSE 0 END), 2) AS haber
     FROM public.fin_movements m
-    WHERE m.entry_id IN (SELECT id FROM entries_set)
+    WHERE m.entry_id IN (SELECT entry_id FROM lines)
     GROUP BY m.entry_id
   ),
   -- Contrapartidas por (asiento, cuenta): las OTRAS categorías del asiento
