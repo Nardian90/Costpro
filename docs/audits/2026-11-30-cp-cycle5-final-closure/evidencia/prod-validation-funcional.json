@@ -1,0 +1,272 @@
+{
+ "startedAt": "2026-11-30T18:44:12.685Z",
+ "checks": [
+  {
+   "name": "F1.P3_presente",
+   "ok": true,
+   "detail": {
+    "sha256_def": "17719b849faf5f3a…"
+   }
+  },
+  {
+   "name": "F1.P3_cuerpo_identico_a_migracion",
+   "ok": true,
+   "detail": {
+    "nota": "comparación por cuerpo (normalización de comentarios de cabecera)"
+   }
+  },
+  {
+   "name": "A1.partida_doble_rpc",
+   "ok": true,
+   "detail": {
+    "debe": 75625516.91,
+    "haber": 75625516.91,
+    "dif": 0
+   }
+  },
+  {
+   "name": "A2.debe_rpc_vs_sql",
+   "ok": true,
+   "detail": {
+    "rpc": 75625516.91,
+    "sql": "75625516.91"
+   }
+  },
+  {
+   "name": "A2.haber_rpc_vs_sql",
+   "ok": true,
+   "detail": {
+    "rpc": 75625516.91,
+    "sql": "75625516.91"
+   }
+  },
+  {
+   "name": "A3.lineas_rpc_vs_sql",
+   "ok": true,
+   "detail": {
+    "rpc_paginas": 3831,
+    "rpc_total": 3831,
+    "sql": 3831
+   }
+  },
+  {
+   "name": "A3.asientos_rpc_vs_sql",
+   "ok": true,
+   "detail": {
+    "rpc": 1146
+   }
+  },
+  {
+   "name": "A4.saldo_acumulado_vs_ventana_canonica",
+   "ok": true,
+   "detail": {
+    "filas": 3831,
+    "fallos": 0
+   }
+  },
+  {
+   "name": "B.entry_detail_partidas_vs_sql",
+   "ok": true,
+   "detail": {
+    "rpc": 2,
+    "sql": 2
+   }
+  },
+  {
+   "name": "B.entry_detail_debe_vs_sql",
+   "ok": true,
+   "detail": {
+    "rpc": 16801,
+    "sql": "16801.00"
+   }
+  },
+  {
+   "name": "B.entry_detail_haber_vs_sql",
+   "ok": true,
+   "detail": {
+    "rpc": 16801,
+    "sql": "16801.00"
+   }
+  },
+  {
+   "name": "B.entry_detail_equilibrado_flag",
+   "ok": true,
+   "detail": {
+    "diferencia": 0,
+    "total_debe": 16801,
+    "equilibrado": true,
+    "total_haber": 16801
+   }
+  },
+  {
+   "name": "C.entries_for_document_vs_sql",
+   "ok": true,
+   "detail": {
+    "rpc": 0,
+    "sql": 0
+   }
+  },
+  {
+   "name": "D.cobertura_rpc_filas",
+   "ok": true,
+   "detail": {
+    "filas": 7
+   }
+  },
+  {
+   "name": "D.cobertura_invariantes",
+   "ok": true,
+   "detail": {
+    "fallos": 0
+   }
+  },
+  {
+   "name": "D.cobertura_venta_positiva",
+   "ok": true,
+   "detail": {
+    "universo": 49,
+    "activa": 49
+   }
+  },
+  {
+   "name": "G.no_miembro_submayor_denegado",
+   "ok": true,
+   "detail": {
+    "resultado": "ERR_UNAUTHORIZED"
+   }
+  },
+  {
+   "name": "G.no_miembro_cobertura_denegado",
+   "ok": true,
+   "detail": {
+    "resultado": "ERR_PERMISSION_DENIED: sin acceso de gestión a la tienda 5e6"
+   }
+  },
+  {
+   "name": "G.tienda_ajena_denegada",
+   "ok": true,
+   "detail": {
+    "resultado": "ERR_UNAUTHORIZED"
+   }
+  },
+  {
+   "name": "G.multi_tienda_permiso_positivo",
+   "ok": true,
+   "detail": {
+    "resultado": "permitido OK"
+   }
+  },
+  {
+   "name": "E.ledger_7_registros",
+   "ok": true,
+   "detail": {
+    "n": 7
+   }
+  },
+  {
+   "name": "E.ledger_mecanismo_owner_authorized",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "name": "E.ledger_fechas_bd_operaciones_datos",
+   "ok": true,
+   "detail": {
+    "ginit": "2026-11-29 19:51:29.463+00",
+    "gqa": "2026-11-29 19:57:21.305+00",
+    "g2m13": "2026-11-29 20:01:50.988+00",
+    "g2pp": "2026-11-29 20:07:14.568+00"
+   }
+  },
+  {
+   "name": "F2.5_tiendas",
+   "ok": true,
+   "detail": {
+    "stores": 5
+   }
+  },
+  {
+   "name": "F2.asientos_todos_cuadrados",
+   "ok": true,
+   "detail": {
+    "descuadrados": 0
+   }
+  },
+  {
+   "name": "F2.balance_global_cero",
+   "ok": true,
+   "detail": {
+    "balance": "0.00"
+   }
+  }
+ ],
+ "identidades": {
+  "admin": "qa.ui.icons.20261108@costpro.test",
+  "managerE": "david9999@gmail.com",
+  "multi": "juancarlos@vitallcons.com",
+  "soloE": "belkis9999@gmail.com",
+  "outsider": "marineysiamores90@gmail.com"
+ },
+ "p3_sha256_pg_get_functiondef": "17719b849faf5f3a48ac457861195936902cc1c7d879e4da973b5f9efd1886fb",
+ "p3_sha256_migracion_cuerpo": "15ed68946ccc52051595f9656a2b7ed0de8c791a9d7b11a06b8fb9b47d087e6d",
+ "submayor_periodo": {
+  "mn": "2026-06-30",
+  "mx": "2026-11-30"
+ },
+ "cobertura_filas": 7,
+ "cobertura_venta": {
+  "store_id": "5e6fe821-5465-48b1-b3f1-3aa3182edc38",
+  "store_name": "ENERVIDA-VITALLCONS",
+  "doc_type": "VENTA",
+  "universo": 49,
+  "con_asiento": 49,
+  "en_generacion_activa": 49,
+  "en_superseded": 0,
+  "sin_asiento": 0,
+  "asientos_reversados": 6,
+  "errores_pendientes": 0,
+  "skips_resueltos": 0,
+  "ultimo_documento": "2026-11-30 18:18:22.09674+00",
+  "ultimo_asiento": "2026-11-30 18:18:22.09674+00"
+ },
+ "ledger_reconstructed": [
+  {
+   "version": "CP-MASTER-001-G-INIT",
+   "at": "2026-11-29 19:51:29.463+00"
+  },
+  {
+   "version": "CP-MASTER-001-G-QA",
+   "at": "2026-11-29 19:57:21.305+00"
+  },
+  {
+   "version": "CP-MASTER-001-G2-M13",
+   "at": "2026-11-29 20:01:50.988+00"
+  },
+  {
+   "version": "CP-MASTER-001-G2-PP",
+   "at": "2026-11-29 20:07:14.568+00"
+  },
+  {
+   "version": "CP-MASTER-001-G1",
+   "at": "2026-11-30 00:00:00+00"
+  },
+  {
+   "version": "20261129140000",
+   "at": "2026-11-30 00:00:00+00"
+  },
+  {
+   "version": "20261129150000",
+   "at": "2026-11-30 00:00:00+00"
+  }
+ ],
+ "contadores": {
+  "stores": 5,
+  "fin_entries": 4507,
+  "fin_movements": 15215,
+  "fin_posting_errors": 1,
+  "asientos_descuadrados": 0,
+  "balance_global": "0.00"
+ },
+ "finishedAt": "2026-11-30T18:45:33.520Z",
+ "verdict": "PASS"
+}

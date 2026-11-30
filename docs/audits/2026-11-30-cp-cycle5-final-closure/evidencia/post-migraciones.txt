@@ -1,0 +1,23 @@
+[sha256] 20261130120000_cp_fin_submayor.sql
+  d8f8f818bb48d97ccdfe3ef8c32a520da162ed6251c350d16b395d8aefc25a6f
+[sha256] 20261130120000_cp_master_s11g_ledger_registration.sql
+  67091aa95dbb679a08ff0f8fc8a56ca8c7e612bec56df484932f8c15f2d434bc
+
+=== PRE (estado previo en producción) ===
+{
+ "fn_submayor": 3,
+ "fn_p3": 1,
+ "dep_is_admin_check": true,
+ "dep_can_manage": 1,
+ "dep_fin_active_generation": true,
+ "dep_tablas": 5,
+ "ledger_ya_registradas": 7,
+ "stores": 5,
+ "generaciones": 8,
+ "aperturas": 3,
+ "fin_entries": 4507,
+ "fin_movements": 15215,
+ "fin_posting_errors": 1,
+ "ledger_filas": 86
+}
+FALLO PRE: las RPC del submayor YA existen en producción — no duplicar.

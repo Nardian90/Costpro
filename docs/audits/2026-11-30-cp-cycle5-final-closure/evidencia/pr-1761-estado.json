@@ -1,0 +1,10 @@
+{
+ "number": 1761,
+ "title": "feat(fin): Submayor Contable por Movimientos — trazabilidad y consulta de asientos (CP-FIN-SUBMAYOR-001)",
+ "state": "closed",
+ "merged": true,
+ "merged_at": "2026-11-30T18:09:20Z",
+ "merge_commit_sha": "e79f9a8eb034847cc720d0411799db8eae2a2bc4",
+ "head": "feat/submayor-contable-20261130",
+ "base": "main"
+}
