@@ -3,6 +3,9 @@
 // ============================================================================
 // MECANISMO (patrón cp-master-p3-coverage-battery): UNA llamada multi-sentencia
 // BEGIN…ROLLBACK contra la BD E2E AISLADA (CostproE2E, REF fijado fail-closed).
+// Aislamiento: equivalente SQL del guard e2e/fixtures/assert-isolated-db de
+// CP-INFRA-011 — la centinela public.e2e_is_isolated_db() se verifica DENTRO
+// de la propia transacción y el REF está fijado fail-closed a CostproE2E.
 //   GUARD — centinela public.e2e_is_isolated_db() DENTRO de la transacción.
 //   MIG   — aplica 20261130120000_cp_master_s11g_ledger_registration.sql
 //           (CHECK ampliado + 7 INSERTs reconstruidos + fail-closed 7/7).
