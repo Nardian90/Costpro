@@ -6,6 +6,8 @@ import { supabase } from '@/lib/supabaseClient';
 import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
 import { isAdminLevel } from '@/lib/roles';
+// ADNEGOCIO-DATA-PERF-002: esperar la señal de arranque establecido.
+import { useBootIdle } from '@/lib/boot-ready';
 
 /**
  * F3-T06: Hook para detectar tiendas inactivas operativamente.
@@ -47,11 +49,16 @@ export function useStoreInactivityMonitor(options?: {
   const thresholdDays = options?.thresholdDays ?? DEFAULT_THRESHOLD_DAYS;
   // Solo nivel administrativo necesita ver alertas de inactividad global
   const enabled = options?.enabled ?? isAdminLevel(user?.role);
+  // ADNEGOCIO-DATA-PERF-002: 1 stores + 3 head-counts × tienda antigua (16
+  // solicitudes con 20 tiendas) ya no se disparan DURANTE el arranque: la
+  // primera pasada espera la señal boot-ready (más su propio delay de 5s,
+  // intacto).
+  const bootIdle = useBootIdle();
   const hasRunRef = useRef(false);
   const [inactiveStores, setInactiveStores] = useState<InactiveStore[]>([]);
 
   useEffect(() => {
-    if (!enabled || hasRunRef.current || !user?.id) return;
+    if (!enabled || hasRunRef.current || !user?.id || !bootIdle) return;
     hasRunRef.current = true;
 
     let cancelled = false;
@@ -210,7 +217,7 @@ export function useStoreInactivityMonitor(options?: {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [enabled, user?.id, thresholdDays]);
+  }, [enabled, user?.id, thresholdDays, bootIdle]);
 
   return { inactiveStores };
 }

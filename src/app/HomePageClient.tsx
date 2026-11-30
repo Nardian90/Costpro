@@ -4,6 +4,7 @@ import { logger } from '@/lib/logger';
 import { useState, useEffect, Suspense, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/store';
 import { CostProLoader } from '@/components/ui/CostProLoader';
 import { ViewLoadingSplash } from '@/components/ui/ViewLoadingSplash';
@@ -12,6 +13,12 @@ import { safeReturnTo } from '@/lib/navigation';
 // INC-20261030: sesión local (sb-*-auth-token) presente → un backend de auth
 // caído no debe rebotar al usuario al landing durante el reintento escalado.
 import { hasCostproSession } from '@/lib/fcEntry';
+// ADNEGOCIO-DATA-PERF-002 (O6/O6b): warm-up de chunks + prefetch del KPI en
+// paralelo con la cadena de auth.
+import { prefetchDashboardData } from '@/hooks/api/useDashboard';
+import { getDashboardDateRange } from '@/lib/kpi/dashboard-range';
+// ADNEGOCIO-DATA-PERF-002 (O7): loaders compartidos del Inicio.
+import { loadAICommandCenterView, preloadInicioGate } from '@/components/views/terminal/views/dashboard/lazy';
 
 // ── Lazy-loaded to reduce initial compilation memory ──
 const CyberShell = dynamic(() => import('@/components/ui/CyberShell'), { ssr: false });
@@ -81,6 +88,27 @@ export default function HomePageClient() {
     return () => window.removeEventListener('costpro:skip-splash', handleSplashDismiss);
   }, []);
 
+  // ADNEGOCIO-DATA-PERF-002 (O6/O7): warm-up de la cadena completa del gate
+  // del Inicio VÍA LOS LOADERS COMPARTIDOS (lazy.ts) — las MISMAS expresiones
+  // de import que consumen los dynamic() del runtime, de modo que el chunk
+  // precalentado es EXACTAMENTE el que el runtime pide (Turbopack chunking
+  // por contexto de importador: un import() desde HomePageClient creaba una
+  // copia que el runtime no leía y re-descargaba 129 KB en onda tardía).
+  // CyberShell y TerminalShell se calientan con import() directo — sus
+  // dynamic() viven en ESTE mismo archivo (mismo contexto → misma URL).
+  // Sin sesión local el destino probable es el landing: NO se precarga nada
+  // del shell (cero cambio para el usuario anónimo).
+  useEffect(() => {
+    if (hasCostproSession()) {
+      void import('@/components/ui/CyberShell');
+      void import('@/components/views/TerminalShell');
+      void loadAICommandCenterView();
+      preloadInicioGate();
+      void import('@/components/ui/StateRenderer');
+      void import('@/components/ui/PageHeader');
+    }
+  }, []);
+
   useEffect(() => {
     // FIX-CSP (2026-07-13): removed DIAG console.logs — they were debug-only
     // and cluttered the console. The auth flow is now well-tested.
@@ -130,6 +158,24 @@ export default function HomePageClient() {
 
     return () => { clearTimeout(timer); clearTimeout(absoluteTimer); unsub(); };
   }, []);
+
+  // ADNEGOCIO-DATA-PERF-002 (O6b): el RPC del gate (get_dashboard_kpis) vuela
+  // DESDE LA RESOLUCIÓN DE AUTH, no desde el montaje del shell. La suscripción
+  // al auth store ya existe aquí: en cuanto status === 'authenticated_valid' y
+  // hay tienda activa, se lanza el prefetch con la MISMA queryKey que la vista
+  // calculará (getDashboardDateRange('day', hoy) — misma lib compartida).
+  // El RPC (≈300-800 ms en red lenta) transcurre mientras el shell descarga/
+  // evalúa; al montar la vista, StateRenderer abre con la caché caliente.
+  // TerminalShell repite el prefetch en su montaje — idempotente: TanStack
+  // deduplica la consulta en vuelo/cumplida (cero RPC adicional). Misma RPC,
+  // mismos parámetros que la vista enviará — cero cambio de datos ni reglas.
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (user?.activeStoreId && status === 'authenticated_valid') {
+      const { dateFrom, dateTo } = getDashboardDateRange('day', new Date());
+      void prefetchDashboardData(queryClient, user.activeStoreId, false, dateFrom, dateTo);
+    }
+  }, [user?.activeStoreId, status, queryClient]);
 
   // PERF-AUDIT FASE 4 (2026-10-12): montaje en paralelo. Antes el contenido (landing
   // o shell) NO se montaba hasta que el splash terminaba (1.8s + 500ms fade) — la

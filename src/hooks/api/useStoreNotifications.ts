@@ -5,6 +5,8 @@ import { supabase } from '@/lib/supabaseClient';
 import { logger } from '@/lib/logger';
 import { useAuthStore } from '@/store';
 import { isAdminLevel } from '@/lib/roles';
+// ADNEGOCIO-DATA-PERF-002: aplazamiento del fan-out hasta el arranque establecido.
+import { useBootSettled } from '@/lib/boot-ready';
 
 /**
  * F6-T02: Hook para sistema de notificaciones scoped por tienda.
@@ -41,10 +43,19 @@ const NOTIFICATION_TYPES: StoreNotification['type'][] = [
 export function useStoreNotifications() {
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
+  // ADNEGOCIO-DATA-PERF-002: el fan-out (1 tiendas + 2 consultas × tienda,
+  // hasta 41 solicitudes con 20 tiendas) arranca cuando el dashboard presenta
+  // sus datos (señal boot-ready), no en el montaje del shell, y el propio
+  // queryFn lo ESCALONA en lotes (ver abajo) para no estrangular el ancho de
+  // banda con una ráfaga. El usuario que abre la campana antes (NotificationCenter
+  // llama markBootIdleNow) fuerza la señal. Misma queryFn, misma clave
+  // ['store-notifications', user?.id], mismas reglas de invalidación — solo
+  // cambian el MOMENTO y el RITMO, no el resultado.
+  const bootSettled = useBootSettled();
 
   const { data: notifications = [], isLoading } = useQuery<StoreNotification[]>({
     queryKey: ['store-notifications', user?.id],
-    enabled: !!user?.id,
+    enabled: !!user?.id && bootSettled,
     staleTime: 30_000,
     queryFn: async () => {
       if (!supabase || !user) return [];
@@ -68,8 +79,16 @@ export function useStoreNotifications() {
 
       const notifications: StoreNotification[] = [];
 
-      // 2. Por cada tienda, generar notificaciones dinámicas
-      await Promise.all(stores.slice(0, 20).map(async (store) => {
+      // 2. Por cada tienda, generar notificaciones dinámicas.
+      // ADNEGOCIO-DATA-PERF-002 (escalonado): el Promise.all original lanzaba
+      // hasta 40 solicitudes SIMULTÁNEAS — la ráfaga repartía el ancho de
+      // banda HTTP/2 y estiraba la descarga del chunk de la vista navegada
+      // (nav frío POS/Inventario +19-31% medido en Slow 4G). Mismo conjunto de
+      // consultas y mismo resultado, procesado en lotes de 3 tiendas con una
+      // cesión de 40 ms entre lotes: máximo ~3 solicitudes en vuelo.
+      const storesToProcess = stores.slice(0, 20);
+      const NOTIF_BATCH = 3;
+      const processStore = async (store: { id: string; name: string; is_active: boolean }) => {
         // Stock bajo
         // FIX-400: PostgREST NO soporta comparar dos columnas con operadores de orden
         // (lte, gte, etc.) — solo eq/neq.
@@ -142,7 +161,15 @@ export function useStoreNotifications() {
             });
           }
         } catch { /* ignore */ }
-      }));
+      };
+
+      for (let i = 0; i < storesToProcess.length; i += NOTIF_BATCH) {
+        await Promise.all(storesToProcess.slice(i, i + NOTIF_BATCH).map(processStore));
+        if (i + NOTIF_BATCH < storesToProcess.length) {
+          // Cesión breve entre lotes: red/hilo libres para el tráfico en curso.
+          await new Promise((r) => setTimeout(r, 40));
+        }
+      }
 
       // Ordenar por severidad (error > warning > info)
       const severityOrder = { error: 0, warning: 1, info: 2 };

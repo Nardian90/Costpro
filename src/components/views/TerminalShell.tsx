@@ -20,6 +20,9 @@ import { prefetchReceptions } from '@/hooks/api/useReceptions';
 import { useStores } from '@/hooks/api/useStores';
 import { useStoreSwitcher } from '@/hooks/ui/useStoreSwitcher';
 import { userService } from '@/services/user-service';
+// ADNEGOCIO-DATA-PERF-002: señal de arranque + rango del KPI compartido con la vista.
+import { useBootIdle, useBootSettled } from '@/lib/boot-ready';
+import { getDashboardDateRange } from '@/lib/kpi/dashboard-range';
 import { toast } from 'sonner';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
@@ -45,6 +48,9 @@ import { ScreensaverOverlay } from '@/components/views/terminal/ScreensaverOverl
 import { useKeyboardShortcuts } from '@/hooks/ui/useKeyboardShortcuts';
 import { KeyboardShortcutsModal } from '@/components/ui/KeyboardShortcutsModal';
 import { NavigationBreadcrumb } from '@/components/ui/NavigationBreadcrumb';
+// ADNEGOCIO-DATA-PERF-002 (O7): loaders compartidos del Inicio (misma URL de
+// chunk para warm-up y runtime — ver lazy.ts).
+import { loadAICommandCenterView, loadDashboardView } from '@/components/views/terminal/views/dashboard/lazy';
 
 // FIX: ViewErrorBoundary defined at MODULE level — prevents unmount/remount
 // on every TerminalShell re-render (was defined inside renderView, causing
@@ -81,10 +87,12 @@ const IpvVentasView = dynamic(() => import('@/components/views/terminal/views/ip
 // SKU — consulta + PDF doble columna (vista canónica única bajo Ventas).
 const PriceListView = dynamic(() => import('@/components/views/terminal/views/price_list/PriceListView'), { ssr: false });
 
-const DashboardView = dynamic(() => import('@/components/views/terminal/views/dashboard/DashboardView'), { ssr: false });
+const DashboardView = dynamic(() => loadDashboardView(), { ssr: false });
 // AI COMMAND CENTER: la nueva Inicio (hero conversacional de Darian +
 // Acciones recientes). El Dashboard KPI anterior vive en 'store-dashboard'.
-const AICommandCenterView = dynamic(() => import('@/components/views/terminal/views/dashboard/AICommandCenterView'), { ssr: false });
+// ADNEGOCIO-DATA-PERF-002 (O7): loader compartido con el warm-up de
+// HomePageClient — misma URL de chunk para warm-up y runtime.
+const AICommandCenterView = dynamic(() => loadAICommandCenterView(), { ssr: false });
 // GATE 1 §1: OCCView retirada como superficie UX. 'occ' queda como alias
 // técnico de migración: el store normaliza a 'dashboard' y el case 'occ'
 // renderiza la home única (código de OCCView ya no se carga).
@@ -354,11 +362,57 @@ export default function TerminalShell() {
   // window.location.reload()` se elimina. Cuando la sesión termina (logout
   // explícito o invalidación desde otro tab), HomePageClient reacciona al auth
   // store y desmonta este shell mostrando el Landing — sin recargar la página.
+  //
+  // ADNEGOCIO-DATA-PERF-002 (O1): prefetch del KPI del Inicio con la MISMA
+  // queryKey que consumirá useDashboardView. Dos correcciones de deduplicación
+  // con un solo movimiento:
+  //  1. El hover del sidebar (handlePrefetchView) escribía la clave
+  //     ['dashboard-kpis', store, false, undefined, undefined] — la vista lee
+  //     ['dashboard-kpis', store, false, dateFrom, dateTo] con fechas reales ⇒
+  //     el RPC prefetchado NUNCA se leía y el hover disparaba un RPC muerto.
+  //  2. El RPC del gate (get_dashboard_kpis) solo arrancaba cuando el chunk
+  //     del Inicio terminaba de descargar+montar. Ahora vuela DESDE el montaje
+  //     del shell con el MISMO rango que la vista calculará al montar
+  //     (getDashboardDateRange('day', hoy) — misma lib compartida), de modo
+  //     que DB + red transcurren EN PARALELO con la descarga de chunks: al
+  //     montar la vista, StateRenderer abre con la caché ya caliente.
+  // Misma RPC, mismos parámetros que la vista enviará — cero cambio de datos,
+  // fórmulas ni permisos. Si el usuario cruza la medianoche entre prefetch y
+  // montaje la clave difiere y la vista refresca sola (sin daño).
   useEffect(() => {
+    if (user?.activeStoreId && status === 'authenticated_valid') {
+      const { dateFrom, dateTo } = getDashboardDateRange('day', new Date());
+      prefetchDashboardData(queryClient, user.activeStoreId, false, dateFrom, dateTo);
+    }
+  }, [user?.activeStoreId, status, queryClient]);
+
+  // ADNEGOCIO-DATA-PERF-002 (O3c): el prefetch de productos se aplaza del
+  // MONTAJE del shell (donde competía con el gate) al marcador boot-ready;
+  // el hover del sidebar (handlePrefetchView) sigue precargando al vuelo.
+  // ADNEGOCIO-DATA-PERF-002: el prefetch de productos vuelve a boot-ready (NO
+  // a idle): su caché es la que hace rápido el PRIMER salto a POS/Inventario
+  // (medido: aplazarlo a idle regresa el nav caliente de Inventario +22%) —
+  // es UNA RPC pequeña; el fan-out pesado (notificaciones ×2/tienda) queda en
+  // idle.
+  const bootSettled = useBootSettled();
+  const bootIdle = useBootIdle();
+  void bootIdle;
+  useEffect(() => {
+    if (!bootSettled) return;
     if (user?.activeStoreId && status === 'authenticated_valid') {
       prefetchProducts(queryClient, user.activeStoreId);
     }
-  }, [user, queryClient, status]);
+  }, [user?.activeStoreId, status, queryClient, bootSettled]);
+
+  // ADNEGOCIO-DATA-PERF-002 (O2/O7): warm-up del chunk del Inicio vía el
+  // loader compartido — en la práctica ya está cacheado por el warm-up de
+  // HomePageClient (misma URL de chunk); queda como cinturón de seguridad si
+  // el shell monta por una ruta sin warm-up (p. ej. navegación directa). No
+  // cambia el render ni el orden de montaje (solo calienta el módulo).
+  useEffect(() => {
+    if (currentView !== 'dashboard') return;
+    void loadDashboardView();
+  }, [currentView]);
 
   // Role-based view guard: restrict 'costo' users to cost-related views + resources only
   // COSTPRO 4 (fix/usuarios-en-desarrollo-admin): wiki/academy/legal salen de
@@ -425,11 +479,16 @@ export default function TerminalShell() {
         prefetchTransactions(queryClient, user.activeStoreId, isAdminLevel(user.role));
         break;
       case 'dashboard':
-      case 'store-dashboard':
+      case 'store-dashboard': {
         // REMEDIACIÓN (fix/dashboard-active-store): el Dashboard es store-scoped
         // para todos los roles — sin rama admin (p_store_id nunca NULL aquí).
-        prefetchDashboardData(queryClient, user.activeStoreId, false);
+        // ADNEGOCIO-DATA-PERF-002: con fechas REALES de la lib compartida —
+        // antes undefined/undefined producía una clave que la vista jamás leía
+        // (RPC de hover muerto + sin caché compartida con la vista).
+        const { dateFrom, dateTo } = getDashboardDateRange('day', new Date());
+        prefetchDashboardData(queryClient, user.activeStoreId, false, dateFrom, dateTo);
         break;
+      }
       case 'audit':
         prefetchAuditLogs(queryClient, { storeIds: [user.activeStoreId] });
         break;

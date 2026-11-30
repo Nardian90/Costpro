@@ -5,6 +5,16 @@ import { profileSchema } from '@/validation/schemas';
 import { validateResponse } from '@/lib/rpc-validator';
 import { isAdminLevel } from '@/lib/roles';
 
+// ADNEGOCIO-DATA-PERF-002 (O4): dedup SOLO de llamadas EN VUELO del fetch de
+// perfil. El arranque puede invocar getUserProfile dos veces en paralelo para
+// el MISMO usuario (el listener SIGNED_IN del GlobalSessionManager dispara
+// checkSession y el propio LoginForm consulta el perfil tras
+// signInWithPassword) — dos cadenas de 3 solicitudes idénticas que duplicaban
+// RTTs en la fase crítica de auth. Se comparte la MISMA promesa mientras dure
+// el vuelo: sin caché resultante (una llamada posterior tras resolver vuelve
+// a consultar — cero staleness, cero cambio de semántica).
+const inFlightProfileFetches = new Map<string, Promise<Profile | null>>();
+
 export const userService = {
   async setActiveStore(userId: string, storeId: string) {
     logger.info('DATABASE', 'SET_ACTIVE_STORE', { userId, storeId });
@@ -121,17 +131,79 @@ export const userService = {
       throw error;
     }
   },
-
   /**
    * Obtiene el perfil completo del usuario, resuelve el store activo
    * y determina los roles efectivos basados en la membresía.
+   * (Implementación: fetchUserProfileOnce; dedup en vuelo — ver arriba.)
    */
   async getUserProfile(userId: string): Promise<Profile | null> {
+    const pending = inFlightProfileFetches.get(userId);
+    if (pending) return pending;
+    const promise = fetchUserProfileOnce(userId).finally(() => {
+      inFlightProfileFetches.delete(userId);
+    });
+    inFlightProfileFetches.set(userId, promise);
+    return promise;
+  },
+};
+
+/**
+ * Cuerpo original de getUserProfile.
+ *
+ * ADNEGOCIO-DATA-PERF-002 (O5): la consulta de membresías SOLO depende del
+ * userId (argumento) — antes esperaba al perfil completo, un RTT serializado
+ * sin dependencia real en la fase crítica de auth (getSession → getUser →
+ * perfil → membresías → rol de tienda). Ambas consultas vuelan ahora en
+ * paralelo; el fallback de columnas (42703) del perfil y el manejo silencioso
+ * de fallo de membresías (warn + lista vacía) se conservan con semántica
+ * idéntica. La tercera consulta (rol de la tienda activa) sigue DEPENDIENDO
+ * del perfil: decide el store activo — no se especula con ella.
+ */
+async function fetchUserProfileOnce(userId: string): Promise<Profile | null> {
     // Incluimos tanto 'role' como 'role_id' para compatibilidad con diferentes versiones del esquema
     const profileColumns = 'id, full_name, email, role, role_id, roles, active_store_id, logo_url, is_active, store_id, created_at, ai_provider, ai_api_key';
     const storeColumns = 'id, name, address, logo_url, is_active, created_at';
 
+    // FIX-LOG-009: Proper typed interface instead of any[]
+    interface UserMembership {
+      store_id: string;
+      role: string;
+      status?: string;
+      [key: string]: unknown;
+    }
+
+    // ADNEGOCIO-DATA-PERF-002 (O5): perfiles + membresías EN PARALELO. Las
+    // membresías arrancan de inmediato en una promesa propia (con el MISMO
+    // try/catch que envolvía todo el bloque antes: rechazo o filtro fallido →
+    // warn + lista vacía) y solo se ESPERAN después de resolver el perfil.
+    // Antes ambas estaban serializadas aunque no hay dependencia de datos
+    // (las membresías dependen solo del userId). La cadena de Supabase es
+    // thenable, pero no se usa .then() explícito para no acoplar la
+    // normalización de rechazo al contrato del builder.
+    const membershipsPromise = (async (): Promise<UserMembership[]> => {
+      try {
+        // FIX MEDIUM-005: Filter memberships by active status AND active stores server-side
+        const { data: membershipsData, error: membershipsError } = await supabase
+          .from('user_store_memberships')
+          .select(`id, user_id, store_id, role, status, created_at, updated_at, store:stores(${storeColumns})`)
+          .eq('user_id', userId)
+          .eq('status', 'active');
+
+        if (!membershipsError && membershipsData) {
+          // Also filter out memberships with inactive stores (defense in depth)
+          return membershipsData.filter(
+            (m: { store?: Array<{ is_active: boolean }>; [key: string]: unknown }) => !m.store || m.store[0]?.is_active !== false
+          );
+        }
+        return [] as UserMembership[];
+      } catch (err) {
+        logger.warn('DATABASE', 'GET_USER_PROFILE_MEMBERSHIPS_FAILED_SILENT', { userId, err });
+        return [] as UserMembership[];
+      }
+    })();
+
     // Fetch profiles and memberships separately to avoid "memberships column not found" cache errors
+    // (comentario histórico del bloque original — la separación se conserva; el orden ahora es paralelo)
     let result = await supabase
       .from('profiles')
       .select(profileColumns)
@@ -156,32 +228,8 @@ export const userService = {
       return null;
     }
 
-    // Fetch memberships separately
-    // FIX-LOG-009: Proper typed interface instead of any[]
-    interface UserMembership {
-      store_id: string;
-      role: string;
-      status?: string;
-      [key: string]: unknown;
-    }
-    let memberships: UserMembership[] = [];
-    try {
-      // FIX MEDIUM-005: Filter memberships by active status AND active stores server-side
-      const { data: membershipsData, error: membershipsError } = await supabase
-        .from('user_store_memberships')
-        .select(`id, user_id, store_id, role, status, created_at, updated_at, store:stores(${storeColumns})`)
-        .eq('user_id', userId)
-        .eq('status', 'active');
-
-      if (!membershipsError && membershipsData) {
-        // Also filter out memberships with inactive stores (defense in depth)
-        memberships = membershipsData.filter(
-          (m: { store?: Array<{ is_active: boolean }>; [key: string]: unknown }) => !m.store || m.store[0]?.is_active !== false
-        );
-      }
-    } catch (err) {
-      logger.warn('DATABASE', 'GET_USER_PROFILE_MEMBERSHIPS_FAILED_SILENT', { userId, err });
-    }
+    // Las membresías ya resolvieron en paralelo con el perfil (O5).
+    const memberships = await membershipsPromise;
 
     // Correctly typed object including memberships
     const profileData = {
@@ -232,5 +280,4 @@ export const userService = {
     };
 
     return await validateResponse(userData, profileSchema, 'getUserProfile');
-  }
-};
+}

@@ -262,9 +262,15 @@ describe('FIX-LOGOUT-SPLASH — contrato de fuente: el flujo de logout no recarg
 
   it('TerminalShell: el efecto de prefetch no recarga cuando la sesión termina', () => {
     const src = read('src/components/views/TerminalShell.tsx');
-    const effect = src.match(/useEffect\(\(\) => \{\s*\n\s*if \(user\?\.activeStoreId[\s\S]*?\}, \[user, queryClient, status\]\);/)?.[0] ?? '';
-    expect(effect.length).toBeGreaterThan(0);
-    expect(effect).not.toContain("status === 'unauthenticated'");
-    expect(effect).not.toContain('location.reload');
+    // ADNEGOCIO-DATA-PERF-002: el efecto de prefetch se DIVIDIÓ en dos (KPI
+    // con fechas + productos aplazados a boot-ready) — el contrato se verifica
+    // sobre TODOS los efectos que dependen de user.activeStoreId: ninguno
+    // recarga la página ni examina la rama 'unauthenticated' (FIX-LOGOUT-SPLASH).
+    const effects = src.match(/useEffect\(\(\) => \{[\s\S]*?user\?\.activeStoreId[\s\S]*?\}, \[[^\]]*\]\);/g) ?? [];
+    expect(effects.length).toBeGreaterThan(0);
+    for (const effect of effects) {
+      expect(effect).not.toContain("status === 'unauthenticated'");
+      expect(effect).not.toContain('location.reload');
+    }
   });
 });

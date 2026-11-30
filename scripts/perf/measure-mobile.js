@@ -634,6 +634,55 @@ async function runAuthOpen(args) {
   return results;
 }
 
+// ADNEGOCIO-DATA-PERF-002: apertura autenticada con CACHÉ HTTP CALIENTE.
+// Misma semántica de shellReadyMs que auth-open (marcador dashboard-ready +
+// siguiente frame, medido en página), pero el contexto se calienta ANTES de
+// medir: la 1ª navegación (descartada) llena la caché HTTP del contexto y
+// espera el marcador; después se recarga y SOLO ESA recarga se mide.
+// Aísla el efecto de "datos + JS ya cacheados" (caliente) frente a auth-open
+// (frío: contexto nuevo sin caché por iteración).
+async function runAuthOpenWarm(args) {
+  if (!args.state) throw new Error('auth-open-warm requiere --state (storageState)');
+  const browser = await chromium.launch();
+  const viewport = parseViewport(args.viewport);
+  const results = [];
+  for (let i = 0; i < args.iter; i++) {
+    const ctx = await newMobileContext(browser, { viewport, state: args.state });
+    const page = await ctx.newPage();
+    await applyThrottling(page, args);
+    const acc = attachTransferTracker(page);
+    // Warm-up (descartado): llena la caché HTTP del contexto autenticado.
+    await page.goto(args.base, { waitUntil: 'load', timeout: args.timeout });
+    await page.locator(VIEWS.dashboard.marker).first().waitFor({ state: 'visible', timeout: args.timeout });
+    await page.waitForTimeout(args.settle);
+    for (const k of Object.keys(acc)) {
+      if (typeof acc[k] === 'number') acc[k] = 0;
+      else if (Array.isArray(acc[k])) acc[k] = [];
+    }
+    // Recarga medida: mismo documento, caché caliente.
+    const t0 = Date.now();
+    acc.t0 = t0;
+    await page.reload({ waitUntil: 'load', timeout: args.timeout });
+    const view = VIEWS.dashboard;
+    await page.locator(view.marker).first().waitFor({ state: 'visible', timeout: args.timeout });
+    await dismissCookieConsent(page);
+    await waitSettled(page, args.timeout, args.settle);
+    const m = await harvestNavMetrics(page);
+    const marker = await readMarker(page, markerNameOf(view.marker));
+    const markerReadyMs = marker ? marker.appearedAt : null;
+    const markerPaintMs = marker ? marker.paintedAt : null;
+    const shellReadyMs = markerPaintMs;
+    results.push({
+      iteration: i + 1, wallClockMs: Date.now() - t0,
+      shellReadyMs, markerReadyMs, markerPaintMs,
+      ...m, transfer: { ...acc },
+    });
+    await ctx.close();
+  }
+  await browser.close();
+  return results;
+}
+
 async function runNav(args, viewKey) {
   if (!args.state) throw new Error(`nav:${viewKey} requiere --state (storageState)`);
   const view = VIEWS[viewKey];
@@ -793,6 +842,7 @@ function aggregate(results) {
   else if (args.scenario === 'landing-warm') results = await runLanding(args, true);
   else if (args.scenario === 'auth-login') results = await runAuthLogin(args);
   else if (args.scenario === 'auth-open') results = await runAuthOpen(args);
+  else if (args.scenario === 'auth-open-warm') results = await runAuthOpenWarm(args);
   else if (args.scenario.startsWith('nav:')) results = await runNav(args, args.scenario.slice(4));
   else if (args.scenario.startsWith('tap:')) results = await runTap(args, args.scenario.slice(4));
   else throw new Error(`Escenario desconocido: ${args.scenario}`);
