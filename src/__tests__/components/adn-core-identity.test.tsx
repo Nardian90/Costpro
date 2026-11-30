@@ -59,9 +59,9 @@ describe('AdnCoreIdentity (NÚCLEO ADN · IDENTIDAD)', () => {
   });
 });
 
-/* ── ADN-3D-TRIMODE-001 — UN componente, TRES modos (misión §5) ──────────── */
+/* ── ADN-3D-TRIMODE-001 / ADN-UX-3D-INTEGRATION-001 — modos del núcleo ───── */
 
-describe('AdnCoreIdentity · modos (ADN-3D-TRIMODE-001)', () => {
+describe('AdnCoreIdentity · modos', () => {
   afterEach(() => cleanup());
 
   it('modo dashboard (default): conserva el chrome histórico del Inicio', () => {
@@ -70,40 +70,44 @@ describe('AdnCoreIdentity · modos (ADN-3D-TRIMODE-001)', () => {
     // Sigue siendo la tarjeta del dashboard: con marco.
     expect(screen.getByTestId('adn-core-identity').className).toContain('rounded-2xl');
     // Sin chrome de otros modos.
-    expect(screen.queryByTestId('adn-core-start')).toBeNull();
     expect(screen.queryByTestId('adn-core-exit-hint')).toBeNull();
-  });
-
-  it('modo landing: presentación de marca + botón COMENZAR funcional', () => {
-    const onStart = vi.fn();
-    render(<AdnCoreIdentity mode="landing" onStart={onStart} />);
-    expect(screen.getByTestId('adn-core-landing-chrome')).toBeInTheDocument();
-    expect(screen.getByText('ADNegocio')).toBeInTheDocument();
-    const btn = screen.getByTestId('adn-core-start');
-    expect(btn).toHaveTextContent(/comenzar/i);
-    fireEvent.click(btn);
-    expect(onStart).toHaveBeenCalledTimes(1);
-    // Sin pista de screensaver en el landing.
-    expect(screen.queryByTestId('adn-core-exit-hint')).toBeNull();
-  });
-
-  it('modo landing: sin marco de tarjeta (lienzo completo, misión §2)', () => {
-    render(<AdnCoreIdentity mode="landing" onStart={() => {}} />);
-    const el = screen.getByTestId('adn-core-identity');
-    expect(el.className).not.toContain('rounded-2xl');
-    expect(el.className).not.toContain('border');
-  });
-
-  it('modo landing sin onStart: presentación sin botón (no rompe)', () => {
-    expect(() => render(<AdnCoreIdentity mode="landing" />)).not.toThrow();
-    expect(screen.queryByTestId('adn-core-start')).toBeNull();
+    expect(screen.queryByTestId('adn-core-landing-chrome')).toBeNull();
   });
 
   it('modo screensaver: pista de salida y sin CTA de marca (misión §3)', () => {
     render(<AdnCoreIdentity mode="screensaver" />);
     expect(screen.getByTestId('adn-core-exit-hint')).toBeInTheDocument();
-    expect(screen.queryByTestId('adn-core-start')).toBeNull();
     // A pantalla completa: sin marco de tarjeta.
     expect(screen.getByTestId('adn-core-identity').className).not.toContain('rounded-2xl');
+  });
+
+  it('modo ambient (ADN-UX-3D-INTEGRATION-001): sin etiqueta, sin pista, SIN marco y con fondo transparente', () => {
+    render(<AdnCoreIdentity mode="ambient" />);
+    const el = screen.getByTestId('adn-core-identity');
+    // Capa de fondo: nada debe competir con el contenido que vive encima.
+    expect(screen.queryByText('NÚCLEO ADN · IDENTIDAD')).not.toBeInTheDocument();
+    expect(screen.queryByText('ADNEGOCIO · INTERACTIVO')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('adn-core-exit-hint')).not.toBeInTheDocument();
+    // Sin marco de tarjeta y SIN fondo propio (el wrapper decide la estética).
+    expect(el.className).not.toContain('rounded-2xl');
+    expect(el.className).not.toContain('border');
+    expect(el.style.background).toBe('transparent');
+    // aria-label propio del modo ambiental.
+    expect(el.getAttribute('aria-label')).toContain('firma ambiental');
+  });
+
+  it('modo ambient sin WebGL: degrada a NADA (sin emblema que compita, misión §4)', () => {
+    // El fallback del emblema ADN es SOLO para modos protagonistas.
+    render(<AdnCoreIdentity mode="ambient" />);
+    expect(screen.queryByText('ADN', { selector: 'span' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('adn-core-identity').querySelector('canvas')).toBeNull();
+  });
+
+  it('el antiguo modo landing con COMENZAR fue retirado (misión UX/3D: sin botón artificial)', () => {
+    // El tipo ya no lo acepta: se castea para verificar que el chrome del
+    // intro nunca se renderiza con la unión de modos vigente.
+    render(<AdnCoreIdentity mode={'ambient' as never} />);
+    expect(screen.queryByTestId('adn-core-start')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('adn-core-landing-chrome')).not.toBeInTheDocument();
   });
 });

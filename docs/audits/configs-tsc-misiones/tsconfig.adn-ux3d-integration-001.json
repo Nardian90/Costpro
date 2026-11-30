@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "src/app/HomePageClient.tsx",
+    "src/components/landing/AdnHeroScene.tsx",
+    "src/components/landing/HeroSection.tsx",
+    "src/components/views/terminal/ScreensaverOverlay.tsx",
+    "src/components/views/terminal/views/dashboard/AdnCoreIdentity.tsx",
+    "src/components/views/terminal/views/dashboard/AdnCoreAmbient.tsx",
+    "src/components/views/terminal/views/dashboard/DashboardView.tsx",
+    "src/components/views/terminal/views/dashboard/IndicatorsSummary.tsx",
+    "src/components/views/terminal/views/dashboard/AICommandCenterView.tsx",
+    "src/components/views/terminal/views/dashboard/lazy.ts",
+    "src/hooks/ui/useUIMode.ts"
+  ]
+}

@@ -113,51 +113,31 @@ function KpiCard({
   );
 }
 
-function LoadingState({ hasMedia }: { hasMedia?: boolean }) {
+function LoadingState() {
   return (
     // PERF-ADN-MOBILE-001: alturas calibradas por medición (360×800 / ≥sm) —
     // la tarjeta cargada mide ~150px apilada en móvil / ~130px en 3 columnas:
     // el esqueleto anterior (h-28 = 112px) dejaba +118px de salto CLS al
     // resolverse la consulta.
-    // ADN-3D-TRIMODE-001: con slot de medios (núcleo ADN) el esqueleto usa el
-    // MISMO grid de áreas — la celda reservada no cambia al resolver los datos
-    // (cero CLS en la composición de §3).
-    <div
-      className={
-        hasMedia
-          ? 'grid grid-cols-1 gap-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(210px,0.55fr)] lg:[grid-template-areas:\'ventas_ventas\'\'kpis_media\'\'dolar_media\'\'nota_nota\']'
-          : 'space-y-2.5'
-      }
-      aria-busy="true"
-      data-testid="indicators-summary-loading"
-    >
-      <div className={hasMedia ? 'h-28 rounded-xl bg-muted/20 animate-pulse lg:[grid-area:ventas]' : 'h-28 rounded-xl bg-muted/20 animate-pulse'} />
-      <div
-        className={cn(
-          'grid grid-cols-2 lg:grid-cols-3 gap-2.5',
-          hasMedia && 'lg:[grid-area:kpis]'
-        )}
-      >
+    // ADN-UX-3D-INTEGRATION-001: sin slot de medios — el esqueleto ya no
+    // reserva celda para el núcleo ADN (retirado del grid de indicadores).
+    <div className="space-y-2.5" aria-busy="true" data-testid="indicators-summary-loading">
+      <div className="h-28 rounded-xl bg-muted/20 animate-pulse" />
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
         <div className="h-24 rounded-xl bg-muted/20 animate-pulse" />
         <div className="h-24 rounded-xl bg-muted/20 animate-pulse" />
         <div className="h-24 rounded-xl bg-muted/20 animate-pulse col-span-2 lg:col-span-1" />
       </div>
-      <div className={cn('h-36 rounded-xl bg-muted/20 animate-pulse', hasMedia && 'lg:[grid-area:dolar]')} />
-      {hasMedia && (
-        <div
-          aria-hidden="true"
-          className="min-h-[240px] rounded-xl bg-muted/10 animate-pulse lg:min-h-0 lg:[grid-area:media]"
-        />
-      )}
+      <div className="h-36 rounded-xl bg-muted/20 animate-pulse" />
     </div>
   );
 }
 
-export function IndicatorsSummary({ media }: { media?: React.ReactNode } = {}) {
+export function IndicatorsSummary() {
   const { user } = useAuthStore();
   const q = useProductComparison(user?.activeStoreId ?? null);
 
-  if (q.isLoading) return <LoadingState hasMedia={Boolean(media)} />;
+  if (q.isLoading) return <LoadingState />;
 
   if (q.isError || !q.data) {
     return (
@@ -208,19 +188,18 @@ export function IndicatorsSummary({ media }: { media?: React.ReactNode } = {}) {
   const usdEquiv = kpi.collected_cup_equiv;
 
   return (
-    /* ADN-3D-TRIMODE-001 (misión §1): grid con ÁREAS compartidas — el slot de
-       medios (núcleo ADN) arranca EXACTAMENTE en la línea de la fila de los
-       tres indicadores (kpis) y termina EXACTAMENTE en el borde inferior de
-       la tarjeta Dólar informal (dolar), a CUALQUIER resolución: la altura
-       la fijan las propias filas de las tarjetas, jamás una altura mágica.
-       En móvil (<lg) se apila en orden DOM (el núcleo, al final). */
+    /* ADN-UX-3D-INTEGRATION-001: composición de indicadores PURA — el slot de
+       medios del núcleo ADN se retira del grid (competía con los KPIs, misión
+       §3). El núcleo ahora vive como capa ambiental DETRÁS del Panel de
+       Control completo (AdnCoreAmbient en DashboardViewImpl): los indicadores
+       recuperan todo el ancho en lg+. */
     <div
-      className="min-w-0 grid grid-cols-1 gap-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(210px,0.55fr)] lg:[grid-template-areas:'ventas_ventas''kpis_media''dolar_media''nota_nota']"
+      className="min-w-0 grid grid-cols-1 gap-2.5"
       data-testid="indicators-summary"
     >
       {/* Tarjeta principal: ventas netas del mes en curso vs mismo tramo del mes anterior */}
       <section
-        className="rounded-xl border border-primary/15 bg-card p-4 shadow-sm sm:p-5 lg:[grid-area:ventas]"
+        className="rounded-xl border border-primary/15 bg-card p-4 shadow-sm sm:p-5"
         aria-label="Ventas netas del mes en curso comparadas con el mismo tramo del mes anterior"
         data-testid="kpi-sales-card"
       >
@@ -274,7 +253,7 @@ export function IndicatorsSummary({ media }: { media?: React.ReactNode } = {}) {
       </section>
 
       {/* Indicadores secundarios: actividad y calidad de la venta */}
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 lg:[grid-area:kpis]" data-testid="kpi-secondary-row">
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3" data-testid="kpi-secondary-row">
         <KpiCard
           label="Transacciones"
           value={kpi.ops.toLocaleString('es-CU')}
@@ -307,31 +286,14 @@ export function IndicatorsSummary({ media }: { media?: React.ReactNode } = {}) {
 
       {/* CP-FX-001 — Tarjeta premium: dólar informal del mercado cubano.
           La misma serie de Inteligencia Cambiaria (informal_latest), con
-          fecha real del dato, hora de actualización y variación diaria.
-          ADN-3D-TRIMODE-001: h-full para que su borde inferior quede EN la
-          línea de fin de fila (alineado con el slot de medios). */}
-      <div className="min-w-0 lg:[grid-area:dolar]">
+          fecha real del dato, hora de actualización y variación diaria. */}
+      <div className="min-w-0">
         <InformalUsdRateCard />
       </div>
 
-      {/* ADN-3D-TRIMODE-001 — slot de medios del núcleo ADN (misión §1).
-          En lg+ ocupa la columna derecha de las filas kpis+dolar: su borde
-          superior ES la línea de inicio de la fila de indicadores y su borde
-          inferior ES la línea de fin de la tarjeta cambiaria. La celda se
-          estira por el grid — el componente 3D se adapta (h-full, canvas
-          absoluto) sin deformaciones ni desbordes. */}
-      {media && (
-        <div
-          data-testid="adn-core-media-slot"
-          className="relative min-h-[240px] lg:min-h-0 lg:[grid-area:media]"
-        >
-          {media}
-        </div>
-      )}
-
       {/* Referencia separada de USD (misión §4.2: no mezclar monedas) */}
       {usdNominal !== 0 && (
-        <p className="text-[10px] leading-relaxed text-muted-foreground px-1 lg:[grid-area:nota]" data-testid="kpi-usd-note">
+        <p className="text-[10px] leading-relaxed text-muted-foreground px-1" data-testid="kpi-usd-note">
           Cobrado en USD del período: <span className="font-bold tabular-nums">{usdNominal.toFixed(2)} USD</span> en
           billetes/transferencia · equivalente canónico{' '}
           <span className="font-bold tabular-nums">{formatCurrency(usdEquiv)}</span> CUP

@@ -151,9 +151,6 @@ test.describe('CP-FIN-REC-001 · Conciliación operativa-contable', () => {
   test('la pestaña existe, ejecuta bajo demanda y muestra la matriz con estados', async ({ page }) => {
     await page.addInitScript(([key, val]: any) => {
       window.localStorage.setItem(key, val);
-      // ADN-3D-TRIMODE-001: intro de marca marcado como visto en la sesión de
-      // la prueba — la entrada sembrada va directa a su destino.
-      window.sessionStorage.setItem('adn-intro-hecho', '1');
     }, [
       `sb-${SUPA_REF}-auth-token`,
       authStorage,
@@ -179,9 +176,6 @@ test.describe('CP-FIN-REC-001 · Conciliación operativa-contable', () => {
   test('el detalle expandible muestra metodología y movimientos del mayor', async ({ page }) => {
     await page.addInitScript(([key, val]: any) => {
       window.localStorage.setItem(key, val);
-      // ADN-3D-TRIMODE-001: intro de marca marcado como visto en la sesión de
-      // la prueba — la entrada sembrada va directa a su destino.
-      window.sessionStorage.setItem('adn-intro-hecho', '1');
     }, [
       `sb-${SUPA_REF}-auth-token`,
       authStorage,
@@ -207,9 +201,6 @@ test.describe('CP-FIN-REC-001 · Conciliación operativa-contable', () => {
   test('exporta Excel y PDF del mayor por categoría (PDF pide fechas)', async ({ page }) => {
     await page.addInitScript(([key, val]: any) => {
       window.localStorage.setItem(key, val);
-      // ADN-3D-TRIMODE-001: intro de marca marcado como visto en la sesión de
-      // la prueba — la entrada sembrada va directa a su destino.
-      window.sessionStorage.setItem('adn-intro-hecho', '1');
     }, [
       `sb-${SUPA_REF}-auth-token`,
       authStorage,
