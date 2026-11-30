@@ -51,6 +51,9 @@ import {
 import { enterFichaDeCosto } from '@/lib/fcEntry';
 import { entrarACostpro } from '@/lib/auth-recovery';
 import { BrandWordmark } from '@/components/landing/BrandWordmark';
+// ADN-UX-3D-INTEGRATION-001: el NÚCLEO ADN como firma de fondo del hero —
+// una sola experiencia de entrada (sin valla COMENZAR), recesión al scroll.
+import AdnHeroScene from '@/components/landing/AdnHeroScene';
 
 /* ── Controlled immersion particles ──
    Landing version: dots + soft glows only (no streaks).
@@ -691,6 +694,14 @@ export default function HeroSection({
             }}
           />
         </div>
+
+        {/* ── Layer 2.5 (ADN-UX-3D-INTEGRATION-001): NÚCLEO ADN como firma de
+              fondo del hero — la bienvenida memorable SIN valla ni botón
+              artificial; recesión ligada al progreso de salida del acto (cine)
+              o al scroll nativo (flujo). Solo ≥768px; en móvil la alternativa
+              ligera son las capas 1-3. pointer-events-none: el contenido y los
+              CTAs reciben SIEMPRE la interacción. */}
+        <AdnHeroScene exitProgress={exitProgress} />
 
         {/* ── Layer 3: partículas controladas (mode-enhanced, reduced-motion safe) ── */}
         <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">

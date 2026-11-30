@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Calendar,
   Building2,
@@ -38,6 +38,9 @@ import { ReverseDocumentModal } from '@/components/ui/ReverseDocumentModal';
 import { UnresolvedPaymentsDialog } from '@/components/payments/UnresolvedPaymentsDialog';
 import { useAuthStore } from '@/store';
 import { useUIStore } from '@/store';
+// CP-FIN-SUBMAYOR-001 (FASE 5): acción «Ver contabilización» por recepción +
+// consumo del contexto «Ver documento» desde el submayor/detalle de asiento.
+import { VerContabilizacionAction } from '@/components/views/terminal/views/financial_statements/submayor/VerContabilizacionAction';
 import { useReceptionsHistoryView } from './useReceptionsHistoryView';
 import { ReceptionDetailsModal } from './ReceptionDetailsModal';
 // MISIÓN RECEPCIONES (2026-10-28): pestaña Productos — mismo dato, otra perspectiva
@@ -135,6 +138,25 @@ export default function ReceptionsHistoryView() {
   // FIX-WIZARD: Estado del wizard de backfill masivo
   const user = useAuthStore((s) => s.user);
   const storeId = (user as any)?.activeStoreId;
+
+  // CP-FIN-SUBMAYOR-001 (FASE 4): consumo ÚNICO del contexto «Ver documento»
+  // — abre el detalle REAL de la recepción que originó la contabilización
+  // (reutiliza handleViewDetailsById: fila cargada o cabecera por ID bajo
+  // RLS; informa si el documento ya no existe). Contextos viejos (>30 min)
+  // se descartan (mismo patrón que saleDetailNavContext).
+  const finOriginDocNavContext = useUIStore((s) => s.finOriginDocNavContext);
+  const setFinOriginDocNavContext = useUIStore((s) => s.setFinOriginDocNavContext);
+  useEffect(() => {
+    const ctx = finOriginDocNavContext;
+    if (
+      ctx &&
+      ctx.documentType === 'RECEPCION' &&
+      Date.now() - ctx.setAt < 30 * 60 * 1000
+    ) {
+      setFinOriginDocNavContext(null);
+      void handleViewDetailsById(ctx.documentId);
+    }
+  }, [finOriginDocNavContext, setFinOriginDocNavContext, handleViewDetailsById]);
   // W9.5 B-10: (histórico) el gate de reversión por rol fue sustituido por
   // CP-BRA-R06: revertir/anular pertenece al creador original o al superadmin
   // (canManageOwnReception por fila, decisión del propietario §0.2).
@@ -488,6 +510,17 @@ export default function ReceptionsHistoryView() {
                           >
                             <Eye className="w-4 h-4" />
                           </button>
+                          {/* CP-FIN-SUBMAYOR-001 (FASE 5): contabilización que el
+                              motor de partida doble generó para esta recepción. */}
+                          {storeId && rec.status !== 'pending' && (
+                            <VerContabilizacionAction
+                              storeId={storeId}
+                              documentType="RECEPCION"
+                              documentId={rec.id}
+                              label={`Recepción ${rec.reference_doc || rec.id.slice(0, 8)}`}
+                              testId={`ver-contabilizacion-recepcion-${String(rec.id).slice(0, 8)}`}
+                            />
+                          )}
                           {/* Reception-Flow-Fix: botón "Confirmar" solo para pendientes.
                               Aplica los cambios de stock y vuelve la recepción no editable. */}
                           {/* CP-BRA-R06: confirmar pertenece al creador original

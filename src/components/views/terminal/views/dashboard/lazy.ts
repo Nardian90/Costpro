@@ -28,6 +28,18 @@ export const loadRecentActivityPanel = () =>
   import('@/components/views/terminal/views/dashboard/RecentActivityPanel');
 
 /**
+ * ADN-UX-3D-INTEGRATION-001 — loader ÚNICO del «NÚCLEO ADN · IDENTIDAD».
+ *
+ * El módulo lo consumen tres superficies con contextos de importador
+ * distintos (ScreensaverOverlay, la capa ambiental del Panel de Control y la
+ * firma del hero del landing). Turbopack genera chunks POR CONTEXTO: sin una
+ * expresión de import compartida, el mismo three.js viajaría en 2-3 URLs
+ * distintas. Todos los dynamic() pasan por ESTA función — un solo chunk.
+ */
+export const loadAdnCoreIdentity = () =>
+  import('@/components/views/terminal/views/dashboard/AdnCoreIdentity');
+
+/**
  * Warm-up de la cadena completa del gate del Inicio. Lo invoca
  * HomePageClient cuando hay sesión local (los chunks bajan EN PARALELO con la
  * cadena de auth, cuyo ancho de banda está prácticamente libre) — MISMAS

@@ -15,7 +15,7 @@ import {
   flattenNavigation,
 } from '@/config/navigation/navigation-definition';
 import { isViewAllowedForRole } from '@/config/navigation/sidebar.structure';
-import { getNavigationRoute } from '@/config/navigation/navigation-map';
+import { getNavigationRoute, getBreadcrumbForView } from '@/config/navigation/navigation-map';
 
 describe('MISIÓN CP-FIN — navegación del sistema financiero', () => {
   it('las dos hojas existen en la navegación aplanada', () => {
@@ -108,5 +108,17 @@ describe('MISIÓN CP-FIN — navegación del sistema financiero', () => {
     // La vista sigue visible y navegable para los roles autorizados.
     expect(isViewAllowedForRole('financial-statements', 'admin')).toBe(true);
     expect(isViewAllowedForRole('financial-statements', 'manager')).toBe(true);
+  });
+
+  // CP-FIN-SUBMAYOR-REVIEW-001 (2026-12-01): el Submayor Contable es una
+  // vista contextual SIN hoja de menú. Su breadcrumb dedicado debe resolver
+  // Estados Financieros > Submayor Contable (antes caía en el fallback
+  // «Módulo No Disponible» — evidencia UI de la revisión del PR #1761).
+  it('breadcrumb del submayor contable: Estados Financieros > Submayor Contable (sin «Módulo No Disponible»)', () => {
+    const crumbs = getBreadcrumbForView('fin-submayor');
+    expect(crumbs).toHaveLength(2);
+    expect(crumbs[0]).toMatchObject({ label: 'Estados Financieros', view: 'financial-statements', isCurrent: false });
+    expect(crumbs[1]).toMatchObject({ label: 'Submayor Contable', isCurrent: true });
+    expect(crumbs.some(c => c.label === 'Módulo No Disponible')).toBe(false);
   });
 });
