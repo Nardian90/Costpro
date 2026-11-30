@@ -165,7 +165,7 @@
   "total_considerados": 656,
   "total_incluidos": 241,
   "total_excluidos": 415,
-  "digest": "4f5c51e8e2a0c9615e616e0b93f6661b0210fb1f6ea0cec652187fad73b9f6b0",
+  "digest": "1412dff2116be0bec7abaf530e878f6df7387591f1c9fe404c565d5aaf2f70d3",
   "archivos": [
     {
       "nombre": "202401230001_add_get_users_for_encargado.sql",
@@ -6512,14 +6512,14 @@
     },
     {
       "nombre": "20261130120000_cp_fin_submayor.sql",
-      "bytes": 31557,
-      "sha256_original": "d8f8f818bb48d97ccdfe3ef8c32a520da162ed6251c350d16b395d8aefc25a6f",
+      "bytes": 32057,
+      "sha256_original": "5aed3f4126ec680349b12239259316f1b6dc0ec0c43a677c5179c8d2a232ad0d",
       "estado": "incluido",
       "razon": null,
       "timestamp": "20261130",
       "observaciones": [],
       "posicion": 240,
-      "sha256_generado": "d8f8f818bb48d97ccdfe3ef8c32a520da162ed6251c350d16b395d8aefc25a6f"
+      "sha256_generado": "5aed3f4126ec680349b12239259316f1b6dc0ec0c43a677c5179c8d2a232ad0d"
     },
     {
       "nombre": "20261130120000_cp_master_s11g_ledger_registration.sql",
