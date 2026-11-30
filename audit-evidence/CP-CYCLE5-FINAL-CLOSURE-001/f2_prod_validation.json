@@ -1,0 +1,63 @@
+{
+  "captured_at": "2026-11-30T14:53:19.383Z",
+  "identities": {
+    "admin": {
+      "uid": "6efdeadb-4511-4cff-8387-71b0f28a3840",
+      "role": "admin"
+    },
+    "manager": {
+      "uid": "28ebdfa1-f012-4de3-b5da-137ae9b764c9",
+      "role": "encargado",
+      "store": "COSTPRO (Prueba)",
+      "membership_role": "encargado"
+    }
+  },
+  "comparisons": [
+    {
+      "periodo": "todo_historico",
+      "contexto": "admin consolidado",
+      "filas_rpc": 29,
+      "filas_independientes": 29,
+      "mismatches": 0,
+      "detalles": [],
+      "veredicto": "OK"
+    },
+    {
+      "periodo": "todo_historico",
+      "contexto": "gestor de tienda (encargado) en COSTPRO (Prueba)",
+      "filas_rpc": 7,
+      "tiendas_en_filas": 1,
+      "mismatches": 0,
+      "detalles": [],
+      "veredicto": "OK"
+    },
+    {
+      "periodo": "2026-11",
+      "contexto": "admin consolidado",
+      "filas_rpc": 24,
+      "filas_independientes": 24,
+      "mismatches": 0,
+      "detalles": [],
+      "veredicto": "OK"
+    },
+    {
+      "periodo": "2026-11",
+      "contexto": "gestor de tienda (encargado) en COSTPRO (Prueba)",
+      "filas_rpc": 7,
+      "tiendas_en_filas": 1,
+      "mismatches": 0,
+      "detalles": [],
+      "veredicto": "OK"
+    },
+    {
+      "periodo": "gate",
+      "contexto": "gestor con tienda ajena (uuid inexistente)",
+      "veredicto": "OK",
+      "detalles": [
+        "denegado: ERR_PERMISSION_DENIED: sin acceso de gestión a la tienda 00000000-0000-0000-0000"
+      ]
+    }
+  ],
+  "invariants_ok": null,
+  "verdict": "PASS"
+}

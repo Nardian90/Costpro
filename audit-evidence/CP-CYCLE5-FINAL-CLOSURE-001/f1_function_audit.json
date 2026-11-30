@@ -1,0 +1,135 @@
+{
+  "captured_at_utc": "2026-11-30T14:08:18.344Z",
+  "function_identity": {
+    "schema": "public",
+    "name": "fin_coverage_report",
+    "args": "p_store_id uuid, p_from date, p_to date",
+    "owner": "postgres",
+    "security_definer": true,
+    "volatile": "s",
+    "search_path_config": [
+      "search_path=public, pg_temp"
+    ],
+    "comment": "CP-MASTER-001 P3: cobertura contable por tienda y tipo documental (universo operativo, asientos posted en generación activa vs superseded, sin asiento, reversados, errores pendientes/resueltos de fin_posting_errors incl. SKIP_*). Solo lectura (STABLE). Gate de gestión: is_admin() o can_manage_store_as(auth.uid(), store)."
+  },
+  "function_def": "CREATE OR REPLACE FUNCTION public.fin_coverage_report(p_store_id uuid DEFAULT NULL::uuid, p_from date DEFAULT NULL::date, p_to date DEFAULT NULL::date)\n RETURNS TABLE(store_id uuid, store_name text, doc_type text, universo integer, con_asiento integer, en_generacion_activa integer, en_superseded integer, sin_asiento integer, asientos_reversados integer, errores_pendientes integer, skips_resueltos integer, ultimo_documento text, ultimo_asiento text)\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\nDECLARE\n  r record;\n  v_store uuid;\n  v_store_name text;\n  v_gen_activa uuid;\n  v_filtro_estado text;\n  v_filtro_fecha text;\n  v_universo int; v_con_asiento int; v_en_activa int; v_sin_asiento int;\n  v_reversados int; v_err_pend int; v_skip_res int;\n  v_ult_doc text; v_ult_asiento text;\nBEGIN\n  -- ── GATE de gestión (fail-closed) ──────────────────────────────────────\n  IF NOT public.is_admin() THEN\n    IF p_store_id IS NULL THEN\n      RAISE EXCEPTION 'ERR_PERMISSION_DENIED: vista consolidada solo para admin/superadmin';\n    END IF;\n    IF NOT public.can_manage_store_as(auth.uid(), p_store_id) THEN\n      RAISE EXCEPTION 'ERR_PERMISSION_DENIED: sin acceso de gestión a la tienda %', p_store_id;\n    END IF;\n  END IF;\n\n  FOR v_store, v_store_name IN\n    SELECT s.id, s.name\n      FROM public.stores s\n     WHERE (p_store_id IS NULL OR s.id = p_store_id)\n       AND NOT s.is_archived\n     ORDER BY s.name\n  LOOP\n    SELECT public.fin_active_generation(v_store) INTO v_gen_activa;\n\n    FOR r IN\n      SELECT dt.code AS doctype, dt.source_table AS src\n        FROM public.fin_document_types dt\n       WHERE dt.is_active AND dt.is_postable\n         AND dt.source_table IS NOT NULL\n         AND dt.source_table NOT LIKE '%(%'\n       ORDER BY dt.sort_order\n    LOOP\n      v_filtro_estado := CASE r.src\n        WHEN 'transactions'          THEN 'd.status = ''completed'''\n        WHEN 'issue_slips'           THEN 'd.status = ''completed'''\n        WHEN 'receipts'              THEN 'd.status = ''active'''\n        WHEN 'received_services'     THEN 'd.status = ''active'''\n        WHEN 'devolutions'           THEN 'd.status = ''completed'''\n        WHEN 'cash_flow_documents'   THEN 'd.status = ''confirmado'''\n        WHEN 'commission_payments'   THEN 'd.status = ''paid'''\n        WHEN 'inventory_adjustments' THEN 'd.status = ''confirmed'''\n        ELSE 'TRUE'\n      END;\n      v_filtro_fecha := CASE\n        WHEN p_from IS NOT NULL AND p_to IS NOT NULL\n          THEN format('AND d.created_at::date BETWEEN %L AND %L', p_from, p_to)\n        ELSE ''\n      END;\n\n      BEGIN\n        EXECUTE format('\n          SELECT count(*)::int,\n                 count(*) FILTER (WHERE EXISTS (\n                    SELECT 1 FROM public.fin_entries e\n                    WHERE e.document_type = %1$L AND e.document_id = d.id\n                      AND e.status = ''posted''))::int,\n                 count(*) FILTER (WHERE EXISTS (\n                    SELECT 1 FROM public.fin_entries e\n                    WHERE e.document_type = %1$L AND e.document_id = d.id\n                      AND e.status = ''posted''\n                      AND e.generation_id = %6$L))::int,\n                 count(*) FILTER (WHERE NOT EXISTS (\n                    SELECT 1 FROM public.fin_entries e\n                    WHERE e.document_type = %1$L AND e.document_id = d.id\n                      AND e.status = ''posted''))::int,\n                 (SELECT count(*)::int FROM public.fin_entries e\n                   WHERE e.document_type = %1$L AND e.status = ''reversed''\n                     AND e.store_id = %2$L)::int,\n                 (SELECT count(*)::int FROM public.fin_posting_errors pe\n                   WHERE pe.document_type = %1$L AND pe.store_id = %2$L\n                     AND pe.resolved_at IS NULL)::int,\n                 (SELECT count(*)::int FROM public.fin_posting_errors pe\n                   WHERE pe.document_type = %1$L AND pe.store_id = %2$L\n                     AND pe.resolved_at IS NOT NULL)::int,\n                 max(d.created_at)::text,\n                 (SELECT max(e.posted_at)::text FROM public.fin_entries e\n                   WHERE e.document_type = %1$L AND e.store_id = %2$L\n                     AND e.status = ''posted'')\n            FROM public.%3$I d\n           WHERE d.store_id = %2$L AND %4$s %5$s',\n          r.doctype, v_store, r.src, v_filtro_estado, v_filtro_fecha, v_gen_activa)\n          INTO v_universo, v_con_asiento, v_en_activa,\n               v_sin_asiento, v_reversados, v_err_pend,\n               v_skip_res, v_ult_doc, v_ult_asiento;\n\n        IF v_universo > 0 OR v_err_pend > 0 OR v_skip_res > 0 THEN\n          store_id := v_store;\n          store_name := v_store_name;\n          doc_type := r.doctype;\n          universo := v_universo;\n          con_asiento := v_con_asiento;\n          en_generacion_activa := v_en_activa;\n          en_superseded := greatest(v_con_asiento - v_en_activa, 0);\n          sin_asiento := v_sin_asiento;\n          asientos_reversados := v_reversados;\n          errores_pendientes := v_err_pend;\n          skips_resueltos := v_skip_res;\n          ultimo_documento := v_ult_doc;\n          ultimo_asiento := v_ult_asiento;\n          RETURN NEXT;\n        END IF;\n      EXCEPTION WHEN others THEN\n        -- Tipo documental con esquema incompatible (p. ej. tabla sin store_id\n        -- o status distinto): se REPORTA para no ocultar el hueco (§12).\n        store_id := v_store;\n        store_name := v_store_name;\n        doc_type := r.doctype;\n        universo := NULL; con_asiento := NULL; en_generacion_activa := NULL;\n        en_superseded := NULL; sin_asiento := NULL; asientos_reversados := NULL;\n        errores_pendientes := NULL; skips_resueltos := NULL;\n        ultimo_documento := 'ERR_ESQUEMA: ' || SQLERRM;\n        ultimo_asiento := NULL;\n        RETURN NEXT;\n      END;\n    END LOOP;\n  END LOOP;\nEND\n$function$\n",
+  "function_def_sha256": "17719b849faf5f3a48ac457861195936902cc1c7d879e4da973b5f9efd1886fb",
+  "proacl": null,
+  "aclexplode": [
+    {
+      "grantee": "16384",
+      "privilege_type": "EXECUTE"
+    },
+    {
+      "grantee": "16481",
+      "privilege_type": "EXECUTE"
+    },
+    {
+      "grantee": "16482",
+      "privilege_type": "EXECUTE"
+    }
+  ],
+  "has_function_privilege": {
+    "anon": false,
+    "authenticated": true,
+    "service_role": true,
+    "postgres": true
+  },
+  "gate_functions": {
+    "is_admin(uuid)": "NO_EXISTE",
+    "is_admin()": "NO_EXISTE",
+    "can_manage_store_as(uuid, uuid)": "NO_EXISTE",
+    "fin_active_generation": {
+      "secdef": false,
+      "config": [
+        "search_path=public, pg_temp"
+      ],
+      "def": "CREATE OR REPLACE FUNCTION public.fin_active_generation(p_store_id uuid)\n RETURNS uuid\n LANGUAGE sql\n STABLE\n SET search_path TO 'public', 'pg_temp'\nAS $function$\n  SELECT g.id FROM public.fin_posting_generations g\n  WHERE g.store_id = p_store_id AND g.status = 'active'\n  LIMIT 1\n$function$\n"
+    }
+  },
+  "rls_tables": [
+    {
+      "relname": "cash_flow_documents",
+      "relrowsecurity": true,
+      "relforcerowsecurity": false,
+      "owner": "postgres"
+    },
+    {
+      "relname": "commission_payments",
+      "relrowsecurity": true,
+      "relforcerowsecurity": false,
+      "owner": "postgres"
+    },
+    {
+      "relname": "devolutions",
+      "relrowsecurity": true,
+      "relforcerowsecurity": false,
+      "owner": "postgres"
+    },
+    {
+      "relname": "fin_document_types",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true,
+      "owner": "postgres"
+    },
+    {
+      "relname": "fin_entries",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true,
+      "owner": "postgres"
+    },
+    {
+      "relname": "fin_posting_errors",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true,
+      "owner": "postgres"
+    },
+    {
+      "relname": "inventory_adjustments",
+      "relrowsecurity": true,
+      "relforcerowsecurity": false,
+      "owner": "postgres"
+    },
+    {
+      "relname": "issue_slips",
+      "relrowsecurity": true,
+      "relforcerowsecurity": true,
+      "owner": "postgres"
+    },
+    {
+      "relname": "receipts",
+      "relrowsecurity": true,
+      "relforcerowsecurity": false,
+      "owner": "postgres"
+    },
+    {
+      "relname": "received_services",
+      "relrowsecurity": true,
+      "relforcerowsecurity": false,
+      "owner": "postgres"
+    },
+    {
+      "relname": "stores",
+      "relrowsecurity": true,
+      "relforcerowsecurity": false,
+      "owner": "postgres"
+    },
+    {
+      "relname": "transactions",
+      "relrowsecurity": true,
+      "relforcerowsecurity": false,
+      "owner": "postgres"
+    }
+  ],
+  "static_scan": {
+    "dml_hits": [],
+    "dynamic_sql_constructs": {
+      "format_calls": 2,
+      "execute_calls": 1,
+      "percent_I_identifiers": 1,
+      "percent_L_literals": 13,
+      "unqualified_table_refs_sample": []
+    },
+    "uses_auth_uid": 1
+  }
+}

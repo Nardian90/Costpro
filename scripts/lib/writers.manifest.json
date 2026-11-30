@@ -1,6 +1,6 @@
 {
   "_doc": "Manifiesto de scripts ESCRITORES Supabase en scripts/ (CP-INFRA-019-FOLLOWUP fix D). Lo verifica scripts/lib/check-writers.mjs en CI: todo archivo con señal de endpoint Supabase + operación de escritura (SQL/RPC/método POST-PATCH-PUT-DELETE) DEBE estar aquí. guardProtected = invoca assert-not-production con el destino real; isolationProtected = protegido por assert-isolated-db (CP-INFRA-011); exceptions = no protegido, justificación obligatoria. Un script NUEVO con señal de escritor y sin entrada aquí rompe CI.",
-  "_updated": "2026-11-28 — ADN-GACETA-WATCHDOG-001: scripts/gaceta/insert-edicion-20261127.mjs en exceptions (publicación del Diario Contable en gaceta_posts, superficie designada ADN-011). CP-BRA-POST-CERTIFICATION-VALIDATION-001: scripts/probe-stray-table-r06v.mjs en exceptions (sondeo read-only del hallazgo exchange_rates_backup_cpfx001).\n2026-11-28 — CP-SEC-EXCHANGE-RATES-BACKUP-HARDENING-001: scripts/cpsec-fx-apply-prod.mjs en guardProtected (aplicación §11g del endurecimiento ACL de exchange_rates_backup_cpfx001 a producción con doble flag); scripts/cpsec-fx-e2e-posture.mjs en isolationProtected (batería E2E exclusivamente contra la BD aislada con guard assertIsolatedDb + net-zero); scripts/cpsec-fx-table-forensic.mjs en exceptions (sondeo forense READ-ONLY).\n2026-11-29 — CP-MASTER-001 V2 Ciclo 2: scripts/cp-master-c2-apply-prod.mjs en guardProtected (aplicación §11g de 20261129120000 a producción con doble flag y PRE/POST re-verificables).\n2026-11-29 — CP-MASTER-001 V2 Ciclo 2 (P2): scripts/e2e/cp-master-p2-init-battery.mjs en isolationProtected (batería transaccional BEGIN…ROLLBACK exclusivamente contra la BD aislada con centinela).\n2026-11-29 — CP-MASTER-001 V2 Ciclo 2 (P3): scripts/e2e/cp-master-p3-coverage-battery.mjs en isolationProtected (batería transaccional BEGIN…ROLLBACK contra la BD aislada con centinela).",
+  "_updated": "2026-11-28 — ADN-GACETA-WATCHDOG-001: scripts/gaceta/insert-edicion-20261127.mjs en exceptions (publicación del Diario Contable en gaceta_posts, superficie designada ADN-011). CP-BRA-POST-CERTIFICATION-VALIDATION-001: scripts/probe-stray-table-r06v.mjs en exceptions (sondeo read-only del hallazgo exchange_rates_backup_cpfx001).\n2026-11-28 — CP-SEC-EXCHANGE-RATES-BACKUP-HARDENING-001: scripts/cpsec-fx-apply-prod.mjs en guardProtected (aplicación §11g del endurecimiento ACL de exchange_rates_backup_cpfx001 a producción con doble flag); scripts/cpsec-fx-e2e-posture.mjs en isolationProtected (batería E2E exclusivamente contra la BD aislada con guard assertIsolatedDb + net-zero); scripts/cpsec-fx-table-forensic.mjs en exceptions (sondeo forense READ-ONLY).\n2026-11-29 — CP-MASTER-001 V2 Ciclo 2: scripts/cp-master-c2-apply-prod.mjs en guardProtected (aplicación §11g de 20261129120000 a producción con doble flag y PRE/POST re-verificables).\n2026-11-29 — CP-MASTER-001 V2 Ciclo 2 (P2): scripts/e2e/cp-master-p2-init-battery.mjs en isolationProtected (batería transaccional BEGIN…ROLLBACK exclusivamente contra la BD aislada con centinela).\n2026-11-29 — CP-MASTER-001 V2 Ciclo 2 (P3): scripts/e2e/cp-master-p3-coverage-battery.mjs en isolationProtected (batería transaccional BEGIN…ROLLBACK contra la BD aislada con centinela).\n2026-11-30 — CP-CYCLE5-FINAL-CLOSURE-001 (PR #1763): scripts/e2e/cp-cycle5-s11g-ledger-battery.mjs en isolationProtected (batería transaccional BEGIN…ROLLBACK del registro §11g en production_migration_ledger, exclusivamente contra la BD aislada con centinela e2e_is_isolated_db dentro de la propia transacción y REF fijado fail-closed).",
   "guardProtected": [
     "scripts/apply-migration-mgmt.ts",
     "scripts/apply-migration.cjs",
@@ -114,14 +114,20 @@
   "isolationProtected": [
     "scripts/cleanup-e2e-offers-manual.mjs",
     "scripts/cp-log-unif-001-cleanup.mjs",
+    "scripts/cpsec-fx-e2e-posture.mjs",
     "scripts/dev-price-list-e2e-evidence.ts",
     "scripts/e2e/cleanup-r05-residuos-e2e.mjs",
     "scripts/e2e/cp-catmaestro001-f5-cleanup.mjs",
     "scripts/e2e/cp-catmaestro001-f5-setup.mjs",
     "scripts/e2e/cp-catmaestro001-fase3-validate-e2e.mjs",
     "scripts/e2e/cp-catmaestro001-validate-e2e.mjs",
+    "scripts/e2e/cp-cycle5-s11g-ledger-battery.mjs",
+    "scripts/e2e/cp-fin-hardening-battery.mjs",
+    "scripts/e2e/cp-fin-vale-posting-battery.mjs",
     "scripts/e2e/cp-log-reception-apply-e2e.mjs",
     "scripts/e2e/cp-log-unification-apply-e2e.mjs",
+    "scripts/e2e/cp-master-p2-init-battery.mjs",
+    "scripts/e2e/cp-master-p3-coverage-battery.mjs",
     "scripts/e2e/cp-recep001-apply-e2e.mjs",
     "scripts/e2e/cpbra-pay-commission-battery-e2e.mjs",
     "scripts/e2e/cpbra-pc-apply-e2e.mjs",
@@ -168,12 +174,7 @@
     "scripts/sc006-e2e-verification.mjs",
     "scripts/sc006-real-reception-evidence.mjs",
     "scripts/val004-apply-e2e.mjs",
-    "scripts/val004-e2e-prototype.mjs",
-    "scripts/e2e/cp-fin-hardening-battery.mjs",
-    "scripts/e2e/cp-fin-vale-posting-battery.mjs",
-    "scripts/cpsec-fx-e2e-posture.mjs",
-    "scripts/e2e/cp-master-p2-init-battery.mjs",
-    "scripts/e2e/cp-master-p3-coverage-battery.mjs"
+    "scripts/val004-e2e-prototype.mjs"
   ],
   "exceptions": {
     "scripts/audit_kardex_live.cjs": "Herramienta histórica de una misión puntual ya ejecutada (one-shot, evidenciada en docs/audits/): señales de escritura en SQL/strings/fetch pero sin flujo productivo recurrente. No se cablea el guard en este PR (alcance limitado a los defectos demostrados); re-ejecutarla contra producción exige hoy revisión manual explícita.",
