@@ -1,0 +1,81 @@
+{
+  "fecha": "2026-11-30T15:08:05.486Z",
+  "mision": "ADN-UX-3D-INTEGRATION-001",
+  "total": 12,
+  "pass": 12,
+  "fail": 0,
+  "resultados": [
+    {
+      "id": "dash-dark-enhanced-visible",
+      "desc": "Dark + Enhanced: capa ambiental con canvas WebGL",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "dash-ambient-canvas-vivo",
+      "desc": "capa ambiental: canvas animando tras el contenido",
+      "ok": true,
+      "detail": "bytes=135363/126292"
+    },
+    {
+      "id": "dash-ambient-no-interfiere",
+      "desc": "capa aria-hidden + pointer-events:none (cero interferencia)",
+      "ok": true,
+      "detail": "pe=none z=-10"
+    },
+    {
+      "id": "dash-ambient-baja-intensidad",
+      "desc": "intensidad ambiental baja (≤0.3 de opacidad)",
+      "ok": true,
+      "detail": "opacity=0.18"
+    },
+    {
+      "id": "dash-ambient-detras",
+      "desc": "la capa corre DETRÁS del contenido (z-index negativo en contexto aislado)",
+      "ok": true,
+      "detail": "z=-10"
+    },
+    {
+      "id": "dash-sin-scroll-h",
+      "desc": "sin scroll horizontal",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "dash-tarjetas-intactas",
+      "desc": "Resumen de Indicadores intacto (sin slot de medios)",
+      "ok": true,
+      "detail": "kpi-sales-card:true kpi-ops:true kpi-avg-ticket:true kpi-units:true indicators-summary:true"
+    },
+    {
+      "id": "dash-toggle-performance-desmonta",
+      "desc": "toggle a Performance: la capa SE DESMONTA (cero render oculto)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "dash-toggle-enhanced-restaura",
+      "desc": "vuelta a Enhanced: la capa regresa",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "dash-toggle-light-desmonta",
+      "desc": "toggle a tema claro: la capa se desmonta",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "dash-toggle-dark-restaura",
+      "desc": "vuelta a dark: la capa regresa",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "dash-consola",
+      "desc": "cero errores de consola (fuera del evento data-layer preexistente)",
+      "ok": true,
+      "detail": "(+0 evento(s) data-layer preexistente(s) filtrado(s))"
+    }
+  ]
+}

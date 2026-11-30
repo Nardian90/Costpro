@@ -20,12 +20,16 @@ import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { cn } from '@/lib/utils';
 import { useScreensaverStore } from '@/store/screensaver-store';
+// ADN-UX-3D-INTEGRATION-001: loader compartido — screensaver, capa ambiental
+// del Panel de Control y firma del hero del landing comparten UNA expresión
+// de import (un solo chunk de three.js, lección ADNEGOCIO-DATA-PERF-002).
+import { loadAdnCoreIdentity } from './views/dashboard/lazy';
 
 // Chunk lazy: three.js y la escena solo se descargan la PRIMERA vez que el
-// protector se activa (o en el intro del landing, que comparte el chunk del
-// propio componente). Skeleton opaco del mismo fondo — sin destello.
+// protector se activa (o en el hero del landing / fondo del dashboard, que
+// comparten el chunk del propio componente). Skeleton opaco — sin destello.
 const AdnCoreIdentity = dynamic(
-  () => import('./views/dashboard/AdnCoreIdentity').then((m) => m.default),
+  () => loadAdnCoreIdentity().then((m) => m.default),
   {
     ssr: false,
     loading: () => (

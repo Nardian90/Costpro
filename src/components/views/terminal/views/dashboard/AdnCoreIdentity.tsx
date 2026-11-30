@@ -33,6 +33,19 @@
  *   · Fallback honesto si no hay WebGL (o falla el chunk): emblema estático
  *     con la misma identidad visual — nunca rompe el Dashboard.
  *
+ * MODOS (ADN-UX-3D-INTEGRATION-001):
+ *   · `dashboard`  — widget con marco del Inicio (comportamiento certificado).
+ *   · `screensaver`— pantalla completa por inactividad / botón manual.
+ *   · `ambient`    — capa ambiental SIN chrome, SIN fondo propio, SIN
+ *     interactividad y SIN fallback visible: la firma del núcleo vive DETRÁS
+ *     del contenido (Panel de Control en dark+enhanced; hero del landing).
+ *     El contenedor es transparente — la profundidad la aportan el modelado,
+ *     las luces y los anillos; la intensidad la gobierna el wrapper (opacidad
+ *     + pointer-events). El intro dolly de 1,6 s queda reservado a screensaver.
+ *     (El antiguo modo `landing` con botón COMENZAR se retira: la entrada
+ *     memorable ahora es parte del propio hero del landing — una sola
+ *     experiencia, sin valla intermedia — misión ADN-UX-3D-INTEGRATION-001.)
+ *
  * LÍMITES DE LA MISIÓN: no toca cálculos, consultas, navegación ni demás
  * secciones del Panel de Control; es únicamente el componente visual.
  */
@@ -100,17 +113,15 @@ const ADN_CORE_STYLES = `
 }
 `;
 
-export type AdnCoreMode = 'dashboard' | 'landing' | 'screensaver';
+export type AdnCoreMode = 'dashboard' | 'screensaver' | 'ambient';
 
 export interface AdnCoreIdentityProps {
   className?: string;
-  /** dashboard: widget del Inicio · landing: presentación de marca · screensaver: pantalla completa por inactividad (misión §5). */
+  /** dashboard: widget del Inicio · screensaver: pantalla completa por inactividad · ambient: capa de fondo sin chrome (ADN-UX-3D-INTEGRATION-001). */
   mode?: AdnCoreMode;
-  /** Solo landing: acción del botón COMENZAR (flujos existentes de la app, sin tocar auth). */
-  onStart?: () => void;
 }
 
-export default function AdnCoreIdentity({ className, mode = 'dashboard', onStart }: AdnCoreIdentityProps) {
+export default function AdnCoreIdentity({ className, mode = 'dashboard' }: AdnCoreIdentityProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
 
@@ -164,8 +175,10 @@ export default function AdnCoreIdentity({ className, mode = 'dashboard', onStart
     };
   }, []);
 
-  // Modos inmersivos (misión §2/§3): lienzo completo sin marco de tarjeta.
-  const immersive = mode === 'landing' || mode === 'screensaver';
+  // Modo inmersivo (misión §3): lienzo completo sin marco de tarjeta.
+  const immersive = mode === 'screensaver';
+  // Capa ambiental: transparencia total — el wrapper decide opacidad y z.
+  const ambient = mode === 'ambient';
 
   return (
     <section
@@ -173,62 +186,36 @@ export default function AdnCoreIdentity({ className, mode = 'dashboard', onStart
       data-testid="adn-core-identity"
       role="img"
       aria-label={
-        mode === 'landing'
-          ? 'Núcleo ADN · Identidad — presentación de marca de ADNegocio'
-          : mode === 'screensaver'
-            ? 'Núcleo ADN · Identidad — protector de pantalla de ADNegocio'
+        mode === 'screensaver'
+          ? 'Núcleo ADN · Identidad — protector de pantalla de ADNegocio'
+          : mode === 'ambient'
+            ? 'Núcleo ADN · Identidad — firma ambiental de ADNegocio'
             : 'Núcleo ADN · Identidad — emblema tridimensional interactivo de ADNegocio'
       }
       className={cn(
         'relative w-full overflow-hidden',
-        !immersive && 'rounded-2xl border',
+        !immersive && !ambient && 'rounded-2xl border',
         className
       )}
       style={{
-        background: PANEL_BACKGROUND,
-        ...(immersive ? {} : { borderColor: '#222222', cursor: 'pointer' as const }),
+        background: ambient ? 'transparent' : PANEL_BACKGROUND,
+        ...(immersive || ambient ? {} : { borderColor: '#222222', cursor: 'pointer' as const }),
       }}
     >
       <style>{ADN_CORE_STYLES}</style>
 
-      <div style={LABEL_STYLE} aria-hidden="true">
-        <span className="adn-core-pulse-dot" />
-        NÚCLEO ADN · IDENTIDAD
-      </div>
+      {/* Capa ambiental: sin etiqueta — nada debe competir con el contenido
+          que vive encima del núcleo. */}
+      {!ambient && (
+        <div style={LABEL_STYLE} aria-hidden="true">
+          <span className="adn-core-pulse-dot" />
+          NÚCLEO ADN · IDENTIDAD
+        </div>
+      )}
 
       {mode === 'dashboard' && (
         <div style={HINT_STYLE} aria-hidden="true">
           ADNEGOCIO · INTERACTIVO
-        </div>
-      )}
-
-      {/* Modo LANDING (misión §2): presentación de marca + botón principal.
-          El botón es el único elemento interactivo (pointer-events-auto). */}
-      {mode === 'landing' && (
-        <div
-          data-testid="adn-core-landing-chrome"
-          className="adn-core-rise pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-col items-center gap-2 px-6 pb-[7vh] text-center"
-        >
-          <p className="text-[11px] font-bold uppercase tracking-[0.45em] text-[#6b7280]">
-            Plataforma empresarial integral
-          </p>
-          <p
-            className="mt-1 text-4xl font-black tracking-tight text-white sm:text-5xl"
-            style={{ textShadow: '0 0 40px rgba(34, 197, 94, 0.18)' }}
-          >
-            ADNegocio
-          </p>
-          {onStart && (
-            <button
-              type="button"
-              data-testid="adn-core-start"
-              onClick={onStart}
-              className="pointer-events-auto group mt-5 inline-flex items-center gap-3 rounded-full border border-[#22c55e]/40 bg-[#0a0a0a]/60 px-10 py-3.5 text-sm font-black uppercase tracking-[0.25em] text-[#22c55e] backdrop-blur-sm transition-all duration-300 hover:border-[#22c55e]/80 hover:bg-[#22c55e]/10 hover:shadow-[0_0_36px_rgba(34,197,94,0.28)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505] active:scale-[0.97]"
-            >
-              <span className="adn-core-pulse-dot" aria-hidden="true" />
-              Comenzar
-            </button>
-          )}
         </div>
       )}
 
@@ -239,7 +226,10 @@ export default function AdnCoreIdentity({ className, mode = 'dashboard', onStart
         </div>
       )}
 
-      {webglUnavailable && (
+      {/* Fallback honesto — SOLO en modos protagonistas. La capa ambiental
+          degrada a NADA (el contenido ya cubre el hueco; un emblema estático
+          competiría con la información — ADN-UX-3D-INTEGRATION-001). */}
+      {webglUnavailable && !ambient && (
         <div
           aria-hidden="true"
           className="absolute inset-0 flex items-center justify-center"
@@ -335,7 +325,7 @@ function initAdnCoreScene(
   const INTRO_MS = 1600;
   const INTRO_FROM_Z = BASE_Z * 1.35;
   let targetZ = BASE_Z;
-  let introDone = mode === 'dashboard';
+  let introDone = mode !== 'screensaver';
   let introStartedAt = 0;
 
   /* ── Environment map para reflejos (canvas equirectangular del demo) ──── */
