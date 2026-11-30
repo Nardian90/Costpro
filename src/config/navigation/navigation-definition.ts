@@ -1762,6 +1762,12 @@ export const VALID_VIEWS: Set<string> = new Set([
   // MISIÓN CP-FIN (2026-11-13): Vista A — Configuración de Documentos
   // (ANÁLISIS: reglas de partida doble del motor financiero).
   'document-config',
+  // MISIÓN CP-FIN-SUBMAYOR-001 (2026-11-30): Submayor Contable por
+  // Movimientos — vista independiente de consulta del mayor (acceso desde
+  // Estados Financieros; sin entrada propia de menú para no duplicar el
+  // wayfinding financiero, igual que document-config se alcanza de forma
+  // contextual). Deep-link /?view=fin-submayor.
+  'fin-submayor',
 ]);
 
 /**

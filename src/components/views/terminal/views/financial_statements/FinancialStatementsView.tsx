@@ -26,6 +26,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
+  BookOpen,
   Download,
   FileSpreadsheet,
   Landmark,
@@ -39,6 +40,9 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAuthStore, useUIStore } from '@/store';
+// CP-FIN-SUBMAYOR-001: el submayor conserva su selección en un store de
+// sesión propio (no en el store de UI persistido).
+import { useSubmayorStore } from '@/store/submayor-store';
 import { toast } from 'sonner';
 import {
   havanaNow, previousMonthEquivalentWindow, resolvePeriodWindow, toDateInputValue,
@@ -104,6 +108,7 @@ export default function FinancialStatementsView() {
   // usuario sin ruta: dos clics desde aquí).
   const setCurrentView = useUIStore((s) => s.setCurrentView);
   const setFinancialOpeningNavContext = useUIStore((s) => s.setFinancialOpeningNavContext);
+  const setSubmayorFilters = useSubmayorStore((s) => s.setFilters);
   const canConfigureFin = user?.role === 'admin' || user?.role === 'manager';
 
   const goOpeningBalances = useCallback(() => {
@@ -137,6 +142,26 @@ export default function FinancialStatementsView() {
     ...presetRange('this_month'),
   }));
   const [refreshKey, setRefreshKey] = useState(0);
+
+  // CP-FIN-SUBMAYOR-001 (FASE 2): acceso claramente identificable al
+  // Submayor Contable desde Estados Financieros, con el período YA aplicado
+  // en esta vista como selección inicial (los filtros del submayor se
+  // conservan durante la navegación y el regreso desde el detalle).
+  const goSubmayor = useCallback(() => {
+    setSubmayorFilters({
+      storeId,
+      from: applied.from,
+      to: applied.to,
+      tipos: [],
+      evento: '',
+      estado: '',
+      categoria: '',
+      moneda: '',
+      docRef: '',
+      busqueda: '',
+    });
+    setCurrentView('fin-submayor');
+  }, [setSubmayorFilters, setCurrentView, storeId, applied.from, applied.to]);
 
   const [exportingPdf, setExportingPdf] = useState(false);
   const [exportingExcel, setExportingExcel] = useState(false);
@@ -403,6 +428,16 @@ export default function FinancialStatementsView() {
             )}
 
             <div className="flex flex-wrap items-center gap-2 ml-auto">
+              {/* CP-FIN-SUBMAYOR-001: consulta contable completa por movimientos. */}
+              <button
+                type="button"
+                onClick={goSubmayor}
+                title="Submayor Contable por Movimientos: consulta, filtra y exporta todas las partidas del Debe y del Haber generadas por el motor"
+                className="h-11 px-3 rounded-lg border border-primary/40 bg-primary/5 text-primary text-xs font-black uppercase tracking-wide hover:bg-primary/10 transition-all min-h-[44px] flex items-center gap-1.5"
+                data-testid="go-submayor"
+              >
+                <BookOpen className="w-3.5 h-3.5" /> Consultar submayor
+              </button>
               {canConfigureFin && (
                 <>
                   <button

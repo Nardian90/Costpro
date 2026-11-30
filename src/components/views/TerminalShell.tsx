@@ -188,6 +188,10 @@ const DocumentConfigView = dynamic(() => import('@/components/views/terminal/vie
 // MISIÓN CP-FIN (2026-11-13): Vista B — Estados Financieros (Situación,
 // Rendimiento y Dashboard por tienda, sobre el motor de partida doble).
 const FinancialStatementsView = dynamic(() => import('@/components/views/terminal/views/financial_statements/FinancialStatementsView'), { ssr: false });
+// MISIÓN CP-FIN-SUBMAYOR-001 (2026-11-30): Submayor Contable por
+// Movimientos — vista independiente de consulta/auditoría del mayor
+// (accesible desde Estados Financieros y deep-link /?view=fin-submayor).
+const FinSubmayorView = dynamic(() => import('@/components/views/terminal/views/financial_statements/submayor/SubledgerView'), { ssr: false });
 // ADNEGOCIO-UI 2026-11-23 (misión §5): vista analítica «Comparar productos».
 const ProductComparisonView = dynamic(() => import('@/components/views/terminal/views/product_comparison/ProductComparisonView'), { ssr: false });
 // V1.2: Devoluciones, Clientes, Cotizaciones, Cierre Fiscal
@@ -697,6 +701,8 @@ export default function TerminalShell() {
         case 'document-config': return <ViewErrorBoundary viewName="Configuración de Documentos"><DocumentConfigView /></ViewErrorBoundary>;
         // MISIÓN CP-FIN (2026-11-13): Vista B — Estados Financieros
         case 'financial-statements': return <ViewErrorBoundary viewName="Estados Financieros"><FinancialStatementsView /></ViewErrorBoundary>;
+        // MISIÓN CP-FIN-SUBMAYOR-001: Submayor Contable por Movimientos
+        case 'fin-submayor': return <ViewErrorBoundary viewName="Submayor Contable"><FinSubmayorView /></ViewErrorBoundary>;
         // ADNEGOCIO-UI (misión §5): comparación comercial de productos (acceso desde el velocímetro del Inicio).
         case 'product-comparison': return <ViewErrorBoundary viewName="Comparar productos"><ProductComparisonView /></ViewErrorBoundary>;
         // V1.2: Devoluciones, Clientes CRM, Cotizaciones, Cierre Fiscal

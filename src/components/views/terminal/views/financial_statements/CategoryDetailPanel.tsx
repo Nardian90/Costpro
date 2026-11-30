@@ -24,9 +24,13 @@
  *    la línea), no inferencia por moneda.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { ChevronRight, ExternalLink, FileSpreadsheet, FileText, Loader2, RefreshCw, Settings2 } from 'lucide-react';
+import { BookOpen, ChevronRight, ExternalLink, FileSpreadsheet, FileText, Loader2, RefreshCw, Settings2 } from 'lucide-react';
 import { cn, formatLabeledCurrency } from '@/lib/utils';
 import { useAuthStore, useUIStore } from '@/store';
+// CP-FIN-SUBMAYOR-001: navegación al submayor (conserva la categoría y el
+// rango) y detalle de asiento por fila — el resumen de 20 SE CONSERVA.
+import { useSubmayorStore } from '@/store/submayor-store';
+import { EntryDetailDialog } from './submayor/EntryDetailDialog';
 import { toast } from 'sonner';
 import { fetchCategoryDetail } from './fin-api';
 import {
@@ -116,6 +120,9 @@ export function CategoryDetailPanel({
   const token = useAuthStore((s) => s.token);
   const setCurrentView = useUIStore((s) => s.setCurrentView);
   const setSaleDetailNavContext = useUIStore((s) => s.setSaleDetailNavContext);
+  const setSubmayorFilters = useSubmayorStore((s) => s.setFilters);
+  // CP-FIN-SUBMAYOR-001: asiento completo de cualquier fila del resumen.
+  const [entryOpen, setEntryOpen] = useState<string | null>(null);
   // CP-FIN-003 (misión §6.2): acceso contextual «Ver configuración contable»
   // desde cada movimiento → abre la Configuración de Documentos preseleccionada
   // en el tipo documental que generó el asiento (regla, cuentas, criterios).
@@ -202,6 +209,28 @@ export function CategoryDetailPanel({
   useEffect(() => {
     load(0);
   }, [load]);
+
+  /**
+   * CP-FIN-SUBMAYOR-001 (FASE 2): «Ver todos los movimientos» — abre el
+   * Submayor Contable con la categoría y el rango de ESTE panel ya
+   * seleccionados (corte histórico del balance o período del rendimiento).
+   * El resumen de 20 se conserva: es un acceso adicional, no un reemplazo.
+   */
+  const goSubmayor = useCallback(() => {
+    setSubmayorFilters({
+      storeId,
+      from,
+      to,
+      tipos: [],
+      evento: '',
+      estado: '',
+      categoria: categoryCode,
+      moneda: '',
+      docRef: '',
+      busqueda: '',
+    });
+    setCurrentView('fin-submayor');
+  }, [setSubmayorFilters, setCurrentView, storeId, from, to, categoryCode]);
 
   /**
    * CP-FIN-001 §6: abre el documento de origen en su vista, usando el
@@ -335,6 +364,15 @@ export function CategoryDetailPanel({
                       >
                         {m.document_number || (m.document_id ? m.document_id.slice(0, 8) : '—')}
                       </span>
+                      <button
+                        type="button"
+                        onClick={() => setEntryOpen(m.entry_id)}
+                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-primary hover:bg-primary/10 transition-colors min-h-[28px]"
+                        title="Ver la contabilización completa del asiento: todas las partidas, contrapartidas y comprobación de partida doble"
+                        data-testid={`ver-contabilizacion-${m.id}`}
+                      >
+                        <BookOpen className="w-3 h-3" /> Contabilización
+                      </button>
                       {hasNavigation && (
                         <button
                           type="button"
@@ -419,6 +457,16 @@ export function CategoryDetailPanel({
           {movements.length} de {total} movimiento{total !== 1 ? 's' : ''}
         </span>
         <div className="flex flex-wrap items-center gap-2">
+          {/* CP-FIN-SUBMAYOR-001: consulta completa por movimientos. */}
+          <button
+            type="button"
+            onClick={goSubmayor}
+            title="Abrir el Submayor Contable con esta cuenta y este rango ya seleccionados (filtros, contrapartidas, exportación PDF/Excel)"
+            className="inline-flex items-center gap-1 rounded-lg border border-primary/40 bg-primary/5 px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-primary hover:bg-primary/10 transition-colors min-h-[36px]"
+            data-testid="btn-ver-todos-movimientos"
+          >
+            <BookOpen className="w-3 h-3" /> Ver todos los movimientos
+          </button>
           <button
             type="button"
             onClick={() => void handleExportExcel()}
@@ -468,6 +516,8 @@ export function CategoryDetailPanel({
         onGenerate={(f, t) => void handleGeneratePdf(f, t)}
         busy={exportingPdf}
       />
+      {/* CP-FIN-SUBMAYOR-001: detalle del asiento de cualquier fila del resumen. */}
+      <EntryDetailDialog open={!!entryOpen} onClose={() => setEntryOpen(null)} entryId={entryOpen ?? undefined} />
     </div>
   );
 }
