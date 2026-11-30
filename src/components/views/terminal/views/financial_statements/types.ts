@@ -365,3 +365,54 @@ export function computeIncomePresentation(data: IncomeStatementData): IncomePres
     resultadoNeto,
   };
 }
+
+// ── Cobertura contable (fin_coverage_report · CP-MASTER-001 P3) ─────────────
+
+/**
+ * Fila de cobertura contable por tienda y tipo documental — espejo EXACTO del
+ * RETURNS TABLE de la RPC `fin_coverage_report` (solo lectura, STABLE,
+ * SECURITY DEFINER con gate de gestión fail-closed: is_admin() o
+ * can_manage_store_as(auth.uid(), store)).
+ *
+ * El motor omite las filas de tipos sin documentos y sin errores (universo 0).
+ * Semántica de las columnas (§12 de la misión CP-MASTER-001):
+ *  · universo           — documentos en estado terminal del tipo.
+ *  · con_asiento        — con asiento posted en CUALQUIER generación.
+ *  · en_generacion_activa — con asiento posted en la generación ACTIVA.
+ *  · en_superseded      — con asiento SOLO en generaciones superseded.
+ *  · sin_asiento        — sin asiento posted en ninguna generación.
+ *  · asientos_reversados— asientos reversados del tipo (evidencia de reversión).
+ *  · errores_pendientes — fin_posting_errors sin resolver (incluye SKIP_*).
+ *  · skips_resueltos    — SKIP que terminaron con asiento (skip→asiento).
+ *  · ultimo_documento / ultimo_asiento — última marca temporal conocida.
+ *
+ * Caso ERR_ESQUEMA: universo NULL y ultimo_documento con prefijo
+ * 'ERR_ESQUEMA: <motivo>' — el tipo documental existe pero su tabla fuente
+ * es incompatible; el motor REPORTA el hueco (no lo oculta).
+ */
+export interface FinCoverageRow {
+  store_id: string;
+  store_name: string;
+  doc_type: string;
+  universo: number | null;
+  con_asiento: number | null;
+  en_generacion_activa: number | null;
+  en_superseded: number | null;
+  sin_asiento: number | null;
+  asientos_reversados: number | null;
+  errores_pendientes: number | null;
+  skips_resueltos: number | null;
+  ultimo_documento: string | null;
+  ultimo_asiento: string | null;
+}
+
+/** Resumen agregado de una ejecución de cobertura (calculado en cliente, sin recalcular el RPC). */
+export interface FinCoverageSummary {
+  sinAsiento: number;
+  erroresPendientes: number;
+  skipsResueltos: number;
+  enSuperseded: number;
+  totalDocumentos: number;
+  tiposConBrecha: number;
+  filasError: number;
+}

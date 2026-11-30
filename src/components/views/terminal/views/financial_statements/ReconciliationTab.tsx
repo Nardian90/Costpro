@@ -44,11 +44,14 @@ import { CategoryDetailPanel } from './CategoryDetailPanel';
 // ADNEGOCIO-UI 2026-11-23 (misión §2): centralización de la información
 // contable en esta pestaña — orden definitivo: 1) Diferencia de valoración
 // contable CUP, 2) Caja — Respaldo físico y disponibilidad, 3) Configuración
-// contable pendiente. Los tres bloques se RETIRARON del Inicio y del
-// Dashboard de esta vista: una sola representación, sin duplicados.
+// contable pendiente, 4) Cobertura contable por tipo documental (RPC
+// fin_coverage_report · CP-MASTER-001 P3, CP-CYCLE5-FINAL-CLOSURE-001). Los
+// tres primeros bloques se RETIRARON del Inicio y del Dashboard de esta
+// vista: una sola representación, sin duplicados.
 import { FinValoracionBlock } from './FinValoracionBlock';
 import { FinCajaFisicaBlock } from './FinCajaFisicaBlock';
 import { FinDocumentConfigAlert } from './FinDocumentConfigAlert';
+import { FinCoverageBlock } from './FinCoverageBlock';
 import type {
   FinClase,
   ReconciliationAccountRow,
@@ -222,6 +225,11 @@ export function ReconciliationTab({ storeId, asOf, from, to, refreshKey }: Recon
       <FinValoracionBlock />
       <FinCajaFisicaBlock />
       <FinDocumentConfigAlert storeId={storeId} refreshKey={refreshKey} />
+      {/* CP-CYCLE5-FINAL-CLOSURE-001: cobertura contable por tipo documental
+          (RPC fin_coverage_report — solo lectura, con el período de la
+          pestaña). Recarga automática al cambiar tienda, período o
+          «Actualizar» — complementa la matriz bajo demanda, no la sustituye. */}
+      <FinCoverageBlock storeId={storeId} from={from} to={to} refreshKey={refreshKey} />
     </div>
   );
 
