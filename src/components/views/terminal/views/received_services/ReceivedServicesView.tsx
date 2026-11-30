@@ -6,6 +6,10 @@ import { Plus, Truck, Package, Shield, Link2, Eye, RefreshCw, Ban, FileText, Sea
 import { cn, formatCurrency } from '@/lib/utils';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuthStore } from '@/store';
+// CP-FIN-SUBMAYOR-001 (FASE 5): acción «Ver contabilización» por servicio +
+// consumo del contexto «Ver documento» desde el submayor/detalle de asiento.
+import { useUIStore } from '@/store';
+import { VerContabilizacionAction } from '@/components/views/terminal/views/financial_statements/submayor/VerContabilizacionAction';
 import { toast } from 'sonner';
 import { useDialogs } from '@/components/ui/dialogs';
 import { useTranslations } from 'next-intl';
@@ -157,6 +161,47 @@ export default function ReceivedServicesView() {
   }, [user?.activeStoreId]);
 
   useEffect(() => { fetchServices(); }, [fetchServices]);
+
+  // CP-FIN-SUBMAYOR-001 (FASE 4): consumo ÚNICO del contexto «Ver documento»
+  // — abre el detalle REAL del servicio recibido que originó la
+  // contabilización. Si no está en la lista cargada se lee por ID (bajo
+  // RLS); si ya no existe, se informa explícitamente. Contextos viejos
+  // (>30 min) se descartan (mismo patrón que saleDetailNavContext).
+  const finOriginDocNavContext = useUIStore((s) => s.finOriginDocNavContext);
+  const setFinOriginDocNavContext = useUIStore((s) => s.setFinOriginDocNavContext);
+  useEffect(() => {
+    const ctx = finOriginDocNavContext;
+    if (
+      ctx &&
+      ctx.documentType === 'SERVICIO_RECIBIDO' &&
+      Date.now() - ctx.setAt < 30 * 60 * 1000
+    ) {
+      setFinOriginDocNavContext(null);
+      const inList = services.find((s: any) => s.id === ctx.documentId);
+      if (inList) {
+        setDetailService(inList);
+        return;
+      }
+      void (async () => {
+        try {
+          const { data, error } = await supabase
+            .from('received_services')
+            .select('*')
+            .eq('id', ctx.documentId)
+            .maybeSingle();
+          if (error) throw error;
+          if (!data) {
+            toast.error('Documento de origen no disponible (¿fue eliminado?). La información contable del asiento se conserva.');
+            return;
+          }
+          setDetailService(data as ReceivedService);
+        } catch {
+          toast.error('No se pudo abrir el documento de origen');
+        }
+      })();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [finOriginDocNavContext, setFinOriginDocNavContext]);
 
   const filtered = services.filter(s => {
     if (statusFilter !== 'all' && s.status !== statusFilter) return false;
@@ -623,6 +668,18 @@ export default function ReceivedServicesView() {
                           <button onClick={() => setDetailService(svc)} className="p-2 rounded-lg hover:bg-primary/10 text-primary transition-colors min-h-[44px] min-w-[44px]" aria-label="Ver detalle" title="Ver detalle y pagos">
                             <Eye className="w-4 h-4" />
                           </button>
+                          {/* CP-FIN-SUBMAYOR-001 (FASE 5): contabilización que el
+                              motor generó para este servicio (solo activos:
+                              los borradores no contabilizan). */}
+                          {user?.activeStoreId && svc.status === 'active' && (
+                            <VerContabilizacionAction
+                              storeId={user.activeStoreId}
+                              documentType="SERVICIO_RECIBIDO"
+                              documentId={svc.id}
+                              label={`Servicio ${svc.service_number || svc.id.slice(0, 8)}`}
+                              testId={`ver-contabilizacion-servicio-${String(svc.id).slice(0, 8)}`}
+                            />
+                          )}
                           {/* ADN-008 §3.3: recuperar el borrador para continuar editándolo */}
                           {svc.status === 'draft' && (
                             <button onClick={() => setEditService(svc)} className="p-2 rounded-lg hover:bg-primary/10 text-primary transition-colors min-h-[44px] min-w-[44px]" aria-label="Continuar borrador" title="Continuar edición del borrador">

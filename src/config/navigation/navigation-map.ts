@@ -374,6 +374,18 @@ export function getBreadcrumbForView(
     return [{ label: 'Inicio', isCurrent: true }];
   }
 
+  // CP-FIN-SUBMAYOR-REVIEW-001: el Submayor Contable es una vista CONTEXTUAL
+  // (se alcanza desde Estados Financieros o deep-link; sin hoja de menú por
+  // decisión de la misión). Sin este mapeo findDefinitionPath devolvía [] y
+  // el breadcrumb/head caía en el fallback «Módulo No Disponible» (hallado
+  // por la evidencia UI de la revisión del PR #1761).
+  if (currentView === 'fin-submayor') {
+    return [
+      { label: 'Estados Financieros', view: 'financial-statements', isCurrent: false },
+      { label: 'Submayor Contable', isCurrent: true },
+    ];
+  }
+
   // Vistas de acceso directo fuera del árbol (widget/vista embebida)
   if (currentView === 'calculator') {
     return [{ label: 'Calculadora', isCurrent: true }];

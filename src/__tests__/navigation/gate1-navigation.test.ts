@@ -841,6 +841,11 @@ describe('Reorganización — vistas huérfanas + Ayuda/En desarrollo (fix/navig
         'chat', 'calculator', 'sales_catalog', 'cash_report', 'catalog',
         'history', 'lots', 'warehouses', 'stores', 'recepcion',
         'storefront-config', 'ofertas', 'customers',
+        // MISIÓN CP-FIN-SUBMAYOR-001 (2026-11-30): vista contextual del
+        // módulo financiero — se alcanza desde Estados Financieros
+        // («Consultar submayor») y desde el drilldown de categoría
+        // («Ver todos los movimientos»); deep-link /?view=fin-submayor.
+        'fin-submayor',
       ];
       if (documentedContextual.includes(view)) continue;
       // Lo restante debe ser hoja de menú o extensión.

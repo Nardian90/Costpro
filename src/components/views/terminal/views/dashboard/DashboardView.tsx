@@ -48,6 +48,10 @@ import { markDashboardReady } from '@/lib/boot-ready';
 // en Estados Financieros → Conciliación (misión ADNEGOCIO-UI anterior).
 import { IndicatorsSummary } from './IndicatorsSummary';
 import { CommercialRanking } from './CommercialRanking';
+// ADN-UX-3D-INTEGRATION-001 — capa ambiental del NÚCLEO ADN: fondo del Panel
+// de Control SOLO en dark+enhanced (se desmonta y libera WebGL en los otros
+// tres estados). Sustituye al antiguo slot `media` del grid de indicadores.
+import AdnCoreAmbient from './AdnCoreAmbient';
 
 // Lazy load heavy dashboard components to improve TBT and LCP
 // REMEDIACIÓN (fix/dashboard-contextual-kpi-actions): el Inicio usa el KPI
@@ -170,11 +174,12 @@ function StoreDashboardGate() {
 // REMEDIACIÓN V3 (fix/dashboard-tab-panel-control): la vista consolidada abre
 // por defecto en el tab "Panel" (anillo concéntrico del antiguo Panel de
 // Control) — el widget embebido del Inicio NO cambia.
-// ADN-3D-TRIMODE-001 (misión §5): `media` — slot del NÚCLEO ADN que se integra
-// en el MISMO grid de IndicatorsSummary (filas compartidas con los indicadores
-// y la tarjeta cambiaria — alineación estricta de altura, misión §1).
-export default function DashboardView({ embedded = false, aside = undefined, media = undefined }: { embedded?: boolean; aside?: React.ReactNode; media?: React.ReactNode } = {}) {
-  if (embedded) return <DashboardViewImpl embedded aside={aside} media={media} />;
+// ADN-UX-3D-INTEGRATION-001: el NÚCLEO ADN deja de ser un slot protagonista
+// del grid de indicadores (competía con los KPIs) y pasa a capa ambiental de
+// fondo de TODO el Panel de Control — solo dark+enhanced, detrás del
+// contenido, sin interceptar interacciones.
+export default function DashboardView({ embedded = false, aside = undefined }: { embedded?: boolean; aside?: React.ReactNode } = {}) {
+  if (embedded) return <DashboardViewImpl embedded aside={aside} />;
   return <StoreDashboardGate />;
 }
 
@@ -199,7 +204,7 @@ function BootReadyAnnouncer() {
  * también la usan admin/manager. Todos los hooks se llaman incondicionalmente
  * (Rules of Hooks OK) y los datos responden a user.activeStoreId.
  */
-function DashboardViewImpl({ embedded = false, aside = undefined, media = undefined }: { embedded?: boolean; aside?: React.ReactNode; media?: React.ReactNode } = {}) {
+function DashboardViewImpl({ embedded = false, aside = undefined }: { embedded?: boolean; aside?: React.ReactNode } = {}) {
   const t = useTranslations('dashboard.singleStore');
   const locale = useLocale();
   const dateFnsLocale = locale === 'en' ? enLocale : esLocale;
@@ -218,7 +223,14 @@ function DashboardViewImpl({ embedded = false, aside = undefined, media = undefi
   const { setCurrentView } = useUIStore();
 
   return (
-    <div className={embedded ? 'space-y-6 w-full' : 'space-y-6 max-w-5xl mx-auto'}>
+    // ADN-UX-3D-INTEGRATION-001: `relative isolate` — contexto de apilamiento
+    // propio; la capa ambiental (-z-10) vive DETRÁS de todo el contenido pero
+    // JAMÁS detrás del fondo de la aplicación.
+    <div className={embedded ? 'relative isolate space-y-6 w-full' : 'relative isolate space-y-6 max-w-5xl mx-auto'}>
+      {/* Capa ambiental del NÚCLEO ADN — dark+enhanced únicamente.
+          aria-hidden + pointer-events-none: cero interferencia con clics,
+          selección de texto, navegación ni herramientas interactivas. */}
+      <AdnCoreAmbient />
       {/* F2: PageHeader — jerarquía estándar (título único, descripción, acciones).
           Sustituye el h2 ad-hoc text-3xl + subtítulo uppercase tracking-widest.
           CAMBIO 1: embebido en Inicio el título es h2 (GATE 16 — una sola h1). */}
@@ -334,7 +346,7 @@ function DashboardViewImpl({ embedded = false, aside = undefined, media = undefi
                    pasa DEBAJO y la composición usa el ancho completo. */
                 className="grid grid-cols-1 gap-6 items-start xl:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)] xl:gap-8"
               >
-                <IndicatorsSummary media={media} />
+                <IndicatorsSummary />
                 {aside && <div className="min-w-0">{aside}</div>}
               </section>
 

@@ -53,7 +53,13 @@ export type ViewType = 'occ' | 'dashboard' | 'store-dashboard' | 'pos' | 'invent
 | 'document-config'
 // MISIÓN CP-FIN (2026-11-13): Vista B — Estados Financieros (Situación,
 // Rendimiento y Dashboard por tienda, sobre el motor de partida doble).
-| 'financial-statements';
+| 'financial-statements'
+// MISIÓN CP-FIN-SUBMAYOR-001 (2026-11-30): Submayor Contable por
+// Movimientos — vista independiente de consulta/auditoría del mayor
+// generado por el motor de partida doble (acceso desde Estados Financieros
+// y deep-link /?view=fin-submayor; NO es pestaña: conserva el resumen de
+// 20 movimientos del drilldown actual).
+| 'fin-submayor';
 
 export type SidebarState = 'expanded' | 'rail' | 'closed';
 
@@ -111,6 +117,23 @@ export interface SaleDetailNavContext {
 export interface SalesHistoryNavContext {
   /** Estado de transacción a preseleccionar (ej: 'voided', 'reversed'). */
   status?: string;
+  setAt: number;
+}
+
+// CP-FIN-SUBMAYOR-001 (2026-11-30) — contexto de navegación «Ver documento»
+// desde el Submayor Contable / detalle de asiento hacia la vista operativa
+// del documento de origen (FASE 4: trazabilidad hasta el documento real).
+// Se fija al pulsar «Ver documento» en una fila/asiento (usa el
+// IDENTIFICADOR REAL del documento) y se CONSUME UNA sola vez: la vista
+// destino abre el detalle de ese documento. Tipos con vista consumidora:
+// RECEPCION (reception_list) y SERVICIO_RECIBIDO (received-services); VENTA
+// sigue usando saleDetailNavContext (mecanismo existente). Si el documento
+// ya no existe, la vista destino lo informa explícitamente.
+export interface FinOriginDocNavContext {
+  /** Tipo documental del motor (ej: 'RECEPCION', 'SERVICIO_RECIBIDO'). */
+  documentType: string;
+  /** ID real del documento operativo de origen. */
+  documentId: string;
   setAt: number;
 }
 
@@ -185,6 +208,9 @@ interface UIState {
   // MISIÓN CENTRO DE INTELIGENCIA: drill-down de alertas del BI → Historial de Ventas (consumo único)
   salesHistoryNavContext: SalesHistoryNavContext | null;
   setSalesHistoryNavContext: (ctx: SalesHistoryNavContext | null) => void;
+  // CP-FIN-SUBMAYOR-001: contexto «Ver documento» submayor/detalle → vista operativa (consumo único)
+  finOriginDocNavContext: FinOriginDocNavContext | null;
+  setFinOriginDocNavContext: (ctx: FinOriginDocNavContext | null) => void;
   // CP-UX-ORG-STORES-002: contexto de la página dedicada de organización.
   organizationDetailState: OrganizationDetailState;
   setOrganizationDetailState: (orgId: string | null, tab?: OrganizationDetailTab) => void;
@@ -250,11 +276,13 @@ export const useUIStore = create<UIState>()(
       financialOpeningNavContext: null,
       saleDetailNavContext: null,
       salesHistoryNavContext: null,
+      finOriginDocNavContext: null,
       organizationDetailState: { orgId: null, tab: 'tiendas' as OrganizationDetailTab },
       setCommissionNavContext: (ctx: CommissionNavContext | null) => set({ commissionNavContext: ctx }),
       setFinancialOpeningNavContext: (ctx: FinancialOpeningNavContext | null) => set({ financialOpeningNavContext: ctx }),
       setSaleDetailNavContext: (ctx: SaleDetailNavContext | null) => set({ saleDetailNavContext: ctx }),
       setSalesHistoryNavContext: (ctx: SalesHistoryNavContext | null) => set({ salesHistoryNavContext: ctx }),
+      setFinOriginDocNavContext: (ctx: FinOriginDocNavContext | null) => set({ finOriginDocNavContext: ctx }),
       // CP-UX-ORG-STORES-002: fija el contexto organizativo de la página
       // dedicada (org + pestaña; default 'tiendas' — entrada principal).
       setOrganizationDetailState: (orgId: string | null, tab: OrganizationDetailTab = 'tiendas') =>
