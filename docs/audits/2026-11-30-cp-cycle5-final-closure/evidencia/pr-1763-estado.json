@@ -1,0 +1,10 @@
+{
+ "number": 1763,
+ "title": "chore(§11g): CP-CYCLE5-FINAL-CLOSURE-001 — registro de trazabilidad §11g de las 7 ejecuciones CP-MASTER-001 (V2)",
+ "state": "closed",
+ "merged": true,
+ "merged_at": "2026-11-30T18:35:47Z",
+ "merge_commit_sha": "65ff32d3a6cef5b426ca0916225cd7399e4f0f38",
+ "head": "feat/cp5-s11g-ledger-20261130",
+ "base": "main"
+}

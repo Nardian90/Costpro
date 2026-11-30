@@ -1,0 +1,113 @@
+{
+ "captured": "2026-11-30T18:46:03.793Z",
+ "main_runs": [
+  {
+   "id": 46486029439,
+   "sha": "65ff32d3a",
+   "workflow": "Security CI Gate",
+   "status": "completed",
+   "conclusion": "success",
+   "created": "2026-11-30T18:35:50Z",
+   "url": "https://github.com/Nardian90/Costpro/actions/runs/46486029439"
+  },
+  {
+   "id": 46486029854,
+   "sha": "65ff32d3a",
+   "workflow": "SQL Security Gate",
+   "status": "completed",
+   "conclusion": "success",
+   "created": "2026-11-30T18:35:50Z",
+   "url": "https://github.com/Nardian90/Costpro/actions/runs/46486029854"
+  },
+  {
+   "id": 46486029710,
+   "sha": "65ff32d3a",
+   "workflow": "CI",
+   "status": "completed",
+   "conclusion": "success",
+   "created": "2026-11-30T18:35:50Z",
+   "url": "https://github.com/Nardian90/Costpro/actions/runs/46486029710"
+  },
+  {
+   "id": 46486029556,
+   "sha": "65ff32d3a",
+   "workflow": "Test Coverage",
+   "status": "completed",
+   "conclusion": "success",
+   "created": "2026-11-30T18:35:50Z",
+   "url": "https://github.com/Nardian90/Costpro/actions/runs/46486029556"
+  },
+  {
+   "id": 46483943713,
+   "sha": "ff147db8d",
+   "workflow": "CI",
+   "status": "completed",
+   "conclusion": "success",
+   "created": "2026-11-30T18:24:29Z",
+   "url": "https://github.com/Nardian90/Costpro/actions/runs/46483943713"
+  },
+  {
+   "id": 46483943731,
+   "sha": "ff147db8d",
+   "workflow": "Test Coverage",
+   "status": "completed",
+   "conclusion": "success",
+   "created": "2026-11-30T18:24:29Z",
+   "url": "https://github.com/Nardian90/Costpro/actions/runs/46483943731"
+  },
+  {
+   "id": 46481179434,
+   "sha": "e79f9a8eb",
+   "workflow": "CI",
+   "status": "completed",
+   "conclusion": "success",
+   "created": "2026-11-30T18:09:23Z",
+   "url": "https://github.com/Nardian90/Costpro/actions/runs/46481179434"
+  },
+  {
+   "id": 46481179412,
+   "sha": "e79f9a8eb",
+   "workflow": "Test Coverage",
+   "status": "completed",
+   "conclusion": "success",
+   "created": "2026-11-30T18:09:23Z",
+   "url": "https://github.com/Nardian90/Costpro/actions/runs/46481179412"
+  },
+  {
+   "id": 46481178980,
+   "sha": "e79f9a8eb",
+   "workflow": "Security CI Gate",
+   "status": "completed",
+   "conclusion": "success",
+   "created": "2026-11-30T18:09:23Z",
+   "url": "https://github.com/Nardian90/Costpro/actions/runs/46481178980"
+  },
+  {
+   "id": 46481178931,
+   "sha": "e79f9a8eb",
+   "workflow": "SQL Security Gate",
+   "status": "completed",
+   "conclusion": "success",
+   "created": "2026-11-30T18:09:23Z",
+   "url": "https://github.com/Nardian90/Costpro/actions/runs/46481178931"
+  },
+  {
+   "id": 46466663834,
+   "sha": "d01b85ec2",
+   "workflow": "CI",
+   "status": "completed",
+   "conclusion": "success",
+   "created": "2026-11-30T16:51:22Z",
+   "url": "https://github.com/Nardian90/Costpro/actions/runs/46466663834"
+  },
+  {
+   "id": 46466663888,
+   "sha": "d01b85ec2",
+   "workflow": "Test Coverage",
+   "status": "completed",
+   "conclusion": "success",
+   "created": "2026-11-30T16:51:22Z",
+   "url": "https://github.com/Nardian90/Costpro/actions/runs/46466663888"
+  }
+ ]
+}

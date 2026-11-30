@@ -1,0 +1,10 @@
+{
+ "number": 1762,
+ "title": "feat(fin): CP-CYCLE5-FINAL-CLOSURE-001 — integración real de P3 (fin_coverage_report) en los reportes de ADNegocio",
+ "state": "closed",
+ "merged": true,
+ "merged_at": "2026-11-30T18:24:26Z",
+ "merge_commit_sha": "ff147db8d8d3f069c7b8a86c465804abe4a689aa",
+ "head": "feat/adn-p3-coverage-20261130",
+ "base": "main"
+}

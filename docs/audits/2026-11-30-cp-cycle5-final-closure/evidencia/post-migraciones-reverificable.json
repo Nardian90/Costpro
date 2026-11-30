@@ -1,0 +1,22 @@
+{
+ "capturedAt": "2026-11-30T18:46:31.399Z",
+ "marks": {
+  "rpc_submayor_3": true,
+  "rpc_stable_secdef_searchpath": true,
+  "p3_stable_secdef_searchpath": true,
+  "acl_submayor_service_role_exclusivo": true,
+  "acl_p3_authenticated_service_role": true,
+  "ledger_7_reconstructed": true,
+  "chk_status_ampliado": true,
+  "stores_5": true,
+  "gate_fail_closed": true
+ },
+ "contadores": {
+  "stores": 5,
+  "fin_entries": 4507,
+  "fin_movements": 15215,
+  "fin_posting_errors": 1
+ },
+ "gate": "fail-closed OK",
+ "verdict": "POST-OK"
+}

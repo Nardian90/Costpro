@@ -1,0 +1,32 @@
+{
+ "pr": "1762",
+ "branch": "feat/adn-p3-coverage-20261130",
+ "head_before_merge": "03f0ffaaf",
+ "captured": "2026-11-30T18:46:05.972Z",
+ "runs": [
+  {
+   "id": 46482160610,
+   "workflow": "CI",
+   "status": "completed",
+   "conclusion": "success",
+   "created": "2026-11-30T18:14:50Z",
+   "url": "https://github.com/Nardian90/Costpro/actions/runs/46482160610"
+  },
+  {
+   "id": 46482160885,
+   "workflow": "Test Coverage",
+   "status": "completed",
+   "conclusion": "success",
+   "created": "2026-11-30T18:14:50Z",
+   "url": "https://github.com/Nardian90/Costpro/actions/runs/46482160885"
+  },
+  {
+   "id": 46482160776,
+   "workflow": "E2E Aislado (CostproE2E)",
+   "status": "completed",
+   "conclusion": "success",
+   "created": "2026-11-30T18:14:50Z",
+   "url": "https://github.com/Nardian90/Costpro/actions/runs/46482160776"
+  }
+ ]
+}
