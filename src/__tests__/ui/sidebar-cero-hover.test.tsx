@@ -87,7 +87,7 @@ const renderHelp = () =>
 
 const noop = () => {};
 const mountSidebar = () =>
-  render(<Sidebar onViewChange={noop} onLogout={noop} onPrefetchView={noop} />);
+  render(<Sidebar onViewChange={noop} onLogout={noop} onLock={noop} onPrefetchView={noop} />);
 
 // ─────────────────────── Sidebar principal — CERO hover ───────────────────────
 

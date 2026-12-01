@@ -136,7 +136,8 @@ export function MobileTabBar({ currentView, onViewChange }: MobileTabBarProps) {
         </button>
       ) : (
         <nav
-          className="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-card/95 backdrop-blur-md border-t border-border flex items-center justify-around px-1 py-1"
+          data-entry="tabbar"
+          className="adn-entry sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-card/95 backdrop-blur-md border-t border-border flex items-center justify-around px-1 py-1"
           style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
           aria-label="Navegación principal mobile"
         >

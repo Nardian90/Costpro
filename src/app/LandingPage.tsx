@@ -74,6 +74,16 @@ export default function LandingPage() {
   // solo navegación (allowlist en src/lib/navigation.ts), nunca autorización.
   useEffect(() => {
     try {
+      // MISIÓN ADN-ENTRADA-BLOQUEO-001 §7: tras «Cerrar sesión y cambiar de
+      // usuario» desde la pantalla de bloqueo, el landing recibe la sesión ya
+      // cerrada y abre el modal de inicio de sesión para OTRAS credenciales.
+      // (Puente sessionStorage: sin recarga forzada, sin doble splash.)
+      if (sessionStorage.getItem('adn-pending-login-modal') === '1') {
+        sessionStorage.removeItem('adn-pending-login-modal');
+        setLoginDefaultTab('login');
+        setShowLoginModal(true);
+        return;
+      }
       const sp = new URLSearchParams(window.location.search);
       if (sp.get('login') === '1') {
         setLoginDefaultTab('login');

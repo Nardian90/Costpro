@@ -2,6 +2,9 @@
 
 import { useEffect, useCallback } from 'react';
 import { useUIStore, ViewType } from '@/store';
+// ADN-ENTRADA-BLOQUEO-001 (misión §9): con la sesión bloqueada, los atajos
+// globales NO operan — no se puede navegar ni abrir paneles por teclado.
+import { useScreensaverStore } from '@/store/screensaver-store';
 
 interface ShortcutConfig {
   key: string;
@@ -48,6 +51,11 @@ export function useKeyboardShortcuts() {
   } = useUIStore();
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
+    // MISIÓN ADN-ENTRADA-BLOQUEO-001 (§9): bloqueado = sin atajos. El shell está
+    // inert (sin foco/clic), pero estos listeners viven en window: el guard
+    // evita acciones ciegas (navegar, abrir paleta) mientras la pantalla de
+    // bloqueo cubre la aplicación.
+    if (useScreensaverStore.getState().active) return;
     const tag = (e.target as HTMLElement).tagName;
     const isInInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target as HTMLElement).isContentEditable;
 

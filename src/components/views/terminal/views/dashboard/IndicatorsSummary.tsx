@@ -190,11 +190,10 @@ export function IndicatorsSummary() {
   const usdEquiv = kpi.collected_cup_equiv;
 
   return (
-    /* ADN-UX-3D-INTEGRATION-001: composición de indicadores PURA — el slot de
-       medios del núcleo ADN se retira del grid (competía con los KPIs, misión
-       §3). El núcleo ahora vive como capa ambiental DETRÁS del Panel de
-       Control completo (AdnCoreAmbient en DashboardViewImpl): los indicadores
-       recuperan todo el ancho en lg+. */
+    /* MISIÓN ADN-ENTRADA-BLOQUEO-001 (§3): composición de indicadores PURA —
+       el slot de medios del núcleo ADN se retira del grid (competía con los
+       KPIs) y la capa ambiental de fondo se retiró del Panel de Control: los
+       indicadores son la única protagonista, con todo el ancho en lg+. */
     <div
       className="min-w-0 grid grid-cols-1 gap-2.5"
       data-testid="indicators-summary"

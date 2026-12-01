@@ -1,7 +1,7 @@
 'use client';
 import { logger } from '@/lib/logger';
 
-import React, { useState, useEffect, useTransition, Suspense, useRef } from 'react';
+import React, { useState, useEffect, useTransition, Suspense, useRef, useCallback } from 'react';
 import { useAuthStore, useUIStore, ViewType } from '@/store';
 import { isAdminLevel } from '@/lib/roles';
 import { isViewAllowedForRole } from '@/config/navigation/sidebar.structure';
@@ -41,9 +41,12 @@ import dynamic from 'next/dynamic';
 import { useIsMobile } from '@/hooks/ui/useMobile';
 import ChunkErrorBoundary from '@/components/ui/ChunkErrorBoundary';
 import MobileSafeContainer from '@/components/ui/MobileSafeContainer';
-// ADN-3D-TRIMODE-001 (misión §3): protector de pantalla por inactividad —
-// el hook SOLO vive dentro del shell autenticado (Timer jamás en landing).
+// ADN-ENTRADA-BLOQUEO-001: bloqueo inteligente — inactividad (5 min, conservada)
+// + botón manual «Bloquear», MISMA pantalla y MISMO desbloqueo por contraseña.
+// El hook de restauración (recarga/multi-pestaña) también vive solo aquí dentro.
 import { useIdleScreensaver } from '@/hooks/ui/useIdleScreensaver';
+import { useLockSession } from '@/hooks/ui/useLockSession';
+import { useScreensaverStore } from '@/store/screensaver-store';
 import { ScreensaverOverlay } from '@/components/views/terminal/ScreensaverOverlay';
 import { useKeyboardShortcuts } from '@/hooks/ui/useKeyboardShortcuts';
 import { KeyboardShortcutsModal } from '@/components/ui/KeyboardShortcutsModal';
@@ -214,6 +217,18 @@ const MasterCatalogModal = dynamic(() => import('@/components/modals/MasterCatal
 const CommandPalette = dynamic(() => import('@/components/ui/CommandPalette').then(m => m.CommandPalette), { ssr: false });
 const SyncConflictModal = dynamic(() => import('@/components/modals/SyncConflictModal').then(m => m.SyncConflictModal), { ssr: false });
 
+// MISIÓN ADN-ENTRADA-BLOQUEO-001 §1 — la secuencia de entrada del shell es UNA
+// sola vez por apertura de la aplicación (bandera de módulo): navegar entre
+// vistas NO la repite (el shell no remonta); cerrar sesión la rearmará para la
+// próxima entrada (el shell desmonta). Con prefers-reduced-motion el CSS de
+// globals.css anula la animación y todo queda visible de inmediato.
+let appEntryConsumed = false;
+function nextShellEntryClass(): string {
+  if (appEntryConsumed) return '';
+  appEntryConsumed = true;
+  return 'adn-entry-active';
+}
+
 export default function TerminalShell() {
   const { user, logout, loading, status, updateUser } = useAuthStore();
   const {
@@ -246,12 +261,21 @@ export default function TerminalShell() {
 
   // Monitor if active store is deleted by another admin
   useStoreDeletedMonitor();
-  // ADN-3D-TRIMODE-001 (misión §3): 5 minutos completos sin interacción →
-  // NÚCLEO ADN a pantalla completa. Un único juego de listeners (window),
-  // suspendido con pestaña oculta, sin tocar sesión ni formularios. La salida
-  // (Escape/interacción) restaura EXACTAMENTE esta vista: nada se desmonta —
-  // el overlay solo la cubre.
+  // ADN-ENTRADA-BLOQUEO-001: 5 minutos completos sin interacción → pantalla de
+  // bloqueo (MISMA que el botón «Bloquear»). Un único juego de listeners
+  // (window), suspendido con pestaña oculta, sin tocar sesión ni formularios.
+  // La salida YA NO es por interacción: solo la contraseña validada o el
+  // cierre de sesión. Nada se desmonta — el overlay la cubre y el shell queda
+  // inert, así la vista/filtros/scroll reaparecen intactos tras desbloquear.
   useIdleScreensaver();
+  // Restauración del bloqueo tras recarga + sincronía multi-pestaña + guardia
+  // de autenticación (misión §9).
+  useLockSession();
+  // El shell queda INERT mientras la pantalla de bloqueo está activa: ni foco,
+  // ni clics, ni lectores de pantalla alcanzan el contenido protegido.
+  const lockActive = useScreensaverStore((s) => s.active);
+  // Secuencia de entrada coordinada: una sola vez por apertura (§1).
+  const [shellEntryClass] = useState(nextShellEntryClass);
   // F3-T06: detectar tiendas inactivas operativamente (sin ventas/recepciones/movimientos en 30+ días)
   // Solo lo ejecuta el admin; emite notificación proactiva para sugerir pausar tiendas inactivas.
   useStoreInactivityMonitor();
@@ -365,6 +389,14 @@ export default function TerminalShell() {
       queryClient.clear();
     }
   };
+
+  // ADN-ENTRADA-BLOQUEO-001 (misión §4): Bloquear = proteger la sesión SIN
+  // cerrarla. Inmediato (no espera los 5 minutos de inactividad), desde
+  // cualquier vista con el botón disponible; conduce a la MISMA pantalla de
+  // bloqueo y al MISMO desbloqueo por contraseña que el bloqueo automático.
+  const handleLockNow = useCallback(() => {
+    useScreensaverStore.getState().activate();
+  }, []);
 
   // FIX-LOGOUT-SPLASH (2026-10-12): la rama `status === 'unauthenticated' →
   // window.location.reload()` se elimina. Cuando la sesión termina (logout
@@ -783,12 +815,22 @@ export default function TerminalShell() {
   const sidebarIsMobileDrawer = isMobile && sidebarState !== 'closed';
 
   return (
-    // FIX-SCROLL-DESKTOP (2026-10): h-full en vez de h-screen/h-dvh. El contenedor
-    // definitivo de altura lo da HomePageClient (h-dvh) envolviendo a CyberShell;
-    // el frame añade p-2+borde en ≥sm — usar 100vh aquí sumaba 18px al documento.
-    // ADN-ENHANCED-AMBIENT-001: `relative isolate` — contexto de apilamiento
-    // propio para la capa de luces ambientales (z-0) bajo sidebar y main (z-10).
-    <div className="h-full flex relative isolate bg-background text-foreground max-w-full overflow-hidden">
+    <>
+    {/* MISIÓN ADN-ENTRADA-BLOQUEO-001 §9: el fragmento separa el shell (inerte
+        durante el bloqueo) de la pantalla de bloqueo (fija, opaca, interactiva).
+        `inert` anula foco/clic/AT de TODO el contenido protegido — no se puede
+        saltar el bloqueo por navegación ni teclado. */}
+    {/* FIX-SCROLL-DESKTOP (2026-10): h-full en vez de h-screen/h-dvh. El contenedor
+        definitivo de altura lo da HomePageClient (h-dvh) envolviendo a CyberShell;
+        el frame añade p-2+borde en ≥sm — usar 100vh aquí sumaba 18px al documento.
+        ADN-ENHANCED-AMBIENT-001: `relative isolate` — contexto de apilamiento
+        propio para la capa de luces ambientales (z-0) bajo sidebar y main (z-10). */}
+    <div
+      inert={lockActive || undefined}
+      className={cn(
+        'h-full flex relative isolate bg-background text-foreground max-w-full overflow-hidden',
+        shellEntryClass
+      )}>
       {/* Skip Navigation — WCAG 2.4.1 */}
       <a
         href="#main-content"
@@ -806,6 +848,7 @@ export default function TerminalShell() {
         <Sidebar
           onViewChange={handleViewChange}
           onLogout={handleLogout}
+          onLock={handleLockNow}
           onPrefetchView={handlePrefetchView}
         />
       )}
@@ -826,15 +869,18 @@ export default function TerminalShell() {
             allStores={allStores}
             handleSetActiveStore={switchStore}
             onLogout={handleLogout}
+            onLock={handleLockNow}
           />
         )}
 
         {!isHelpReadingMode && (
-          <NavigationBreadcrumb className="px-3 sm:px-4 pt-3 pb-0 shrink-0" />
+          <div data-entry="breadcrumb" className="adn-entry">
+            <NavigationBreadcrumb className="px-3 sm:px-4 pt-3 pb-0 shrink-0" />
+          </div>
         )}
 
-        <div className={cn(
-          "relative flex-1 min-h-0 overflow-x-hidden terminal-content scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent",
+        <div data-entry="content" className={cn(
+          "adn-entry relative flex-1 min-h-0 overflow-x-hidden terminal-content scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent",
           // Fix header: las vistas de chat (conversaciones) gestionan su propio scroll
           // interno y necesitan ocupar todo el espacio disponible.
           (currentView === 'telegram-conversations' ||
@@ -951,10 +997,13 @@ export default function TerminalShell() {
       {/* NOTA: HelpFloatingButton removido — se superponía con ChatBot (ambos en bottom-right).
           El acceso a ayuda ya está disponible desde el botón "?" del Header global. */}
 
-      {/* ADN-3D-TRIMODE-001 (misión §3/§4): protector de pantalla — overlay a
-          pantalla completa sobre el dashboard MONTADO (estado/filtros/scroll
-          intactos); desmontaje al salir libera la GPU del núcleo ADN. */}
-      <ScreensaverOverlay />
     </div>
+
+    {/* ADN-ENTRADA-BLOQUEO-001 (§4/§5): pantalla de bloqueo — FUERA del árbol
+        inerte (debe recibir foco/teclado para el desbloqueo). Capa opaca
+        instantánea + NÚCLEO ADN como salvapantallas; desmontaje al desbloquear
+        libera la GPU del núcleo. */}
+    <ScreensaverOverlay />
+    </>
   );
 }

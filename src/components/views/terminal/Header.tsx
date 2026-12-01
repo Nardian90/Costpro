@@ -7,6 +7,7 @@ import {
   ChevronDown,
   BuildingIcon,
   Check,
+  LockKeyhole,
   User,
   Settings,
   LogOut,
@@ -46,6 +47,8 @@ interface HeaderProps {
   handleSetActiveStore: (id: string) => void;
   allStores?: any[];
   onLogout?: () => void;
+  /** ADN-ENTRADA-BLOQUEO-001 (misión §4): bloqueo manual inmediato de la sesión. */
+  onLock?: () => void;
 }
 
 export const Header = ({
@@ -57,6 +60,7 @@ export const Header = ({
   handleSetActiveStore,
   allStores = [],
   onLogout,
+  onLock,
 }: HeaderProps) => {
   // CP-SIDEBAR-RESTORATION-001 (§7): el control de navegación existe SOLO en
   // móvil (<768px). Se condiciona por JS (useIsMobile) y no solo por CSS:
@@ -99,8 +103,10 @@ export const Header = ({
     // CP-SIDEBAR-RESTORATION-001: sin elevaciones condicionales — el header
     // mantiene su z-30 clásico; el drawer móvil (z-40) lo cubre temporalmente
     // y el cierre vive dentro del propio panel.
-    <header className={cn(
-      "backdrop-blur-xl p-1.5 sm:px-4 sm:py-2 sticky top-0 w-full pt-[env(safe-area-inset-top)] shrink-0 border-b border-border/50",
+    <header
+      data-entry="header"
+      className={cn(
+      "adn-entry backdrop-blur-xl p-1.5 sm:px-4 sm:py-2 sticky top-0 w-full pt-[env(safe-area-inset-top)] shrink-0 border-b border-border/50",
       "z-30 bg-background/80",
     )}>
       <div className="flex items-center justify-between gap-2 sm:gap-4">
@@ -317,6 +323,18 @@ export const Header = ({
                 <span className="text-xs font-semibold">Ajustes</span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
+              {/* ADN-ENTRADA-BLOQUEO-001 (misión §4): «Bloquear» junto a «Cerrar Sesión».
+                  Funciones claramente diferenciadas: Bloquear PROTEGE la sesión actual
+                  sin cerrarla (pantalla de bloqueo con desbloqueo por contraseña);
+                  Cerrar Sesión TERMINA la sesión del usuario. */}
+              <DropdownMenuItem
+                className="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer focus:bg-primary/10 focus:text-primary min-h-[44px]"
+                onClick={() => onLock?.()}
+                data-testid="header-lock-action"
+              >
+                <LockKeyhole aria-hidden="true" className="w-4 h-4 text-muted-foreground" />
+                <span className="text-xs font-semibold">Bloquear</span>
+              </DropdownMenuItem>
               <DropdownMenuItem
                 className="flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer focus:bg-danger/10 focus:text-danger min-h-[44px] text-danger"
                 onClick={() => onLogout?.()}

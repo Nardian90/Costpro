@@ -48,10 +48,12 @@ import { markDashboardReady } from '@/lib/boot-ready';
 // en Estados Financieros → Conciliación (misión ADNEGOCIO-UI anterior).
 import { IndicatorsSummary } from './IndicatorsSummary';
 import { CommercialRanking } from './CommercialRanking';
-// ADN-UX-3D-INTEGRATION-001 — capa ambiental del NÚCLEO ADN: fondo del Panel
-// de Control SOLO en dark+enhanced (se desmonta y libera WebGL en los otros
-// tres estados). Sustituye al antiguo slot `media` del grid de indicadores.
-import AdnCoreAmbient from './AdnCoreAmbient';
+// MISIÓN ADN-ENTRADA-BLOQUEO-001 (misión §3): la capa ambiental del NÚCLEO ADN
+// se RETIRA del Panel de Control — el 3D ya no ocupa como decoración permanente
+// la vista que prioriza indicadores (Inicio → Panel de Control → Resumen de
+// Indicadores). El componente 3D y sus recursos se CONSERVAN: ahora son el
+// protagonista del salvapantallas de la pantalla de bloqueo (ScreensaverOverlay).
+// El composición sin 3D: indicadores limpios, legibles y de carga rápida.
 
 // Lazy load heavy dashboard components to improve TBT and LCP
 // REMEDIACIÓN (fix/dashboard-contextual-kpi-actions): el Inicio usa el KPI
@@ -223,14 +225,9 @@ function DashboardViewImpl({ embedded = false, aside = undefined }: { embedded?:
   const { setCurrentView } = useUIStore();
 
   return (
-    // ADN-UX-3D-INTEGRATION-001: `relative isolate` — contexto de apilamiento
-    // propio; la capa ambiental (-z-10) vive DETRÁS de todo el contenido pero
-    // JAMÁS detrás del fondo de la aplicación.
+    // MISIÓN ADN-ENTRADA-BLOQUEO-001: sin capa 3D ambiental — presentación
+    // limpia del Panel de Control (indicadores con jerarquía profesional).
     <div className={embedded ? 'relative isolate space-y-6 w-full' : 'relative isolate space-y-6 max-w-5xl mx-auto'}>
-      {/* Capa ambiental del NÚCLEO ADN — dark+enhanced únicamente.
-          aria-hidden + pointer-events-none: cero interferencia con clics,
-          selección de texto, navegación ni herramientas interactivas. */}
-      <AdnCoreAmbient />
       {/* F2: PageHeader — jerarquía estándar (título único, descripción, acciones).
           Sustituye el h2 ad-hoc text-3xl + subtítulo uppercase tracking-widest.
           CAMBIO 1: embebido en Inicio el título es h2 (GATE 16 — una sola h1). */}
