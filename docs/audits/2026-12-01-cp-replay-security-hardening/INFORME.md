@@ -1,7 +1,17 @@
 # CP-REPLAY-SECURITY-HARDENING-001 — INFORME FINAL
 ## Corrección definitiva del replay de `20261128173000` + saneamiento de dependencias (`undici`)
 
-**Fecha:** 2026-12-01 · **Autorización:** propietario («misión CP-REPLAY-SECURITY-HARDENING-001», ejecución de principio a fin) · **Rama:** `fix/replay-undici-hardening-20261201`
+**Fecha:** 2026-12-01 · **Autorización:** propietario («misión CP-REPLAY-SECURITY-HARDENING-001», ejecución de principio a fin) · **Rama:** `fix/replay-undici-hardening-20261201` · **PR:** #1767
+
+**Commits finales:**
+| Commit | Contenido |
+| --- | --- |
+| `065c3e64e` | fix(e2e): replay de 20261128173000 sin 42P01 (transformación documentada + escenarios + replay real 241/241) |
+| `bedb5ede9` | chore(sec): saneamiento de dependencias 63→2 + audit gate real sin continue-on-error |
+| `84a35b770` | docs(audits): expediente de la misión + adenda del Ciclo 5 + §4 CP-SEC |
+| `7ec97694f` | test: des-hardcodear 3 tests preexistentes que rompían el CI desde 2026-12-01 (§7) |
+
+**Nota operativa (2026-12-01):** el primer push (`84a35b770`) ejecutó CI completo — Security Audit **success** (el nuevo gate corrió en el CI real) y E2E Aislado **success** (el replay corregido pasa la batería E2E); los jobs de tests fallaron por los 3 tests preexistentes (§7), corregidos en `7ec97694f`. Tras el push final, GitHub volvió a entrar en la anomalía de entrega de eventos documentada (CP-FIN-FINAL-CLOSE-005): sin runs para el nuevo SHA; re-disparo legítimo vía `workflow_dispatch` (runs 46679280397 CI · 46679286955 Test Coverage · 46679293361 E2E Aislado) sobre el commit final.
 
 ---
 
