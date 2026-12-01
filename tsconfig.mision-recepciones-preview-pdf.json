@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "src/lib/legal/sc204.ts",
+    "src/lib/legal/res11-shared.ts",
+    "src/components/ui/PdfPreviewPanel.tsx",
+    "src/components/views/terminal/views/receptions/ReceptionPreviewModal.tsx",
+    "src/components/views/terminal/views/receptions/useReceptionsHistoryView.ts",
+    "src/components/views/terminal/views/receptions/ReceptionsHistoryView.tsx",
+    "src/components/views/terminal/views/receptions/ReceptionDetailsModal.tsx",
+    "src/components/views/terminal/views/cash/CashReportView.tsx"
+  ]
+}

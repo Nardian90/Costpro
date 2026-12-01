@@ -1,12 +1,21 @@
 'use client'
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/store';
 import { useReceptions, useReceptionDetails, useUpdateReception, useVoidReception, useConfirmPendingReception, useDeletePendingReception } from '@/hooks/api/useReceptions';
 import { Receipt, ReceiptItem } from '@/types';
 // MISIÓN RESOLUCIÓN 11 (2026-10-29): exportación del modelo oficial SC-2-04.
-import { exportSc204ForReceipt } from '@/lib/legal/sc204';
+// ADNEGOCIO-RECEPCIONES-PREVIEW-PDF-001: el MISMO motor documental alimenta
+// la vista previa (blob en iframe del panel compartido PdfPreviewPanel) y la
+// descarga directa desde el listado — por construcción, idénticos.
+import {
+  buildSc204ModelData,
+  exportSc204ForReceipt,
+  fetchSc204SourceData,
+  renderSc204Pdf,
+  sc204FileName,
+} from '@/lib/legal/sc204';
 import { useInvertDocument } from '@/hooks/api/useDocumentActions';
 import { useDuplicateDocumentV2 } from '@/hooks/api/useDuplicateDocumentV2';
 import { toast } from 'sonner';
@@ -450,6 +459,105 @@ export function useReceptionsHistoryView() {
     }
   };
 
+  // ══ ADNEGOCIO-RECEPCIONES-PREVIEW-PDF-001 ══
+  // Previsualizar y Exportar PDF desde el LISTADO (sin abrir el detalle).
+  // · La vista previa abre el modal con el panel COMPARTIDO PdfPreviewPanel
+  //   (la misma experiencia de Reporte Entrega → Vista previa) sobre el blob
+  //   del MISMO builder SC-2-04 que la descarga (doc.output('bloburl')).
+  // · Ambas acciones son SOLO LECTURA: no mutan la recepción, su tasa de
+  //   cambio, el inventario, el kardex ni la contabilidad.
+  // · Ciclo del blob idéntico al patrón del Reporte Entrega (§4): cache por
+  //   firma (recepción + configuración de valores), revocación al regenerar,
+  //   cerrar o desmontar; guard de concurrencia del builder.
+  const [previewReceipt, setPreviewReceipt] = useState<Receipt | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const previewSigRef = useRef<string | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
+  const buildingPreviewRef = useRef(false);
+  const [exportingPdfId, setExportingPdfId] = useState<string | null>(null);
+
+  const revokeReceptionPreview = useCallback(() => {
+    if (previewUrlRef.current) {
+      try { URL.revokeObjectURL(String(previewUrlRef.current)); } catch {}
+      previewUrlRef.current = null;
+    }
+    previewSigRef.current = null;
+  }, []);
+
+  useEffect(() => () => {
+    // Libera el blob al desmontar la vista (mismo patrón del Reporte Entrega)
+    if (previewUrlRef.current) { try { URL.revokeObjectURL(String(previewUrlRef.current)); } catch {} }
+  }, []);
+
+  const buildReceptionPreview = useCallback(async (receipt: Receipt, force = false) => {
+    const signature = `${receipt.id}|${includeSc204Values}`;
+    if (!force && previewUrlRef.current && previewSigRef.current === signature) return; // cache vigente
+    if (buildingPreviewRef.current) return;
+    buildingPreviewRef.current = true;
+    setPreviewLoading(true);
+    setPreviewError(null);
+    try {
+      const source = await fetchSc204SourceData(receipt, user?.activeStoreId);
+      const model = buildSc204ModelData(
+        { ...source, receipt, emissionDate: new Date() },
+        { incluirValoresEconomicos: includeSc204Values },
+      );
+      const doc = await renderSc204Pdf(model);
+      const url = doc.output('bloburl');
+      const old = previewUrlRef.current;
+      previewUrlRef.current = String(url);
+      previewSigRef.current = signature;
+      setPreviewUrl(String(url));
+      if (old) { try { URL.revokeObjectURL(String(old)); } catch {} }
+    } catch (error) {
+      logger.error('SYSTEM', 'RECEPTION_PREVIEW_FAILED', { error, receiptId: receipt.id });
+      setPreviewError('No se pudo generar la vista previa: ' + (error instanceof Error ? error.message : String(error)));
+    } finally {
+      buildingPreviewRef.current = false;
+      setPreviewLoading(false);
+    }
+  }, [includeSc204Values, user?.activeStoreId]);
+
+  const handlePreviewReceipt = useCallback((receipt: Receipt) => {
+    setPreviewReceipt(receipt);
+    setPreviewUrl(null);
+    setPreviewError(null);
+    previewSigRef.current = null;
+    void buildReceptionPreview(receipt, true);
+  }, [buildReceptionPreview]);
+
+  const handleRegeneratePreview = useCallback(() => {
+    if (previewReceipt) void buildReceptionPreview(previewReceipt, true);
+  }, [buildReceptionPreview, previewReceipt]);
+
+  const handleClosePreview = useCallback(() => {
+    // Cerrar devuelve al listado EN SU ESTADO: filtros, paginación y scroll
+    // viven en este hook y no se tocan — solo se libera el blob del modal.
+    setPreviewReceipt(null);
+    setPreviewUrl(null);
+    setPreviewError(null);
+    revokeReceptionPreview();
+  }, [revokeReceptionPreview]);
+
+  const handleExportReceiptPdf = useCallback(async (receipt: Receipt) => {
+    if (exportingPdfId) return;
+    setExportingPdfId(receipt.id);
+    const toastId = toast.loading('Generando PDF de la recepción...');
+    try {
+      await exportSc204ForReceipt(receipt, user?.activeStoreId, {
+        incluirValoresEconomicos: includeSc204Values,
+      });
+      toast.success(`PDF generado: ${sc204FileName(receipt.id)}`, { id: toastId });
+    } catch (error) {
+      logger.error('SYSTEM', 'RECEPTION_PDF_EXPORT_FAILED', { error, receiptId: receipt.id });
+      toast.error('No se pudo generar el PDF: ' + (error instanceof Error ? error.message : String(error)), { id: toastId, duration: 8000 });
+    } finally {
+      setExportingPdfId(null);
+    }
+  }, [exportingPdfId, includeSc204Values, user?.activeStoreId]);
+
   // Export full receptions list to Excel
   const handleExportAllExcel = useCallback(async () => {
     if (receptions.length === 0) {
@@ -551,6 +659,17 @@ export function useReceptionsHistoryView() {
     // CP-RECEP-001 §1: opción de valores económicos del PDF
     includeSc204Values,
     setIncludeSc204Values,
+    // ADNEGOCIO-RECEPCIONES-PREVIEW-PDF-001: Previsualizar | Exportar PDF
+    // desde el propio listado (mismo motor documental SC-2-04).
+    previewReceipt,
+    previewUrl,
+    previewLoading,
+    previewError,
+    handlePreviewReceipt,
+    handleRegeneratePreview,
+    handleClosePreview,
+    handleExportReceiptPdf,
+    exportingPdfId,
     isInverting: invertDocumentMutation.isPending,
 
     // R2: modal de inversión estilado

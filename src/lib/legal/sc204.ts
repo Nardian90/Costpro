@@ -96,6 +96,13 @@ export interface Sc204SourceItem {
   quantity: number;
   unit_cost: number;
   moneda_recepcion?: string | null;
+  /**
+   * ADNEGOCIO-RECEPCIONES-PREVIEW-PDF-001: tasa de cambio congelada de la
+   * línea al confirmar (CUP por unidad de su moneda). Solo REPRESENTACIÓN:
+   * viaja a la nota «Tasa de cambio aplicada» del bloque de totales cuando la
+   * línea es en divisa. Nunca altera cálculos ni valores almacenados.
+   */
+  tasa_cambio_recepcion?: number | null;
   products?: {
     name?: string | null;
     sku?: string | null;
@@ -203,7 +210,10 @@ export interface Sc204ModelData {
     saldoExistencia: string;
   }>;
   // 8. Importe Total del modelo (una línea por moneda — nunca se mezclan)
-  importesTotales: Array<{ label: string; importe: string }>;
+  //    ADNEGOCIO-RECEPCIONES-PREVIEW-PDF-001: cada total en divisa lleva su
+  //    «tasaNota» — la tasa de cambio congelada aplicada a sus líneas (una
+  //    sola tasa) o la lista de tasas por línea si difieren. '' si todo CUP.
+  importesTotales: Array<{ label: string; importe: string; tasaNota?: string }>;
   // 13. Número consecutivo — no gestionado
   numeroConsecutivo: string;
   // Identificador ADNegocio de la recepción (nota al pie / nombre de archivo)
@@ -335,10 +345,32 @@ export function buildSc204ModelData(source: Sc204SourceData, options?: Sc204Expo
     }
   }
   const currencies = Array.from(totalsByCurrency.keys());
-  const importesTotales = currencies.map((moneda) => ({
-    label: `IMPORTE TOTAL DEL MODELO (${moneda}):`,
-    importe: `${formatSc204Money(totalsByCurrency.get(moneda) || 0)} ${moneda}`.trim(),
-  }));
+  // ADNEGOCIO-RECEPCIONES-PREVIEW-PDF-001: tasas de cambio congeladas por
+  // moneda (solo líneas en divisa; CUP no lleva tasa). Fuente: la línea real
+  // de receipt_items — jamás una tasa inventada o «actual» del día.
+  const ratesByCurrency = new Map<string, Set<number>>();
+  for (const item of source.items || []) {
+    const moneda = lineCurrency(item);
+    const tasa = Number(item.tasa_cambio_recepcion);
+    if (moneda !== DEFAULT_CURRENCY && Number.isFinite(tasa) && tasa > 0) {
+      if (!ratesByCurrency.has(moneda)) ratesByCurrency.set(moneda, new Set<number>());
+      ratesByCurrency.get(moneda)!.add(tasa);
+    }
+  }
+  const importesTotales = currencies.map((moneda) => {
+    const rates = Array.from(ratesByCurrency.get(moneda) ?? []).sort((a, b) => a - b);
+    let tasaNota: string | undefined;
+    if (rates.length === 1) {
+      tasaNota = `Tasa de cambio aplicada: 1 ${moneda} = ${formatSc204Money(rates[0])} CUP`;
+    } else if (rates.length > 1) {
+      tasaNota = `Tasas de cambio aplicadas (${moneda}): ${rates.map((r) => formatSc204Money(r)).join(' / ')} CUP según línea`;
+    }
+    return {
+      label: `IMPORTE TOTAL DEL MODELO (${moneda}):`,
+      importe: `${formatSc204Money(totalsByCurrency.get(moneda) || 0)} ${moneda}`.trim(),
+      tasaNota,
+    };
+  });
 
   return {
     logoUrl: source.logoUrl ?? null,
@@ -414,7 +446,7 @@ export async function fetchSc204SourceData(
   const { data: items, error } = await supabase
     .from('receipt_items')
     .select(
-      'id, receipt_id, product_id, quantity, unit_cost, moneda_recepcion, products(name, sku, unit_of_measure)',
+      'id, receipt_id, product_id, quantity, unit_cost, moneda_recepcion, tasa_cambio_recepcion, products(name, sku, unit_of_measure)',
     )
     .eq('receipt_id', receipt.id)
     .order('created_at', { ascending: true });
@@ -714,6 +746,17 @@ export async function renderSc204Pdf(model: Sc204ModelData) {
       align: 'right',
     });
     finalY += 5.5;
+    // ADNEGOCIO-RECEPCIONES-PREVIEW-PDF-001: la tasa de cambio congelada
+    // aplicada a esa moneda (sub-línea sobria bajo su total; solo cuando la
+    // recepción tiene líneas en divisa). No añade columnas ni toca el modelo.
+    if (total.tasaNota) {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7);
+      doc.text(total.tasaNota, pageWidth - marginX, finalY, { align: 'right' });
+      finalY += 4;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+    }
   }
 
   // ── Datos 9–12: firmas — PIE UNIFICADO (referencia de diseño 2026-11-09) ──
