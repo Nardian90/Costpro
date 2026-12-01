@@ -67,7 +67,10 @@ describe('COSTPRO-SALES-DASHBOARD-001 · períodos (America/Havana)', () => {
   it('personalizado inválido cae al mes actual (fallback seguro)', () => {
     const w = resolvePeriodWindow('custom', '', '');
     const now = havanaNow();
-    expect(toDateInputValue(w.from)).toBe(`${now.getUTCFullYear()}-11-01`);
+    // (2026-12-01) el mes es CALCULADO, no hardcodeado: el fallback es el mes
+    // actual en La Habana y el test debe sostenerlo cualquier día del año.
+    const mes = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-01`;
+    expect(toDateInputValue(w.from)).toBe(mes);
   });
 });
 
