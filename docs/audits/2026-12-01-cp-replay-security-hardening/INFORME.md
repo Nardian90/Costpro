@@ -15,6 +15,8 @@
 
 ---
 
+**CIERRE (2026-12-01): PR #1767 FUSIONADO → merge commit `13a12e1a42be7201d2da75970452a39c89d28e01` en `main`. Checks verdes del head final (pull_request + workflow_dispatch): CI (TypeCheck+Lint+Tests+Build) ✓ · Test Coverage ✓ · Security Audit ✓ (nuevo gate, 2 moderadas dev-only visibles) · E2E Aislado ✓ (replay corregido pasa la batería E2E) · gate CP-BRA-001 ✓ (declaración SEC-001/SYS-001/SYS-002). El archivo original quedó verificado byte a byte tras la fusión: sha256 `9e4ec430…` intacto en main.
+
 ## 1. Alcance y límites respetados
 
 No se reabrió el Ciclo 5, no se modificó producción (0 escrituras: producción se verificó SOLO lectura), no se tocaron datos contables, movimientos históricos, credenciales ni funcionalidades ajenas a los dos objetivos. La migración `20261128173000` NO se re-ejecutó en producción (ya aplicada — §2).
