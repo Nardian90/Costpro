@@ -34,6 +34,12 @@ interface GenEasyViewProps {
   quickModeMapping?: any;
   onGenerate?: (rows: any[]) => void;
   onMappingChange?: (mapping: any) => void;
+  /**
+   * MISIÓN FICHAS DE COSTO §1: pestaña interna con la que arranca la vista.
+   * 'masiva' se usa cuando se llega por deep-link/acción «Generación Masiva»
+   * (el tab independiente Masiva ya no existe: vive aquí dentro).
+   */
+  initialTab?: 'quick' | 'masiva';
 }
 
 const TABS: { id: GenEasyTab; label: string; icon: React.ComponentType<{ className?: string }>; description: string }[] = [
@@ -56,10 +62,11 @@ export function GenEasyView({
   quickModeMapping,
   onGenerate,
   onMappingChange,
+  initialTab = 'quick',
 }: GenEasyViewProps) {
   const t = useTranslations('costSheet');
   const setActiveCostSection = useUIStore((s) => s.setActiveCostSection);
-  const [activeTab, setActiveTab] = useState<GenEasyTab>('quick');
+  const [activeTab, setActiveTab] = useState<GenEasyTab>(initialTab === 'masiva' ? 'expert' : 'quick');
   const [isQuickModeGenerating, setIsQuickModeGenerating] = useState(false);
 
   return (

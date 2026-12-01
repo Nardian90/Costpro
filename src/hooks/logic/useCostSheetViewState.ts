@@ -4,7 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { useIsMobile } from '@/hooks/ui/useMobile';
 import { CostSheetViewMode } from '@/components/views/terminal/views/cost_sheet/CostSheetModeDropdown';
 import ViewSwitcher, { ViewMode } from '@/components/ui/ViewSwitcher';
-import { BarChart3, FolderOpen, Sparkles, FileText, Layout } from 'lucide-react';
+import { BarChart3, FolderOpen, Sparkles, Layout } from 'lucide-react';
 
 interface GroupedSection {
   id: string;
@@ -145,8 +145,9 @@ export function useCostSheetViewState(
     () => [
       { id: 'kpis', label: 'Tablero', icon: BarChart3 },
       { id: 'templates', label: 'Plantillas', icon: FolderOpen },
-      { id: 'ai-chat', label: 'Darian', icon: Sparkles },
-      { id: 'massive-gen', label: 'Gen. Masiva', icon: FileText }
+      { id: 'ai-chat', label: 'Darian', icon: Sparkles }
+      // MISIÓN FICHAS DE COSTO §1: 'Gen. Masiva' retirada de esta lista —
+      // la generación masiva vive dentro de «Generar» (GenEasyView).
     ],
     []
   );

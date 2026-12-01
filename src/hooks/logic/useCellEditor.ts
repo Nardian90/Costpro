@@ -112,6 +112,12 @@ export function buildFormulaSuggestions(
     { label: 'SUMA', value: 'SUMA(', description: 'Suma de valores' },
     { label: 'PCT', value: 'PCT(', description: 'Porcentaje de un valor' },
     { label: 'hijos', value: 'hijos', description: 'Referencia a filas hijas' },
+    // MISIÓN FICHAS DE COSTO §3C/§7: funciones de anexos visibles en las
+    // sugerencias — el usuario no debe memorizar la sintaxis.
+    { label: 'TotalAnexo', value: 'TotalAnexo', description: 'Total de un anexo (ej. TotalAnexoI)' },
+    { label: 'SUM_ANEXO', value: `SUM_ANEXO('I','1.1')`, description: "Suma de una fila del anexo: SUM_ANEXO('anexo','clasificación')" },
+    { label: 'GET_ANEXO_DATO', value: `GET_ANEXO_DATO('I','1.1','importe')`, description: "Dato concreto de una fila de anexo" },
+    { label: 'ROUND2', value: 'ROUND2(', description: 'Redondeo a 2 decimales' },
   );
 
   return list;

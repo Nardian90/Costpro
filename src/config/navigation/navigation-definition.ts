@@ -1263,7 +1263,7 @@ export const COST_SHEETS_TABS: CostSheetTabMeta[] = [
   {
     id: 'massive-gen',
     label: 'Generación Masiva',
-    description: 'Genera fichas en lote desde Excel o el inventario (también dentro de Generar).',
+    description: 'Fichas en lote desde Excel o inventario — dentro de la pestaña Generar.',
     keywords: ['masiva', 'masivo', 'lote', 'batch', 'varias fichas', 'generar muchas'],
     kind: 'herramienta',
     icon: Layers,

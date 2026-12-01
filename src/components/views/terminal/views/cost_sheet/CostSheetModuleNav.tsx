@@ -16,11 +16,19 @@ import { CostSheetModeDropdown, CostSheetViewMode } from './CostSheetModeDropdow
  * Reemplaza la navegación implícita del módulo por una barra SIEMPRE visible:
  *
  *   Fichas de Costo
- *   ├── Generar            → gen-easy      (generación rápida/fácil)
+ *   ├── Generar            → gen-easy      (generación rápida Y masiva)
  *   ├── Experto            → main          (ex "Tablero Principal": Plantillas /
  *   │                                        Datos Generales / Estructura / Anexos)
- *   ├── Generación Masiva  → massive-gen
  *   └── Arena FC           → arena-fc      (beta)
+ *
+ * MISIÓN FICHAS DE COSTO 2026-12-01 §1: el tab independiente «Masiva» se
+ * RETIRA del rail — su funcionalidad está incorporada dentro de «Generar»
+ * (GenEasyView ya contiene la pestaña interna «Generación Masiva» con el
+ * CostSheetMassiveGenerator íntegro). El id de sección 'massive-gen'
+ * sigue RESUELTO (deep-links /?view=cost-sheets&tab=massive-gen, paleta de
+ * comandos y el panel de acciones siguen funcionando): moduleTabForCostSection
+ * lo mapea a 'gen-easy' y CostSheetView renderiza GenEasyView con la pestaña
+ * masiva activa. RETIRAR EL TAB, NO LA FUNCIONALIDAD.
  *
  * CAMBIO 7 (HOME/SALES/PERFORMANCE DEFAULTS): el tab "Análisis" (cost-analytics)
  * se RETIRA de este rail — era un SEGUNDO acceso al análisis que ya tiene
@@ -54,7 +62,10 @@ export interface CostSheetModuleTab {
 const MODULE_TABS: CostSheetModuleTab[] = [
   { id: 'gen-easy', label: 'Generar', ariaLabel: 'Generar fichas: generación rápida o masiva', icon: Zap },
   { id: 'main', label: 'Experto', ariaLabel: 'Experto: espacio completo de trabajo de la ficha (Plantillas, Datos Generales, Estructura de Costos y Anexos)', icon: PenTool },
-  { id: 'massive-gen', label: 'Masiva', ariaLabel: 'Generación Masiva de fichas desde Excel o inventario', icon: Layers },
+  // MISIÓN FICHAS DE COSTO §1: 'massive-gen' retirado del rail — la
+  // generación masiva vive dentro de «Generar» (GenEasyView → pestaña
+  // interna «Generación Masiva»). Deep-links a 'massive-gen' siguen
+  // funcionando (ver moduleTabForCostSection + CostSheetView).
   // CAMBIO 7: 'cost-analytics' retirado del rail — acceso canónico único vía
   // menú ANÁLISIS → "Análisis de datos" (ver doc header).
   { id: 'arena-fc', label: 'Arena FC', ariaLabel: 'Arena FC: comparar fichas de costo lado a lado (beta)', icon: Swords, isBeta: true },
@@ -75,6 +86,9 @@ const NON_FICHA_SECTIONS = new Set([
  "no crear una IA diferente").
  */
 export function moduleTabForCostSection(activeSection: string): string {
+  // MISIÓN FICHAS DE COSTO §1: 'massive-gen' se consolida dentro de
+  // 'gen-easy' — el tab Masiva ya no existe como rail independiente.
+  if (activeSection === 'massive-gen') return 'gen-easy';
   if (NON_FICHA_SECTIONS.has(activeSection)) return activeSection;
   // Todo lo demás pertenece al espacio Experto (main, templates, header,
   // general, all-content, all-annexes, annex-*, signature, kpis, audit,
