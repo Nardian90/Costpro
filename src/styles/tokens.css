@@ -322,6 +322,25 @@
   --sidebar-border: #2a2a2a;
   --sidebar-ring: rgba(34, 197, 94, 0.3);
 
+  /* ══ ADN-ENHANCED-AMBIENT-001 — Sistema de iluminación ambiental global
+     del modo Enhanced (PARTE 2/3/4). Valores CENTRALIZADOS — ningún
+     componente declara halos ni translucidez por su cuenta. Se consumen:
+     · Luces (AdnAmbientLights + reglas .adn-ambient-light en modes.css)
+     · Superficies translúcidas (.adn-surface-translucent en modes.css)
+     Solo aplican en dark + enhanced; en Light las luces no se filtran
+     (AdnAmbientLights no monta y las reglas van gated a .dark). ══ */
+
+  /* Luz 1 (sup-izq): halo verde de marca — intensidad controlada */
+  --ambient-light-primary: rgba(34, 197, 94, 0.10);
+  /* Luz 2 (inf-der): contrapeso neutro plateado — equilibrio con la luz 1 */
+  --ambient-light-secondary: rgba(255, 255, 255, 0.05);
+
+  /* Superficie translúcida de tarjetas (PARTE 3): el MISMO color de --card
+     dark (#1a1a1a) con alpha — el fondo 3D se intuye sutilmente a través
+     sin opacidad sobre el contenido. 86% = rango 80-90% de la misión.
+     Bordes y separaciones visuales se conservan tal cual. */
+  --surface-translucent: rgba(26, 26, 26, 0.86);
+
   /* ── Neumorphic Shadows (Dark) ── */
   --neu-shadow-out:
     0 1px 3px 0 rgba(0, 0, 0, 0.4),

@@ -26,6 +26,9 @@ import LandingHeader from '@/components/landing/LandingHeader';
 
 // ── Extracted components ──
 import HeroSection from '@/components/landing/HeroSection';
+// ADN-ENHANCED-AMBIENT-001 (PARTE 1): segunda presentación — fragmentos
+// editoriales N.01–N.04 + selector de caminos (trasladados del hero).
+import PathsSection from '@/components/landing/PathsSection';
 import { MultiStoreVisualSection } from '@/components/landing/MultiStoreVisualSection';
 import ServicesStorySection from '@/components/landing/ServicesStorySection';
 import FeaturesSection from '@/components/landing/FeaturesSection';
@@ -437,8 +440,11 @@ export default function LandingPage() {
   const scrollToSection = scrollToSectionById;
 
   /* ADN-006 — Registro de escenas del escenario persistente (solo se construye
-     una vez; el hero y el FAQ se inyectan con su contenido vivo — props y
-     estado del propietario). Índices según sceneRegistry: 0=hero, 13=faq. */
+     una vez; el hero, los CAMINOS y el FAQ se inyectan con su contenido vivo
+     — props y estado del propietario). Índices robustos por id canónico:
+     hero → primera escena del capítulo 0; los CAMINOS viven justo después
+     (misma escena de capítulo, ADN-ENHANCED-AMBIENT-001); faq → primera
+     escena del capítulo 4. */
   const cinemaScenes = useMemo(() => {
     const scenes = buildCinemaScenes({
       onSignup: () => {
@@ -448,8 +454,9 @@ export default function LandingPage() {
       onOpenDemo: () => setShowDemoModal(true),
       onSeeFeatures: () => scrollToSectionById(2),
     });
-    scenes[0] = {
-      ...scenes[0],
+    const heroIdx = scenes.findIndex((s) => s.id === 'hero');
+    scenes[heroIdx] = {
+      ...scenes[heroIdx],
       content: (
         <HeroSection
           heroInView={heroInView}
@@ -460,13 +467,31 @@ export default function LandingPage() {
           setShowMobileNav={setShowMobileNav}
           setShowCommandPalette={setShowCommandPalette}
           setLoginDefaultTab={setLoginDefaultTab}
-          onOpenDemo={() => setShowDemoModal(true)}
           exitProgress={heroExitMv}
         />
       ),
     };
-    scenes[13] = {
-      ...scenes[13],
+    /* ADN-ENHANCED-AMBIENT-001 (PARTE 1) — segunda presentación del INICIO:
+       los cuatro malabares + los tres caminos, como escena propia del
+       capítulo 0 (tras el hero). La variante 'scene' entra asentada — la
+       coreografía de entrada la aporta el escenario (inKind 'sweep'). */
+    const caminosIdx = heroIdx + 1;
+    scenes[caminosIdx] = {
+      ...scenes[caminosIdx],
+      content: (
+        <SceneFrame className="items-center">
+          <PathsSection
+            variant="scene"
+            setShowLoginModal={setShowLoginModal}
+            setLoginDefaultTab={setLoginDefaultTab}
+            onOpenDemo={() => setShowDemoModal(true)}
+          />
+        </SceneFrame>
+      ),
+    };
+    const faqIdx = scenes.findIndex((s) => s.id === 'faq');
+    scenes[faqIdx] = {
+      ...scenes[faqIdx],
       content: (
         <SceneFrame className="items-center">
           <div className="mx-auto w-full max-w-3xl">
@@ -643,6 +668,17 @@ export default function LandingPage() {
             setShowLoginModal={setShowLoginModal}
             setShowMobileNav={setShowMobileNav}
             setShowCommandPalette={setShowCommandPalette}
+            setLoginDefaultTab={setLoginDefaultTab}
+          />
+
+          {/* ── SEGUNDA PRESENTACIÓN (ADN-ENHANCED-AMBIENT-001 · PARTE 1) ──
+              Los cuatro malabares + «¿Qué quieres hacer?» viven aquí: bloque
+              natural en flujo tras el hero, MISMO capítulo INICIO — sin pin,
+              sin pasillos, sin bloquear el scroll. En modo cine esta pieza
+              es una escena del escenario (ver cinemaScenes). */}
+          <PathsSection
+            variant="flow"
+            setShowLoginModal={setShowLoginModal}
             setLoginDefaultTab={setLoginDefaultTab}
             onOpenDemo={() => setShowDemoModal(true)}
           />

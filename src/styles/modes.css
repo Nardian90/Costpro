@@ -3402,3 +3402,80 @@ html.mode-performance:not(:has(#landing-root)).dark [class*="accent-lime-900"] {
 html.mode-performance:not(:has(#landing-root)).dark [class*="accent-lime-950"] {
   accent-color: #a1a1aa !important;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ADN-ENHANCED-AMBIENT-001 — Sistema GLOBAL de iluminación ambiental del
+   modo Enhanced (PARTE 2) + superficies translúcidas (PARTE 3).
+   ─────────────────────────────────────────────────────────────────────────
+   ESTÁTICO POR DECISIÓN DE DISEÑO (misión §2.2, obligatorio): las dos luces
+   NO se mueven, NO flotan, NO rotan, NO pulsan, NO respiran, NO cambian de
+   tamaño/intensidad, NO tienen keyframes, NO reaccionan al scroll ni al
+   cursor. Ninguna regla declara animación ni transición: posición, tamaño,
+   difusión, color y opacidad constantes durante toda la navegación. Se
+   montan UNA vez en la raíz del shell (AdnAmbientLights en TerminalShell) —
+   nunca por módulo, nunca duplicadas — y el landing NO las recibe
+   (:has(#landing-root), superficie con atmósfera propia).
+   CSS puro: radial-gradient SIN blur/filter ni capas extra — coste de
+   pintura ~nulo, cero consumo continuo de CPU/GPU (misión §5).
+   Tokens: --ambient-light-primary / --ambient-light-secondary (tokens.css).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Contenedor de las dos luces — capa de fondo del shell autenticado.
+   En modo performance el componente no se monta (React), pero si por
+   cualquier vía heredara la clase, este gate la apaga por completo.
+   Selector plano (convención BLINDAJE-V2: sin nesting/:is()). */
+html:not(.mode-enhanced) .adn-ambient-lights {
+  display: none !important;
+}
+
+.adn-ambient-light {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  /* Sin bordes visibles: el degradado muere antes del borde del círculo. */
+  border: none;
+  outline: none;
+}
+
+/* LUZ 1 — esquina SUPERIOR IZQUIERDA: halo verde de marca, difusión amplia,
+   degradado suave y progresivo (closest-side → caída natural a transparente),
+   opacidad controlada vía token. Sin blur: el propio gradiente es difuso. */
+.adn-ambient-light--tl {
+  top: 0;
+  left: 0;
+  width: min(56vw, 920px);
+  height: min(56vh, 660px);
+  transform: translate(-30%, -34%);
+  background: radial-gradient(
+    closest-side,
+    var(--ambient-light-primary, rgba(34, 197, 94, 0.10)) 0%,
+    rgba(34, 197, 94, 0.05) 42%,
+    transparent 100%
+  );
+}
+
+/* LUZ 2 — esquina INFERIOR DERECHA: contrapeso neutro plateado, misma
+   difusión, intensidad equilibrada con la primera luz. */
+.adn-ambient-light--br {
+  bottom: 0;
+  right: 0;
+  width: min(58vw, 980px);
+  height: min(58vh, 700px);
+  transform: translate(32%, 36%);
+  background: radial-gradient(
+    closest-side,
+    var(--ambient-light-secondary, rgba(255, 255, 255, 0.05)) 0%,
+    rgba(255, 255, 255, 0.022) 42%,
+    transparent 100%
+  );
+}
+
+/* ── PARTE 3 · Superficie translúcida de tarjetas (solo dark + enhanced) ──
+   El fondo recibe alpha vía --surface-translucent (el MISMO color de --card
+   con 86%) — NUNCA opacity sobre la tarjeta: textos, iconos, cifras y
+   controles conservan su opacidad plena. El resto de temas/modos no aplica
+   nada: bg-card sólido original intacto. Bordes y separaciones visuales se
+   CONSERVAN tal cual (border-border / border-primary/* de cada tarjeta). */
+html.mode-enhanced:not(:has(#landing-root)).dark .adn-surface-translucent {
+  background: var(--surface-translucent, rgba(26, 26, 26, 0.86));
+}

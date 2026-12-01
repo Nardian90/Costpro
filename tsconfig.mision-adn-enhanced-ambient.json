@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "src/components/landing/PathsSection.tsx",
+    "src/components/landing/HeroSection.tsx",
+    "src/app/LandingPage.tsx",
+    "src/components/landing/cinema/sceneRegistry.tsx",
+    "src/components/views/terminal/AdnAmbientLights.tsx",
+    "src/components/views/TerminalShell.tsx",
+    "src/components/views/terminal/views/dashboard/AdnCoreIdentity.tsx",
+    "src/components/views/terminal/views/dashboard/AdnCoreAmbient.tsx",
+    "src/components/views/terminal/views/dashboard/IndicatorsSummary.tsx",
+    "src/components/views/terminal/views/dashboard/InformalUsdRateCard.tsx",
+    "src/components/views/terminal/views/dashboard/DashboardView.tsx"
+  ]
+}
