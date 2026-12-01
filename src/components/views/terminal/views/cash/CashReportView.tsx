@@ -49,6 +49,9 @@ import {
 // dependía de la TZ del navegador → ventanas distintas según el equipo).
 import { businessDayWindow } from '@/lib/cash-report/period-attribution';
 import PageHeader from '@/components/ui/PageHeader';
+// ADNEGOCIO-RECEPCIONES-PREVIEW-PDF-001: núcleo de Vista previa compartido
+// (extraído de esta vista; Recepciones reutiliza LA MISMA experiencia).
+import { PdfPreviewPanel } from '@/components/ui/PdfPreviewPanel';
 import {
   DEFAULT_PDF_OPTIONS, buildCashReportPdf, fetchDiarioSummaries,
   loadPdfOptions, savePdfOptions, methodLabel,
@@ -3464,6 +3467,11 @@ function DenomPanel(props: DenomPanelProps) {
 }
 
 // ── Pestaña Vista previa (§4) ───────────────────────────────────────────────
+// ADNEGOCIO-RECEPCIONES-PREVIEW-PDF-001: el núcleo de presentación vive ahora
+// en el componente COMPARTIDO PdfPreviewPanel (extraído de este panel para que
+// la previsualización de Recepciones reutilize LA MISMA experiencia — mismo
+// iframe del blob, mismos estados de carga/error y misma acción de descarga).
+// Aquí solo queda el mapeo de props del reporte de caja y su toggle propio.
 interface PreviewPanelProps {
   applied: { cfg: { startDate: string; endDate: string }; report: CashReport } | null;
   previewUrl: string | null;
@@ -3497,79 +3505,42 @@ function PreviewPanel(p: PreviewPanelProps) {
   }
 
   return (
-    <div className="space-y-3">
-      {p.previewStale && (
-        <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl border border-warning/30 bg-warning/5 px-3 py-2.5 text-xs text-warning">
-          <AlertTriangle className="w-4 h-4 shrink-0" />
-          <span className="flex-1 min-w-[200px]">La vista previa corresponde a la configuración anterior (datos, plantilla o desgloses). Regenera antes de considerar el documento vigente.</span>
-          <button onClick={p.onBuild} className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-1.5 text-[10px] font-black uppercase hover:bg-warning/20 shrink-0 min-h-[36px]">
-            Regenerar vista previa
-          </button>
-        </div>
-      )}
-
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted-foreground">
-        <span>
+    <PdfPreviewPanel
+      headerLabel={
+        <>
           Documento <strong className="text-foreground">{p.templateLabel}</strong> · periodo {p.applied.cfg.startDate} → {p.applied.cfg.endDate}
-        </span>
-        <div className="flex flex-wrap items-center gap-2">
-          {/* MISIÓN DESCUBRIBILIDAD DESGLOSE SERVICIOS (2026-11-11): toggle visible
-              justo donde el usuario mira el documento. Solo en plantilla Diario
-              (es la única con el «Resumen del Día» donde aplica el desglose);
-              duplica la casilla de «Opciones del documento» (mismo estado). */}
-          {p.showBreakdownServicesToggle && (
-            <button
-              onClick={p.onToggleBreakdownServices}
-              aria-pressed={!!p.breakdownServicesEnabled}
-              data-testid="cr-preview-desglose-servicios"
-              title="Sub-filas ↳ por concepto bajo «Servicios recibidos pagados en efectivo» en el Resumen del Día. Mismo control que «Configuración del reporte → Opciones del documento»; al cambiar, regenera la vista previa."
-              className={cn(
-                'rounded-lg border px-3 py-1.5 text-[10px] font-black uppercase flex items-center gap-1.5 min-h-[36px] transition-colors',
-                p.breakdownServicesEnabled
-                  ? 'border-primary/50 bg-primary/10 text-primary hover:bg-primary/20'
-                  : 'border-border/40 text-muted-foreground hover:bg-muted',
-              )}
-            >
-              {p.breakdownServicesEnabled ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
-              Desglosar servicios por concepto: {p.breakdownServicesEnabled ? 'Sí' : 'No'}
-            </button>
-          )}
-          <button onClick={p.onExport} className="rounded-lg border border-border/40 px-3 py-1.5 text-[10px] font-black uppercase hover:bg-muted flex items-center gap-1.5 min-h-[36px]">
-            <Download className="w-3.5 h-3.5" /> Descargar PDF
+        </>
+      }
+      previewUrl={p.previewUrl}
+      previewLoading={p.previewLoading}
+      previewError={p.previewError}
+      previewStale={p.previewStale}
+      onBuild={p.onBuild}
+      onExport={p.onExport}
+      iframeTitle={`Vista previa del reporte de caja (${p.templateLabel})`}
+      extras={
+        // MISIÓN DESCUBRIBILIDAD DESGLOSE SERVICIOS (2026-11-11): toggle visible
+        // justo donde el usuario mira el documento. Solo en plantilla Diario
+        // (es la única con el «Resumen del Día» donde aplica el desglose);
+        // duplica la casilla de «Opciones del documento» (mismo estado).
+        p.showBreakdownServicesToggle && (
+          <button
+            onClick={p.onToggleBreakdownServices}
+            aria-pressed={!!p.breakdownServicesEnabled}
+            data-testid="cr-preview-desglose-servicios"
+            title="Sub-filas ↳ por concepto bajo «Servicios recibidos pagados en efectivo» en el Resumen del Día. Mismo control que «Configuración del reporte → Opciones del documento»; al cambiar, regenera la vista previa."
+            className={cn(
+              'rounded-lg border px-3 py-1.5 text-[10px] font-black uppercase flex items-center gap-1.5 min-h-[36px] transition-colors',
+              p.breakdownServicesEnabled
+                ? 'border-primary/50 bg-primary/10 text-primary hover:bg-primary/20'
+                : 'border-border/40 text-muted-foreground hover:bg-muted',
+            )}
+          >
+            {p.breakdownServicesEnabled ? <CheckSquare className="w-3.5 h-3.5" /> : <Square className="w-3.5 h-3.5" />}
+            Desglosar servicios por concepto: {p.breakdownServicesEnabled ? 'Sí' : 'No'}
           </button>
-        </div>
-      </div>
-
-      {p.previewLoading ? (
-        <div className="p-10 text-center text-muted-foreground" aria-live="polite">
-          <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-          <p className="text-xs">Generando vista previa del documento…</p>
-        </div>
-      ) : p.previewError ? (
-        <div className="p-6 text-center space-y-2" role="alert">
-          <AlertTriangle className="w-8 h-8 mx-auto text-destructive/60" />
-          <p className="text-xs text-destructive">{p.previewError}</p>
-          <button onClick={p.onBuild} className="rounded-lg border border-border/40 px-3 py-2 text-[10px] font-black uppercase hover:bg-muted min-h-[36px]">Reintentar</button>
-        </div>
-      ) : p.previewUrl ? (
-        <div className="rounded-lg overflow-hidden border border-border/40 bg-white" style={{ height: 'min(72vh, 900px)' }}>
-          {/* El iframe muestra el MISMO documento que se descarga (blob del builder compartido) */}
-          <iframe
-            key={p.previewUrl}
-            src={p.previewUrl}
-            title={`Vista previa del reporte de caja (${p.templateLabel})`}
-            className="w-full h-full"
-          />
-        </div>
-      ) : (
-        <div className="p-8 text-center space-y-2">
-          <FileSearch className="w-8 h-8 mx-auto text-muted-foreground/40" />
-          <p className="text-xs text-muted-foreground">Pulsa «Regenerar vista previa» para construir el documento.</p>
-        </div>
-      )}
-      <p className="text-[9px] text-muted-foreground text-center">
-        La descarga del PDF es una acción separada y explícita; la vista previa no descarga nada.
-      </p>
-    </div>
+        )
+      }
+    />
   );
 }

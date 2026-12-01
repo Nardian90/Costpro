@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Image from 'next/image';
 import { BaseModal } from "@/components/ui/BaseModal";
-import { Package, Hash, User, Calendar, FileText, Building2, Download, CheckCircle2, AlertTriangle, Trash2, Truck, Link2, Plus, RefreshCw, Eye, X, DollarSign, Wallet, FileDown } from 'lucide-react';
+import { Package, Hash, User, Calendar, FileText, Building2, Download, CheckCircle2, AlertTriangle, Trash2, Truck, Link2, Plus, RefreshCw, Eye, X, DollarSign, Wallet, FileDown, Lock } from 'lucide-react';
 import { type Receipt, type ReceiptItem } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { resolveProductImage, getProductImageUrl, formatCurrency, formatDate } from '@/lib/utils';
@@ -214,6 +214,37 @@ export function ReceptionDetailsModal({
     .map((c) => `${formatCurrency(perCurrency[c], c)}`)
     .join(' + ');
 
+  // ══ ADNEGOCIO-RECEPCIONES-PREVIEW-PDF-001 §4 ══
+  // Congelación de la tasa de cambio: una recepción NO pendiente (confirmada,
+  // anulada, revertida…) tiene sus tasas históricas INMUTABLES — espejo exacto
+  // del guard fail-closed del backend (ruta PATCH items 409 ERR_NOT_EDITABLE y
+  // RPC update_receipt_item_tasa, migración 20261114160000). La protección NO
+  // depende de la UI: el backend lo impone; aquí solo se refleja y se mantiene
+  // la información visible para consulta.
+  const isRateFrozen = !!receipt && receipt.status !== 'pending';
+  const rateLockLabel =
+    receipt?.status === 'voided'
+      ? 'Recepción anulada — tasa histórica inmutable'
+      : receipt?.status === 'reversed'
+        ? 'Recepción revertida — tasa histórica inmutable'
+        : 'Recepción confirmada — tasa de cambio bloqueada';
+  // Tasa «global» de consulta: cuando todas las líneas FX comparten moneda y
+  // tasa se presenta como una sola; si difieren se lista el detalle por línea.
+  // (cálculo directo — sin hooks tras el early-return del modal)
+  const fxRateSets = (() => {
+    const map = new Map<string, Set<number>>();
+    for (const i of lineItems) {
+      const mon = i.moneda_recepcion || 'CUP';
+      const tasa = Number(i.tasa_cambio_recepcion);
+      if (mon !== 'CUP' && Number.isFinite(tasa) && tasa > 0) {
+        if (!map.has(mon)) map.set(mon, new Set<number>());
+        map.get(mon)!.add(tasa);
+      }
+    }
+    return map;
+  })();
+  const hasFxRates = Array.from(fxRateSets.values()).some((s) => s.size > 0);
+
   return (
     <BaseModal
       open={isOpen}
@@ -417,6 +448,9 @@ export function ReceptionDetailsModal({
                 Costos Asociados
               </button>
               {/* FIX-BATCH: Tab de Tasa de Cambio global */}
+              {/* ADNEGOCIO-RECEPCIONES-PREVIEW-PDF-001 §4: en recepciones NO
+                  pendientes el tab se identifica con candado — la tasa quedó
+                  congelada al confirmar (espejo del guard del backend). */}
               <button
                 type="button"
                 onClick={() => setActiveTab('tasa')}
@@ -424,8 +458,10 @@ export function ReceptionDetailsModal({
                   activeTab === 'tasa' ? 'border-primary text-primary' : 'border-transparent text-muted-foreground hover:text-foreground')}
                 aria-selected={activeTab === 'tasa'}
                 role="tab"
+                title={isRateFrozen ? rateLockLabel : undefined}
+                data-testid="reception-tab-tasa"
               >
-                <DollarSign className="w-4 h-4" />
+                {isRateFrozen ? <Lock className="w-4 h-4" /> : <DollarSign className="w-4 h-4" />}
                 Tasa de Cambio
               </button>
               {/* Tab Pagos proveedor */}
@@ -448,7 +484,59 @@ export function ReceptionDetailsModal({
           )}
 
           {/* TAB: Tasa de Cambio (batch global) */}
-          {activeTab === 'tasa' && receipt && (
+          {/* ADNEGOCIO-RECEPCIONES-PREVIEW-PDF-001 §4: recepción confirmada
+              (o anulada/revertida) → la tasa es HISTÓRICA: no se permite
+              recalcular ni sustituir. El tab muestra la tasa utilizada al
+              confirmar (solo consulta), con identificación visual del bloqueo.
+              La barrera real es el backend (409 ERR_NOT_EDITABLE + RPC); aquí
+              además no se ofrecen los controles. En borrador (pending) se
+              conserva el flujo editable vigente. */}
+          {activeTab === 'tasa' && receipt && isRateFrozen && (
+            <div className="p-6 space-y-5" data-testid="reception-tasa-frozen">
+              <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 flex gap-3 items-start" role="note">
+                <Lock className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="space-y-1">
+                  <p className="text-sm font-black uppercase tracking-widest text-amber-600 dark:text-amber-400">{rateLockLabel}</p>
+                  <p className="text-xs text-muted-foreground">
+                    La tasa de cambio quedó congelada al confirmar la recepción y no puede modificarse,
+                    recalcularse ni sustituirse. Se muestra abajo para consulta; los documentos
+                    (previsualizar/exportar) usan exactamente esta tasa histórica.
+                  </p>
+                </div>
+              </div>
+              {hasFxRates ? (
+                <div className="rounded-xl border border-border overflow-hidden">
+                  <table className="w-full text-xs" data-testid="reception-tasa-frozen-lines">
+                    <thead>
+                      <tr className="bg-muted/50 text-muted-foreground font-black uppercase tracking-widest text-left">
+                        <th className="p-3">Producto</th>
+                        <th className="p-3 text-center">Moneda</th>
+                        <th className="p-3 text-center">Tasa congelada (CUP)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {lineItems.filter((i) => (i.moneda_recepcion || 'CUP') !== 'CUP').map((i) => (
+                        <tr key={i.id} className="border-t border-border/50">
+                          <td className="p-3 font-bold">{i.products?.name || '—'}</td>
+                          <td className="p-3 text-center font-black">{i.moneda_recepcion}</td>
+                          <td className="p-3 text-center font-black tabular-nums">{i.tasa_cambio_recepcion ?? '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-border bg-muted/30 p-4 text-xs text-muted-foreground">
+                  Todas las líneas de esta recepción están en CUP (tasa 1): no aplica conversión cambiaria.
+                </div>
+              )}
+              <p className="text-[10px] text-muted-foreground">
+                ¿Necesitas corregir una tasa de una recepción ya confirmada? Usa el procedimiento autorizado:
+                reversión/anulación controlada + recepción correctiva (la edición silenciosa está bloqueada en el backend).
+              </p>
+            </div>
+          )}
+          {activeTab === 'tasa' && receipt && !isRateFrozen && (
             <div className="p-6 space-y-5">
               <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 space-y-1">
                 <p className="text-sm font-black uppercase tracking-widest text-primary">Asignación global de tasa</p>
@@ -742,6 +830,14 @@ export function ReceptionDetailsModal({
                               )}
                             </td>
                             <td className="p-3 text-center">
+                              {/* ADNEGOCIO-RECEPCIONES-PREVIEW-PDF-001 §4: con la
+                                  recepción NO pendiente la moneda/tasa son
+                                  históricas — lectura pura (el backend además
+                                  responde 409 ERR_NOT_EDITABLE ante cualquier
+                                  PATCH directo). */}
+                              {isRateFrozen ? (
+                                <span className="font-black" title="Moneda congelada al confirmar">{item.moneda_recepcion || 'CUP'}</span>
+                              ) : (
                               <select
                                 defaultValue={item.moneda_recepcion || 'CUP'}
                                 data-item-id={item.id}
@@ -776,8 +872,12 @@ export function ReceptionDetailsModal({
                                 <option value="EUR">EUR</option>
                                 <option value="MLC">MLC</option>
                               </select>
+                              )}
                             </td>
                             <td className="p-3 text-center">
+                              {isRateFrozen ? (
+                                <span className="font-black tabular-nums" title="Tasa congelada al confirmar (inmutable)">{item.tasa_cambio_recepcion || 1}</span>
+                              ) : (
                               <input
                                 type="number"
                                 min="0"
@@ -795,6 +895,7 @@ export function ReceptionDetailsModal({
                                 className="w-20 px-2 py-1 text-center rounded-lg border border-border bg-background text-xs font-bold tabular-nums focus:ring-2 focus:ring-primary/20 outline-none disabled:opacity-50"
                                 aria-label={`Tasa de cambio de ${item.products?.name}`}
                               />
+                              )}
                             </td>
                             <td className="p-3 text-right font-black text-primary tabular-nums">
                               <div className="flex flex-col items-end leading-tight">

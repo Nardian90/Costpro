@@ -21,6 +21,8 @@ import {
   Loader2,
   Package,
   Lock,
+  FileDown,
+  FileSearch,
 } from 'lucide-react';
 import { cn, formatCurrency, formatDate, formatTime } from '@/lib/utils';
 import SearchBar from '@/components/ui/SearchBar';
@@ -43,6 +45,8 @@ import { useUIStore } from '@/store';
 import { VerContabilizacionAction } from '@/components/views/terminal/views/financial_statements/submayor/VerContabilizacionAction';
 import { useReceptionsHistoryView } from './useReceptionsHistoryView';
 import { ReceptionDetailsModal } from './ReceptionDetailsModal';
+// ADNEGOCIO-RECEPCIONES-PREVIEW-PDF-001: vista previa del documento (SC-2-04)
+import { ReceptionPreviewModal } from './ReceptionPreviewModal';
 // MISIÓN RECEPCIONES (2026-10-28): pestaña Productos — mismo dato, otra perspectiva
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import ReceptionProductLinesTable from './ReceptionProductLinesTable';
@@ -101,6 +105,17 @@ export default function ReceptionsHistoryView() {
     // CP-RECEP-001 §1: opción de valores económicos del PDF
     includeSc204Values,
     setIncludeSc204Values,
+    // ADNEGOCIO-RECEPCIONES-PREVIEW-PDF-001: Previsualizar | Exportar PDF
+    // por fila — mismo motor documental (SC-2-04) que el detalle.
+    previewReceipt,
+    previewUrl,
+    previewLoading,
+    previewError,
+    handlePreviewReceipt,
+    handleRegeneratePreview,
+    handleClosePreview,
+    handleExportReceiptPdf,
+    exportingPdfId,
     receiptItems,
     loadingDetails,
     // FM-06 additions
@@ -510,6 +525,33 @@ export default function ReceptionsHistoryView() {
                           >
                             <Eye className="w-4 h-4" />
                           </button>
+                          {/* ADNEGOCIO-RECEPCIONES-PREVIEW-PDF-001: acciones
+                              documentales por fila, junto a «Ver producto» y sin
+                              abrir el detalle. Icono + tooltip (interfaz limpia,
+                              consistente con los patrones del listado). Ambas
+                              acciones son SOLO LECTURA: nunca mutan la recepción,
+                              su tasa de cambio ni el inventario. */}
+                          <button type="button"
+                            onClick={() => handlePreviewReceipt(rec as any)}
+                            className="w-11 h-11 inline-flex items-center justify-center rounded-lg border border-border hover:bg-primary hover:text-foreground transition-all active:scale-95"
+                            title="Previsualizar recepción (documento SC-2-04)"
+                            aria-label={`Previsualizar recepción ${rec.reference_doc || rec.id.split('-')[0]}`}
+                            data-testid={`reception-preview-${rec.id.slice(0, 8)}`}
+                          >
+                            <FileSearch className="w-4 h-4" />
+                          </button>
+                          <button type="button"
+                            onClick={() => handleExportReceiptPdf(rec as any)}
+                            disabled={exportingPdfId !== null}
+                            className="w-11 h-11 inline-flex items-center justify-center rounded-lg border border-border hover:bg-primary hover:text-foreground transition-all active:scale-95 disabled:opacity-50"
+                            title="Exportar PDF (descarga directa del documento)"
+                            aria-label={`Exportar PDF de la recepción ${rec.reference_doc || rec.id.split('-')[0]}`}
+                            data-testid={`reception-export-pdf-${rec.id.slice(0, 8)}`}
+                          >
+                            {exportingPdfId === rec.id
+                              ? <Loader2 className="w-4 h-4 animate-spin" />
+                              : <FileDown className="w-4 h-4" />}
+                          </button>
                           {/* CP-FIN-SUBMAYOR-001 (FASE 5): contabilización que el
                               motor de partida doble generó para esta recepción. */}
                           {storeId && rec.status !== 'pending' && (
@@ -649,8 +691,7 @@ export default function ReceptionsHistoryView() {
         isExportingSc204={isExportingSc204}
         // CP-RECEP-001 §1: decisión del usuario sobre valores económicos
         includeSc204Values={includeSc204Values}
-        onToggleSc204Values={setIncludeSc204Values}
-        isEditMode={isEditMode}
+        onToggleSc204Values={setIncludeSc204Values}        isEditMode={isEditMode}
         onUpdateSubmit={(updates) => selectedReceipt && handleUpdateSubmit(selectedReceipt.id, updates)}
         // CP-BRA-R06: la acción de anular desde el modal de detalles solo se
         // ofrece al creador original (con membresía activa) o al superadmin —
@@ -669,6 +710,23 @@ export default function ReceptionsHistoryView() {
         onConfirmPending={() => selectedReceipt && handleConfirmPendingExecute(selectedReceipt)}
         onConfirmPendingCancel={handleConfirmPendingCancel}
         isConfirmingPending={isConfirmingPending}
+      />
+
+      {/* ADNEGOCIO-RECEPCIONES-PREVIEW-PDF-001: Vista previa del documento de
+          la recepción desde el listado — MISMA experiencia que Reporte Entrega
+          (panel compartido PdfPreviewPanel) y MISMO motor SC-2-04 que la
+          descarga. Al cerrar se regresa al listado con filtros y posición. */}
+      <ReceptionPreviewModal
+        receipt={previewReceipt}
+        isOpen={!!previewReceipt}
+        onClose={handleClosePreview}
+        previewUrl={previewUrl}
+        previewLoading={previewLoading}
+        previewError={previewError}
+        onRegenerate={handleRegeneratePreview}
+        onExport={() => previewReceipt && handleExportReceiptPdf(previewReceipt)}
+        isExporting={exportingPdfId === previewReceipt?.id}
+        incluirValores={includeSc204Values}
       />
 
       {/* MISIÓN RECEPCIONES (2026-10-27) — Confirmación de eliminación de
