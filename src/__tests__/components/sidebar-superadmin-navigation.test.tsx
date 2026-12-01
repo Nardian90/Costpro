@@ -50,6 +50,7 @@ const mountSidebar = () =>
     <Sidebar
       onViewChange={noop}
       onLogout={noop}
+      onLock={noop} // ADN-ENTRADA-BLOQUEO-001: prop nuevo del sidebar
       onPrefetchView={noop}
     />,
   );
