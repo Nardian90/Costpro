@@ -72,7 +72,21 @@ Debilidades confirmadas: cálculos aritméticos incorrectos (`=10+20` → 20), `
 
 ## 6. Estado del CI
 
-PR abierto con estos commits; los checks de GitHub (TypeScript/lint/coverage/Test Coverage) corren automáticamente sobre la rama. El build de CI usa `NODE_OPTIONS="--max-old-space-size=4096"` (workflow `ci.yml`) que sí cabe en los runners de GitHub. No se ejecutó E2E aislado manual (workflow `E2E Aislado` es `workflow_dispatch` exclusivo).
+### 6.1 Auditoría independiente del PR (2026-12-01, pre-merge)
+
+**Hallazgo 1 — Vercel en rojo (fallo real del PR):** el check «Vercel» del PR reportó *Deployment has failed* para `e71c8ac66`. Causa raíz: 3 errores de TypeScript en archivos propios del PR (`CalculationEditorModal.tsx:428` TS2345 `previewResult` posiblemente `undefined` hacia `formatAccounting(number)`; `formula-preview.ts:91` y `fp-formula-001-verify.ts:63` TS18048 `deepValidationErrors` opcional). `next build` en Vercel ejecuta el typecheck (el repo solo lo desactiva con `PERF_AUDIT_BUILD=1`) → despliegue abortado. Corregido en `6e4a69d65` siguiendo el patrón `(x || [])` que ya usaba `useCostSheetCalculator`; Vercel re-desplegó en verde sobre ese SHA.
+
+**Hallazgo 2 — workflows de GitHub Actions NUNCA corrieron para esta rama** (0 runs en `feat/fichas-costo-experto-ux-20261201` mientras ramas simultáneas sí generaban runs): recurrencia de la anomalía documentada en `ci.yml` (CP-FIN-FINAL-CLOSE-005). Se aplicó el remedio sancionado: re-disparo manual vía `workflow_dispatch` de los 5 workflows (CI · Test Coverage · Security CI Gate · SQL Security Gate · E2E Aislado) sobre el SHA final, sin desactivar ningún gate.
+
+**Hallazgo 3 — test de navegación desactualizado:** `gate1-navigation.test.ts:655` esperaba el contrato viejo `moduleTabForCostSection('massive-gen') → 'massive-gen'`; el PR cambió el contrato a `'gen-easy'` (tab Masiva retirado, deep-link resuelto dentro de Generar) pero el test no fue actualizado. Corregido al contrato nuevo documentado.
+
+**Hallazgo 4 — verificación de la misión (§4-§6):** revisión de código independiente de los 25 archivos: corrección del motor verificada con la plantilla real (regresión 24/24), sin `eval`/`new Function` en el diff, el helper `annexTotal` del Editor usa EXACTAMENTE la cadena de normalización del motor (`total→amount→depreciation_cost→price_total→importe`), `computeCellUpdates` es la única fuente de cambios de celda (guardado y vista previa), la funcionalidad Masiva está íntegra dentro de Generar (deep-link `tab=massive-gen` → GenEasyView con pestaña masiva activa) y las tres vistas pasan contexto de celda al Editor.
+
+**Mejoras aplicadas por la auditoría (b15640acf):** cobertura nueva para §2 (`cost-sheet-ficha-id-bar.test.tsx`: nombre/código/estado de nube/fallback) y refuerzo del pipeline compartido para la columna VH en `cost-engine-formulas.test.ts`.
+
+### 6.2 Checks del PR
+
+Los checks corren sobre la rama (los events automáticos presentaron la anomalía documentada; se re-dispararon vía `workflow_dispatch` — mismo conjunto de jobs y gates, sin debilitar controles). El build de CI usa `NODE_OPTIONS="--max-old-space-size=4096"` (workflow `ci.yml`), que sí cabe en los runners de GitHub. E2E Aislado corre sobre la BD aislada CostproE2E con el smoke set CP-INFRA-011.
 
 ## 7. Compatibilidad con fichas anteriores
 
