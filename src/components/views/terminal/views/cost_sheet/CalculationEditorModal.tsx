@@ -219,7 +219,7 @@ export const CalculationEditorModal: React.FC<CalculationEditorModalProps> = ({
     textareaRef.current?.focus();
   };
 
-  const previewResult = preview?.result;
+  const previewResult = preview?.result ?? null;
   const hasError = !!preview?.parseError || preview?.rowErrors.some(e => e.type === 'CRITICAL');
   const previewErrors = useMemo(() => {
     if (!preview) return [];

@@ -88,7 +88,7 @@ export function previewCellFormula(
     const result = calculateFicha(engineFicha);
     const calcRow = result.rows.find((r) => r.id === rowId);
 
-    const rowErrors = result.deepValidationErrors
+    const rowErrors = (result.deepValidationErrors || [])
       .filter((e) => e.rowId === rowId)
       .map((e) => ({ message: e.message, type: e.type, code: e.code }));
 

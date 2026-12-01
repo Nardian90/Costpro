@@ -60,7 +60,7 @@ check('=ROUND2((5+5)*0.14) → 1.4', calculateFicha(makeFicha({ T: '=ROUND2((5+5
 
 // Referencia inválida → validación detectable (MISSING_REF), no silencio
 const bad = calculateFicha(makeFicha({ T: '=ref("NOPE")*3' }));
-const badHasEvidence = bad.deepValidationErrors.some(e => e.rowId === 'T' && /NOPE/.test(e.message));
+const badHasEvidence = (bad.deepValidationErrors || []).some(e => e.rowId === 'T' && /NOPE/.test(e.message));
 console.log(`${badHasEvidence ? 'PASS' : 'FAIL'} | ref inexistente produce evidencia de validación (MISSING_REF)`);
 
 if (failures > 0) {
