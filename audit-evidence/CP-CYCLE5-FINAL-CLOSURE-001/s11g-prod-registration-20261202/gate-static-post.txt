@@ -1,0 +1,43 @@
+════════════════════════════════════════════════════════════════════════════════
+🔒 TEST DE CONTRATO (estático, CI-safe) — Seguridad de funciones SECURITY DEFINER
+════════════════════════════════════════════════════════════════════════════════
+
+── Capa A — surface LIVE certificado (contract-surface.sql sha256=be726e095f81…)
+Funciones SECURITY DEFINER con escritura detectadas: 236
+Funciones verificadas: 236
+Funciones con violaciones: 0
+✅ PIN REM-INV-2R: receive_purchase(uuid) ausente del surface certificado
+
+── Capa B — stream de migraciones (superficie PR): 650 archivos, 314 funciones SECDEF-write
+Funciones verificadas: 314
+Violaciones históricas dentro del baseline revisado: 17
+Violaciones NUEVAS (bloqueantes): 0
+✅ PIN REM-INV-2R: receive_purchase(uuid) ausente del stream de migraciones
+  ⚪ baseline: confirm_pending_reception/2 → [SEARCH_PATH_NOT_SET]
+  ⚪ baseline: confirm_transfer/2 → [SEARCH_PATH_NOT_SET]
+  ⚪ baseline: create_sale/10 → [SEARCH_PATH_NOT_SET]
+  ⚪ baseline: create_sale/11 → [SEARCH_PATH_NOT_SET]
+  ⚪ baseline: create_sale/16 → [ANTI_SPOOFING_GUARD_MISSING, VULNERABLE_PATTERN_IS_NOT_NULL_AND_NOT]
+  ⚪ baseline: create_sale/8 → [SEARCH_PATH_NOT_SET]
+  ⚪ baseline: create_transfer/4 → [SEARCH_PATH_NOT_SET]
+  ⚪ baseline: ensure_fiscal_period/3 → [SEARCH_PATH_NOT_SET]
+  ⚪ baseline: managed_create_user/6 → [SEARCH_PATH_NOT_SET]
+  ⚪ baseline: managed_create_user/7 → [SEARCH_PATH_NOT_SET]
+  ⚪ baseline: mark_expired_lots/1 → [SEARCH_PATH_NOT_SET]
+  ⚪ baseline: process_inventory_adjustment/3 → [SEARCH_PATH_NOT_SET]
+  ⚪ baseline: register_stock_movement/7 → [SEARCH_PATH_NOT_SET]
+  ⚪ baseline: register_stock_movement/8 → [SEARCH_PATH_NOT_SET]
+  ⚪ baseline: register_stock_movement/9 → [SEARCH_PATH_NOT_SET]
+  ⚪ baseline: void_reception_with_reversal/3 → [SEARCH_PATH_NOT_SET]
+  ⚪ baseline: withdraw_production_item/6 → [ANTI_SPOOFING_GUARD_MISSING]
+  ⚠️ [Capa C][WARNING] cancel_transfer: el surface certifica public.cancel_transfer/2 pero el stream define LUEGO public.cancel_transfer/3 (20260802000002_v2_12_42_transfer_remediation.sql) — verificar frescura del surface (posible firma viva ya migrada).
+  ⚠️ [Capa C][WARNING] create_received_service_v2: el surface certifica public.create_received_service_v2/15 pero el stream define LUEGO public.create_received_service_v2/16 (20261127130000_cpop_fix_v2_global_service_type.sql) — verificar frescura del surface (posible firma viva ya migrada).
+  ⚠️ [Capa C][WARNING] reset_store_data: el surface certifica public.reset_store_data/2 pero el stream define LUEGO public.reset_store_data/3 (20261021120000_nulidad_compuesta_refunds_devolucion.sql) — verificar frescura del surface (posible firma viva ya migrada).
+
+── Capa C — reconciliación source-of-truth (REM-INV-6): 236 funciones del surface
+Representadas en migraciones: 236/236
+Divergencias source-of-truth (bloqueantes): 0
+
+════════════════════════════════════════════════════════════════════════════════
+⚠️ CONTRATO OK con 3 warning(s) MEDIUM/LOW (semántica idéntica al contract LIVE)
+════════════════════════════════════════════════════════════════════════════════

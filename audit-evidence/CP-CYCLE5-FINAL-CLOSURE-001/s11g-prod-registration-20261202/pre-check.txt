@@ -1,0 +1,10 @@
+=== PRE (producción) ===
+{
+ "total": 86,
+ "siete": 7,
+ "fila_propia": 0,
+ "check_ampliado": 1
+}
+[sha256] supabase/migrations/20261130120000_cp_master_s11g_ledger_registration.sql
+  67091aa95dbb679a08ff0f8fc8a56ca8c7e612bec56df484932f8c15f2d434bc
+--check: pendiente de registro (fila propia ausente; efectos: 7/7, CHECK ampliado: 1).
