@@ -97,7 +97,12 @@ export async function fetchProductImageData(
   for (let i = 0; i < withImage.length; i += CONCURRENCY) {
     const batch = withImage.slice(i, i + CONCURRENCY);
     const results = await Promise.all(
-      batch.map(async (p) => ({ id: p.id, data: await resolveOne(getSupabaseUrl('product-images', p.image_url!)) })),
+      batch.map(async (p) => {
+        // getSupabaseUrl devuelve string | null (path ya filtrado, pero el
+        // contrato de la función lo admite) → sin URL no hay imagen.
+        const url = getSupabaseUrl('product-images', p.image_url);
+        return { id: p.id, data: url ? await resolveOne(url) : null };
+      }),
     );
     for (const r of results) {
       if (r.data) out.set(r.id, r.data);

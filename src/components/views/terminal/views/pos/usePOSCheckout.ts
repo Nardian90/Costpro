@@ -692,6 +692,9 @@ export function usePOSCheckout() {
         settlement?: CashSettlement | null;
         // CP-LOG-UNIFICATION-001 §5.2: nota general de la venta (opcional).
         saleNotes?: string | null;
+        // MEJORA 3.2B (ADN-OPS-SALES-IMPROVEMENTS-001): modalidad de la
+        // transferencia — true = cuenta por cobrar (transferencia PENDIENTE).
+        transferPending?: boolean;
       } | null,
     ) => {
       if (isProcessingSale) return;
