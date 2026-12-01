@@ -1,6 +1,7 @@
 # ADNEGOCIO-RECEPCIONES-PREVIEW-PDF-001 — Previsualización y exportación PDF por recepción + bloqueo de tasa de cambio
 
 **Fecha:** 2026-12-02 · **Rama:** `feat/recepciones-preview-pdf-20261202` · **Base:** main (post PR #1769)
+**PR:** #1770 · **Commit:** 2f1c3e3ef · **Checks finales: TODOS VERDE** — Security Audit ✅ · TypeCheck+Lint+Unit Tests+Build ✅ (incl. gates SEC-TS, CP-INFRA-020, CP-BRA-001) · Unit & Integration Tests ✅ · E2E Aislado (project) ✅ · Vercel Preview ✅
 
 ## 1. Alcance entregado
 
