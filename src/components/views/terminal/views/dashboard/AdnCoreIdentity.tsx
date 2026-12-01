@@ -227,12 +227,10 @@ export default function AdnCoreIdentity({ className, mode = 'dashboard', frameSc
         </div>
       )}
 
-      {/* Modo SCREENSAVER (misión §3): pista de salida discreta. */}
-      {mode === 'screensaver' && (
-        <div style={HINT_STYLE} data-testid="adn-core-exit-hint" aria-hidden="true">
-          PULSA ESC O TOCA LA PANTALLA PARA CONTINUAR
-        </div>
-      )}
+      {/* Modo SCREENSAVER (misión ADN-ENTRADA-BLOQUEO-001): sin pista de
+          salida por interacción — la pantalla de bloqueo se libera SOLO con la
+          contraseña validada (o el cambio de usuario). La comunicación vive en
+          el propio overlay (identidad + formulario), no en el lienzo 3D. */}
 
       {/* Fallback honesto — SOLO en modos protagonistas. La capa ambiental
           degrada a NADA (el contenido ya cubre el hueco; un emblema estático

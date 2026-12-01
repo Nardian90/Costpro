@@ -567,3 +567,47 @@ textarea:focus-visible {
   }
 }
 /* ═══════════════ FIN ADN-BRAND-HERO-REFINEMENT-002 ═══════════════ */
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MISIÓN ADN-ENTRADA-BLOQUEO-001 §1 — SECUENCIA DE ENTRADA COORDINADA
+   ─────────────────────────────────────────────────────────────────────────
+   Después del loading, el shell autenticado NO aparece de golpe: los elementos
+   entran en una secuencia única con jerarquía clara (misión §1):
+
+     Etapa 1 (loading)   — el splash se desvanece sobre el contenido ya montado
+     Etapa 2 (identidad) — estructura del shell: menú lateral primero (0.05s)
+     Etapa 3 (contenido) — encabezado (0.16s) → breadcrumb (0.30s) → vista (0.38s)
+     Etapa 4 (estable)   — animation-fill-mode: forwards; sin animaciones
+                           residuales: todo queda quieto en su lugar final.
+
+   Reglas de la misión:
+   · DESPLAZAMIENTOS PEQUEÑOS (6px) + opacidad — solo transform/opacity (GPU).
+   · UNA SOLA VEZ POR APERTURA: la clase `adn-entry-active` solo se aplica al
+     primer montaje del shell tras el splash; navegar entre secciones NO repite
+     nada (el shell no remonta; la navegación conserva su transición propia de
+     150 ms por vista).
+   · prefers-reduced-motion: entrada sin animación — todo visible de inmediato.
+   · El bloqueo (misión §5) no interfiere: el overlay vive fuera de este árbol.
+   ======================================================================== */
+.adn-entry-active .adn-entry {
+  opacity: 0;
+  animation: adn-entry-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.adn-entry-active [data-entry='sidebar']    { animation-delay: 0.05s; }
+.adn-entry-active [data-entry='header']     { animation-delay: 0.16s; }
+.adn-entry-active [data-entry='breadcrumb'] { animation-delay: 0.3s; }
+.adn-entry-active [data-entry='content']    { animation-delay: 0.38s; }
+.adn-entry-active [data-entry='tabbar']     { animation-delay: 0.44s; }
+
+@keyframes adn-entry-rise {
+  from { opacity: 0; transform: translate3d(0, 6px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adn-entry-active .adn-entry {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+}
+/* ═════════ FIN ADN-ENTRADA-BLOQUEO-001 · SECUENCIA DE ENTRADA ═════════ */

@@ -25,10 +25,11 @@
  *     pasa como `aside` del dashboard para que quede AL LADO del gráfico
  *     circular en desktop (apilado en mobile) — única representación
  *     canónica; la instancia duplicada al final del Inicio se retiró.
- *   - ADN-UX-3D-INTEGRATION-001: el NÚCLEO ADN deja el grid de indicadores
- *     (ya no viaja como slot `media`) y pasa a capa ambiental de fondo del
- *     Panel de Control — AdnCoreAmbient dentro de DashboardViewImpl, visible
- *     SOLO en dark+enhanced, sin competir con los KPIs.
+ *   - MISIÓN ADN-ENTRADA-BLOQUEO-001 (§3): el NÚCLEO ADN deja el grid de
+ *     indicadores y TAMBIÉN la capa ambiental del Panel de Control — el 3D ya
+ *     no ocupa esta vista de forma permanente; el Panel de Control es pura
+ *     información. El 3D conserva su protagonismo en el hero del landing y
+ *     como salvapantallas de la pantalla de bloqueo (ScreensaverOverlay).
  *   - DASHBOARD V3 (FASE 6): "Alertas Críticas" sale del widget del dashboard
  *     y pasa al final del Inicio, después de Darian (DashboardAlertsSection,
  *     autocontenida). Sin duplicar: una sola instancia.
@@ -131,9 +132,8 @@ export default function AICommandCenterView() {
           conversación activa lo desmonta — GATE 9).
           DASHBOARD V3 — FASE 4/5: RecentActivityPanel viaja como `aside`
           (al lado de los indicadores en desktop; única instancia).
-          ADN-UX-3D-INTEGRATION-001: el NÚCLEO ADN ya no viaja como slot
-          `media` — es la capa ambiental de fondo del Panel de Control
-          (AdnCoreAmbient dentro de DashboardViewImpl, dark+enhanced). */}
+          MISIÓN ADN-ENTRADA-BLOQUEO-001 (§3): sin núcleo ADN en el Panel de
+          Control — indicadores puros; el 3D vive en el hero y el bloqueo. */}
       {!hasActiveConversation && (
         <section
           aria-label="Dashboard de la tienda activa"

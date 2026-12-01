@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Home,
   LogOut,
+  LockKeyhole,
   Zap,
   Calculator,
   Pin,
@@ -35,13 +36,15 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 interface SidebarProps {
   onViewChange: (view: ViewType) => void;
   onLogout: () => void;
+  /** ADN-ENTRADA-BLOQUEO-001 (misión §4): bloqueo manual inmediato de la sesión. */
+  onLock: () => void;
   onPrefetchView: (view: ViewType) => void;
 }
 
 // Root module IDs (depth=0) — these trigger focus mode
 const ROOT_MODULE_IDS = new Set(SIDEBAR_STRUCTURE.map(m => m.id));
 
-const Sidebar = React.memo(({ onViewChange, onLogout, onPrefetchView }: SidebarProps) => {
+const Sidebar = React.memo(({ onViewChange, onLogout, onLock, onPrefetchView }: SidebarProps) => {
   const prefersReducedMotion = useReducedMotion();
   const { user } = useAuthStore();
   const {
@@ -543,8 +546,12 @@ const Sidebar = React.memo(({ onViewChange, onLogout, onPrefetchView }: SidebarP
       role="navigation"
       aria-label="Barra lateral de navegación"
       data-sidebar
+      // MISIÓN ADN-ENTRADA-BLOQUEO-001 §1: primera pieza de la secuencia de
+      // entrada coordinada (identidad → contenido); solo anima mientras el
+      // shell lleva `adn-entry-active` (una vez por apertura).
+      data-entry="sidebar"
       className={cn(
-        "bg-sidebar transition-all duration-300 ease-in-out overflow-hidden enhanced-sidebar-edge",
+        "adn-entry bg-sidebar transition-all duration-300 ease-in-out overflow-hidden enhanced-sidebar-edge",
         asidePositionClass,
         asideWidthClass,
         displayState === 'closed' ? "border-r-0" : "border-r border-sidebar-border shadow-2xl"
@@ -855,18 +862,42 @@ const Sidebar = React.memo(({ onViewChange, onLogout, onPrefetchView }: SidebarP
             </button>
           </div>
 
-          {/* Salir — en su propia fila para evitar mezclar acción destructiva con utilidades */}
-          <button
-            onClick={onLogout}
-            aria-label="Cerrar sesión"
-            className={cn(
-              "flex items-center gap-4 p-3.5 rounded-xl transition-all group active:scale-95 hover:bg-danger/10 text-danger font-bold outline-none focus-visible:ring-2 focus-visible:ring-danger/50",
-              displayState === 'expanded' ? "w-full" : "w-12 h-12 justify-center"
-            )}
-          >
-            <LogOut className="w-4.5 h-4.5" />
-            {displayState === 'expanded' && <span className="text-xs uppercase tracking-wider">Salir</span>}
-          </button>
+          {/* MISIÓN ADN-ENTRADA-BLOQUEO-001 (§4): «Bloquear» JUNTO a «Salir» —
+              dos acciones con funciones claramente diferenciadas:
+              · Bloquear: protege la sesión SIN cerrarla (pantalla de bloqueo;
+                desbloqueo con la contraseña del usuario activo).
+              · Salir: cierra la sesión del usuario. */}
+          <div className={cn(
+            "flex gap-1",
+            displayState === 'expanded' ? "w-full" : "flex-col items-center"
+          )}>
+            <button
+              onClick={onLock}
+              aria-label="Bloquear sesión"
+              title="Bloquear — protege tu sesión sin cerrarla"
+              data-testid="sidebar-lock-action"
+              className={cn(
+                "flex items-center gap-4 p-3.5 rounded-xl transition-all group active:scale-95 hover:bg-primary/10 text-sidebar-foreground font-bold outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+                displayState === 'expanded' ? "flex-1" : "w-12 h-12 justify-center"
+              )}
+            >
+              <LockKeyhole className="w-4.5 h-4.5" />
+              {displayState === 'expanded' && <span className="text-xs uppercase tracking-wider">Bloquear</span>}
+            </button>
+
+            <button
+              onClick={onLogout}
+              aria-label="Cerrar sesión"
+              title="Salir — cierra tu sesión"
+              className={cn(
+                "flex items-center gap-4 p-3.5 rounded-xl transition-all group active:scale-95 hover:bg-danger/10 text-danger font-bold outline-none focus-visible:ring-2 focus-visible:ring-danger/50",
+                displayState === 'expanded' ? "flex-1" : "w-12 h-12 justify-center"
+              )}
+            >
+              <LogOut className="w-4.5 h-4.5" />
+              {displayState === 'expanded' && <span className="text-xs uppercase tracking-wider">Salir</span>}
+            </button>
+          </div>
         </div>
       </div>
       </div>
