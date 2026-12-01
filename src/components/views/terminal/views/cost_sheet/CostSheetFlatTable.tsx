@@ -1,6 +1,27 @@
 'use client';
 
-import React, { useState, useRef, useMemo, memo } from 'react';
+/**
+ * CostSheetFlatTable — «Estructura de costo» en modo hoja (aspecto Excel).
+ *
+ * MISIÓN FICHAS DE COSTO 2026-12-01 — §3B (comportamiento tipo Excel):
+ *  • Redimensionado de columnas por arrastre (ancho independiente por
+ *    columna, persistido en localStorage — se conserva entre sesiones).
+ *  • Selección de celda clara y visible (anillo de selección) + rango con
+ *    Shift+flechas.
+ *  • Navegación por teclado: flechas, Tab/Shift+Tab, Enter (editar/mover),
+ *    Escape (limpiar selección), F2 (editar).
+ *  • Copiar/pegar: Ctrl+C copia la selección como TSV; Ctrl+V pega un
+ *    bloque TSV rellenando hacia abajo las celdas editables ( edición
+ *    múltiple de celdas) usando el MISMO pipeline de guardado
+ *    (useCellEditor → store) — no un mecanismo aparte.
+ *  • Diferenciación editable vs calculado: No. es fijo, Concepto/UM/VH/Total
+ *    editables (clic = seleccionar, doble clic/Enter = editar).
+ *
+ * La identidad visual de la tabla (jerarquía, colores de sección, columna
+ * TOTAL destacada) se conserva — se consolida el COMPORTAMIENTO, no la estética.
+ */
+
+import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -27,7 +48,8 @@ import {
   ExternalLink,
   ShieldAlert,
   Info,
-  CircleDot
+  MousePointerClick,
+  Keyboard,
 } from 'lucide-react';
 import {
   AlertDialog,
@@ -57,13 +79,25 @@ import type { CostSheetFlatTableProps, StorePath } from './cost-sheet-view-share
 import { handleImportSectionExcel } from './cost-sheet-view-shared';
 import { useTranslations } from 'next-intl';
 
-// ── Types (extended locally) ─────────────────────────────────────────
+// ── Column model (selection / keyboard / resize) ─────────────────────
+
+export const FC_COLUMNS = ['no', 'label', 'um', 'vh', 'total'] as const;
+export type FcColId = typeof FC_COLUMNS[number];
+const COL_INDEX: Record<FcColId, number> = { no: 0, label: 1, um: 2, vh: 3, total: 4 };
+/** Columns whose value can be written by the user (paste/edit). */
+const EDITABLE_FIELDS: Partial<Record<FcColId, 'label' | 'um' | 'vh' | 'total'>> = {
+  label: 'label', um: 'um', vh: 'vh', total: 'total',
+};
+
+const WIDTHS_KEY = 'costpro-fc-col-widths-v1';
+const DEFAULT_WIDTHS: Record<'no' | 'um' | 'vh' | 'total', number> = { no: 55, um: 65, vh: 120, total: 130 };
+const MIN_WIDTHS: Record<'no' | 'um' | 'vh' | 'total', number> = { no: 36, um: 40, vh: 70, total: 70 };
+const MAX_WIDTHS: Record<'no' | 'um' | 'vh' | 'total', number> = { no: 90, um: 200, vh: 340, total: 340 };
+
+// ── Types ─────────────────────────────────────────────────────────────
 
 type CalculatedValues = Record<string, CalculatedRowValue>;
 
-// ── Helpers ──────────────────────────────────────────────────────────
-
-/** Sequential row counter across all sections */
 interface FlatRow {
   row: CostSheetRow;
   sectionIndex: number;
@@ -75,7 +109,6 @@ interface FlatRow {
   sectionId: string;
   fullPath: (string | number)[];
   isSectionHeader: false;
-  /** The row.id of the nearest ancestor parent row (for collapse tracking) */
   parentRowId?: string;
 }
 
@@ -89,22 +122,26 @@ interface SectionDivider {
 
 type FlatItem = FlatRow | SectionDivider;
 
+interface CellSel { r: number; c: number }
+
+// ── Helpers ───────────────────────────────────────────────────────────
+
 /** Build flat list of rows with section dividers */
 function buildFlatList(sections: CostSheetSection[]): FlatItem[] {
-  const items: FlatItem[] = [];
-  let globalIdx = 0;
+    const items: FlatItem[] = [];
+    let globalIdx = 0;
 
-  sections.forEach((section, sIdx) => {
+    sections.forEach((section, sIdx) => {
     const rows = section.rows || [];
     if (rows.length === 0) return;
 
     // Section divider
     items.push({
-      isSectionHeader: true,
-      label: section.label || `Sección ${section.id}`,
-      sectionIndex: sIdx,
-      sectionId: section.id,
-      rowCount: rows.length
+        isSectionHeader: true,
+        label: section.label || `Sección ${section.id}`,
+        sectionIndex: sIdx,
+        sectionId: section.id,
+        rowCount: rows.length
     });
 
     // Rows
@@ -136,9 +173,9 @@ function buildFlatList(sections: CostSheetSection[]): FlatItem[] {
     };
 
     addRows(rows, 0, '', ['sections', sIdx, 'rows']);
-  });
+    });
 
-  return items;
+    return items;
 }
 
 // ── Technical Tooltip ────────────────────────────────────────────────
@@ -289,6 +326,16 @@ interface DataRowProps {
   onToggleExpand: () => void;
   onNavigateToAnnex?: (annexId: string) => void;
   rowHealth?: RowHealthStatus;
+  /** §3B: cols [c0,c1] seleccionadas en esta fila (rango visible). */
+  selRange?: [number, number] | null;
+  /** §3B: columna activa de la selección cuando esta fila es la fila activa. */
+  activeCol?: number | null;
+  /** §3B: notifica al contenedor que el usuario seleccionó la celda (col). */
+  onCellSelect?: (col: number) => void;
+  /** §3B: solicitud one-shot de iniciar edición en un campo. */
+  editRequest?: 'label' | 'um' | 'vh' | 'total' | null;
+  /** §3B: ancho fijo de las columnas redimensionables. */
+  colWidths: { no: number; um: number; vh: number; total: number };
 }
 
 // ── Row Health Indicator (ISA 540 §35: Risk Status per Item) ──
@@ -351,7 +398,7 @@ const RowHealthIndicator: React.FC<{ health: RowHealthStatus; rowId: string }> =
   );
 };
 
-const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes, suggestions, allSections, isExpanded, onToggleExpand, onNavigateToAnnex, rowHealth }) => {
+const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes, suggestions, allSections, isExpanded, onToggleExpand, onNavigateToAnnex, rowHealth, selRange, activeCol, onCellSelect, editRequest, colWidths }) => {
   const { row, level, numbering, sectionIndex, rowIndexInSection, globalIndex, sectionId } = item;
   const [isEditingTotal, setIsEditingTotal] = useState(false);
   const [isEditingVH, setIsEditingVH] = useState(false);
@@ -368,6 +415,15 @@ const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes,
   const path = item.fullPath;
   const hasChildren = row.children && row.children.length > 0;
   const { isRowPercent, isResult, safeCalculated, criticalErrors, warningErrors, hasEngineWarnings } = getRowDiagnostics(row, calculatedValues?.[row.id] ?? null);
+
+  // §3B: one-shot edit request from keyboard navigation
+  useEffect(() => {
+    if (!editRequest) return;
+    if (editRequest === 'total' && !hasChildren) setIsEditingTotal(true);
+    else if (editRequest === 'vh' && !hasChildren) setIsEditingVH(true);
+    else if (editRequest === 'label') setIsEditingLabel(true);
+    else if (editRequest === 'um') setIsEditingUM(true);
+  }, [editRequest, hasChildren]);
 
   // Merge row health: combine engine diagnostics with deep validation errors
   const mergedHealth: RowHealthStatus = useMemo(() => {
@@ -388,7 +444,7 @@ const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes,
       infos: totalInfos,
       highestSeverity: totalCrits > 0 ? 'CRITICAL' : totalWarns > 0 ? 'WARNING' : totalInfos > 0 ? 'INFO' : 'OK',
     };
-  }, [criticalErrors, warningErrors, safeCalculated, rowHealth]);  
+  }, [criticalErrors, warningErrors, safeCalculated, rowHealth]);
 
   const handleVHSave = (val: string) => { saveVH(path, val); setIsEditingVH(false); };
   const handleTotalSave = (val: string) => { saveTotal(path, row, val); setIsEditingTotal(false); };
@@ -409,6 +465,22 @@ const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes,
 
   const annexRef = annexMatch ? annexes.find(a => a.id === annexMatch) : null;
 
+  // §3B: cell selection classes
+  const cellSelClasses = (colIdx: number) => {
+    const inRange = !!selRange && colIdx >= selRange[0] && colIdx <= selRange[1];
+    const isActive = activeCol === colIdx;
+    return cn(
+      inRange && 'bg-primary/[0.08]',
+      isActive && 'ring-2 ring-primary ring-inset bg-primary/[0.10]',
+    );
+  };
+
+  // §3B: click = select; click on already-selected = edit; double-click = edit
+  const clickCell = (colIdx: number, startEdit: () => void) => {
+    if (activeCol === colIdx) { startEdit(); return; }
+    onCellSelect?.(colIdx);
+  };
+
   return (
     <>
       <TableRow className={cn(
@@ -419,15 +491,22 @@ const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes,
         mergedHealth.highestSeverity === 'CRITICAL' && "bg-destructive/[0.03]",
         mergedHealth.highestSeverity === 'WARNING' && !isResult && "bg-warning/[0.02]"
       )}>
-        {/* Numbering */}
-        <TableCell className="w-[55px] px-1.5 py-0 text-center text-xs font-bold text-muted-foreground/80 tabular-nums border-r border-border/15">
+        {/* Numbering — read-only (derived) */}
+        <TableCell
+          data-cell={`${row.id}:0`}
+          style={{ width: colWidths.no }}
+          className={cn("px-1.5 py-0 text-center text-xs font-bold text-muted-foreground/80 tabular-nums border-r border-border/15", cellSelClasses(COL_INDEX.no))}
+        >
           {numbering}
         </TableCell>
 
-        {/* Concepto */}
+        {/* Concepto — editable */}
         <TableCell
+          data-cell={`${row.id}:1`}
           style={{ paddingLeft: `${level * 14 + 6}px` }}
-          className="px-1.5 py-0 font-medium text-foreground border-r border-border/15 min-w-[180px]"
+          className={cn("px-1.5 py-0 font-medium text-foreground border-r border-border/15 min-w-[180px]", cellSelClasses(COL_INDEX.label))}
+          onClick={() => clickCell(COL_INDEX.label, () => setIsEditingLabel(true))}
+          onDoubleClick={() => setIsEditingLabel(true)}
         >
           <div className="flex items-center gap-1 min-w-0 group/row">
             {hasChildren ? (
@@ -465,7 +544,7 @@ const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes,
                 role="button"
                 tabIndex={0}
                 className="truncate flex-1 cursor-text hover:text-primary transition-colors"
-                onClick={() => setIsEditingLabel(true)}
+                onClick={(e) => { e.stopPropagation(); clickCell(COL_INDEX.label, () => setIsEditingLabel(true)); }}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setIsEditingLabel(true); } }}
               >
                 {row.label}
@@ -512,10 +591,13 @@ const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes,
           </div>
         </TableCell>
 
-        {/* UM */}
+        {/* UM — editable */}
         <TableCell
-          className="px-1.5 py-0 text-center w-[65px] border-r border-border/15 italic text-muted-foreground/80 font-mono text-xs cursor-pointer hover:bg-primary/5"
-          onClick={() => setIsEditingUM(true)}
+          data-cell={`${row.id}:2`}
+          style={{ width: colWidths.um }}
+          className={cn("px-1.5 py-0 text-center border-r border-border/15 italic text-muted-foreground/80 font-mono text-xs cursor-pointer hover:bg-primary/5", cellSelClasses(COL_INDEX.um))}
+          onClick={() => clickCell(COL_INDEX.um, () => setIsEditingUM(true))}
+          onDoubleClick={() => setIsEditingUM(true)}
         >
           {isEditingUM ? (
             <Input
@@ -530,14 +612,31 @@ const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes,
           )}
         </TableCell>
 
-        {/* Valor Histórico — SUBDUED: reference input value */}
-        <TableCell className={cn("px-1.5 py-0 text-right border-r border-border/15 text-muted-foreground/80 text-xs", !hasChildren ? "cursor-pointer hover:bg-muted/30" : "cursor-default opacity-60")} onClick={() => !hasChildren && setIsEditingVH(true)}>
+        {/* Valor Histórico — SUBDUED: reference input value (editable) */}
+        <TableCell
+          data-cell={`${row.id}:3`}
+          style={{ width: colWidths.vh }}
+          className={cn("px-1.5 py-0 text-right border-r border-border/15 text-muted-foreground/80 text-xs", !hasChildren ? "cursor-pointer hover:bg-muted/30" : "cursor-default opacity-60", cellSelClasses(COL_INDEX.vh))}
+          onClick={() => clickCell(COL_INDEX.vh, () => !hasChildren && setIsEditingVH(true))}
+          onDoubleClick={() => !hasChildren && setIsEditingVH(true)}
+        >
           {isEditingVH ? (
             <FormulaEditor
               initialValue={row.vhFormula || String(row.valorHistorico || 0)}
               onSave={handleVHSave}
               onCancel={() => setIsEditingVH(false)}
               suggestions={suggestions}
+              cell={{
+                rowId: row.id,
+                field: 'vh',
+                rowLabel: row.label,
+                sectionLabel: item.sectionLabel,
+                numbering,
+                columnName: 'Valor Histórico',
+                currentFormula: row.vhFormula || null,
+                currentValue: safeCalculated.calculatedVH ?? safeCalculated.valorHistorico ?? 0,
+                suggestions,
+              }}
             />
           ) : (
             <div className="flex items-center justify-end gap-0.5">
@@ -562,10 +661,13 @@ const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes,
           )}
         </TableCell>
 
-        {/* Total — PRIMARY COLUMN: calculated result with maximum visual emphasis */}
+        {/* Total — PRIMARY COLUMN: calculated result with maximum visual emphasis (editable formula) */}
         <TableCell
-          className={cn("px-1.5 py-0 text-right border-r-2 border-primary/30 bg-primary/10 tabular-nums text-base transition-colors", !hasChildren ? "cursor-pointer hover:bg-primary/10" : "cursor-default")}
-          onClick={() => !hasChildren && setIsEditingTotal(true)}
+          data-cell={`${row.id}:4`}
+          style={{ width: colWidths.total }}
+          className={cn("px-1.5 py-0 text-right border-r-2 border-primary/30 bg-primary/10 tabular-nums text-base transition-colors", !hasChildren ? "cursor-pointer hover:bg-primary/10" : "cursor-default", cellSelClasses(COL_INDEX.total))}
+          onClick={() => clickCell(COL_INDEX.total, () => !hasChildren && setIsEditingTotal(true))}
+          onDoubleClick={() => !hasChildren && setIsEditingTotal(true)}
         >
           {isEditingTotal ? (
             <FormulaEditor
@@ -573,6 +675,17 @@ const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes,
               onSave={handleTotalSave}
               onCancel={() => setIsEditingTotal(false)}
               suggestions={suggestions}
+              cell={{
+                rowId: row.id,
+                field: 'total',
+                rowLabel: row.label,
+                sectionLabel: item.sectionLabel,
+                numbering,
+                columnName: 'TOTAL',
+                currentFormula: row.formula || row.totalFormula || null,
+                currentValue: safeCalculated.total ?? 0,
+                suggestions,
+              }}
             />
           ) : (
             <div className="flex items-center justify-end gap-0.5">
@@ -607,6 +720,19 @@ const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes,
 
 DataRow.displayName = 'FlatDataRow';
 
+// ── Column resize handle ──────────────────────────────────────────────
+
+const ColResizeHandle: React.FC<{ onResizeStart: (e: React.MouseEvent) => void }> = ({ onResizeStart }) => (
+  <span
+    role="separator"
+    aria-orientation="vertical"
+    onMouseDown={onResizeStart}
+    onDoubleClick={(e) => { e.stopPropagation(); }}
+    title="Arrastra para ajustar el ancho de la columna"
+    className="absolute right-0 top-0 bottom-0 w-[7px] cursor-col-resize hover:bg-primary/30 active:bg-primary/50 z-10 touch-none"
+  />
+);
+
 // ── Main Component ───────────────────────────────────────────────────
 
 const CostSheetFlatTable: React.FC<CostSheetFlatTableProps> = ({
@@ -622,10 +748,40 @@ const CostSheetFlatTable: React.FC<CostSheetFlatTableProps> = ({
   const [activeSectionForActions, setActiveSectionForActions] = useState<{ section: CostSheetSection; index: number } | null>(null);
   const [importingSectionIndex, setImportingSectionIndex] = useState<number | null>(null);
 
+  // §3B: persisted column widths (each column independent, localStorage)
+  const [colWidths, setColWidths] = useState<{ no: number; um: number; vh: number; total: number }>(() => {
+    try {
+      const raw = typeof window !== 'undefined' ? window.localStorage.getItem(WIDTHS_KEY) : null;
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          no: Math.min(Math.max(parsed.no ?? DEFAULT_WIDTHS.no, MIN_WIDTHS.no), MAX_WIDTHS.no),
+          um: Math.min(Math.max(parsed.um ?? DEFAULT_WIDTHS.um, MIN_WIDTHS.um), MAX_WIDTHS.um),
+          vh: Math.min(Math.max(parsed.vh ?? DEFAULT_WIDTHS.vh, MIN_WIDTHS.vh), MAX_WIDTHS.vh),
+          total: Math.min(Math.max(parsed.total ?? DEFAULT_WIDTHS.total, MIN_WIDTHS.total), MAX_WIDTHS.total),
+        };
+      }
+    } catch { /* localStorage indisponible */ }
+    return { ...DEFAULT_WIDTHS };
+  });
+
+  // §3B: cell selection (r/c over VISIBLE data rows × 5 columns)
+  const [selection, setSelection] = useState<CellSel | null>(null);
+  const [anchor, setAnchor] = useState<CellSel | null>(null);
+  const [editRequest, setEditRequest] = useState<{ rowId: string; field: 'label' | 'um' | 'vh' | 'total' } | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+
   const sectionInputRef = useRef<HTMLInputElement>(null);
   const updateValue = useCostSheetStore(state => state.updateValue);
   const addMainRow = useCostSheetStore(state => state.addMainRow);
   const removeMainSection = useCostSheetStore(state => state.removeMainSection);
+
+  // Persist widths whenever they change (mission: "conservar los anchos personalizados")
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(WIDTHS_KEY, JSON.stringify(colWidths));
+    } catch { /* noop */ }
+  }, [colWidths]);
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>, index: number) => {
     void handleImportSectionExcel(e, index, sections, updateValue);
@@ -642,6 +798,45 @@ const CostSheetFlatTable: React.FC<CostSheetFlatTableProps> = ({
   // Build flat list
   const flatItems = useMemo(() => buildFlatList(sections), [sections]);
 
+  // §3B: visible data rows only (for selection arithmetic)
+  const visibleItems = useMemo(() => {
+    const result: FlatItem[] = [];
+    let skipUntilNextDivider = false;
+    const collapsedAncestors = new Set<string>();
+
+    for (const item of flatItems) {
+      if (item.isSectionHeader) {
+        skipUntilNextDivider = !!collapsedSections[item.sectionId];
+        collapsedAncestors.clear();
+        result.push(item);
+        continue;
+      }
+      if (skipUntilNextDivider) continue;
+
+      if (item.parentRowId && collapsedAncestors.has(item.parentRowId)) continue;
+
+      result.push(item);
+
+      const rowItem = item as FlatRow;
+      if (rowItem.row?.children?.length && collapsedRows[rowItem.row.id]) {
+        collapsedAncestors.add(rowItem.row.id);
+      }
+    }
+    return result;
+  }, [flatItems, collapsedSections, collapsedRows]);
+
+  const visibleDataRows = useMemo(
+    () => visibleItems.filter(i => !i.isSectionHeader) as FlatRow[],
+    [visibleItems]
+  );
+
+  // §3B: clear editRequest shortly after it's consumed (one-shot semantics)
+  useEffect(() => {
+    if (!editRequest) return;
+    const h = setTimeout(() => setEditRequest(null), 300);
+    return () => clearTimeout(h);
+  }, [editRequest]);
+
   // Build per-row health map from deepValidationErrors (ISA 540 §35)
   const rowHealthMap = useMemo(() => {
     const map = new Map<string, RowHealthStatus>();
@@ -657,40 +852,195 @@ const CostSheetFlatTable: React.FC<CostSheetFlatTableProps> = ({
     return map;
   }, [deepValidationErrors]);
 
-  // Filter out collapsed sections and collapsed rows
-  const visibleItems = useMemo(() => {
-    const result: FlatItem[] = [];
-    let skipUntilNextDivider = false;
-    // Track which ancestor rows are collapsed
-    const collapsedAncestors = new Set<string>();
-
-    for (const item of flatItems) {
-      if (item.isSectionHeader) {
-        skipUntilNextDivider = !!collapsedSections[item.sectionId];
-        collapsedAncestors.clear();
-        result.push(item);
-        continue;
-      }
-      if (skipUntilNextDivider) continue;
-
-      // Check if any ancestor is collapsed
-      if (item.parentRowId && collapsedAncestors.has(item.parentRowId)) continue;
-
-      result.push(item);
-
-      // If this row has children and is collapsed, add to ancestors set
-      const rowItem = item as FlatRow;
-      if (rowItem.row?.children?.length && collapsedRows[rowItem.row.id]) {
-        collapsedAncestors.add(rowItem.row.id);
-      }
-    }
-    return result;
-  }, [flatItems, collapsedSections, collapsedRows]);
-
-  // Formula suggestions
   const suggestions = useFormulaSuggestions(sections, annexes);
 
   const totalRows = flatItems.filter(i => !i.isSectionHeader).length;
+
+  // ── §3B: column resize (drag) ───────────────────────────────────────
+  const startColResize = useCallback((col: 'no' | 'um' | 'vh' | 'total') => (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.clientX;
+    const startW = colWidths[col];
+    const move = (ev: MouseEvent) => {
+      const delta = ev.clientX - startX;
+      const next = Math.min(Math.max(startW + delta, MIN_WIDTHS[col]), MAX_WIDTHS[col]);
+      setColWidths(prev => ({ ...prev, [col]: next }));
+    };
+    const up = () => {
+      document.removeEventListener('mousemove', move);
+      document.removeEventListener('mouseup', up);
+      document.body.style.cursor = '';
+    };
+    document.addEventListener('mousemove', move);
+    document.addEventListener('mouseup', up);
+    document.body.style.cursor = 'col-resize';
+  }, [colWidths]);
+
+  // ── §3B: selection helpers ──────────────────────────────────────────
+  const clampSel = useCallback((r: number, c: number): CellSel => ({
+    r: Math.min(Math.max(r, 0), Math.max(visibleDataRows.length - 1, 0)),
+    c: Math.min(Math.max(c, 0), FC_COLUMNS.length - 1),
+  }), [visibleDataRows.length]);
+
+  const focusCellDom = useCallback((sel: CellSel) => {
+    const row = visibleDataRows[sel.r];
+    if (!row) return;
+    const el = gridRef.current?.querySelector<HTMLElement>(
+      `[data-cell="${CSS.escape(row.row.id)}:${sel.c}"]`
+    );
+    el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [visibleDataRows]);
+
+  const rangeBounds = useMemo((): { r0: number; c0: number; r1: number; c1: number } | null => {
+    if (!selection) return null;
+    const a = anchor ?? selection;
+    return {
+      r0: Math.min(a.r, selection.r),
+      c0: Math.min(a.c, selection.c),
+      r1: Math.max(a.r, selection.r),
+      c1: Math.max(a.c, selection.c),
+    };
+  }, [selection, anchor]);
+
+  // ── §3B: copy (Ctrl+C → TSV) / paste (Ctrl+V → fill block) ─────────
+  const cellRawValue = useCallback((row: FlatRow, col: number): string => {
+    const calc = calculatedValues?.[row.row.id];
+    switch (col) {
+      case 0: return row.numbering;
+      case 1: return row.row.label ?? '';
+      case 2: return row.row.um || row.row.unit || 'Pesos';
+      case 3: return row.row.vhFormula ?? String(calc?.calculatedVH ?? row.row.valorHistorico ?? 0);
+      default: return row.row.formula || row.row.totalFormula || String(calc?.total ?? 0);
+    }
+  }, [calculatedValues]);
+
+  const handleGridCopy = useCallback((e: React.ClipboardEvent) => {
+    if (!rangeBounds || !visibleDataRows.length) return;
+    const { r0, c0, r1, c1 } = rangeBounds;
+    const lines: string[] = [];
+    for (let r = r0; r <= Math.min(r1, visibleDataRows.length - 1); r++) {
+      const cells: string[] = [];
+      for (let c = c0; c <= c1; c++) cells.push(cellRawValue(visibleDataRows[r], c));
+      lines.push(cells.join('\t'));
+    }
+    e.clipboardData.setData('text/plain', lines.join('\n'));
+    e.preventDefault();
+    if ((c1 - c0) * (r1 - r0) === 0) toast.success('Celda copiada');
+    else toast.success(`Rango copiado (${(r1 - r0 + 1)}×${(c1 - c0 + 1)})`);
+  }, [rangeBounds, visibleDataRows, cellRawValue]);
+
+  const { saveVH, saveTotal, setField } = useCellEditor();
+
+  const handleGridPaste = useCallback((e: React.ClipboardEvent) => {
+    if (!selection || !visibleDataRows.length) return;
+    const text = e.clipboardData.getData('text/plain');
+    if (!text) return;
+    e.preventDefault();
+
+    const lines = text.replace(/\r/g, '').split('\n').filter(l => l.length > 0);
+    if (lines.length === 0) return;
+    const cols0 = lines[0].split('\t').length;
+    const targetRow = visibleDataRows[selection.r];
+    if (!targetRow) return;
+
+    let applied = 0;
+    let skipped = 0;
+    for (let i = 0; i < lines.length; i++) {
+      const rowItem = visibleDataRows[selection.r + i];
+      if (!rowItem) { skipped++; continue; }
+      const cells = lines[i].split('\t');
+      for (let j = 0; j < cols0; j++) {
+        const colIdx = selection.c + j;
+        if (colIdx > FC_COLUMNS.length - 1) break;
+        const raw = cells[j] ?? '';
+        const field = EDITABLE_FIELDS[FC_COLUMNS[colIdx]];
+        if (!field) continue; // col 'no' es derivada — no se escribe
+        if (raw === '') continue;
+        const path = rowItem.fullPath;
+        if (field === 'label' || field === 'um') {
+          setField(path, field, raw);
+        } else if (field === 'vh') {
+          saveVH(path, raw);
+        } else {
+          saveTotal(path, rowItem.row, raw);
+        }
+        applied++;
+      }
+    }
+    if (applied > 0) {
+      toast.success(`Pegado aplicado en ${applied} celda${applied > 1 ? 's' : ''}${skipped > 0 ? ` · ${skipped} fila(s) fuera de rango omitidas` : ''}`);
+    } else {
+      toast.info('Nada aplicable: las celdas destino no son editables o el portapapeles estaba vacío');
+    }
+  }, [selection, visibleDataRows, setField, saveVH, saveTotal]);
+
+  // ── §3B: keyboard navigation over the grid ─────────────────────────
+  const handleGridKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (!selection || visibleDataRows.length === 0) return;
+    const { r, c } = selection;
+    const mod = e.ctrlKey || e.metaKey;
+    const shift = e.shiftKey;
+
+    if (mod && (e.key === 'c' || e.key === 'C')) return; // handled by onCopy
+    if (mod && (e.key === 'v' || e.key === 'V')) return; // handled by onPaste
+
+    const move = (nr: number, nc: number, extend = false) => {
+      const next = clampSel(nr, nc);
+      if (extend) { if (!anchor) setAnchor(selection); }
+      else setAnchor(null);
+      setSelection(next);
+      focusCellDom(next);
+    };
+
+    switch (e.key) {
+      case 'ArrowUp':
+        e.preventDefault(); move(r - 1, c, shift); return;
+      case 'ArrowDown':
+        e.preventDefault(); move(r + 1, c, shift); return;
+      case 'ArrowLeft':
+        e.preventDefault(); move(r, c - 1, shift); return;
+      case 'ArrowRight':
+        e.preventDefault(); move(r, c + 1, shift); return;
+      case 'Home':
+        e.preventDefault(); move(r, 0, shift); return;
+      case 'End':
+        e.preventDefault(); move(r, FC_COLUMNS.length - 1, shift); return;
+      case 'Tab':
+        e.preventDefault(); move(r, shift ? c - 1 : c + 1); return;
+      case 'Enter':
+      case 'F2': {
+        e.preventDefault();
+        const row = visibleDataRows[r];
+        if (!row) return;
+        const field = EDITABLE_FIELDS[FC_COLUMNS[c]];
+        if (!field) { toast.info('La columna No. es derivada — no es editable'); return; }
+        if ((field === 'vh' || field === 'total') && row.row.children?.length) {
+          toast.info('Las filas con subfilas calculan por sumatoria — edite sus subfilas');
+          return;
+        }
+        setEditRequest({ rowId: row.row.id, field });
+        return;
+      }
+      case 'Escape':
+        e.preventDefault();
+        setSelection(null);
+        setAnchor(null);
+        return;
+      default:
+        return;
+    }
+  }, [selection, anchor, visibleDataRows, clampSel, focusCellDom]);
+
+  const handleCellSelect = useCallback((rowId: string, col: number) => {
+    const r = visibleDataRows.findIndex(i => i.row.id === rowId);
+    if (r < 0) return;
+    setAnchor(null);
+    setSelection({ r, c: col });
+  }, [visibleDataRows]);
+
+  // Selected row lookup for props computation
+  const selectionRowId = selection ? visibleDataRows[selection.r]?.row.id : undefined;
 
   return (
     <div className="space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -700,8 +1050,11 @@ const CostSheetFlatTable: React.FC<CostSheetFlatTableProps> = ({
           <span className="font-mono">{sections.length} secciones</span>
           <span className="font-mono">{totalRows} filas</span>
         </div>
-        <div className="flex items-center gap-1 text-muted-foreground/70">
-          <span>Modo Hoja</span>
+        <div className="flex items-center gap-2 text-muted-foreground/70">
+          <MousePointerClick className="w-3 h-3" aria-hidden="true" />
+          <span>clic selecciona · doble clic / Enter edita</span>
+          <Keyboard className="w-3 h-3" aria-hidden="true" />
+          <span className="hidden sm:inline">flechas · Tab · Ctrl+C/V</span>
         </div>
       </div>
 
@@ -713,29 +1066,51 @@ const CostSheetFlatTable: React.FC<CostSheetFlatTableProps> = ({
         </span>
       </div>
 
-      {/* Excel-like Table */}
-      <div className="border border-border/60 rounded-xl overflow-hidden shadow-sm bg-card">
+      {/* Excel-like Table — §3B: focusable grid with selection/keyboard/copy/paste/resize */}
+      <div
+        ref={gridRef}
+        tabIndex={0}
+        role="grid"
+        aria-label="Estructura de costos — tabla tipo hoja de cálculo"
+        onKeyDown={handleGridKeyDown}
+        onCopy={handleGridCopy}
+        onPaste={handleGridPaste}
+        className="border border-border/60 rounded-xl overflow-hidden shadow-sm bg-card outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      >
         <div className="overflow-x-auto excel-scroll">
-          <Table className="w-full border-collapse" style={{ borderSpacing: 0 }}>
-            {/* Frozen Header */}
+          <Table className="w-full border-collapse table-fixed" style={{ borderSpacing: 0 }}>
+            <colgroup>
+              <col style={{ width: colWidths.no }} />
+              <col />
+              <col style={{ width: colWidths.um }} />
+              <col style={{ width: colWidths.vh }} />
+              <col style={{ width: colWidths.total }} />
+            </colgroup>
+            {/* Frozen Header — §3B: resize handles on borders */}
             <TableHeader className="sticky top-0 z-20">
               <TableRow className="bg-muted/80 hover:bg-transparent border-b border-border/40 h-7">
-                <TableHead className="w-[55px] px-1.5 py-0 text-center text-xs font-black tracking-widest text-muted-foreground/70 border-r border-border/20">No.</TableHead>
+                <TableHead style={{ width: colWidths.no }} className="relative px-1.5 py-0 text-center text-xs font-black tracking-widest text-muted-foreground/70 border-r border-border/20">
+                  No.
+                  <ColResizeHandle onResizeStart={startColResize('no')} />
+                </TableHead>
                 <TableHead className="px-2 py-0 text-left text-xs font-black tracking-widest text-muted-foreground/70 border-r border-border/20">CONCEPTO</TableHead>
-                <TableHead className="w-[65px] px-1.5 py-0 text-center text-xs font-black tracking-widest text-muted-foreground/70 border-r border-border/20">
+                <TableHead style={{ width: colWidths.um }} className="relative px-1.5 py-0 text-center text-xs font-black tracking-widest text-muted-foreground/70 border-r border-border/20">
                   <TTip term="Unidad de Medida" description="Unidad en que se expresa el concepto (Pesos, kg, m³, etc.)">
                     <span className="opacity-70">UM</span>
                   </TTip>
+                  <ColResizeHandle onResizeStart={startColResize('um')} />
                 </TableHead>
-                <TableHead className="w-[120px] px-1.5 py-0 text-right text-xs font-medium tracking-widest text-muted-foreground/70 bg-muted/10 border-r border-border/15">
+                <TableHead style={{ width: colWidths.vh }} className="relative px-1.5 py-0 text-right text-xs font-medium tracking-widest text-muted-foreground/70 bg-muted/10 border-r border-border/15">
                   <TTip term="Valor Histórico" description="Costo base unitario de entrada. Clic para editar o usar fórmulas con =">
                     <span className="text-muted-foreground/80">VALOR HISTÓRICO</span>
                   </TTip>
+                  <ColResizeHandle onResizeStart={startColResize('vh')} />
                 </TableHead>
-                <TableHead className="w-[130px] px-1.5 py-0 text-right text-xs font-black tracking-widest text-primary bg-primary/10 border-r-2 border-primary/30 shadow-sm">
+                <TableHead style={{ width: colWidths.total }} className="relative px-1.5 py-0 text-right text-xs font-black tracking-widest text-primary bg-primary/10 border-r-2 border-primary/30 shadow-sm">
                   <TTip term="Total" description="Resultado calculado. Clic para editar fórmula con =">
                     <span className="text-primary">TOTAL</span>
                   </TTip>
+                  <ColResizeHandle onResizeStart={startColResize('total')} />
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -757,6 +1132,15 @@ const CostSheetFlatTable: React.FC<CostSheetFlatTableProps> = ({
                   );
                 }
 
+                // §3B: selection props for this row
+                const dataIdx = visibleDataRows.indexOf(item);
+                const inRange = !!(rangeBounds && dataIdx >= rangeBounds.r0 && dataIdx <= rangeBounds.r1);
+                const isActiveRow = !!(selection && selectionRowId === item.row.id);
+                const selRangeCols = inRange && rangeBounds
+                  ? ([rangeBounds.c0, rangeBounds.c1] as [number, number])
+                  : null;
+                const editReq = editRequest && editRequest.rowId === item.row.id ? editRequest.field : null;
+
                 return (
                   <DataRow
                     key={item.row.id}
@@ -769,6 +1153,11 @@ const CostSheetFlatTable: React.FC<CostSheetFlatTableProps> = ({
                     onToggleExpand={() => toggleRow(item.row.id)}
                     onNavigateToAnnex={onNavigateToAnnex}
                     rowHealth={rowHealthMap.get(item.row.id)}
+                    selRange={selRangeCols}
+                    activeCol={isActiveRow && selection ? selection.c : null}
+                    onCellSelect={(col) => handleCellSelect(item.row.id, col)}
+                    editRequest={editReq}
+                    colWidths={colWidths}
                   />
                 );
               })}
