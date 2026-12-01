@@ -236,6 +236,26 @@ describe('Valor histórico', () => {
       expect.objectContaining({ formula: '=10+20' }),
     );
   });
+
+  it('VH usa el MISMO pipeline computeCellUpdates: fórmula ↔ valor fijo', () => {
+    // Auditoría independiente PR #1768: la columna VALOR HISTÓRICO comparte la
+    // misma fuente única de cambios (preview del Editor de Cálculo = guardado).
+    expect(computeCellUpdates({ id: 'x' } as never, '=10+20', 'vh')).toEqual(
+      expect.objectContaining({ vhFormula: '=10+20', valorHistorico: 0 }),
+    );
+    // Aritmética implícita sin «=» también se persiste como fórmula (antes 10)
+    expect(computeCellUpdates({ id: 'x' } as never, '10+20', 'vh')).toEqual(
+      expect.objectContaining({ vhFormula: '=10+20', valorHistorico: 0 }),
+    );
+    // Referencia de anexo → fórmula (no número)
+    expect(computeCellUpdates({ id: 'x' } as never, 'AnexoI', 'vh')).toEqual(
+      expect.objectContaining({ vhFormula: '=AnexoI' }),
+    );
+    // Número puro → valor fijo (integridad del histórico)
+    expect(computeCellUpdates({ id: 'x' } as never, '3.5', 'vh')).toEqual(
+      expect.objectContaining({ vhFormula: null, valorHistorico: 3.5 }),
+    );
+  });
 });
 
 // ── Clasificación de entrada del usuario (sin '=' implícito) ─────────
