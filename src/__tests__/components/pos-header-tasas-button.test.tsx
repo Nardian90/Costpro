@@ -1,18 +1,19 @@
 /**
  * UX-TASAS (2026-10-26) — Acceso directo a «Tasas» desde el header de Vender.
  *
- * Criterios de aceptación del mandato (§4):
+ * MEJORA 2.2 (ADN-OPS-SALES-IMPROVEMENTS-001) — contrato ACTUALIZADO:
  *   1. El botón «Tasas» aparece junto a (después de) «Historial» en Vender.
  *   2. Se puede abrir con el carrito VACÍO.
- *   3. Se abre la MISMA interfaz de tasas (StoreRatesModal) usada desde el
- *      producto del carrito — no una segunda implementación.
- *   4. El acceso antiguo desde el producto del carrito sigue funcionando.
- *   5. Abrir y cerrar sin modificar datos no altera el carrito ni los importes.
- *   6. Las validaciones y permisos actuales siguen vigentes: el botón se
- *      presenta solo a quien ya puede gestionar tasas (canManageStore =
- *      dailyRates.canManageRates, idéntico al gate de «Revisar o actualizar
- *      tasas» del diálogo diario y al POST /api/store-rates server-side);
- *      el botón NO concede permisos nuevos.
+ *   3. Abre el PANEL DE CONSULTA «Tasas» (RatesQueryModal): tasa del carrito
+ *      frente a la VIGENTE + estados (conformes / actualización disponible /
+ *      no se pudo verificar) + «Actualizar tasa del carrito».
+ *   4. El acceso antiguo del ítem del carrito (StoreRatesModal de EDICIÓN)
+ *      sigue intacto; quien gestiona conserva «Revisar o actualizar tasas»
+ *      dentro del propio panel de consulta.
+ *   5. Abrir y cerrar sin actualizar no altera el carrito ni los importes.
+ *   6. La CONSULTA es para TODOS (ver tasas ≠ editarlas); la edición sigue
+ *      gateada server-side (GET canViewStore / POST canManageStore) — el
+ *      botón NO concede permisos.
  *   7. La disposición funciona en escritorio y móvil (icon-only <sm, mismo
  *      tratamiento responsive que «Historial»).
  */
@@ -75,6 +76,14 @@ vi.mock('framer-motion', () => ({
 import { useAuthStore } from '@/store';
 import { useCartStore } from '@/store/cart';
 import POSView from '@/components/views/terminal/views/pos/POSView';
+// MEJORA 2.2: el panel de consulta lee /api/store-rates al abrir (caché TTL).
+const fetchMock = vi.fn(async () =>
+  new Response(JSON.stringify({ rates: { USD: 790, EUR: 850 }, updated_at: { USD: '2026-12-01T10:00:00Z' } }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  }) as unknown as Promise<Response>,
+);
+vi.stubGlobal('fetch', fetchMock);
 import { POSCartItem } from '@/components/views/terminal/views/pos/POSCartItem';
 import type { CartItem } from '@/store/cart';
 
@@ -155,7 +164,7 @@ describe('UX-TASAS — botón «Tasas» junto a «Historial» en el header de Ve
     renderPOSView();
 
     const historial = screen.getByLabelText('Ir al Historial de Ventas');
-    const tasas = screen.getByLabelText('Consultar o actualizar tasas de cambio');
+    const tasas = screen.getByLabelText('Consultar tasas de cambio');
     // El label visible del botón es «Tasas»
     expect(tasas.textContent).toContain('Tasas');
     // Orden en el DOM = orden visual de la fila flex: Historial | Tasas
@@ -166,34 +175,36 @@ describe('UX-TASAS — botón «Tasas» junto a «Historial» en el header de Ve
     expect(tasas.parentElement).toBe(historial.parentElement);
   });
 
-  it('2+3. con carrito VACÍO abre el MISMO StoreRatesModal del carrito (inputs USD/EUR/MLC + Guardar)', async () => {
+  it('2+3. con carrito VACÍO abre el PANEL DE CONSULTA «Tasas» (comparación carrito vs vigente)', async () => {
     setUser(ADMIN_GLOBAL);
     expect(useCartStore.getState().items.length).toBe(0);
     renderPOSView();
 
-    fireEvent.click(screen.getByLabelText('Consultar o actualizar tasas de cambio'));
+    fireEvent.click(screen.getByLabelText('Consultar tasas de cambio'));
 
-    // StoreRatesModal: role=dialog con nombre accesible «Tasas de Cambio»
-    const dialog = await screen.findByRole('dialog', { name: 'Tasas de Cambio' });
-    expect(within(dialog).getByLabelText('Tasa USD')).toBeInTheDocument();
-    expect(within(dialog).getByLabelText('Tasa EUR')).toBeInTheDocument();
-    expect(within(dialog).getByLabelText('Tasa MLC')).toBeInTheDocument();
-    expect(within(dialog).getByText('Guardar Tasas')).toBeInTheDocument();
+    // RatesQueryModal: diálogo de consulta con la comparación del brief.
+    const dialog = await screen.findByRole('dialog', { name: 'Consulta de tasas de cambio' });
+    expect(within(dialog).getByText('Tasa del carrito')).toBeInTheDocument();
+    expect(within(dialog).getByText('Tasa vigente')).toBeInTheDocument();
+    // La consulta lee la tasa vigente real (fetch → 790 CUP).
+    expect(await within(dialog).findAllByText(/790/)).not.toHaveLength(0);
   });
 
-  it('5. abrir y cerrar sin guardar NO altera carrito, importes ni tasas activas', async () => {
+  it('5. abrir y cerrar sin actualizar NO altera carrito, importes ni tasas activas', async () => {
     setUser(ADMIN_GLOBAL);
     useCartStore.getState().hydrateStoreRates({ USD: 790 });
-    const ratesBefore = { ...useCartStore.getState().globalRates };
     renderPOSView();
 
-    fireEvent.click(screen.getByLabelText('Consultar o actualizar tasas de cambio'));
-    const dialog = await screen.findByRole('dialog', { name: 'Tasas de Cambio' });
+    fireEvent.click(screen.getByLabelText('Consultar tasas de cambio'));
+    const dialog = await screen.findByRole('dialog', { name: 'Consulta de tasas de cambio' });
+    // Referencia DESPUÉS de la hidratación de montaje del POS (la hidratación
+    // de la tienda NO es efecto del panel — no debe contarse como cambio).
+    const ratesBefore = { ...useCartStore.getState().globalRates };
 
-    // Cerrar SIN tocar los inputs NI guardar
-    fireEvent.click(within(dialog).getByLabelText('Cerrar'));
+    // Cerrar manteniendo la tasa actual (sin «Actualizar tasa del carrito»)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cerrar y mantener la tasa actual' }));
 
-    expect(screen.queryByRole('dialog', { name: 'Tasas de Cambio' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Consulta de tasas de cambio' })).toBeNull();
     // El carrito sigue vacío y con su contador a 0
     expect(useCartStore.getState().items.length).toBe(0);
     expect(screen.getByText(/Carrito \(0\)/)).toBeInTheDocument();
@@ -201,11 +212,13 @@ describe('UX-TASAS — botón «Tasas» junto a «Historial» en el header de Ve
     expect(useCartStore.getState().globalRates).toEqual(ratesBefore);
   });
 
-  it('6a. permisos vigentes: clerk SIN membresía de gestión NO ve el botón (Historial intacto)', () => {
+  it('6a. la CONSULTA es universal: clerk sin membresía de gestión VE el botón (sin poder editar)', () => {
     setUser(CLERK_SIN_GESTION);
     renderPOSView();
 
-    expect(screen.queryByLabelText('Consultar o actualizar tasas de cambio')).toBeNull();
+    // MEJORA 2.2: ver tasas ≠ editarlas — el acceso de CONSULTA es universal;
+    // la edición sigue gateda server-side (POST canManageStore).
+    expect(screen.getByLabelText('Consultar tasas de cambio')).toBeInTheDocument();
     // El resto del header no se ve afectado
     expect(screen.getByLabelText('Ir al Historial de Ventas')).toBeInTheDocument();
   });
@@ -214,7 +227,7 @@ describe('UX-TASAS — botón «Tasas» junto a «Historial» en el header de Ve
     setUser(CLERK_MANAGER_MIEMBRO);
     renderPOSView();
 
-    expect(screen.getByLabelText('Consultar o actualizar tasas de cambio')).toBeInTheDocument();
+    expect(screen.getByLabelText('Consultar tasas de cambio')).toBeInTheDocument();
   });
 
   it('7. móvil: el botón persiste con el MISMO tratamiento responsive icon-only que «Historial»', () => {
@@ -222,7 +235,7 @@ describe('UX-TASAS — botón «Tasas» junto a «Historial» en el header de Ve
     isMobileMock = true;
     renderPOSView();
 
-    const tasas = screen.getByLabelText('Consultar o actualizar tasas de cambio');
+    const tasas = screen.getByLabelText('Consultar tasas de cambio');
     const historial = screen.getByLabelText('Ir al Historial de Ventas');
     expect(tasas).toBeInTheDocument();
     // El span de texto de «Tasas» usa exactamente las mismas clases responsive
@@ -233,7 +246,7 @@ describe('UX-TASAS — botón «Tasas» junto a «Historial» en el header de Ve
     expect(tasasLabel?.className).toBe(historialLabel?.className);
     // En móvil sigue abriendo el mismo modal con el carrito vacío
     fireEvent.click(tasas);
-    expect(screen.getByLabelText('Consultar o actualizar tasas de cambio')).toBeInTheDocument();
+    expect(screen.getByLabelText('Consultar tasas de cambio')).toBeInTheDocument();
   });
 });
 

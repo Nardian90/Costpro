@@ -142,7 +142,13 @@ export interface Sc208SourceData {
     /** Tienda emisora del vale (almacén que entrega — aislamiento por tienda). */
     store_id?: string | null;
     slip_number: string;
-    status: 'completed' | 'voided' | 'reversed';
+    /**
+     * MEJORA 1.2 (ADN-OPS-SALES-IMPROVEMENTS-001): 'pending' = vale guardado
+     * En Revisión (sin despacho real todavía). El documento se visualiza y
+     * exporta con su estado real («Pendiente») y el saldo en existencia como
+     * PROYECCIÓN (saldo actual − cantidad del vale), documentado al pie.
+     */
+    status: 'pending' | 'completed' | 'voided' | 'reversed';
     notes: string | null;
     total_cost: number;
     created_at: string;
@@ -281,16 +287,27 @@ export function buildSc208ModelData(
   }));
 
   // Nota al pie del saldo: documenta la limitación cuando hay «s/d» — misma
-  // regla que SC-2-04/SC-2-12; nunca se inventa cifra. (El modelo SC-2-08
-  // solo se genera sobre estados con despacho real: no hay proyección.)
+  // regla que SC-2-04/SC-2-12; nunca se inventa cifra. MEJORA 1.2: un vale
+  // 'pending' (En Revisión) aún no despachó — el saldo se muestra como
+  // PROYECCIÓN del saldo posterior (saldo actual − cantidad del vale) y se
+  // documenta al pie.
   const itemsConProducto = (vale.items || []).filter((i) => i.product_id);
   const conLimitacion = itemsConProducto.some(
     (i) => source.saldosPorProducto?.[i.product_id!]?.fuente === 'limitacion',
+  );
+  const conProyeccion = itemsConProducto.some(
+    (i) => source.saldosPorProducto?.[i.product_id!]?.fuente === 'proyeccion',
   );
   let saldoNota = '';
   if (conLimitacion) {
     saldoNota =
       'Saldo en existencia: «s/d» — el historial de movimientos disponible no permite determinar el saldo de ese producto en el almacén (no se inventa cifra).';
+  } else if (conProyeccion && vale.status === 'pending') {
+    // MEJORA 1.2: la proyección es propia del vale «En Revisión» (la fuente
+    // 'proyeccion' solo la produce el submayor con pendienteContabilizar).
+    // Estados con despacho real conservan el comportamiento histórico: sin nota.
+    saldoNota =
+      'Saldo en existencia: proyección del saldo posterior (vale pendiente de confirmar = saldo actual del almacén − cantidad del vale).';
   }
 
   // Dato 6: Importe Total del Vale — el almacenado por el servidor.
@@ -410,11 +427,12 @@ export async function fetchSc208SourceData(
   // reversiones posteriores no alteran el saldo histórico del documento;
   // vale 'voided' (Anulado desde En Revisión) no generó movimientos y no
   // representa operación de inventario → sin saldo posterior → «s/d».
-  // Nota: el modelo oficial solo cubre estados con despacho real — el
-  // modal BLOQUEA la exportación de vales 'pending' (guard existente), por
-  // lo que aquí no hay rama de proyección.
+  // MEJORA 1.2: vale 'pending' (En Revisión) — pendienteContabilizar=TRUE →
+  // PROYECCIÓN con el saldo actual (el vale aún no despachó nada); la nota
+  // al pie del modelo lo documenta.
   // La lectura del saldo NO bloquea el documento: ante error, las líneas
   // quedan «s/d» y la nota al pie documenta la limitación.
+  const esPendiente = vale.status === 'pending';
   const saldosPorProducto: Record<string, SaldoPosteriorResultado> = {};
   const productIds = Array.from(
     new Set((items || []).map((i) => i.product_id).filter((id): id is string => !!id)),
@@ -435,7 +453,7 @@ export async function fetchSc208SourceData(
           movimientos: movs,
           movimientosPropios: movimientosDeValeSalida(movs, vale.id),
           deltaDocumento: -(deltaPorProducto[pid] || 0),
-          pendienteContabilizar: false,
+          pendienteContabilizar: esPendiente,
         });
       }
     } catch (e) {
@@ -668,6 +686,49 @@ export async function renderSc208Pdf(model: Sc208ModelData) {
 
 /** Genera y descarga el SC-2-08 con el nombre de archivo oficial. */
 export async function generateSc208Pdf(model: Sc208ModelData): Promise<void> {
+  const doc = await renderSc208Pdf(model);
+  doc.save(sc208FileName({ slip_number: model.numeroConsecutivo, id: model.identificadorVale }));
+}
+
+// ────────────────────────────────────────────────────────────────────────────
+// MEJORA 1.2 (ADN-OPS-SALES-IMPROVEMENTS-001) — Vista previa documental
+//
+// El MISMO builder que la descarga (patrón §4 del «Vista previa» del Reporte
+// Entrega): doc.output('bloburl') para mostrar el documento en un iframe; el
+// blob lo revoca el llamador al regenerar/desmontar. La vista previa NO
+// descarga nada ni modifica el vale — es 100% lectura.
+// ────────────────────────────────────────────────────────────────────────────
+
+export interface Sc208Preview {
+  /** Documento jsPDF (por si el llamador necesita re-exportar). */
+  doc: Awaited<ReturnType<typeof renderSc208Pdf>>;
+  /** blob:URL del MISMO documento que se descargaría. */
+  url: string;
+  /** Modelo usado (para re-exportar sin re-construir la fuente). */
+  model: Sc208ModelData;
+}
+
+/**
+ * Construye la VISTA PREVIA del SC-2-08 de un vale (mismo builder que la
+ * descarga; también válido para vales «En Revisión»). Solo lectura.
+ */
+export async function buildSc208Preview(
+  vale: Sc208SourceData['vale'],
+  activeStoreId?: string | null,
+  options?: Sc208ExportOptions,
+): Promise<Sc208Preview> {
+  const source = await fetchSc208SourceData(vale, activeStoreId, options);
+  const model = buildSc208ModelData(source, options);
+  const doc = await renderSc208Pdf(model);
+  const url = String(doc.output('bloburl'));
+  return { doc, url, model };
+}
+
+/**
+ * Descarga el PDF a partir de un modelo ya construido (vista previa →
+ * «Descargar PDF» sin releer la fuente ni reconstruir el documento).
+ */
+export async function downloadSc208Pdf(model: Sc208ModelData): Promise<void> {
   const doc = await renderSc208Pdf(model);
   doc.save(sc208FileName({ slip_number: model.numeroConsecutivo, id: model.identificadorVale }));
 }

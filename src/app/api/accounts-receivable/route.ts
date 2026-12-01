@@ -42,6 +42,8 @@ const querySchema = z.object({
 
 interface UnifiedReceivable {
   id: string;
+  /** MEJORA 3.2: 'order' = OT/servicio (histórico); 'sale' = venta con transferencia pendiente. */
+  source: 'order' | 'sale';
   order_number: string;
   customer_name: string;
   customer_phone: string | null;
@@ -117,6 +119,22 @@ async function getHandler(request: NextRequest, session: AuthenticatedSession) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
+    // ── MEJORA 3.2 (ADN-OPS-SALES-IMPROVEMENTS-001): VENTAS con cuenta por
+    // cobrar (transferencia pendiente — payment_status partial/unpaid). La
+    // deuda vive en la MISMA vista: balance = total (CUP) − paid_amount,
+    // cobrable vía POST /api/accounts-receivable/collect. ──
+    const { data: salesRows, error: salesError } = await supabase
+      .from('transactions')
+      .select('id, invoice_number, customer_name, customer_ci, customer_phone, notes, total_amount, sale_currency, sale_exchange_rate, paid_amount, payment_status, status, created_at')
+      .eq('store_id', store_id)
+      .in('payment_status', ['partial', 'unpaid'])
+      .order('created_at', { ascending: false })
+      .limit(limit);
+
+    if (salesError) {
+      return NextResponse.json({ error: salesError.message }, { status: 500 });
+    }
+
     // R-02 (CP-BRA-REMEDIATION-001): tasa canónica de la tienda — se resuelve
     // UNA vez por request y NUNCA se convierte con constantes ad-hoc (la tasa
     // fija 450 anterior producía importes distintos para la misma realidad
@@ -177,6 +195,7 @@ async function getHandler(request: NextRequest, session: AuthenticatedSession) {
 
       receivables.push({
         id: order.id,
+        source: 'order',
         order_number: order.order_number,
         customer_name: order.customer_name || '—',
         customer_phone: order.customer_phone,
@@ -192,6 +211,67 @@ async function getHandler(request: NextRequest, session: AuthenticatedSession) {
         status: order.status,
         order_date: order.order_date || order.created_at,
         created_at: order.created_at,
+        age_days: ageDays,
+        aging_bucket: agingBucket,
+      });
+    }
+
+    // Ventas con cuenta por cobrar (MEJORA 3.2): mismo shape unificado.
+    // El total de referencia en CUP sigue la MISMA fórmula del motor
+    // (moneda del documento × tasa de la venta; CUP directo).
+    for (const sale of (salesRows ?? []) as Array<{
+      id: string; invoice_number: string; customer_name: string | null; customer_ci: string | null;
+      customer_phone: string | null; notes: string | null; total_amount: number;
+      sale_currency: string; sale_exchange_rate: number | null; paid_amount: number | null;
+      payment_status: string; status: string; created_at: string;
+    }>) {
+      const currency = (sale.sale_currency || 'CUP').toUpperCase();
+      const rateDoc = currency === 'CUP' ? 1 : Number(sale.sale_exchange_rate || 0);
+      const totalCup = currency === 'CUP' || rateDoc <= 0
+        ? Number(sale.total_amount || 0)
+        : Number(sale.total_amount || 0) * rateDoc;
+      const paid = Number(sale.paid_amount || 0);
+      const balance = Math.max(0, totalCup - paid);
+
+      const rate = resolveCanonicalRate(storeRates, currency);
+      // La deuda de la venta ya está compuesta en CUP (equivalente del
+      // documento); balance_cup = balance (misma regla R-02 sin inventar tasas).
+      const balanceCup = balance;
+
+      const orderDate = new Date(sale.created_at);
+      const ageDays = Math.floor((now.getTime() - orderDate.getTime()) / 86400000);
+      let agingBucket = '0-30d';
+      if (ageDays <= 30) agingBucket = '0-30d';
+      else if (ageDays <= 60) agingBucket = '31-60d';
+      else if (ageDays <= 90) agingBucket = '61-90d';
+      else if (ageDays <= 120) agingBucket = '91-120d';
+      else agingBucket = '+120d';
+
+      // Mismo filtro por pestaña de aging que las OT (coherencia de la vista).
+      if (tab === '30' && ageDays > 30) continue;
+      if (tab === '60' && (ageDays <= 30 || ageDays > 60)) continue;
+      if (tab === '90' && (ageDays <= 60 || ageDays > 90)) continue;
+      if (tab === '120' && (ageDays <= 90 || ageDays > 120)) continue;
+      if (tab === 'overdue' && ageDays <= 30) continue;
+
+      receivables.push({
+        id: sale.id,
+        source: 'sale',
+        order_number: sale.invoice_number || '—',
+        customer_name: sale.customer_name || '—',
+        customer_phone: sale.customer_phone,
+        customer_ci: sale.customer_ci,
+        description: sale.notes || 'Venta con transferencia pendiente',
+        budget_total: totalCup,
+        budget_currency: 'CUP',
+        paid_amount: paid,
+        balance,
+        balance_cup: balanceCup,
+        exchange_rate_used: rate,
+        payment_status: sale.payment_status || 'unpaid',
+        status: sale.status,
+        order_date: sale.created_at,
+        created_at: sale.created_at,
         age_days: ageDays,
         aging_bucket: agingBucket,
       });

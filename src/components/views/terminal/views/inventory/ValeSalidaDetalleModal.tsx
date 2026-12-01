@@ -32,6 +32,7 @@ import {
   Package,
   Loader2,
   AlertTriangle,
+  PencilLine,
 } from 'lucide-react';
 import { cn, formatCurrency, formatDate } from '@/lib/utils';
 import { supabase } from '@/lib/supabaseClient';
@@ -133,6 +134,8 @@ interface ValeSalidaDetalleModalProps {
   /** El vale completado puede devolverse (espejo de la matriz de acciones). */
   canReverse: boolean;
   onReverse: (vale: ValeSalidaDoc) => void;
+  /** MEJORA 1.1: continuar la edición del vale «En Revisión» (mismo documento). */
+  onEdit?: (vale: ValeSalidaDoc) => void;
 }
 
 export function ValeSalidaDetalleModal({
@@ -142,6 +145,7 @@ export function ValeSalidaDetalleModal({
   storeName,
   canReverse,
   onReverse,
+  onEdit,
 }: ValeSalidaDetalleModalProps) {
   // Default `[]`: en TanStack Query v5 `data` es `TData | undefined`; los ternarios
   // de render (loadingMovs / errorMovs) no reducen el tipo y `next build` falla con TS18048.
@@ -164,19 +168,15 @@ export function ValeSalidaDetalleModal({
   const [incluirValoresPdf, setIncluirValoresPdf] = useState(true);
 
   const handleExportSc208 = async () => {
-    // El modelo oficial SC-2-08 ampara un despacho real: un vale 'pending'
-    // (En Revisión) no ha despachado nada — no se exporta (guard de tipo).
-    if (!vale || vale.status === 'pending') return;
+    // MEJORA 1.2: los vales «En Revisión» también se exportan (el documento
+    // existe y su estado real «Pendiente» se imprime; el saldo en existencia
+    // se muestra como proyección documentada al pie). Guard de tipo inicial
+    // conservado: sin vale no se exporta.
+    if (!vale) return;
     setIsExportingSc208(true);
     try {
-      // Narrowing explícito: el guard superior ya excluyó 'pending'; el modelo
-      // oficial SC-2-08 solo cubre estados con despacho real.
       const opciones: Sc208ExportOptions = { incluirValores: incluirValoresPdf };
-      await exportSc208ForVale(
-        { ...vale, status: vale.status as 'completed' | 'voided' | 'reversed' },
-        user?.activeStoreId,
-        opciones,
-      );
+      await exportSc208ForVale(vale, user?.activeStoreId, opciones);
       toast.success(
         incluirValoresPdf
           ? `Modelo SC-2-08 valorizado generado (${vale.slip_number})`
@@ -225,11 +225,25 @@ export function ValeSalidaDetalleModal({
               : 'El stock ya fue descontado al emitir el documento.'}
           </p>
           <div className="flex items-center gap-2 ml-auto flex-wrap justify-end">
-            {/* MISIÓN RES. 11 (2026-10-31): el modelo oficial SC-2-08 ampara un
-                despacho REAL — un vale En Revisión todavía no despachó nada, por
-                lo que la exportación se ofrece solo cuando el vale tiene efectos
-                (completado/devuelto/anulado). */}
-            {vale && vale.status !== 'pending' && (
+            {/* MEJORA 1.1 (ADN-OPS-SALES-IMPROVEMENTS-001): continuar la edición
+                del vale En Revisión — recupera observaciones, productos y
+                cantidades del documento ORIGINAL (mismo identificador). */}
+            {vale && vale.status === 'pending' && onEdit && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => onEdit(vale)}
+                className="h-9 px-4 rounded-lg gap-1.5 font-bold border-primary/60! bg-primary/10! text-primary hover:bg-primary! hover:text-white!"
+                aria-label={`Continuar edición del vale en revisión ${vale.slip_number}`}
+              >
+                <PencilLine className="w-4 h-4" aria-hidden="true" />
+                Continuar edición
+              </Button>
+            )}
+            {/* MEJORA 1.2: la exportación SC-2-08 está disponible para TODOS los
+                estados (incluidos los vales En Revisión, que se imprimen con su
+                estado real y el saldo como proyección documentada). */}
+            {vale && (
               <>
                 {/* MISIÓN CP-WH-EXIT-VOUCHER-PDF-VALUATION-001: control de
                     valorización del PDF. Marcado = valorizado (comportamiento

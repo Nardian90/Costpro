@@ -57,6 +57,12 @@ import { useProducts } from '@/hooks/api/useProducts';
 import { useDebounce } from '@/hooks/ui/useDebounce';
 import { formatearCantidad } from '@/lib/inventory/kardexPeriod';
 import { useCrearValeSalida, type CrearValeResult } from './useCrearValeSalida';
+// MEJORA 1.1 (ADN-OPS-SALES-IMPROVEMENTS-001): modo edición de vales
+// «En Revisión» — reutiliza el MISMO modal del flujo de creación (una sola
+// implementación del editor documental).
+import type { ValeSalidaDoc } from './ValeSalidaDetalleModal';
+import { DocumentStatusBadge } from '@/components/ui/DocumentStatusBadge';
+import { formatDate } from '@/lib/utils';
 // MISIÓN POLÍTICA TEMPORAL (2026-10-18): fecha operativa seleccionable en el
 // flujo dedicado — MISMA infraestructura que Vender (paridad PR #1419):
 // selector con min per-store + max=hoy (Habana), convención hoy→NOW()/≠hoy→mediodía
@@ -133,6 +139,15 @@ export interface ValeSalidaCreateModalProps {
   storeName?: string | null;
   /** Callback tras emitir: el padre invalida queries y puede abrir el detalle. */
   onEmitido: (resultado: CrearValeResult) => void;
+  /**
+   * MEJORA 1.1: vale «En Revisión» a editar. Cuando está presente, el modal
+   * abre en MODO EDICIÓN: recupera líneas/observaciones del documento ORIGINAL
+   * y guarda cambios vía PUT /api/vale-salida/[id] (conserva identificador,
+   * numeración, fechas, creador y estado 'pending').
+   */
+  valeEditar?: ValeSalidaDoc | null;
+  /** MEJORA 1.1: callback tras actualizar un vale en revisión. */
+  onActualizado?: (resultado: CrearValeResult) => void;
 }
 
 export function ValeSalidaCreateModal({
@@ -141,8 +156,11 @@ export function ValeSalidaCreateModal({
   storeId,
   storeName,
   onEmitido,
+  valeEditar = null,
+  onActualizado,
 }: ValeSalidaCreateModalProps) {
   const { user } = useAuthStore();
+  const esEdicion = !!valeEditar && valeEditar.status === 'pending';
 
   // ── Paso documental ──
   const [paso, setPaso] = useState<Paso>('editando');
@@ -169,9 +187,11 @@ export function ValeSalidaCreateModal({
   const [loadingOrders, setLoadingOrders] = useState(false);
   const [poItems, setPoItems] = useState<ProductionOrderItem[]>([]);
 
-  const { isSubmitting, submitError, emitirVale, guardarEnRevision } = useCrearValeSalida();
+  const { isSubmitting, submitError, emitirVale, guardarEnRevision, actualizarEnRevision } = useCrearValeSalida();
 
   // Reset total al (re)abrir: flujo nuevo, sin arrastrar estado anterior.
+  // MODO EDICIÓN (MEJORA 1.1): recupera líneas y observaciones del vale
+  // original — continuar el trabajo exactamente desde donde se dejó.
   useEffect(() => {
     if (open) {
       setPaso('editando');
@@ -181,8 +201,51 @@ export function ValeSalidaCreateModal({
       setValeDate(todayBusinessDay());
       setLineas([]);
       setSearchTerm('');
+      if (valeEditar && valeEditar.status === 'pending') {
+        setNotas(valeEditar.notes || '');
+        setProductionOrderId(valeEditar.production_order_id ?? null);
+        setLineas(
+          (valeEditar.items ?? []).map(it => ({
+            key: claveLinea(it.product_id, it.variant_id ?? null),
+            product_id: it.product_id,
+            variant_id: it.variant_id ?? null,
+            name: it.products?.name || 'Producto',
+            sku: it.products?.sku ?? null,
+            unidad: it.products?.unit_of_measure?.trim() || '',
+            stock: 0, // se hidrata abajo desde inventory (tienda activa)
+            costo: Number(it.unit_cost ?? 0),
+            quantity: Number(it.quantity ?? 0),
+            production_order_item_id: it.production_order_item_id ?? null,
+          }))
+        );
+        // Hidratar el stock VIGENTE de cada producto del vale (misma fuente que
+        // get_products_for_pos: inventory por tienda, cliente RLS del usuario).
+        const ids = (valeEditar.items ?? []).map(it => it.product_id);
+        if (ids.length > 0 && storeId) {
+          let cancelled = false;
+          (async () => {
+            try {
+              const { data: invRows } = await supabase
+                .from('inventory')
+                .select('product_id, quantity')
+                .eq('store_id', storeId)
+                .in('product_id', ids);
+              if (cancelled || !invRows) return;
+              const stockPorProducto = new Map<string, number>();
+              for (const row of invRows as Array<{ product_id: string; quantity: number | string }>) {
+                stockPorProducto.set(row.product_id, (stockPorProducto.get(row.product_id) ?? 0) + Number(row.quantity ?? 0));
+              }
+              setLineas(prev => prev.map(l => ({ ...l, stock: stockPorProducto.get(l.product_id) ?? 0 })));
+            } catch {
+              // Sin stock → las validaciones client-side quedan deshabilitadas
+              // para estas líneas; el servidor sigue siendo la última barrera.
+            }
+          })();
+          return () => { cancelled = true; };
+        }
+      }
     }
-  }, [open]);
+  }, [open, valeEditar, storeId]);
 
   // Búsqueda de productos vía EL MISMO RPC que el POS (get_products_for_pos):
   // una sola fuente de verdad del catálogo. Solo busca con ≥2 caracteres
@@ -391,6 +454,27 @@ export function ValeSalidaCreateModal({
     }
   }, [guardarEnRevision, lineas, productionOrderId, notas, onEmitido, valeDate, valeDateValidation]);
 
+  // ── MEJORA 1.1: guardar los cambios del vale en revisión (mismo documento,
+  //      mismo identificador; el estado sigue «En Revisión») ──
+  const guardarCambios = useCallback(async () => {
+    if (!valeEditar) return;
+    const result = await actualizarEnRevision(valeEditar.id, {
+      items: lineas.map(l => ({
+        product_id: l.product_id,
+        variant_id: l.variant_id,
+        quantity: l.quantity,
+        production_order_item_id: l.production_order_item_id,
+      })),
+      production_order_id: productionOrderId,
+      notes: notas.trim(),
+    });
+    if (result) {
+      setResultado(result);
+      setPaso('registrado');
+      onActualizado?.(result);
+    }
+  }, [actualizarEnRevision, lineas, productionOrderId, notas, valeEditar, onActualizado]);
+
   // ── Anulación del borrador (paso REVISIÓN → descartar) ──
   // Descarta el documento EN CLIENTE antes de persistir nada: cero efectos
   // en inventario, numeración o auditoría. Si el vale ya se guardó «En
@@ -412,12 +496,25 @@ export function ValeSalidaCreateModal({
       aria-label="Crear Vale de Salida"
       maxWidth="sm:max-w-3xl"
       title={
-        <span className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
-          <ClipboardList className="w-5 h-5 text-primary" aria-hidden="true" />
-          Crear Vale de Salida
-        </span>
+        esEdicion ? (
+          <span className="text-xl font-black uppercase tracking-tight flex items-center gap-2 flex-wrap">
+            <ClipboardList className="w-5 h-5 text-primary" aria-hidden="true" />
+            Editar Vale de Salida
+            {valeEditar && (
+              <>
+                <span className="font-mono text-sm text-primary">{valeEditar.slip_number}</span>
+                <DocumentStatusBadge type="issue_slip" status="pending" size="xs" />
+              </>
+            )}
+          </span>
+        ) : (
+          <span className="text-xl font-black uppercase tracking-tight flex items-center gap-2">
+            <ClipboardList className="w-5 h-5 text-primary" aria-hidden="true" />
+            Crear Vale de Salida
+          </span>
+        )
       }
-      description="Documento de salida de almacén sin venta comercial · Módulo Vales de Salida"
+      description={esEdicion ? 'Continúa la edición del vale guardado En Revisión — mismo documento y numeración' : 'Documento de salida de almacén sin venta comercial · Módulo Vales de Salida'}
       footer={
         paso === 'editando' ? (
           <div className="flex items-center justify-between gap-2 w-full">
@@ -449,24 +546,50 @@ export function ValeSalidaCreateModal({
               </Button>
               {/* Anular el documento EN REVISIÓN CLIENTE (descarta el borrador
                   sin efectos). Un vale ya guardado «En Revisión» se anula desde
-                  el listado con trazabilidad completa. */}
+                  el listado con trazabilidad completa. En MODO EDICIÓN no se
+                  ofrece: el documento ya está guardado; cerrar sin guardar lo
+                  deja tal cual (sin cambios). */}
+              {!esEdicion && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={anularBorrador}
+                  disabled={isSubmitting}
+                  className="h-10 rounded-lg text-destructive border-destructive/50 hover:bg-destructive hover:text-white dark:hover:text-white"
+                  title="Descartar el borrador (sin efectos en inventario)"
+                  aria-label="Descartar borrador del vale"
+                >
+                  <Ban className="w-4 h-4 mr-1.5" aria-hidden="true" />
+                  Descartar
+                </Button>
+              )}
+            </div>
+            {/* MEJORA 1.1 (modo edición): un ÚNICO acto definitivo — guardar los
+                cambios manteniendo el estado «En Revisión» (regla 7 del brief:
+                el guardado conserva el estado; sin numeración nueva). El flujo
+                de creación conserva sus DOS actos históricos intactos. */}
+            {esEdicion ? (
               <Button
                 type="button"
-                variant="outline"
-                onClick={anularBorrador}
-                disabled={isSubmitting}
-                className="h-10 rounded-lg text-destructive border-destructive/50 hover:bg-destructive hover:text-white dark:hover:text-white"
-                title="Descartar el borrador (sin efectos en inventario)"
-                aria-label="Descartar borrador del vale"
+                onClick={guardarCambios}
+                disabled={isSubmitting || lineas.length === 0}
+                className="h-10 rounded-lg font-black uppercase text-xs tracking-wide border-warning/70! bg-warning/15! text-warning hover:bg-warning! hover:text-white!"
+                title="Guardar los cambios del vale (conserva el estado En Revisión y su identificador)"
+                aria-label="Guardar cambios del vale en revisión"
               >
-                <Ban className="w-4 h-4 mr-1.5" aria-hidden="true" />
-                Descartar
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-1.5 animate-spin" aria-hidden="true" />
+                    Guardando cambios…
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="w-4 h-4 mr-1.5" aria-hidden="true" />
+                    Guardar cambios (En Revisión)
+                  </>
+                )}
               </Button>
-            </div>
-            {/* MISIÓN RESOLUCIÓN 11 (2026-10-31): dos actos definitivos tras la
-                revisión — el estándar documental (guardar En Revisión y
-                confirmar después) como acción PRIMARIA, y el flujo histórico
-                «emitir y confirmar ahora» intacto como alternativa. */}
+            ) : (
             <div className="flex flex-col sm:flex-row items-stretch gap-2">
               <Button
                 type="button"
@@ -509,6 +632,7 @@ export function ValeSalidaCreateModal({
                 )}
               </Button>
             </div>
+            )}
           </div>
         ) : (
           <div className="flex items-center justify-end gap-2 w-full">
@@ -528,11 +652,24 @@ export function ValeSalidaCreateModal({
         <div className="space-y-5">
           {/* Cabecera documental */}
           <section aria-label="Cabecera del documento" className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
-            <DatoCabecera etiqueta="Documento" valor="Vale de Salida · se asignará al emitir" />
+            {/* MODO EDICIÓN (MEJORA 1.1): el documento existe — muestra número,
+                fecha y estado REALES; el editor conserva el identificador. */}
+            {esEdicion && valeEditar ? (
+              <>
+                <DatoCabecera etiqueta="Documento" valor={`Vale de Salida ${valeEditar.slip_number} · mismo identificador`} />
+                <DatoCabecera etiqueta="Fecha del vale" valor={formatDate(valeEditar.created_at)} />
+              </>
+            ) : (
+              <DatoCabecera etiqueta="Documento" valor="Vale de Salida · se asignará al emitir" />
+            )}
             {/* MISIÓN POLÍTICA TEMPORAL: fecha operativa seleccionable (antes
                 «Se registrará con la fecha actual» — sin opción). Min per-store
-                (forward-only inclusivo por día) y max HOY Habana. */}
+                (forward-only inclusivo por día) y max HOY Habana. En MODO
+                EDICIÓN la fecha del documento ORIGINAL se conserva (read-only). */}
             <div className="sm:col-span-1">
+              {esEdicion ? (
+                <DatoCabecera etiqueta="Estado" valor="En Revisión — el stock NO se ha descontado" />
+              ) : (
               <OperationDatePicker
                 value={valeDate}
                 onChange={(d) => { setValeDateTouched(true); setValeDate(d); }}
@@ -541,6 +678,7 @@ export function ValeSalidaCreateModal({
                 max={maxFechaOperativa}
                 inputId="vale-create-fecha"
               />
+              )}
             </div>
             <DatoCabecera etiqueta="Almacén" valor={storeName || '—'} />
             <DatoCabecera etiqueta="Responsable" valor={user?.fullName || '—'} />
@@ -754,7 +892,11 @@ export function ValeSalidaCreateModal({
         <div className="space-y-5" aria-live="polite">
           <section aria-label="Resumen del documento" className="rounded-xl border border-border bg-muted/20 p-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
-              <DatoCabecera etiqueta="Documento" valor="Vale de Salida · se asignará al emitir" />
+              {esEdicion && valeEditar ? (
+                <DatoCabecera etiqueta="Documento" valor={`Vale de Salida ${valeEditar.slip_number} · conserva su identificador`} />
+              ) : (
+                <DatoCabecera etiqueta="Documento" valor="Vale de Salida · se asignará al emitir" />
+              )}
               <DatoCabecera etiqueta="Almacén" valor={storeName || '—'} />
               <DatoCabecera etiqueta="Responsable" valor={user?.fullName || '—'} />
               {/* MISIÓN POLÍTICA TEMPORAL: la fecha elegida visible en el resumen
@@ -832,7 +974,26 @@ export function ValeSalidaCreateModal({
       {/* ─────────── PASO 3 · REGISTRADO ─────────── */}
       {paso === 'registrado' && resultado && (
         <div className="py-6 text-center space-y-4" aria-live="polite">
-          {resultado.vale_status === 'pending' ? (
+          {/* MODO EDICIÓN (MEJORA 1.1): el mismo vale, actualizado. */}
+          {esEdicion ? (
+            <>
+              <CheckCircle2 className="w-14 h-14 text-success mx-auto" aria-hidden="true" />
+              <div>
+                <p className="text-sm font-black uppercase tracking-widest">Vale actualizado</p>
+                <p className="font-mono text-lg font-black text-primary mt-1">
+                  {resultado.slip_number || valeEditar?.slip_number || '—'}
+                </p>
+                <p className="text-xs text-muted-foreground mt-2 max-w-md mx-auto">
+                  El documento conservó su identificador y sigue en estado
+                  {' '}<span className="font-black text-warning">En Revisión</span>: el stock todavía NO se ha
+                  {' '}descontado. Confírmalo desde el listado cuando estés seguro.
+                </p>
+                {resultado.total_cost != null && resultado.total_cost > 0 && (
+                  <p className="text-xs font-bold mt-2">Costo estimado actualizado: {formatCurrency(Number(resultado.total_cost))}</p>
+                )}
+              </div>
+            </>
+          ) : resultado.vale_status === 'pending' ? (
             <>
               <ClipboardList className="w-14 h-14 text-warning mx-auto" aria-hidden="true" />
               <div>

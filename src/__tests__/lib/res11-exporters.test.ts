@@ -552,16 +552,26 @@ describe('SC-2-08 — saldo en existencia según almacén (modelo)', () => {
     expect(model.saldoNota).toContain('no se inventa cifra');
   });
 
-  it('el modelo SC-2-08 no anota proyecciones: solo limitaciones (estados con despacho real)', () => {
-    // El modelo oficial solo se genera sobre estados con despacho real — el
-    // modal bloquea 'pending'. La nota de «proyección» es exclusiva de los
-    // modelos que SÍ admiten pendientes (SC-2-04/SC-2-12).
+  it('MEJORA 1.2 — estados con despacho real NO anotan proyecciones; un vale «En Revisión» sí la documenta', () => {
+    // Estados con despacho real (completed por defecto en mkVale): el saldo es
+    // histórico del submayor — una fuente 'proyeccion' anómala NO se anota.
     const model = buildSc208ModelData({
       entidadNombre: 'Tienda QA',
       vale: mkVale({ items: [itemAzucar(5)] }),
       saldosPorProducto: { [PID]: { saldoAnterior: 50, saldoPosterior: 42, fuente: 'proyeccion' } },
     });
+    // El vale COMPLETADO conserva el comportamiento histórico: la fuente
+    // 'proyeccion' solo es real en vales «En Revisión» → sin nota.
+    expect(model.estado).toBe('Completado');
     expect(model.saldoNota).toBeUndefined();
+    // Vale «En Revisión» (pending): la proyección del saldo se documenta.
+    const modelPending = buildSc208ModelData({
+      entidadNombre: 'Tienda QA',
+      vale: mkVale({ status: 'pending', items: [itemAzucar(5)] }),
+      saldosPorProducto: { [PID]: { saldoAnterior: 50, saldoPosterior: 42, fuente: 'proyeccion' } },
+    });
+    expect(modelPending.estado).toBe('Pendiente');
+    expect(modelPending.saldoNota).toContain('proyección del saldo posterior');
   });
 
   it('el saldo es dato FÍSICO: visible también en la modalidad sin valorar', () => {
