@@ -1,0 +1,37 @@
+{
+  "ts": "2026-12-01T13:41:33.736Z",
+  "destino": "CostproE2E (lguovmvrozxgssupkwpf) — BD AISLADA",
+  "transporte": "management_api_database_query",
+  "sha256_original": "9e4ec43046d75ee14f2b0a2b9f6466e6262b99e98ee9a53d6537952719ec5161",
+  "sha256_capa_transformada": "989c788bf566ae3d2b422f407bccc9ccad7a2cdff10c7f0fec42812004c22576",
+  "escenarios": {
+    "R_repro_original_sin_tabla": {
+      "resultado": "falló como se esperaba (defecto reproducido)",
+      "codigo_esperado": "42P01",
+      "codigo": "42P01",
+      "mensaje": "Failed to run sql query: ERROR:  42P01: relation \"public.exchange_rates_backup_cpfx001\" does not exist\n",
+      "ok": true,
+      "sin_residuo": true
+    },
+    "A_con_tabla_transformado": {
+      "resultado": "ejecutó sin error",
+      "rls_on": true,
+      "tiene_comment": true,
+      "comment_len": 661,
+      "grants_residuales": 0,
+      "ok": true
+    },
+    "A_residuo_cero": true
+  },
+  "identidad": {
+    "ref": "lguovmvrozxgssupkwpf",
+    "name": "CostproE2E"
+  },
+  "pre_tabla_ausente": true,
+  "replay_state_durante_escenarios": {
+    "nombre": "20261128173000_cpsec_fx_backup_private.sql",
+    "estado": "aplicada",
+    "sha256": "989c788bf566ae3d2b422f407bccc9ccad7a2cdff10c7f0fec42812004c22576"
+  },
+  "verdict": "ESCENARIOS_OK"
+}

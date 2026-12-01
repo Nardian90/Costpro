@@ -33,3 +33,10 @@
 - **Canal privilegiado legítimo POST**: service_role REST SELECT → HTTP 206, content-range **0-0/1607** (lectura íntegra operativa: canal de rollback/sondeo intacto).
 - **Escritor legítimo de tasas (continuidad)**: workflow `exchange-rates-capture.yml` — últimos 5 runs **success** (último hoy 06:25Z); la tabla viva sigue activa (pg_stat: n_tup_upd=936); este endurecimiento no toca nada que el cron use (cero referencias). La integridad del respaldo queda además vigilada por el gate CI `tables_no_rls` en vivo y la atestación de hash re-ejecutable.
 - **Estado final en catálogo** (sondeo POST): `relrowsecurity=true · 0 policies · grants: SOLO service_role (7 privilegios) · anon/authenticated/PUBLIC: CERO · filas=1607 · n_tup_upd=0/n_tup_del=0 · hash idéntico`.
+
+## 4. Post-cierre (2026-12-01) — CP-REPLAY-SECURITY-HARDENING-001
+
+* **Archivo ORIGINAL INMUTABLE, verificado hoy**: `sha256(supabase/migrations/20261128173000_cpsec_fx_backup_private.sql) = 9e4ec430…` — byte a byte el hash aplicado a producción (§3). No fue tocado.
+* La corrección del defecto de replay (COMMENT fuera del guard → 42P01 con tabla ausente) se implementó como transformación documentada en el mecanismo oficial de replay (capa generada, patrón CP-SEC-005), sin migración nueva y sin tocar este archivo. Escenarios «tabla existe» y «tabla ausente» verificados en la aislada + replay real 241/241: `docs/audits/2026-12-01-cp-replay-security-hardening/INFORME.md`.
+* El comment documental de producción se conservó **idéntico** (661 caracteres) en la capa transformada — equivalencia verificada por comparación directa con el comment vivo de producción (read-only).
+* **PENDIENTE_PROPIETARIO** (detectado hoy, solo lectura): esta aplicación §11g no tiene fila en `production_migration_ledger` de producción (86 filas; ninguna 20261128173000). Registrarla exige frase del propietario (paso 2 de PROCESO_CAMBIOS_PRODUCCION). No se ejecutó ninguna escritura en producción durante esa misión.

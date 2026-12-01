@@ -119,8 +119,17 @@ describe('ProductComparisonView — comparación comercial (ADNEGOCIO-UI §5)', 
     // Encabezado: ambos períodos equivalentes y fecha de proceso
     await waitFor(() => expect(screen.getByTestId('comparison-header')).toBeInTheDocument(), { timeout: 4000 });
     const header = screen.getByTestId('comparison-header').textContent ?? '';
-    expect(header).toContain('2026-11-01');
-    expect(header).toContain('2026-10-01');
+    // (2026-12-01) el header usa monthToDateWindow() (mes en curso VIVO, sin
+    // `ventana` en la fixture del RPC): el test calcula el mes esperado en
+    // vez de hardcodearlo (fallaba cualquier día fuera de nov-2026).
+    const { resolvePeriodWindow, havanaNow, toDateInputValue } = await import('@/lib/sales-dashboard/periods');
+    const ahora = resolvePeriodWindow('this_month');
+    const mesActual = toDateInputValue(ahora.from);
+    const y = havanaNow().getUTCFullYear();
+    const m = havanaNow().getUTCMonth(); // 0-index
+    const mesAnterior = `${m === 0 ? y - 1 : y}-${String(m === 0 ? 12 : m).padStart(2, '0')}-01`;
+    expect(header).toContain(mesActual);
+    expect(header).toContain(mesAnterior);
     expect(header).toContain('Ventas procesadas hasta');
 
     // Resumen ejecutivo (misión §5.5): líder actual, líder anterior, cambio

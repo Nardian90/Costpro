@@ -6464,7 +6464,17 @@
       "timestamp": "20261128",
       "observaciones": [],
       "posicion": 235,
-      "sha256_generado": "9e4ec43046d75ee14f2b0a2b9f6466e6262b99e98ee9a53d6537952719ec5161"
+      "transformaciones": [
+        {
+          "motivo": "COMMENT fuera del guard lanzaba 42P01 con tabla ausente (hallazgo del cierre del Ciclo 5): en la capa de replay se traslada dentro del guard; original intocado",
+          "ocurrencias": 1
+        },
+        {
+          "motivo": "neutralizar el COMMENT fuera del guard en la capa de replay (efecto equivalente al diseño de cabecera: no-op limpio sin tabla)",
+          "ocurrencias": 1
+        }
+      ],
+      "sha256_generado": "989c788bf566ae3d2b422f407bccc9ccad7a2cdff10c7f0fec42812004c22576"
     },
     {
       "nombre": "20261129120000_cp_fin_fix_vale_posting.sql",

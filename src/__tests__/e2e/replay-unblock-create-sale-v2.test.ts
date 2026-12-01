@@ -739,8 +739,13 @@ describe('CP-E2E-RECONCILE-004 — migración de desbloqueo 20261024140000 (stre
     for (const e of incluidos) {
       expect(sha256(fs.readFileSync(path.join(DIR_MIGRACIONES, e.nombre)))).toBe(e.sha256_original);
     }
-    // la única transformación documentada del tramo sigue siendo la histórica
+    // las transformaciones documentadas del tramo: la histórica (CP-SEC-005,
+    // 2026-11-06) + el COMMENT dentro del guard de 20261128173000
+    // (CP-REPLAY-SECURITY-HARDENING-001, 2026-12-01 — el original es inmutable:
+    // aplicado en producción §11g con sha256 9e4ec430… registrado)
     const transformadas = incluidos.filter((e) => e.sha256_generado !== e.sha256_original);
-    expect(transformadas.map((e) => e.nombre)).toEqual(['20261020000002_sec_definer_hardening.sql']);
+    expect(transformadas.map((e) => e.nombre).sort()).toEqual(
+      ['20261020000002_sec_definer_hardening.sql', '20261128173000_cpsec_fx_backup_private.sql'],
+    );
   });
 });
