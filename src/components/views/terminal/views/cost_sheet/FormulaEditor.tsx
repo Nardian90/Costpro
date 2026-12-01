@@ -150,7 +150,16 @@ export const FormulaEditor: React.FC<FormulaEditorProps> = ({
   }, [value, isFormula]);
 
   return (
-    <div className="relative group/formula">
+    <div
+      className="relative group/formula"
+      /* FP-UX-002: los clicks de los controles del editor (✓/✗/modal) NO deben
+         burbujear a la celda contenedora: el onClick del <td> re-abriría el
+         editor justo después de guardar/cancelar (última escritura gana).
+         Los portales burbujean por el árbol de REACT — por eso esto cubre
+         también los botones del Editor de Cálculo. */
+      onClick={(e) => e.stopPropagation()}
+      onDoubleClick={(e) => e.stopPropagation()}
+    >
       <motion.div
         layout
         className={cn(

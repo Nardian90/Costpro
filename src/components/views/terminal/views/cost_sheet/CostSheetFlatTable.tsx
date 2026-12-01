@@ -21,7 +21,7 @@
  * TOTAL destacada) se conserva — se consolida el COMPORTAMIENTO, no la estética.
  */
 
-import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useMemo, useEffect, useCallback, memo } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -596,8 +596,8 @@ const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes,
           data-cell={`${row.id}:2`}
           style={{ width: colWidths.um }}
           className={cn("px-1.5 py-0 text-center border-r border-border/15 italic text-muted-foreground/80 font-mono text-xs cursor-pointer hover:bg-primary/5", cellSelClasses(COL_INDEX.um))}
-          onClick={() => clickCell(COL_INDEX.um, () => setIsEditingUM(true))}
-          onDoubleClick={() => setIsEditingUM(true)}
+          onClick={() => { if (isEditingUM) return; clickCell(COL_INDEX.um, () => setIsEditingUM(true)); }}
+          onDoubleClick={() => { if (isEditingUM) return; setIsEditingUM(true); }}
         >
           {isEditingUM ? (
             <Input
@@ -617,8 +617,8 @@ const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes,
           data-cell={`${row.id}:3`}
           style={{ width: colWidths.vh }}
           className={cn("px-1.5 py-0 text-right border-r border-border/15 text-muted-foreground/80 text-xs", !hasChildren ? "cursor-pointer hover:bg-muted/30" : "cursor-default opacity-60", cellSelClasses(COL_INDEX.vh))}
-          onClick={() => clickCell(COL_INDEX.vh, () => !hasChildren && setIsEditingVH(true))}
-          onDoubleClick={() => !hasChildren && setIsEditingVH(true)}
+          onClick={() => { if (isEditingVH) return; clickCell(COL_INDEX.vh, () => { if (!hasChildren) setIsEditingVH(true); }); }}
+          onDoubleClick={() => { if (isEditingVH) return; if (!hasChildren) setIsEditingVH(true); }}
         >
           {isEditingVH ? (
             <FormulaEditor
@@ -666,8 +666,8 @@ const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes,
           data-cell={`${row.id}:4`}
           style={{ width: colWidths.total }}
           className={cn("px-1.5 py-0 text-right border-r-2 border-primary/30 bg-primary/10 tabular-nums text-base transition-colors", !hasChildren ? "cursor-pointer hover:bg-primary/10" : "cursor-default", cellSelClasses(COL_INDEX.total))}
-          onClick={() => clickCell(COL_INDEX.total, () => !hasChildren && setIsEditingTotal(true))}
-          onDoubleClick={() => !hasChildren && setIsEditingTotal(true)}
+          onClick={() => { if (isEditingTotal) return; clickCell(COL_INDEX.total, () => { if (!hasChildren) setIsEditingTotal(true); }); }}
+          onDoubleClick={() => { if (isEditingTotal) return; if (!hasChildren) setIsEditingTotal(true); }}
         >
           {isEditingTotal ? (
             <FormulaEditor
@@ -916,6 +916,7 @@ const CostSheetFlatTable: React.FC<CostSheetFlatTableProps> = ({
   }, [calculatedValues]);
 
   const handleGridCopy = useCallback((e: React.ClipboardEvent) => {
+    if (eventFromCellEditor(e.target)) return; // copiar dentro del input = copia nativa
     if (!rangeBounds || !visibleDataRows.length) return;
     const { r0, c0, r1, c1 } = rangeBounds;
     const lines: string[] = [];
@@ -933,6 +934,7 @@ const CostSheetFlatTable: React.FC<CostSheetFlatTableProps> = ({
   const { saveVH, saveTotal, setField } = useCellEditor();
 
   const handleGridPaste = useCallback((e: React.ClipboardEvent) => {
+    if (eventFromCellEditor(e.target)) return; // pegar dentro del input = pegado nativo
     if (!selection || !visibleDataRows.length) return;
     const text = e.clipboardData.getData('text/plain');
     if (!text) return;
@@ -976,7 +978,20 @@ const CostSheetFlatTable: React.FC<CostSheetFlatTableProps> = ({
   }, [selection, visibleDataRows, setField, saveVH, saveTotal]);
 
   // ── §3B: keyboard navigation over the grid ─────────────────────────
+  /** FP-UX-003: true si el evento nace dentro de un editor de celda abierto
+   *  (input/textarea del FormulaEditor, etiqueta o UM). En ese caso el EDITOR
+   *  manda: Enter guarda, Esc cancela, flechas mueven el cursor — el grid NO
+   *  interpreta nada (antes, Enter re-abría el editor que handleSave acababa
+   *  de cerrar vía setEditRequest) y Ctrl+C/V copia/pega nativamente. */
+  const eventFromCellEditor = (target: EventTarget | null): boolean => {
+    const el = target as HTMLElement | null;
+    if (!el || typeof el.closest !== 'function') return false;
+    if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable) return true;
+    return !!el.closest('.group\\/formula');
+  };
+
   const handleGridKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (eventFromCellEditor(e.target)) return;
     if (!selection || visibleDataRows.length === 0) return;
     const { r, c } = selection;
     const mod = e.ctrlKey || e.metaKey;
