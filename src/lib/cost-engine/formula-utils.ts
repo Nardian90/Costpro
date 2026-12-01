@@ -90,7 +90,9 @@ export function translateFormulaFromSpanish(formula: string): string {
  * Smart formula translator: converts Spanish formulas with bare numbers/IDs
  * into engine-compatible formulas with ref('id') and vh('id') calls.
  *
- * FIX: Only replaces standalone numbers (not adjacent to operators like *, +, -, /, (, ))
+ * FIX (FP-FORMULA-001): numeric literals (integers "10" / decimals "1.1") are
+ * ALWAYS preserved as literals — only multi-dot ids ("1.1.1"), which cannot
+ * be valid numeric literals, are auto-wrapped into ref('...').
  * FIX: Handles nested ref/ref() by protecting from inside out
  */
 export function smartTranslate(formula: string, knownIds: Set<string>, knownClasses: Set<string>): string {
@@ -133,16 +135,32 @@ export function smartTranslate(formula: string, knownIds: Set<string>, knownClas
     return `valor(${phKey(placeholders.length - 1)})`;
   });
 
-  // FIX: Only replace numbers that are standalone operands (not adjacent to operators)
-  // A standalone number is one that is NOT preceded by: *, /, +, -, (, or another digit
-  // and NOT followed by: *, /, +, -, ), or another digit
-  const tokenRegex = /(?<![*/+\-\.\(d])(\d+(?:\.\d+)?)(?![*/+\-\.\)d])/g;
-  translated = translated.replace(tokenRegex, (match) => {
-    if (knownIds.has(match) || knownClasses.has(match)) {
-      return `ref('${match}')`;
-    }
-    return match;
-  });
+  // ── FP-FORMULA-001 (Misión Fichas de Costo, 2026-12-01) ──────────────
+  // Antes: el tokenRegex tenía clases con una letra `d` literal en lugar de
+  // `\d`, de modo que en "10+20" el `\d+` hacía backtracking y casaba "1"
+  // (prefijo del literal 10) como token completo → se convertía en ref('1')
+  // y quedaba pegado al resto → "ref('1')0+20" → mathjs lo interpretaba como
+  // multiplicación implícita ref('1')*0+20 → resultado 20 en vez de 30.
+  //
+  // Regla nueva (corrección + desambiguación):
+  //  • Los literales numéricos válidos (enteros "10" y decimales "1.1") se
+  //    conservan SIEMPRE como literales: la aritmética básica
+  //    =10+20 / =10*20 / =(10+20)*2 debe evaluar exacto.
+  //  • Solo se envuelven en ref('...') los identificadores "multi-punto"
+  //    (p.ej. "1.1.1", "13.2.4") que NO pueden ser literales numéricos
+  //    válidos y que sí existen como fila/clasificación conocida.
+  //  • Para referenciar filas por número ("14.1") se usa ref('14.1')
+  //    explícito — igual que todas las plantillas del repositorio —
+  //    o el selector visual del Editor de Cálculo.
+  translated = translated.replace(
+    /(?<![\w.'"(])(\d+(?:\.\d+){2,})(?![\w.'")])/g,
+    (match) => {
+      if (knownIds.has(match) || knownClasses.has(match)) {
+        return `ref('${match}')`;
+      }
+      return match;
+    },
+  );
 
   // Restore placeholders (from last to first to avoid index collision)
   for (let i = placeholders.length - 1; i >= 0; i--) {

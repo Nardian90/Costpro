@@ -10,7 +10,7 @@ import {
   BaseRef,
   ValidationError,
 } from './types';
-import { translateFormulaFromSpanish, smartTranslate, getFormulaReferenceIssue } from './formula-utils';
+import { smartTranslate, getFormulaReferenceIssue } from './formula-utils';
 import { ROMAN_MAP } from './constants';
 import type { Values } from './safe-parser';
 
@@ -140,7 +140,11 @@ export function validateFicha(ficha: FichaJSON): { valid: boolean; errors: strin
     const formulaToUse = row.formula || row.totalFormula;
   if (row.formaCalculo === 'FORMULA' && formulaToUse) {
         try {
-            const formulaStr = translateFormulaFromSpanish(formulaToUse.startsWith('=') ? formulaToUse.substring(1) : formulaToUse);
+            // FP-FORMULA-001: validar la MISMA traducción que usa la ruta de
+            // cálculo (smartTranslate), no solo el mapeo de palabras clave —
+            // antes la validación podía pasar mientras el cálculo fallaba.
+            const rawStr = formulaToUse.startsWith('=') ? formulaToUse.substring(1) : formulaToUse;
+            const formulaStr = smartTranslate(rawStr || '0', knownIds, knownClasses);
             parser.parse(formulaStr);
 
             // check for trivial formulas
@@ -717,14 +721,6 @@ const ruleOverride = activeRules[0];
 
             const formulaStr = smartTranslate(formulaStrRaw || '0', knownIds, knownClasses);
 
-            // ── DEBUG: Log formula resolution for annex references ──
-            if (/anexo/i.test(formulaStrRaw || '')) {
-              console.log(`[COST-ENGINE] FORMULA row=${row.id} (${row.classification}) formulaRaw="${formulaStrRaw}" translated="${formulaStr}" formaCalculo=${formaCalculoToUse}`);
-              console.log(`[COST-ENGINE]   ficha.anexos=${ficha.anexos.map(a => a.id).join(',')}`);
-              console.log(`[COST-ENGINE]   annexTotals=${JSON.stringify(Object.fromEntries(annexTotals))}`);
-              console.log(`[COST-ENGINE]   row.classification="${row.classification}" baseCalculo=`, row.baseCalculo);
-            }
-
             const expr = parser.parse(formulaStr);
 
             if (base?.type === 'ANEXO') {
@@ -790,12 +786,6 @@ const ruleOverride = activeRules[0];
                 }
             });
 
-            // ── DEBUG: Log context values for annex formulas ──
-            if (/anexo/i.test(formulaStrRaw || '')) {
-              const anexoKeys = Object.keys(context).filter(k => /anexo|ANEXO/i.test(k));
-              console.log(`[COST-ENGINE]   context annex keys:`, Object.fromEntries(anexoKeys.map(k => [k, context[k]])));
-            }
-
             const result = expr.evaluate(context as Values);
             const numResult = typeof result === 'number' ? result : (typeof result === 'string' ? parseFloat(result) || 0 : Number(result) || 0);
             if (isNaN(numResult) || !isFinite(numResult)) {
@@ -804,7 +794,10 @@ const ruleOverride = activeRules[0];
                 type = 'WARNING';
             } else {
                 total = new Decimal(numResult);
-                note += `Evaluated: ${formulaToUse}. `;
+                // FP-FORMULA-001: la auditoría registra también la fórmula
+                // TRADUCIDA que realmente se evaluó (la fórmula cruda sola
+                // ocultaba transformaciones intermedias del traductor).
+                note += `Evaluated: ${formulaToUse} => ${formulaStr} = ${numResult}. `;
             }
         } catch (e: unknown) {
             total = new Decimal(0);

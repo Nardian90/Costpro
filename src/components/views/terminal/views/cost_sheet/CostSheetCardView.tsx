@@ -155,7 +155,16 @@ const RowCard: React.FC<CostSheetRowCardProps> = memo(({
                     onSave={handleVHSave}
                     onCancel={() => setIsEditingVH(false)}
                     suggestions={suggestions}
-
+                    cell={{
+                      rowId: row.id,
+                      field: 'vh',
+                      rowLabel: row.label,
+                      numbering: row.id,
+                      columnName: 'Valor Histórico',
+                      currentFormula: row.vhFormula || null,
+                      currentValue: safeCalculated.calculatedVH ?? safeCalculated.valorHistorico ?? 0,
+                      suggestions,
+                    }}
                   />
                 </div>
               ) : (
@@ -194,7 +203,16 @@ const RowCard: React.FC<CostSheetRowCardProps> = memo(({
                       onSave={handleTotalSave}
                       onCancel={() => setIsEditingTotal(false)}
                       suggestions={suggestions}
-
+                      cell={{
+                        rowId: row.id,
+                        field: 'total',
+                        rowLabel: row.label,
+                        numbering: row.id,
+                        columnName: 'TOTAL',
+                        currentFormula: row.formula || row.totalFormula || null,
+                        currentValue: safeCalculated.total ?? 0,
+                        suggestions,
+                      }}
                     />
                  </div>
               ) : (

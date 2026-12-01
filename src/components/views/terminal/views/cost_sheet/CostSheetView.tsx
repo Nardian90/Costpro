@@ -21,6 +21,7 @@ import CostSheetNav from './CostSheetNav';
 import CostSheetModuleNav from './CostSheetModuleNav';
 import CostSheetHeaderEditor from './CostSheetHeaderEditor';
 import { CostSheetMainTabs, type CostMainTab } from './CostSheetMainTabs';
+import { CostSheetFichaIdBar } from './CostSheetFichaIdBar';
 import { GenEasyView } from './GenEasyView';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ExpertModeAccordion } from './ExpertModeAccordion';
@@ -557,6 +558,10 @@ const CostSheetView = () => {
       {viewMode === 'expert' && isEditing && !['gen-easy', 'arena-fc', 'massive-gen', 'steel-calculator', 'ai-chat', 'audit', 'cost-analytics'].includes(activeSection) && (
         <div className="mt-4 w-full flex justify-center">
           <div className="w-full max-w-6xl">
+            {/* MISIÓN FICHAS DE COSTO §2: identificación PERMANENTE de la ficha
+                activa — visible al navegar por Datos Generales / Estructura /
+                Anexos (como identificar el libro activo en Excel). */}
+            <CostSheetFichaIdBar />
             <CostSheetMainTabs
               activeTab={mainTab}
               onTabChange={handleMainTabChange}
@@ -711,9 +716,19 @@ const CostSheetView = () => {
                             <CostAnalyticsView />
                         </div>
                     )}
+                    {/* MISIÓN FICHAS DE COSTO §1: 'massive-gen' ya no tiene tab
+                        propio — se resuelve como Generar (GenEasyView) con la
+                        pestaña interna «Generación Masiva» activa. Deep-links y
+                        acciones de la paleta/panel siguen llegando aquí. */}
                     {activeSection === 'massive-gen' && (
                         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-                             <CostSheetMassiveGenerator isSection={true} initialProducts={quickModeProducts || undefined} initialMapping={quickModeMapping} />
+                             <GenEasyView
+                                quickModeProducts={quickModeProducts || undefined}
+                                quickModeMapping={quickModeMapping}
+                                initialTab="masiva"
+                                onGenerate={handleQuickGenerate}
+                                onMappingChange={setQuickModeMapping}
+                            />
                         </div>
                     )}
                     {/* B4: "Generar fácil" — vista con 2 tabs (Rápida / Experta).

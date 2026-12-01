@@ -206,6 +206,16 @@ const CostSheetRow: React.FC<CostSheetRowTableProps> = memo(({ row, level, index
                         onCancel={() => { setPendingVHValue(null); setIsEditingVH(false); }}
                         onPendingChange={setPendingVHValue}
                         suggestions={suggestions}
+                        cell={{
+                          rowId: row.id,
+                          field: 'vh',
+                          rowLabel: row.label,
+                          numbering,
+                          columnName: 'Valor Histórico',
+                          currentFormula: row.vhFormula || null,
+                          currentValue: safeCalculated.calculatedVH ?? safeCalculated.valorHistorico ?? 0,
+                          suggestions,
+                        }}
                     />
                 ) : (
                     <div className="flex items-center justify-end gap-1">
@@ -245,6 +255,16 @@ const CostSheetRow: React.FC<CostSheetRowTableProps> = memo(({ row, level, index
               onCancel={() => { setPendingTotalValue(null); setIsEditingTotal(false); }}
               onPendingChange={setPendingTotalValue}
               suggestions={suggestions}
+              cell={{
+                rowId: row.id,
+                field: 'total',
+                rowLabel: row.label,
+                numbering,
+                columnName: 'TOTAL',
+                currentFormula: row.formula || row.totalFormula || null,
+                currentValue: safeCalculated.total ?? 0,
+                suggestions,
+              }}
             />
           ) : (
              <div className="flex items-center justify-end gap-1">

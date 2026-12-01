@@ -110,10 +110,12 @@ describe('C7 — CostSheetMainTabs', () => {
 describe('C7 — MobileTabBar contextual por módulo', () => {
   // GATE 1.4R.1 (mandato §25): el móvil comparte la MISMA arquitectura de
   // segundo nivel que desktop (CostSheetModuleNav): Generar · Experto ·
-  // Generación Masiva · Arena FC. CAMBIO 7: el tab "Análisis" (cost-analytics)
-  // se retira de ambos rails — acceso canónico único ANÁLISIS → Análisis de
-  // datos. Los sub-tabs de Experto son in-page (CostSheetMainTabs), no del
-  // bottom bar.
+  // Arena FC. MISIÓN FICHAS DE COSTO 2026-12-01 §1: el tab "Masiva" se retira
+  // de ambos rails — la generación masiva vive dentro de "Generar"
+  // (GenEasyView → pestaña interna "Generación Masiva", íntegra).
+  // CAMBIO 7: el tab "Análisis" (cost-analytics) se retira de ambos rails —
+  // acceso canónico único ANÁLISIS → Análisis de datos. Los sub-tabs de
+  // Experto son in-page (CostSheetMainTabs), no del bottom bar.
   it('muestra tabs del MÓDULO costos cuando currentView=cost-sheets', async () => {
     const { MobileTabBar } = await import('@/components/views/terminal/MobileTabBar');
     const { getByText, queryByText } = render(
@@ -126,8 +128,10 @@ describe('C7 — MobileTabBar contextual por módulo', () => {
     );
     expect(getByText('Generar')).toBeTruthy();
     expect(getByText('Experto')).toBeTruthy();
-    expect(getByText('Masiva')).toBeTruthy();
     expect(getByText('Arena')).toBeTruthy();
+    // MISIÓN FICHAS DE COSTO §1: el tab independiente "Masiva" ya no existe —
+    // su funcionalidad está incorporada dentro de "Generar".
+    expect(queryByText('Masiva')).toBeNull();
     // CAMBIO 7: el tab duplicado "Análisis" ya no existe en el rail móvil
     expect(queryByText('Análisis')).toBeNull();
   });

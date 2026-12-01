@@ -35,6 +35,18 @@ export interface FormulaClassification {
 }
 
 /**
+ * FP-FORMULA-001: detects pure arithmetic typed WITHOUT the leading "="
+ * (e.g. "10+20", "(10+20)*2", "10 * 20"). Before this, such input fell to the
+ * NUMERIC branch and `parseFloat("10+20")` silently stored 10 — data loss.
+ * Only digits, binary operators, %, ^ and parentheses are accepted, and at
+ * least one operator must sit between two numeric operands.
+ */
+function looksLikeArithmeticExpression(compact: string): boolean {
+  if (!compact || !/^[\d.+\-*/^%()]+$/.test(compact)) return false;
+  return /(?:\d|\))(?:\.?\d*)*[-+*/^%](?:\(|\d)/.test(compact);
+}
+
+/**
  * Classify a raw user-input string (what the user types in a cell before clicking OK).
  *
  * Order matters: EQUATION is checked first because "=AnexoI" has a leading "="
@@ -67,6 +79,13 @@ export function classifyFormula(raw: string): FormulaClassification {
     return { kind: 'ENGINE_FUNC', annexRoman: null };
   }
 
+  // 3.5 FP-FORMULA-001: implicit arithmetic without "=" ("10+20") → EQUATION
+  // (saveTotal/saveVH prepend the "="). Guarded so plain numbers
+  // ("500", "-3.14") still classify as NUMERIC.
+  if (looksLikeArithmeticExpression(trimmed.replace(/\s+/g, ''))) {
+    return { kind: 'EQUATION', annexRoman: null };
+  }
+
   // 4. Plain numeric value
   if (!isNaN(Number(trimmed))) {
     return { kind: 'NUMERIC', annexRoman: null };
@@ -78,13 +97,24 @@ export function classifyFormula(raw: string): FormulaClassification {
 
 /**
  * Returns true if the formula string (possibly with "=" prefix) is a simple
- * annex reference.  Used by shared-mapping.ts to infer `baseDeCalculoRef`.
+ * BARE annex reference — "AnexoI" / "=AnexoI" (WITHOUT the Total prefix).
+ * Used by shared-mapping.ts to infer `baseDeCalculoRef` and route to
+ * IMPORTAR_ANEXO (prefix smart-resolve).
+ *
+ * FP-FORMULA-004 (Misión Fichas de Costo): "=TotalAnexoX" does NOT match —
+ * the Total-prefixed form means "TOTAL of the annex" and must stay on the
+ * FORMULA path, where the engine context resolves TotalAnexoX to the whole
+ * annex total. Before this fix "=TotalAnexoI" was routed to IMPORTAR_ANEXO,
+ * which tried to match the ROW'S OWN classification inside the annex —
+ * rows like 8.1.2 have no annex rows → silent 0 instead of the annex total.
  */
 export function isSimpleAnnexRef(formulaMaybeWithEquals: string): false | string {
   const stripped = formulaMaybeWithEquals.replace(/^=\s*/, '').trim();
-  const m = stripped.match(ANNEX_REF_RE);
+  // Bare form only: no 'Total' prefix (ANNEX_REF_RE allows it, but the
+  // IMPORTAR_ANEXO routing must not capture it).
+  const m = stripped.match(/^[Aa]nexo([IVXLC]+)$/);
   if (m && !stripped.includes(' ')) {
-    return m[2].toUpperCase();
+    return m[1].toUpperCase();
   }
   return false;
 }

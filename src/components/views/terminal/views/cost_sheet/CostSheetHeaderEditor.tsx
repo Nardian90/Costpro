@@ -241,6 +241,21 @@ const CostSheetHeaderEditor: React.FC<CostSheetHeaderEditorProps> = ({
     setCollapsedGroups((prev) => ({ ...prev, [groupTitle]: !prev[groupTitle] }));
   };
 
+  // MISIÓN FICHAS DE COSTO §3A: secuencia de campos editables según el orden
+  // visual (respeta grupos contraídos) — permite «Enter» avanza al siguiente
+  // campo, como en una hoja de cálculo: introducción ágil de datos.
+  const visibleFieldIds = FIELD_GROUPS
+    .filter(g => !collapsedGroups[g.title])
+    .flatMap(g => g.fields.filter(f => !f.readonly).map(f => f.id));
+
+  const focusNextField = (currentFieldId: string) => {
+    const idx = visibleFieldIds.indexOf(currentFieldId);
+    if (idx < 0) return;
+    const next = visibleFieldIds[idx + 1];
+    if (!next) return;
+    setEditingField(next);
+  };
+
   const handleChange = (fieldId: string, value: string) => {
     updateValue(['header', fieldId], value);
   };
@@ -419,7 +434,11 @@ const CostSheetHeaderEditor: React.FC<CostSheetHeaderEditorProps> = ({
                               onChange={(e) => handleChange(field.id, e.target.value)}
                               onBlur={(e) => handleBlur(field.id, e.target.value, field.type, field.validate)}
                               onKeyDown={(e) => {
-                                if (e.key === 'Enter') handleBlur(field.id, editRawValue, field.type, field.validate);
+                                if (e.key === 'Enter') {
+                                  handleBlur(field.id, editRawValue, field.type, field.validate);
+                                  // §3A: Enter = guardar y pasar al siguiente campo
+                                  focusNextField(field.id);
+                                }
                                 if (e.key === 'Escape') setEditingField(null);
                               }}
                               aria-label={field.label}

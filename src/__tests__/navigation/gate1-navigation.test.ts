@@ -652,7 +652,9 @@ describe('GATE 1.4R.1 — Mapeo de segundo nivel compartido (módulo ↔ móvil)
     expect(moduleTabForCostSection('annex-I')).toBe('main');
     expect(moduleTabForCostSection('view-assisted')).toBe('main');
     expect(moduleTabForCostSection('gen-easy')).toBe('gen-easy');
-    expect(moduleTabForCostSection('massive-gen')).toBe('massive-gen');
+    // MISIÓN FICHAS DE COSTO 2026-12-01 §1: el tab Masiva se retiró del rail;
+    // 'massive-gen' (deep-links/paleta) se resuelve dentro de «Generar».
+    expect(moduleTabForCostSection('massive-gen')).toBe('gen-easy');
     expect(moduleTabForCostSection('cost-analytics')).toBe('cost-analytics');
     expect(moduleTabForCostSection('arena-fc')).toBe('arena-fc');
     expect(moduleTabForCostSection('steel-calculator')).toBe('steel-calculator');

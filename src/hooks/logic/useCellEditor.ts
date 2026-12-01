@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import { useCostSheetStore } from '@/store/cost-sheet-store';
 import { isResultRow } from '@/lib/cost-engine/constants';
 import reinicioTemplate from '@/lib/data/costpro-reinicio';
+import { computeCellUpdates, type CellField } from '@/lib/cost-engine/cell-updates';
 import type {
   CostSheetRow,
   CostSheetSection,
@@ -51,10 +52,6 @@ export interface UseCellEditorReturn {
 }
 
 // ── Internal constants ───────────────────────────────────────────────
-
-const FIJO_METHODS = new Set(['FIJO', 'MANUAL', 'ValorFijo']);
-
-import { classifyFormula } from '@/lib/cost-engine/formula-classifier';
 
 const DEFAULT_CALC: CalculatedRowValue = {
   total: 0,
@@ -115,6 +112,12 @@ export function buildFormulaSuggestions(
     { label: 'SUMA', value: 'SUMA(', description: 'Suma de valores' },
     { label: 'PCT', value: 'PCT(', description: 'Porcentaje de un valor' },
     { label: 'hijos', value: 'hijos', description: 'Referencia a filas hijas' },
+    // MISIÓN FICHAS DE COSTO §3C/§7: funciones de anexos visibles en las
+    // sugerencias — el usuario no debe memorizar la sintaxis.
+    { label: 'TotalAnexo', value: 'TotalAnexo', description: 'Total de un anexo (ej. TotalAnexoI)' },
+    { label: 'SUM_ANEXO', value: `SUM_ANEXO('I','1.1')`, description: "Suma de una fila del anexo: SUM_ANEXO('anexo','clasificación')" },
+    { label: 'GET_ANEXO_DATO', value: `GET_ANEXO_DATO('I','1.1','importe')`, description: "Dato concreto de una fila de anexo" },
+    { label: 'ROUND2', value: 'ROUND2(', description: 'Redondeo a 2 decimales' },
   );
 
   return list;
@@ -189,61 +192,16 @@ export function useCellEditor(): UseCellEditorReturn {
 
   const saveVH = useCallback(
     (path: StorePath, val: string) => {
-      const cls = classifyFormula(val);
-      if (cls.kind === 'EQUATION' || cls.kind === 'ENGINE_FUNC') {
-        // Explicit "=..." or engine function without "=" (e.g. "=PCT(vh('2.1.1'), 9.09)")
-        const formulaStr = cls.kind === 'ENGINE_FUNC' ? '=' + val.trim() : val.trim();
-        setFields(path, { vhFormula: formulaStr, valorHistorico: 0 });
-      } else if (cls.kind === 'ANNEX_REF') {
-        // Bare annex ref without "=" (e.g. "AnexoI") — store as formula
-        const formulaStr = '=' + val.trim();
-        setFields(path, { vhFormula: formulaStr, valorHistorico: 0 });
-      } else {
-        // NUMERIC, EMPTY, or unrecognised → store as fixed value
-        setFields(path, { vhFormula: null, valorHistorico: parseFloat(val) || 0 });
-      }
+      // FP-FORMULA-001: lógica extraída a computeCellUpdates (compartida con
+      // la vista previa del Editor de Cálculo — nunca dos pipelines).
+      setFields(path, computeCellUpdates({} as CostSheetRow, val, 'vh' as CellField));
     },
     [setFields],
   );
 
   const saveTotal = useCallback(
     (path: StorePath, row: CostSheetRow, val: string) => {
-      const cls = classifyFormula(val);
-      const trimmed = val.trim();
-
-      if (cls.kind === 'EQUATION' || cls.kind === 'ENGINE_FUNC' || cls.kind === 'ANNEX_REF') {
-        // ── Formula path (any recognised formula: "=ref('1.1')", "ref('12.1')*0.3", "AnexoI") ──
-        const formulaStr = trimmed.startsWith('=') ? trimmed : '=' + trimmed;
-        const updates: Record<string, string | number | boolean | null> = {
-          formula: formulaStr,
-          totalFormula: formulaStr,
-        };
-        if (row.calculationMethod && FIJO_METHODS.has(row.calculationMethod)) {
-          updates.calculationMethod = 'FORMULA';
-        }
-        // Set baseDeCalculoRef for IMPORTAR_ANEXO routing when annex ref detected
-        if (cls.annexRoman) {
-          updates.baseDeCalculoRef = cls.annexRoman;
-        }
-        setFields(path, updates);
-      } else {
-        // ── Fixed numeric value (e.g. "500", "0", "3.14") ──
-        const numericVal = parseFloat(trimmed);
-        const updates: Record<string, string | number | boolean | null> = {
-          formula: null,
-          totalFormula: null,
-          total: numericVal || 0,
-          // CRITICAL FIX: write to valorHistorico so the engine FIJO path reads it.
-          // The engine computes `total = vh` for FIJO rows, where vh = valorHistorico.
-          valorHistorico: numericVal || 0,
-          calculationMethod: 'FIJO',
-          baseDeCalculoRef: null,
-        };
-        if ('baseRef' in row) {
-          updates.baseRef = null;
-        }
-        setFields(path, updates);
-      }
+      setFields(path, computeCellUpdates(row, val, 'total'));
     },
     [setFields],
   );

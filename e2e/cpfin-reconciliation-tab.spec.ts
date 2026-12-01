@@ -15,22 +15,19 @@
  * Ejecutar: npx playwright test e2e/cpfin-reconciliation-tab.spec.ts --project=core
  */
 import { test, expect } from '@playwright/test';
-import { signIn, sb, ADMIN_EMAIL, ADMIN_PASS } from './fixtures/session.fixture';
+import { signIn, sb, injectSession, ADMIN_EMAIL, ADMIN_PASS } from './fixtures/session.fixture';
+import type { Session } from './fixtures/session.fixture';
 
 test.describe('CP-FIN-REC-001 · Conciliación operativa-contable', () => {
-  let adminToken: string;
   let adminId: string;
   let storeId: string;
-  let authStorage: string;
+  let adminSession: Session;
   // P1-5 (hardening 111): ámbito EXACTO del run — nada de comodines por nombre.
   // La tienda es la del propio run (E2E_PILOT_STORE_A, exportado por
   // run-env/global-setup); el beforeAll y el afterAll usan el MISMO scope.
   const PILOT_A = process.env.E2E_PILOT_STORE_A || '';
   const PILOT_A_NAME = process.env.E2E_PILOT_A_NAME || '';
   let preCounts: { productos: number; ventas: number; pagos: number };
-  const SUPA_REF = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').match(
-    /https?:\/\/([a-z0-9]+)\.supabase\.co/,
-  )?.[1] as string;
 
   test.beforeAll(async () => {
     // Fail-closed: sin piloto del run CON NOMBRE del run no se escribe NADA
@@ -42,7 +39,14 @@ test.describe('CP-FIN-REC-001 · Conciliación operativa-contable', () => {
       throw new Error('[cpfin-reconciliation-tab] aborta: requiere el piloto del run aislado (E2E_PILOT_STORE_A + E2E_PILOT_A_NAME) — no se puede determinar la tienda del run actual');
     }
     const admin = await signIn(ADMIN_EMAIL, ADMIN_PASS);
-    adminToken = admin.token;
+    // E2E-FLAKE (auditoría PR #1768, 2026-12-01): la sesión se inyecta en
+    // cada test con injectSession (helper canónico de session.fixture), que
+    // pre-siembra TAMBIÉN el consentimiento de cookies — el banner GDPR
+    // (fixed bottom-0 z-50) intercepta los pointer events de la mitad
+    // inferior de la vista (reproducido en CI: click sobre «Ingresos por
+    // ventas» bloqueado por «Consentimiento de cookies» subtree) y su
+    // [role="dialog"] rompe la strict-mode de selectores de modales.
+    adminSession = { token: admin.token, userId: admin.userId, email: admin.email, refreshToken: admin.refreshToken };
     adminId = admin.userId;
     // La tienda del run por ID EXPLÍCITO (nunca name ILIKE '*PILOT*', que
     // puede seleccionar pilotos persistentes de la BD compartida de E2E).
@@ -67,14 +71,6 @@ test.describe('CP-FIN-REC-001 · Conciliación operativa-contable', () => {
       await sb.insert('user_store_memberships', [{ user_id: adminId, store_id: storeId, role: 'admin', status: 'active' }]);
     }
     // Membresía admin en la tienda piloto
-    authStorage = JSON.stringify({
-      access_token: admin.token,
-      token_type: 'bearer',
-      expires_in: 3600,
-      expires_at: Math.floor(Date.now() / 1000) + 3600,
-      refresh_token: 'mock-refresh',
-      user: { id: admin.userId, email: ADMIN_EMAIL },
-    });
 
     // Línea base del run (para verificar en afterAll que TODO lo creado por
     // este spec vive en la tienda del run y que el cleanup la retira).
@@ -149,12 +145,8 @@ test.describe('CP-FIN-REC-001 · Conciliación operativa-contable', () => {
   });
 
   test('la pestaña existe, ejecuta bajo demanda y muestra la matriz con estados', async ({ page }) => {
-    await page.addInitScript(([key, val]: any) => {
-      window.localStorage.setItem(key, val);
-    }, [
-      `sb-${SUPA_REF}-auth-token`,
-      authStorage,
-    ]);
+    // E2E-FLAKE: injectSession pre-siembra sesión + consentimiento de cookies.
+    await injectSession(page, adminSession);
     await page.goto('/');
     await expect(page.locator('[aria-label="Cerrar sesión"]').first()).toBeVisible({ timeout: 45_000 });
     // CP-NAV-FINANCIAL-STATEMENTS-TOP-LEVEL-NAVIGATION-001: «Estados Financieros»
@@ -174,12 +166,8 @@ test.describe('CP-FIN-REC-001 · Conciliación operativa-contable', () => {
   });
 
   test('el detalle expandible muestra metodología y movimientos del mayor', async ({ page }) => {
-    await page.addInitScript(([key, val]: any) => {
-      window.localStorage.setItem(key, val);
-    }, [
-      `sb-${SUPA_REF}-auth-token`,
-      authStorage,
-    ]);
+    // E2E-FLAKE: injectSession pre-siembra sesión + consentimiento de cookies.
+    await injectSession(page, adminSession);
     await page.goto('/');
     await expect(page.locator('[aria-label="Cerrar sesión"]').first()).toBeVisible({ timeout: 45_000 });
     // CP-NAV-FINANCIAL-STATEMENTS-TOP-LEVEL-NAVIGATION-001: «Estados Financieros»
@@ -199,12 +187,13 @@ test.describe('CP-FIN-REC-001 · Conciliación operativa-contable', () => {
   });
 
   test('exporta Excel y PDF del mayor por categoría (PDF pide fechas)', async ({ page }) => {
-    await page.addInitScript(([key, val]: any) => {
-      window.localStorage.setItem(key, val);
-    }, [
-      `sb-${SUPA_REF}-auth-token`,
-      authStorage,
-    ]);
+    // E2E-FLAKE: presupuesto realista — shell (45s) + navegación + matriz
+    // (25s) + categorías ya supera el timeout por defecto de 60s bajo carga
+    // del runner/latencia de Supabase; 120s conserva el fail del test ante
+    // cuelgos reales sin matar corridas lentas legítimas.
+    test.setTimeout(120_000);
+    // E2E-FLAKE: injectSession pre-siembra sesión + consentimiento de cookies.
+    await injectSession(page, adminSession);
     await page.goto('/');
     await expect(page.locator('[aria-label="Cerrar sesión"]').first()).toBeVisible({ timeout: 45_000 });
     // CP-NAV-FINANCIAL-STATEMENTS-TOP-LEVEL-NAVIGATION-001: «Estados Financieros»
