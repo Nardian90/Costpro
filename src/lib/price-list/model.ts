@@ -20,6 +20,33 @@ import { applyOperationalPriceFilter, hasConfiguredPrice, NEUTRAL_OPERATIONAL_FI
 import type { ProductOperationalClass } from '@/types';
 import { formatLabeledCurrency } from '@/lib/utils';
 
+/**
+ * MEJORA 4.1 (ADN-OPS-SALES-IMPROVEMENTS-001) — Filtro por existencia.
+ *   · 'in_stock'   → stock disponible > 0 (comportamiento histórico del listado).
+ *   · 'out_of_stock' → stock disponible == 0 (regla del sistema: COALESCE 0).
+ *   · 'all'        → todos los productos activos, sin criterio de stock.
+ * El RPC get_products_for_pos computa stock_current = SUM(inventory) con
+ * COALESCE 0 → «sin existencia» es exactamente stock 0 (no existe stock
+ * «desconocido» distinguible en esta fuente; si llegara a diferir, el filtro
+ * lo respeta: null/undefined se agrupa con 0). El filtro vive en el ÚNICO
+ * pipeline de selección → consulta, contador vivo, vista previa y PDF.
+ */
+export type StockPriceFilter = 'all' | 'in_stock' | 'out_of_stock';
+export const DEFAULT_STOCK_FILTER: StockPriceFilter = 'in_stock';
+
+export const STOCK_FILTER_LABELS: Record<StockPriceFilter, string> = {
+  all: 'Todos los productos',
+  in_stock: 'Con existencia',
+  out_of_stock: 'Sin existencia',
+};
+
+function stockMatches(item: PriceListSourceItem, stockFilter: StockPriceFilter): boolean {
+  const stock = item.stock_current ?? 0;
+  if (stockFilter === 'in_stock') return stock > 0;
+  if (stockFilter === 'out_of_stock') return stock <= 0;
+  return true; // 'all' — sin criterio de stock
+}
+
 /** Fila de origen (campos del RPC get_products_for_pos que usa el listado). */
 export interface PriceListSourceItem {
   id: string;
@@ -45,6 +72,12 @@ export interface PriceListRow {
    *  (motor real de Trabajadores y Comisiones) — solo cuando la columna está
    *  visible. Ausente/undefined = columna oculta; '—' = sin resolución. */
   commissionLabel?: string;
+  /**
+   * MEJORA 4.2: imagen REAL del producto (dataURL rasterizado con sus
+   * dimensiones naturales) — solo cuando «Incluir imágenes» está activo y el
+   * producto tiene fotografía. null = sin fotografía (nunca imagen artificial).
+   */
+  image?: { dataUrl: string; widthPx: number; heightPx: number } | null;
   id: string;
   skuLabel: string;            // SKU original o «—» (nunca la clave auxiliar)
   name: string;                // nombre del producto (identificación)
@@ -84,6 +117,10 @@ export interface PriceListModel {
     // CP-PRODUCT-COMMISSION-001 TAREA 2: columna «Comisión» visible — el PDF
     // ajusta su layout cuando lo está.
     showCommission?: boolean;
+    // MEJORA 4.1: filtro por existencia con el que el documento fue construido.
+    stockFilter: StockPriceFilter;
+    // MEJORA 4.2: «Incluir imágenes» — el PDF reserva la caja uniforme.
+    includeImages: boolean;
   };
 }
 
@@ -126,9 +163,11 @@ export function selectPriceListRows(
   items: readonly PriceListSourceItem[],
   range: SkuFilter,
   operationalFilter: OperationalPriceFilter = NEUTRAL_OPERATIONAL_FILTER,
+  /** MEJORA 4.1: filtro por existencia (default = comportamiento histórico). */
+  stockFilter: StockPriceFilter = DEFAULT_STOCK_FILTER,
 ): PriceListSourceItem[] {
   const available = items.filter(
-    (item) => item.is_active !== false && (item.stock_current ?? 0) > 0,
+    (item) => item.is_active !== false && stockMatches(item, stockFilter),
   );
   const matchingOps = applyOperationalPriceFilter(available, operationalFilter);
   return orderProductsBySku(matchingOps, range);
@@ -158,16 +197,31 @@ export function buildPriceListModel(opts: {
    *  fórmula propia (misión §2.2). */
   showCommission?: boolean;
   commissionResolver?: (item: PriceListSourceItem) => string | null;
+  /**
+   * MEJORA 4.1: filtro por existencia aplicado al ÚNICO pipeline (default
+   * = comportamiento histórico: stock > 0).
+   */
+  stockFilter?: StockPriceFilter;
+  /**
+   * MEJORA 4.2: incluir imágenes de producto en el documento. Las imágenes
+   * REALES (resueltas por el llamador en `imageResolver`) ocupan una caja
+   * uniforme; sin fotografía no se inventa ninguna.
+   */
+  includeImages?: boolean;
+  /** Resuelve la imagen (dataURL + dimensiones) de un producto seleccionado. */
+  imageResolver?: (item: PriceListSourceItem) => { dataUrl: string; widthPx: number; heightPx: number } | null | undefined;
 }): PriceListModel {
   const { items, store, range, generatedAt } = opts;
   const measureLines = opts.measureLines ?? (() => 1);
   const operationalFilter = opts.operationalFilter ?? NEUTRAL_OPERATIONAL_FILTER;
   const includeDescription = opts.includeDescription ?? true;
+  const stockFilter = opts.stockFilter ?? DEFAULT_STOCK_FILTER;
+  const includeImages = opts.includeImages === true;
 
   // ÚNICO pipeline de selección (CP-OPERATIONAL-CLASS-002 §7): la vista (chip
   // «N que cumplen los filtros») y el documento usan la MISMA función, por lo
   // que el contador siempre coincide con las filas del modelo generado.
-  const selected = selectPriceListRows(items, range, operationalFilter);
+  const selected = selectPriceListRows(items, range, operationalFilter, stockFilter);
   const totalRaw = items.filter(
     (item) => item.is_active !== false && (item.stock_current ?? 0) > 0,
   ).length;
@@ -175,6 +229,7 @@ export function buildPriceListModel(opts: {
     items,
     { from: null, to: null },
     operationalFilter,
+    stockFilter,
   ).length;
 
   // Reglas de SKU (§4.2): numéricos por valor, alfanuméricos después.
@@ -205,6 +260,10 @@ export function buildPriceListModel(opts: {
     ...(opts.showCommission
       ? { commissionLabel: opts.commissionResolver?.(item) ?? '—' }
       : {}),
+    // MEJORA 4.2: imagen real (solo con la opción activa y con fotografía).
+    ...(includeImages
+      ? { image: opts.imageResolver?.(item) ?? null }
+      : {}),
     lines: 1, // se recalcula con la geometría real en planPriceListPages
   }))
     .map((row) => ({ ...row, lines: measureLines(priceListCellText(row, includeDescription)) }));
@@ -227,6 +286,10 @@ export function buildPriceListModel(opts: {
       includeDescription,
       /** TAREA 2: el PDF ajusta su layout cuando la columna está visible. */
       showCommission: opts.showCommission === true,
+      /** MEJORA 4.1: el filtro por existencia queda declarado en el modelo. */
+      stockFilter,
+      /** MEJORA 4.2: el PDF reserva la caja de imagen cuando está activo. */
+      includeImages,
     },
   };
 }
@@ -246,6 +309,11 @@ export interface PriceListGeometry {
   rowExtraLineMm: number;
   /** Medidor de líneas de descripción (ancho real de la columna descripción). */
   measureLines: (description: string) => number;
+  /**
+   * MEJORA 4.2: alto mínimo de fila cuando el documento incluye imágenes
+   * (caja uniforme). 0/ausente = sin imágenes (layout histórico).
+   */
+  imageRowMm?: number;
 }
 
 export interface PriceListColumnPlan {
@@ -266,7 +334,10 @@ export interface PriceListPlan {
 /** Alto de una fila según sus líneas de descripción (nunca se parte). */
 function rowHeightMm(lines: number, geom: PriceListGeometry): number {
   const extra = Math.max(0, lines - 1) * geom.rowExtraLineMm;
-  return geom.rowBaseMm + extra;
+  const base = geom.rowBaseMm + extra;
+  // MEJORA 4.2: con imágenes, la fila nunca baja del alto de la caja uniforme.
+  const imageMin = geom.imageRowMm ?? 0;
+  return imageMin > 0 ? Math.max(base, imageMin) : base;
 }
 
 /**

@@ -50,7 +50,12 @@ export interface RatesConfirmationEvaluation {
   reason: RatesConfirmationNeededReason | null;
 }
 
-function ratesEqual(a: Record<string, number>, b: Record<string, number>): boolean {
+/**
+ * Compara dos mapas de tasas con la tolerancia canónica (4 decimales).
+ * Exportada para el hook de confirmación diaria y el panel «Tasas»
+ * (MEJORA 2 — ADN-OPS-SALES-IMPROVEMENTS-001).
+ */
+export function ratesEqual(a: Record<string, number>, b: Record<string, number>): boolean {
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
   for (const k of keys) {
     const va = a[k] ?? 0;

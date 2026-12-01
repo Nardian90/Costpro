@@ -49,7 +49,8 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Plus, Search, Loader2, Eye, RefreshCcw, Package, Undo2, Ban,
-  Factory, LayoutList, List, AlertTriangle, CheckCircle2,
+  Factory, LayoutList, List, AlertTriangle, CheckCircle2, PencilLine,
+  FileSearch, FileDown,
 } from 'lucide-react';
 import { cn, formatCurrency, formatDate, touch } from '@/lib/utils';
 import { supabase } from '@/lib/supabaseClient';
@@ -62,6 +63,9 @@ import { PrimaryButton, SecondaryButton } from '@/components/ui/atomic';
 import { ValeSalidaReverseModal } from './ValeSalidaReverseModal';
 import { ValeSalidaDetalleModal, type ValeSalidaDoc } from './ValeSalidaDetalleModal';
 import { ValeSalidaCreateModal } from './ValeSalidaCreateModal';
+// MEJORA 1.2: vista previa documental (MISMO sistema del Reporte Entrega).
+import { ValeSalidaPreviewModal } from './ValeSalidaPreviewModal';
+import { exportSc208ForVale } from '@/lib/legal/sc208';
 import { toast } from 'sonner';
 import { formatearCantidad } from '@/lib/inventory/kardexPeriod';
 
@@ -143,6 +147,14 @@ export default function ValesSalidaView() {
   const [createOpen, setCreateOpen] = useState(false);
   const [detalleDoc, setDetalleDoc] = useState<ValeSalidaDoc | null>(null);
   const [reverseTarget, setReverseTarget] = useState<ValeSalidaDoc | null>(null);
+  // MEJORA 1.1 (ADN-OPS-SALES-IMPROVEMENTS-001): vale «En Revisión» abierto
+  // para continuar su edición (mismo modal del flujo de creación, en modo
+  // edición — conserva identificador, numeración y estado).
+  const [editTarget, setEditTarget] = useState<ValeSalidaDoc | null>(null);
+  // MEJORA 1.2: vale abierto en el visor documental (mismo sistema del
+  // Reporte Entrega → Vista previa) y exportación rápida a PDF.
+  const [previewTarget, setPreviewTarget] = useState<ValeSalidaDoc | null>(null);
+  const [exportandoId, setExportandoId] = useState<string | null>(null);
   // MISIÓN RES. 11 (2026-10-31): confirmación/anulación de vales En Revisión.
   const [confirmTarget, setConfirmTarget] = useState<ValeSalidaDoc | null>(null);
   const [voidTarget, setVoidTarget] = useState<ValeSalidaDoc | null>(null);
@@ -267,6 +279,36 @@ export default function ValesSalidaView() {
     queryClient.invalidateQueries({ queryKey: ['kardex'] });
     queryClient.invalidateQueries({ queryKey: ['product-kardex'] });
   }, [queryClient]);
+
+  // ── MEJORA 1.1: edición de vales «En Revisión» ──
+  // El mismo documento se recupera, se corrige y se guarda conservando su
+  // identificador, numeración y estado. Sin movimientos de inventario.
+  const handleActualizado = useCallback((resultado: { slip_number?: string; items_count?: number }) => {
+    queryClient.invalidateQueries({ queryKey: ['vales-salida'] });
+    queryClient.invalidateQueries({ queryKey: ['inventory'] });
+    queryClient.invalidateQueries({ queryKey: ['kardex'] });
+    queryClient.invalidateQueries({ queryKey: ['product-kardex'] });
+    toast.success(`Vale ${resultado.slip_number || ''} actualizado`, {
+      description: 'El documento conservó su identificador y sigue En Revisión: el stock NO se ha descontado.',
+    });
+    setEditTarget(null);
+    if (detalleDoc) setDetalleDoc(null);
+  }, [queryClient, detalleDoc]);
+
+  // ── MEJORA 1.2: exportación rápida a PDF por vale (solo lectura: no altera
+  // estado, inventario ni documentos; datos reales del vale seleccionado) ──
+  const handleExportarPdf = useCallback(async (d: ValeSalidaDoc) => {
+    if (exportandoId) return;
+    setExportandoId(d.id);
+    try {
+      await exportSc208ForVale(d, user?.activeStoreId, { incluirValores: true });
+      toast.success(`Modelo SC-2-08 generado (${d.slip_number})`);
+    } catch {
+      toast.error('No se pudo generar el PDF del vale. Intente nuevamente.', { duration: 9000 });
+    } finally {
+      setExportandoId(null);
+    }
+  }, [user?.activeStoreId, exportandoId]);
 
   // ── Confirmación de vale En Revisión (misión Res. 11, 2026-10-31) ──
   // Acción EXPLÍCITA con validaciones de servidor: la RPC confirm_vale_salida
@@ -465,6 +507,10 @@ export default function ValesSalidaView() {
           onDevolver={setReverseTarget}
           onConfirmar={setConfirmTarget}
           onAnular={setVoidTarget}
+          onEditar={setEditTarget}
+          onVisualizar={setPreviewTarget}
+          onExportarPdf={handleExportarPdf}
+          exportandoId={exportandoId}
         />
       ) : (
         <div className="grid gap-2">
@@ -477,6 +523,10 @@ export default function ValesSalidaView() {
               onDevolver={setReverseTarget}
               onConfirmar={setConfirmTarget}
               onAnular={setVoidTarget}
+              onEditar={setEditTarget}
+              onVisualizar={setPreviewTarget}
+              onExportarPdf={handleExportarPdf}
+              exportandoId={exportandoId}
             />
           ))}
         </div>
@@ -507,13 +557,17 @@ export default function ValesSalidaView() {
         </div>
       )}
 
-      {/* ── Flujo dedicado de creación (requisito 1/3) ── */}
+      {/* ── Flujo dedicado de creación (requisito 1/3) + MODO EDICIÓN de vales
+          «En Revisión» (MEJORA 1.1): un SOLO modal/editor documental; cuando
+          editTarget está presente abre con los datos del vale original. ── */}
       <ValeSalidaCreateModal
-        open={createOpen}
-        onClose={() => setCreateOpen(false)}
+        open={createOpen || !!editTarget}
+        onClose={() => { setCreateOpen(false); setEditTarget(null); }}
         storeId={storeId ?? null}
         storeName={storeName}
         onEmitido={handleEmitido}
+        valeEditar={editTarget}
+        onActualizado={handleActualizado}
       />
 
       {/* ── Documento real (requisito 7/8) ── */}
@@ -524,6 +578,16 @@ export default function ValesSalidaView() {
         storeName={storeName}
         canReverse={canActInStore}
         onReverse={v => { setDetalleDoc(null); setReverseTarget(v); }}
+        onEdit={v => { setDetalleDoc(null); setEditTarget(v); }}
+      />
+
+      {/* ── MEJORA 1.2: visor documental (mismo sistema del Reporte Entrega →
+          Vista previa). Funciona con TODOS los estados, incluidos los vales
+          guardados «En Revisión». Solo lectura: no altera estado ni inventario. ── */}
+      <ValeSalidaPreviewModal
+        open={!!previewTarget}
+        onClose={() => setPreviewTarget(null)}
+        vale={previewTarget}
       />
 
       {/* ── Devolución (endpoint existente /api/vale-salida/[id]/reverse) ── */}
@@ -647,6 +711,10 @@ function TarjetaVale({
   onDevolver,
   onConfirmar,
   onAnular,
+  onEditar,
+  onVisualizar,
+  onExportarPdf,
+  exportandoId,
 }: {
   vale: ValeSalidaDoc;
   canActInStore: boolean;
@@ -654,6 +722,10 @@ function TarjetaVale({
   onDevolver: (d: ValeSalidaDoc) => void;
   onConfirmar: (d: ValeSalidaDoc) => void;
   onAnular: (d: ValeSalidaDoc) => void;
+  onEditar: (d: ValeSalidaDoc) => void;
+  onVisualizar: (d: ValeSalidaDoc) => void;
+  onExportarPdf: (d: ValeSalidaDoc) => void;
+  exportandoId: string | null;
 }) {
   const itemCount = d.items?.length ?? 0;
   return (
@@ -698,6 +770,50 @@ function TarjetaVale({
             <Eye className="w-4 h-4" aria-hidden="true" />
             <span className="hidden sm:inline">Ver</span>
           </Button>
+          {/* MEJORA 1.2: Visualizar (visor documental del Reporte Entrega) y
+              Exportar PDF por vale — solo lectura, sin alterar estado/inventario. */}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onVisualizar(d)}
+            className="h-10 px-3.5 rounded-lg gap-1.5 text-xs font-bold border-primary/60! bg-primary/10! text-primary hover:bg-primary! hover:text-white!"
+            title="Vista previa del documento (mismo visor del Reporte Entrega)"
+            aria-label={`Visualizar documento del vale ${d.slip_number}`}
+          >
+            <FileSearch className="w-4 h-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Visualizar</span>
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onExportarPdf(d)}
+            disabled={exportandoId === d.id}
+            className="h-10 px-3.5 rounded-lg gap-1.5 text-xs font-bold"
+            title="Exportar el documento a PDF (SC-2-08 valorizado)"
+            aria-label={`Exportar PDF del vale ${d.slip_number}`}
+          >
+            {exportandoId === d.id
+              ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              : <FileDown className="w-4 h-4" aria-hidden="true" />}
+            <span className="hidden sm:inline">PDF</span>
+          </Button>
+          {/* MEJORA 1.1: «Continuar edición» — recupera el vale En Revisión
+              para corregir observaciones, añadir/quitar productos y cantidades
+              (mismo documento; sin movimientos de inventario). Solo vales
+              'pending' (los demás estados son terminales para edición). */}
+          {d.status === 'pending' && canActInStore && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onEditar(d)}
+              className="h-10 px-3.5 rounded-lg gap-1.5 text-xs font-bold border-primary/60! bg-primary/10! text-primary hover:bg-primary! hover:text-white!"
+              title="Continuar la edición del vale en revisión (mismo documento e identificador)"
+              aria-label={`Continuar edición del vale ${d.slip_number}`}
+            >
+              <PencilLine className="w-4 h-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Continuar edición</span>
+            </Button>
+          )}
           {/* MISIÓN RES. 11 (2026-10-31) — vale En Revisión: Confirmar (acción
               explícita que descuenta stock) y Anular (sin efectos en stock). */}
           {d.status === 'pending' && canActInStore && (
@@ -761,6 +877,10 @@ function TablaVales({
   onDevolver,
   onConfirmar,
   onAnular,
+  onEditar,
+  onVisualizar,
+  onExportarPdf,
+  exportandoId,
 }: {
   vales: ValeSalidaDoc[];
   sortKey: 'created_at' | 'total_cost';
@@ -771,6 +891,10 @@ function TablaVales({
   onDevolver: (d: ValeSalidaDoc) => void;
   onConfirmar: (d: ValeSalidaDoc) => void;
   onAnular: (d: ValeSalidaDoc) => void;
+  onEditar: (d: ValeSalidaDoc) => void;
+  onVisualizar: (d: ValeSalidaDoc) => void;
+  onExportarPdf: (d: ValeSalidaDoc) => void;
+  exportandoId: string | null;
 }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-border bg-card">
@@ -840,6 +964,45 @@ function TablaVales({
                     <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                     <span className="hidden lg:inline">Ver</span>
                   </Button>
+                  {/* MEJORA 1.2: Visualizar (visor del Reporte Entrega) + Exportar
+                      PDF por vale — solo lectura, sin alterar estado/inventario. */}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => onVisualizar(d)}
+                    className="h-8 px-2.5 rounded-lg gap-1 text-[10px] font-black uppercase border-primary/60! bg-primary/10! text-primary hover:bg-primary! hover:text-white!"
+                    title="Vista previa del documento (mismo visor del Reporte Entrega)"
+                    aria-label={`Visualizar documento del vale ${d.slip_number}`}
+                  >
+                    <FileSearch className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span className="hidden lg:inline">Documento</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => onExportarPdf(d)}
+                    disabled={exportandoId === d.id}
+                    className="h-8 w-8 p-0 rounded-lg"
+                    title="Exportar el documento a PDF (SC-2-08 valorizado)"
+                    aria-label={`Exportar PDF del vale ${d.slip_number}`}
+                  >
+                    {exportandoId === d.id
+                      ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                      : <FileDown className="w-3.5 h-3.5" aria-hidden="true" />}
+                  </Button>
+                  {d.status === 'pending' && canActInStore && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => onEditar(d)}
+                      className="h-8 px-2.5 rounded-lg gap-1 text-[10px] font-black uppercase border-primary/60! bg-primary/10! text-primary hover:bg-primary! hover:text-white!"
+                      title="Continuar la edición del vale en revisión (mismo documento e identificador)"
+                      aria-label={`Continuar edición del vale ${d.slip_number}`}
+                    >
+                      <PencilLine className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span className="hidden lg:inline">Editar</span>
+                    </Button>
+                  )}
                   {d.status === 'pending' && canActInStore && (
                     <>
                       <Button

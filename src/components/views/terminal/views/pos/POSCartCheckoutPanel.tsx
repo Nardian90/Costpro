@@ -26,6 +26,9 @@ import { POSPortalModal } from "./POSPortalModal";
 // identidad del pagador (nombre/CI/teléfono) — el MISMO componente que Cajero
 // Express: una sola implementación, misma conducta garantizada (FASE 3).
 import { TransferIdentityFields } from "./TransferIdentityFields";
+// MEJORA 3.2 (ADN-OPS-SALES-IMPROVEMENTS-001): selector compartido de
+// modalidad de la transferencia — MISMA implementación que Cajero Express.
+import { TransferModeSelector } from "./TransferModeSelector";
 import { getPaymentLabel as getPaymentLabelUnified, getPaymentIcon, getPaymentColor } from "./PaymentMethodSelector";
 // MISIÓN FECHA OPERATIVA (2026-10-17): selector de fecha económica + estado de turno.
 import { POSOperationDateSection, usePosSaleDate } from "./POSOperationDateSection";
@@ -160,6 +163,10 @@ export function POSCartCheckoutPanel({
   // al payload como sale_notes → p_notes → transactions.notes; no altera
   // importes ni cálculos del carrito.
   const [saleNotes, setSaleNotes] = useState("");
+  // MEJORA 3.2 (ADN-OPS-SALES-IMPROVEMENTS-001): modalidad de la transferencia
+  // — false = RECIBIDA (predeterminada, flujo histórico); true = crear CUENTA
+  // POR COBRAR (venta a empresa con pago demorado; sin N.º de operación).
+  const [transferPending, setTransferPending] = useState(false);
   const [cashReceived, setCashReceived] = useState("");
   // MISIÓN MULTIMONEDA (2026-10-23): moneda del BILLETE RECIBIDO — el cliente
   // puede entregar efectivo físico en USD (p.ej. billete de $10) aunque la
@@ -389,6 +396,8 @@ export function POSCartCheckoutPanel({
 
   const handleConfirmCheckout = () => {
     setShowCheckoutConfirm(false);
+    // MEJORA 3.2: la modalidad viaja al checkout (cuenta por cobrar →
+    // create_sale_v2 p_transfer_pending; la deuda nace ligada a la venta).
     // MISIÓN IMPRESIÓN TÉRMICA: se reenvía el vuelto que ESTE panel calcula
     // (cashReceivedNum - totalCashCup, línea 167) — cero aritmética nueva;
     // el recibo imprime «Efectivo recibido» y «Cambio» solo si aplica.
@@ -404,8 +413,12 @@ export function POSCartCheckoutPanel({
             settlement: settlement?.settlement ?? undefined,
             // CP-LOG-UNIFICATION-001 (§5.2): nota general de la venta.
             saleNotes: saleNotes.trim() || null,
+            // MEJORA 3.2: transferencia pendiente → cuenta por cobrar.
+            transferPending,
           }
-        : (saleNotes.trim() ? { saleNotes: saleNotes.trim() } : null);
+        : (saleNotes.trim()
+            ? { saleNotes: saleNotes.trim(), transferPending }
+            : (transferPending ? { transferPending } : null));
     onCheckout(
       derivedPaymentMethod,
       discount && discount.value > 0 ? discount : null,
@@ -476,7 +489,10 @@ export function POSCartCheckoutPanel({
   // Transf. Exterior) con importe > 0 debe llevar SU número de operación.
   // Bloquea la confirmación con mensaje accionable (la referencia se persiste
   // por pago en payment_transactions.reference — es parte del comprobante).
+  // MEJORA 3.2: con «Crear cuenta por cobrar» el N.º de operación NO existe
+  // todavía (transferencia pendiente) — no se exige (el RPC revalida igual).
   const missingTransferReferences = (() => {
+    if (transferPending) return false;
     const its = useCartStore.getState().items;
     return its.some(i =>
       (i.payments || []).some(p =>
@@ -1248,6 +1264,16 @@ export function POSCartCheckoutPanel({
                   </p>
                 )}
               </div>
+            )}
+            {/* MEJORA 3.2: selector de modalidad de la transferencia (recibida
+                vs cuenta por cobrar) — MISMA implementación que Cajero
+                Express; solo cuando la venta incluye transferencia. */}
+            {saleHasTransfer && (
+              <TransferModeSelector
+                pending={transferPending}
+                onChange={setTransferPending}
+                disabled={isProcessing}
+              />
             )}
             {/* CP-LOG-UNIFICATION-001 (§5.2): nota general de la venta —
                 observación opcional de toda la operación (cliente, entrega,

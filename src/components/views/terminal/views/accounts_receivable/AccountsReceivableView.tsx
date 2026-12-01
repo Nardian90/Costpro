@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
-import { Clock, AlertTriangle, CheckCircle2, TrendingUp, Search, Download, Phone, Table2, List } from 'lucide-react';
+import { Clock, AlertTriangle, CheckCircle2, TrendingUp, Search, Download, Phone, Table2, List, HandCoins, Loader2, X } from 'lucide-react';
+import { toast } from 'sonner';
 import { cn, formatCurrency } from '@/lib/utils';
 import { useAuthStore } from '@/store';
 import { StateRenderer } from '@/components/ui/StateRenderer'; // CP-CI-006 U1: estados canónicos
@@ -40,6 +41,8 @@ const PAYMENT_STATUS_LABELS: Record<string, string> = {
 
 interface Receivable {
   id: string;
+  /** MEJORA 3.2: 'sale' = venta con transferencia pendiente (cobro posterior). */
+  source?: 'order' | 'sale';
   order_number: string;
   customer_name: string;
   customer_phone: string | null;
@@ -78,6 +81,8 @@ export default function AccountsReceivableView() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  // MEJORA 3.2: venta con cuenta por cobrar seleccionada para el COBRO POSTERIOR.
+  const [collectTarget, setCollectTarget] = useState<Receivable | null>(null);
   const { user } = useAuthStore();
   const storeId = user?.activeStoreId || '';
 
@@ -319,6 +324,7 @@ export default function AccountsReceivableView() {
                 <th className="p-3 text-right">Saldo</th>
                 <th className="p-3 text-center hidden sm:table-cell">Días</th>
                 <th className="p-3 text-center">Estado</th>
+                <th className="p-3 text-center">Acciones</th>
               </tr>
             </thead>
             <tbody>
@@ -327,7 +333,14 @@ export default function AccountsReceivableView() {
                   'border-b border-border/30 hover:bg-muted/20 transition-colors',
                   i % 2 === 1 && 'bg-muted/5'
                 )}>
-                  <td className="p-3 font-bold text-success text-xs whitespace-nowrap">{r.order_number}</td>
+                  <td className="p-3 font-bold text-success text-xs whitespace-nowrap">
+                    {r.order_number}
+                    {r.source === 'sale' && (
+                      <span className="ml-1.5 inline-block rounded bg-primary/10 text-primary px-1 py-0.5 text-[8px] font-black uppercase align-middle">
+                        Venta
+                      </span>
+                    )}
+                  </td>
                   <td className="p-3">
                     <div className="font-bold text-xs truncate max-w-[150px]">{r.customer_name}</div>
                     {r.customer_phone && (
@@ -361,6 +374,22 @@ export default function AccountsReceivableView() {
                       {PAYMENT_STATUS_LABELS[r.payment_status] || r.payment_status}
                     </span>
                   </td>
+                  <td className="p-3 text-center">
+                    {/* MEJORA 3.2: cobro posterior de la venta a cuenta. */}
+                    {r.source === 'sale' && r.balance > 0.01 ? (
+                      <button
+                        onClick={() => setCollectTarget(r)}
+                        className="inline-flex items-center gap-1 px-2 py-1.5 min-h-[36px] rounded-lg border border-success/50 bg-success/10 text-success text-[9px] font-black uppercase hover:bg-success hover:text-success-foreground transition-colors"
+                        aria-label={`Registrar cobro de la venta ${r.order_number}`}
+                        title="Registrar el cobro de esta cuenta por cobrar"
+                      >
+                        <HandCoins className="w-3 h-3" />
+                        Cobrar
+                      </button>
+                    ) : (
+                      <span className="text-muted-foreground text-[9px]">—</span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -369,7 +398,7 @@ export default function AccountsReceivableView() {
                 <tr className="bg-foreground/10 border-t-2 border-foreground/30 font-black">
                   <td colSpan={5} className="p-3 uppercase text-xs tracking-widest text-right">Total Saldo por Cobrar:</td>
                   <td className="p-3 text-right tabular-nums text-destructive">{formatCurrency(kpis.totalPending)}</td>
-                  <td colSpan={2}></td>
+                  <td colSpan={3}></td>
                 </tr>
               </tfoot>
             )}
@@ -377,6 +406,193 @@ export default function AccountsReceivableView() {
         </div>
         )}
       </StateRenderer>
+
+      {/* MEJORA 3.2: modal de cobro posterior de la cuenta por cobrar de una
+          venta (transferencia pendiente). La RPC register_sale_receivable_payment
+          inserta el pago real y contabiliza el asiento (Dr banco/caja, Cr CxC). */}
+      <SaleCollectModal
+        target={collectTarget}
+        onClose={() => setCollectTarget(null)}
+        onCollected={() => { setCollectTarget(null); fetchData(); }}
+      />
+    </div>
+  );
+}
+
+// ── MEJORA 3.2: modal de cobro posterior de una venta a cuenta ──────────────
+function SaleCollectModal({
+  target,
+  onClose,
+  onCollected,
+}: {
+  target: Receivable | null;
+  onClose: () => void;
+  onCollected: () => void;
+}) {
+  const [amount, setAmount] = useState('');
+  const [method, setMethod] = useState<'cash' | 'transfer'>('transfer');
+  const [reference, setReference] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  // Al abrir: monto propuesto = saldo pendiente completo.
+  useEffect(() => {
+    if (target) {
+      setAmount(String(Math.round((target.balance + Number.EPSILON) * 100) / 100));
+      setMethod('transfer');
+      setReference('');
+    }
+  }, [target]);
+
+  if (!target) return null;
+
+  const amountNum = parseFloat(amount) || 0;
+  const invalid = amountNum <= 0 || amountNum > target.balance + 0.01;
+
+  const submit = async () => {
+    if (invalid || submitting) return;
+    setSubmitting(true);
+    try {
+      const token = useAuthStore.getState().token;
+      const res = await fetch('/api/accounts-receivable/collect', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          transaction_id: target.id,
+          amount: amountNum,
+          payment_method: method,
+          currency: 'CUP',
+          exchange_rate: 1.0,
+          reference: reference.trim() || null,
+          idempotency_key: `collect-${target.id}-${Date.now()}`,
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        toast.error(json?.error || `No se pudo registrar el cobro (HTTP ${res.status})`, { duration: 9000 });
+        return;
+      }
+      const status = json?.sale_payment_status;
+      toast.success(`Cobro registrado (${target.order_number})`, {
+        description: status === 'paid'
+          ? 'La cuenta por cobrar quedó completamente saldada.'
+          : 'Cobro parcial registrado; la venta sigue con saldo pendiente.',
+      });
+      onCollected();
+    } catch {
+      toast.error('No se pudo registrar el cobro. Intente nuevamente.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-background/90 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="sale-collect-title"
+    >
+      <div className="w-full max-w-md bg-card border border-border/50 rounded-3xl shadow-2xl p-5">
+        <div className="flex items-start gap-3 mb-4">
+          <div className="w-10 h-10 rounded-full bg-success/10 flex items-center justify-center shrink-0">
+            <HandCoins className="w-5 h-5 text-success" />
+          </div>
+          <div className="flex-1">
+            <h2 id="sale-collect-title" className="text-sm font-black uppercase leading-snug">
+              Registrar cobro — Venta {target.order_number}
+            </h2>
+            <p className="text-[10px] text-muted-foreground mt-1">
+              {target.customer_name} · saldo pendiente {formatCurrency(target.balance)} CUP
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-muted"
+            aria-label="Cerrar"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="space-y-3">
+          <div>
+            <label htmlFor="collect-amount" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+              Importe a cobrar (CUP)
+            </label>
+            <input
+              id="collect-amount"
+              type="number"
+              min="0"
+              step="0.01"
+              max={target.balance}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="w-full mt-1 rounded-xl border border-border bg-background px-3 py-2.5 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-success/30"
+              aria-invalid={invalid}
+            />
+            {invalid && (
+              <p role="alert" className="text-[10px] text-destructive mt-1">
+                El importe debe ser mayor que cero y no exceder el saldo ({formatCurrency(target.balance)}).
+              </p>
+            )}
+          </div>
+          <div>
+            <label htmlFor="collect-method" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+              Medio del cobro
+            </label>
+            <select
+              id="collect-method"
+              value={method}
+              onChange={(e) => setMethod(e.target.value as 'cash' | 'transfer')}
+              className="w-full mt-1 h-11 rounded-xl border border-border bg-background px-3 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-success/30"
+            >
+              <option value="transfer">Transferencia (banco)</option>
+              <option value="cash">Efectivo (caja)</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="collect-ref" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+              Referencia de la operación (opcional)
+            </label>
+            <input
+              id="collect-ref"
+              type="text"
+              value={reference}
+              onChange={(e) => setReference(e.target.value.slice(0, 400))}
+              maxLength={400}
+              placeholder="N.º de transferencia o comprobante…"
+              className="w-full mt-1 rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-success/30"
+            />
+          </div>
+        </div>
+
+        <div className="mt-4 space-y-2">
+          <button
+            type="button"
+            onClick={() => void submit()}
+            disabled={submitting || invalid}
+            className="w-full min-h-[44px] px-4 rounded-xl bg-success text-success-foreground text-xs font-black uppercase hover:bg-success/90 disabled:opacity-50 flex items-center justify-center gap-2"
+            aria-label="Registrar el cobro de la cuenta por cobrar"
+          >
+            {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <HandCoins className="w-4 h-4" />}
+            {submitting ? 'Registrando…' : 'Registrar cobro'}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full min-h-[36px] text-[10px] font-bold uppercase text-muted-foreground hover:text-foreground"
+          >
+            Cancelar
+          </button>
+        </div>
+        <p className="text-[9px] text-muted-foreground text-center mt-1">
+          El cobro registra el pago real y su asiento contable; actualiza el saldo de la venta sin duplicar ingresos.
+        </p>
+      </div>
     </div>
   );
 }

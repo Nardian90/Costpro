@@ -87,6 +87,9 @@ export function usePOSCheckout() {
     // la venta (opcional) — viaja al payload como sale_notes → p_notes →
     // transactions.notes. Observación de TODA la operación, no de una línea.
     saleNotes?: string | null;
+    // MEJORA 3.2B (ADN-OPS-SALES-IMPROVEMENTS-001): modalidad de la
+    // transferencia — true = cuenta por cobrar (transferencia PENDIENTE).
+    transferPending?: boolean;
   } | null>(null);
 
   const {
@@ -131,8 +134,12 @@ export function usePOSCheckout() {
       } | null,
       // MISIÓN-FLEX: datos del modal "Descuadre de tasa" cuando el cajero
       // confirmó continuar con la diferencia (se registra como incidencia).
+      // MEJORA 3.2B (ADN-OPS-SALES-IMPROVEMENTS-001): transferPending — la
+      // porción de transferencia se registra como CUENTA POR COBRAR (venta
+      // con pago demorado; sin exigir número de operación inexistente).
       checkoutOpts?: {
         rateWarning?: { totalCup: number; totalPaidCup: number } | null;
+        transferPending?: boolean;
       } | null,
     ) => {
       if (!user?.activeStoreId || !user?.id) return;
@@ -397,6 +404,11 @@ export function usePOSCheckout() {
               // CP-POS-002 (D1): llave ESTABLE (generada una sola vez por
               // confirmación, persistida en el outbox antes del envío).
               idempotency_key: idempotencyKey,
+              // MEJORA 3.2B: transferencia PENDIENTE → cuenta por cobrar
+              // (create_sale_v2 p_transfer_pending). Clave CONDICIONAL:
+              // solo viaja cuando el flujo la activa; sin ella la venta es
+              // idéntica al histórico (transferencia RECIBIDA).
+              ...(checkoutOpts?.transferPending ? { transfer_pending: true } : {}),
               items: items.map((i) => ({
                 product_id: i.product_id,
                 variant_id: i.variant_id ?? null,
@@ -692,6 +704,12 @@ export function usePOSCheckout() {
       // — la referencia es parte del comprobante del cobro y se persiste por
       // pago (payment_transactions.reference). Se valida ANTES de cualquier
       // guard para que el usuario complete el dato sin perder el flujo.
+      // MEJORA 3.2B: con «Crear cuenta por cobrar» la transferencia está
+      // PENDIENTE — el N.º de operación no existe todavía y no se exige (el
+      // RPC revalida con la misma regla p_transfer_pending).
+      if (paymentContext?.transferPending) {
+        // sin validación de referencia en modalidad cuenta por cobrar
+      } else {
       const missingRef = useCartStore.getState().items.some(i =>
         (i.payments || []).some(p =>
           (p.method === 'transfer' || p.method === 'external_transfer' || (p as any).method === 'zelle')
@@ -706,6 +724,7 @@ export function usePOSCheckout() {
         );
         return;
       }
+      } // fin else (modalidad transferencia recibida)
 
       // ── VALIDACIÓN DE STOCK: impedir overselling (stock negativo) ──
       // FIX-G10: multiplicar cantidad por conversion_factor de la variante

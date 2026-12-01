@@ -51,6 +51,65 @@ const ROW_FONT = 7.6;
 /** CP-PRECIO-PDF-DESC-001: tamaño secundario de la descripción respecto al nombre. */
 const DESC_FONT = 6.7;
 
+// ── MEJORA 4.2 (ADN-OPS-SALES-IMPROVEMENTS-001): caja de imagen uniforme ───
+/** Lado de la caja de imagen (mm) — reservada en TODAS las filas cuando la
+ *  opción está activa (dimensiones uniformes; sin foto → caja vacía). */
+const IMAGE_BOX_MM = 12;
+/** Alto mínimo de fila con imágenes (caja + margen vertical). */
+const IMAGE_ROW_MM = 14;
+/** Ancho de la columna de imagen (caja + separación). */
+const IMAGE_COL_MM = 14;
+
+/**
+ * Layout de anchos por modo (MEJORA 4.3 + 4.2):
+ *   · base (sin comisión, sin imágenes): EXACTO al histórico (16/50/24).
+ *   · con comisión: SKU 12 | Producto 36 | Precio 22 | Comisión 20.
+ *   · con imágenes (+/- comisión): caja 14 | SKU | Producto | Precio | Comisión.
+ * Cada celda dibuja dentro de SU ancho con clamping (nunca invade la vecina:
+ *   precio con reducción de fuente paso a paso — un precio NUNCA se trunca —
+ *   y comisión con elipsis; raíz de la superposición precio↔comisión).
+ */
+function blockWidths(withComm: boolean, withImg: boolean): { imgW: number; skuW: number; priceW: number; commW: number; descW: number } {
+  const imgW = withImg ? IMAGE_COL_MM : 0;
+  if (withComm) {
+    const skuW = withImg ? 11 : 12;
+    const priceW = withImg ? 20 : 22;
+    const commW = withImg ? 17 : 20;
+    const descW = COL_W - imgW - skuW - priceW - commW;
+    return { imgW, skuW, priceW, commW, descW };
+  }
+  const skuW = withImg ? 12 : SKU_W;
+  const priceW = withImg ? 22 : PRICE_W;
+  const descW = COL_W - imgW - skuW - priceW;
+  return { imgW, skuW, priceW, commW: 0, descW };
+}
+
+/** Recorta con elipsis hasta caber en maxW (auxiliar: comisión). */
+function clampTextWithEllipsis(doc: import('jspdf').jsPDF, text: string, maxW: number): string {
+  if (doc.getTextWidth(text) <= maxW) return text;
+  let t = text;
+  while (t.length > 1 && doc.getTextWidth(`${t}…`) > maxW) {
+    t = t.slice(0, -1);
+  }
+  return `${t}…`;
+}
+
+/** Reduce la fuente paso a paso hasta caber (precio: NUNCA se trunca). */
+function fitFontUntilWidth(
+  doc: import('jspdf').jsPDF,
+  text: string,
+  maxW: number,
+  startFont: number,
+  minFont: number,
+): number {
+  let size = startFont;
+  while (size > minFont && doc.getTextWidth(text) > maxW) {
+    size -= 0.5;
+    doc.setFontSize(size);
+  }
+  return size;
+}
+
 export const PRICE_LIST_GEOMETRY: PriceListGeometry = {
   // Alto útil por columna de datos (contentTop..bottomLimit).
   columnHeightMm: BOTTOM_LIMIT - CONTENT_TOP,
@@ -110,9 +169,9 @@ function drawHeader(doc: jsPDF, model: PriceListModel, logo: ScLogoResolution): 
   else if (model.store.nit) doc.text(`NIT: ${model.store.nit}`, PAGE_W - MARGIN_X - 2, 25.5, { align: 'right' });
 }
 
-/** Un bloque de tabla (tres columnas) dentro de una columna de la página. */
+/** Un bloque de tabla dentro de una columna de la página. */
 function drawBlock(
-  doc: jsPDF,
+  doc: import('jspdf').jsPDF,
   model: PriceListModel,
   plan: PriceListPlan,
   pageIndex: number,
@@ -124,14 +183,14 @@ function drawBlock(
   const x0 = side === 'left' ? MARGIN_X : MARGIN_X + COL_W + COL_GAP;
   let y = CONTENT_TOP;
 
-  // CP-PRODUCT-COMMISSION-001 TAREA 2: con la columna «Comisión» visible el
-  // bloque pasa de 3 a 4 columnas (SKU | Producto | Precio | Comisión) con
-  // anchos redistibuídos; sin ella el layout histórico queda EXACTO.
+  // MEJORA 4.3/4.2: anchos por modo — cada celda dibuja dentro de SU ancho
+  // (con clamping) y ninguna invade la columna vecina. Sin comisión y sin
+  // imágenes el layout es EXACTAMENTE el histórico.
   const withComm = model.meta.showCommission === true;
-  const skuW = withComm ? 13 : SKU_W;
-  const priceW = withComm ? 19 : PRICE_W;
-  const commW = withComm ? 18 : 0;
-  const descW = COL_W - skuW - priceW - commW;
+  const withImg = model.meta.includeImages === true;
+  const { imgW, skuW, priceW, commW, descW } = blockWidths(withComm, withImg);
+  const textX = x0 + imgW;                 // inicio de la zona de texto
+  const priceX2 = textX + skuW + descW + priceW - 1.5; // borde derecho de Precio
 
   // Encabezado del bloque — visible en AMBAS columnas (misión §7).
   // CP-PRECIO-PDF-DESC-001: denominación honesta de la columna según la opción.
@@ -146,19 +205,35 @@ function drawBlock(
   // 'SKU' (y no «SKU / Código»): el rótulo completo invadía la columna
   // contigua en el encabezado (defecto preexistente, visible ahora con el
   // rótulo de producto); la vista ya nombra «SKU desde/hasta» a este campo.
-  doc.text('SKU', x0 + 1.5, y + 4);
-  doc.text(cellHeader, x0 + skuW + 1.5, y + 4);
+  doc.setFontSize(withImg ? 6.4 : ROW_FONT);
+  doc.text('SKU', textX + 1.5, y + 4);
+  doc.setFontSize(ROW_FONT);
+  // MEJORA 4.3: el rótulo del producto se recorta con elipsis a SU columna
+  // (antes invadía Precio con descripciones largas).
+  doc.setFontSize(ROW_FONT);
+  doc.text(clampTextWithEllipsis(doc, cellHeader, descW - 1), textX + skuW + 1.5, y + 4);
   if (withComm) {
-    doc.text('Precio de venta', x0 + skuW + descW + priceW - 1.5, y + 4, { align: 'right' });
-    doc.text('Comisión', x0 + COL_W - 1.5, y + 4, { align: 'right' });
+    // MEJORA 4.3: rótulos de Precio y Comisión enclaustrados en SUS anchos.
+    doc.setFontSize(6.4);
+    const precioLabel = clampTextWithEllipsis(doc, 'Precio de venta', priceW - 2);
+    doc.text(precioLabel, priceX2 - 0.5, y + 4, { align: 'right' });
+    const commLabel = clampTextWithEllipsis(doc, 'Comisión', commW - 2);
+    doc.text(commLabel, x0 + COL_W - 1.5, y + 4, { align: 'right' });
+    doc.setFontSize(ROW_FONT);
   } else {
     doc.text('Precio de venta', x0 + COL_W - 1.5, y + 4, { align: 'right' });
+  }
+  if (withImg) {
+    doc.setFontSize(6.2);
+    doc.text('Img', x0 + 1.5, y + 4);
+    doc.setFontSize(ROW_FONT);
   }
   y += HEADER_ROW_MM;
 
   // Filas — nombre con presentación primaria y descripción (cuando se
   // muestra) debajo, en tamaño/tono secundarios, con ajuste de línea
   // (sin recortes); precio a la derecha; altura de fila dinámica.
+  // MEJORA 4.2: con imágenes activas, la fila tiene alto mínimo para la caja.
   doc.setFont('helvetica', 'normal');
   for (const rowIdx of column.rowIndices) {
     const row = model.rows[rowIdx];
@@ -169,15 +244,39 @@ function drawBlock(
     doc.setFontSize(DESC_FONT);
     const descWrapped = descText !== '' ? (doc.splitTextToSize(descText, descW) as string[]) : [];
     const lines = Math.max(1, nameWrapped.length) + descWrapped.length;
-    const rowH = ROW_BASE_MM + Math.max(0, lines - 1) * ROW_EXTRA_LINE_MM;
+    const rowH = Math.max(
+      ROW_BASE_MM + Math.max(0, lines - 1) * ROW_EXTRA_LINE_MM,
+      withImg ? IMAGE_ROW_MM : 0,
+    );
 
     doc.setDrawColor(...LINE);
     doc.setLineWidth(0.1);
     doc.rect(x0, y, COL_W, rowH, 'S');
 
+    // MEJORA 4.2: imagen REAL del producto — caja uniforme (contain: proporciones
+    // conservadas, sin deformación). Sin fotografía: caja vacía (nunca artificial).
+    if (withImg && row.image?.dataUrl) {
+      const boxX = x0 + 1;
+      const boxY = y + (rowH - IMAGE_BOX_MM) / 2;
+      const ratio = row.image.widthPx > 0 && row.image.heightPx > 0
+        ? Math.min(IMAGE_BOX_MM / row.image.widthPx, IMAGE_BOX_MM / row.image.heightPx)
+        : 0;
+      if (ratio > 0) {
+        const w = row.image.widthPx * ratio;
+        const h = row.image.heightPx * ratio;
+        const ix = boxX + (IMAGE_BOX_MM - w) / 2;
+        const iy = boxY + (IMAGE_BOX_MM - h) / 2;
+        try {
+          doc.addImage(row.image.dataUrl, 'JPEG', ix, iy, w, h);
+        } catch {
+          // Imagen corrupta/inalcanzable: la fila se dibuja sin foto (caja vacía).
+        }
+      }
+    }
+
     doc.setTextColor(...INK);
     doc.setFontSize(ROW_FONT);
-    doc.text(row.skuLabel, x0 + 1.5, y + 4);
+    doc.text(row.skuLabel, textX + 1.5, y + 4);
 
     // Nombre del producto (primario) — campo propio, nunca sustituto de la
     // descripción ni combinado con ella.
@@ -185,7 +284,7 @@ function drawBlock(
     doc.setTextColor(...INK);
     doc.setFontSize(ROW_FONT);
     for (const lineTxt of nameWrapped) {
-      doc.text(lineTxt, x0 + skuW + 1.5, ty);
+      doc.text(lineTxt, textX + skuW + 1.5, ty);
       ty += ROW_EXTRA_LINE_MM;
     }
     // Descripción del producto (secundaria: menor tamaño, tono atenuado).
@@ -193,21 +292,28 @@ function drawBlock(
       doc.setTextColor(...MUTED);
       doc.setFontSize(DESC_FONT);
       for (const lineTxt of descWrapped) {
-        doc.text(lineTxt, x0 + skuW + 1.5, ty);
+        doc.text(lineTxt, textX + skuW + 1.5, ty);
         ty += ROW_EXTRA_LINE_MM;
       }
     }
 
+    // MEJORA 4.3: precio enclaustrado en SU columna — reducción de fuente
+    // paso a paso si excede (un precio NUNCA se trunca ni invade Comisión).
     doc.setTextColor(...INK);
     doc.setFont('helvetica', 'bold');
-    doc.text(row.priceLabel, (withComm ? x0 + skuW + descW + priceW : x0 + COL_W) - 1.5, y + 4, { align: 'right' });
+    doc.setFontSize(ROW_FONT);
+    const priceMaxW = (withComm ? priceW : priceW + commW) - 2;
+    fitFontUntilWidth(doc, row.priceLabel, priceMaxW, ROW_FONT, 6);
+    doc.text(row.priceLabel, (withComm ? priceX2 : x0 + COL_W - 1.5), y + 4, { align: 'right' });
     doc.setFont('helvetica', 'normal');
-    // TAREA 2: celda «Comisión» — etiqueta inequívoca resuelta por el motor
-    // real de comisiones (resolveProductCommission); tamaño compacto para el
-    // texto «{n} CUP/venta» / «{n} CUP/unidad» / «5%» / «Según trabajador».
+    doc.setFontSize(ROW_FONT);
+    // TAREA 2 + MEJORA 4.3: celda «Comisión» — etiqueta inequívoca resuelta por
+    // el motor real de comisiones (resolveProductCommission); clamped a SU
+    // columna con elipsis (jamás se superpone al precio).
     if (withComm && row.commissionLabel) {
       doc.setFontSize(6.4);
-      doc.text(row.commissionLabel, x0 + COL_W - 1.5, y + 4, { align: 'right' });
+      const label = clampTextWithEllipsis(doc, row.commissionLabel, commW - 2);
+      doc.text(label, x0 + COL_W - 1.5, y + 4, { align: 'right' });
       doc.setFontSize(ROW_FONT);
     }
     y += rowH;
@@ -248,10 +354,16 @@ export async function renderPriceListPdf(
 
   // Plan con el MEDIDOR REAL (alturas exactas) — una sola pasada: el plan
   // ya contiene el total de páginas para «Página X de N».
+  // MEJORA 4.2/4.3: el medidor usa el ancho REAL de la columna de producto
+  // del modo vigente (comisión/imágenes), y con imágenes la fila nunca baja
+  // del alto de la caja uniforme.
   const withCommForPlan = model.meta.showCommission === true;
+  const withImgForPlan = model.meta.includeImages === true;
+  const planWidths = blockWidths(withCommForPlan, withImgForPlan);
   const geometry: PriceListGeometry = {
     ...PRICE_LIST_GEOMETRY,
-    measureLines: makeDocMeasure(doc, withCommForPlan ? COL_W - 13 - 19 - 18 : DESC_W),
+    measureLines: makeDocMeasure(doc, planWidths.descW),
+    imageRowMm: withImgForPlan ? IMAGE_ROW_MM : 0,
   };
   const plan = planPriceListPages(model, geometry);
   if (plan.totalPages === 0) {

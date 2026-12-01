@@ -327,7 +327,7 @@ describe('CP-E2E-RECONCILE-004 — migración de desbloqueo 20261024140000 (stre
     expect(prohibidos.test(sql)).toBe(false);
   });
 
-  it('4. simulación con desbloqueo: ningún COMMENT ambiguo; estado final = firma única vigente (/36, misión TRANSFER-VALIDATION)', () => {
+  it('4. simulación con desbloqueo: ningún COMMENT ambiguo; estado final = firma única vigente (/37, MEJORA 3.2 ADN-OPS-SALES)', () => {
     const r = simularStream(true);
     expect(r.fallo).toBeNull();
     expect(r.firmasFinales.length).toBe(1);
@@ -340,11 +340,20 @@ describe('CP-E2E-RECONCILE-004 — migración de desbloqueo 20261024140000 (stre
     // COSTPRO-SALES-MODAL-INPUT-AND-TRANSFER-VALIDATION-001 (20261128120000):
     // la firma se amplió a /36 (p_customer_phone + puerta fail-closed
     // ERR_TRANSFER_IDENTITY_REQUIRED para ventas con transferencia) con DROP
-    // explícito de la /35 — el stream termina con UNA firma viva, ahora /36.
+    // explícito de la /35.
+    // MEJORA 3.2B (ADN-OPS-SALES-IMPROVEMENTS-001, 20261201130000): la firma
+    // se amplió a /37 (p_transfer_pending → cuentas por cobrar de ventas) con
+    // DROP explícito de la /36 — el stream termina con UNA firma viva, /37.
+    const ev37 = eventosCreateSaleV2('20261201130000_cuentas_por_cobrar_ventas.sql',
+      leerMigracion('20261201130000_cuentas_por_cobrar_ventas.sql')).filter((e) => e.tipo === 'create');
+    const f37 = ev37[0] as EventoCreate;
+    expect(r.firmasFinales[0]).toBe(f37.firmas.join(','));
+    // La firma /36 (transfer identity) quedó absorbida por el DROP explícito
+    // de la /37 (cuentas por cobrar).
     const ev36 = eventosCreateSaleV2('20261128120000_cp_pos_transfer_identity_validation.sql',
       leerMigracion('20261128120000_cp_pos_transfer_identity_validation.sql')).filter((e) => e.tipo === 'create');
     const f36 = ev36[0] as EventoCreate;
-    expect(r.firmasFinales[0]).toBe(f36.firmas.join(','));
+    expect(r.firmasFinales[0]).not.toBe(f36.firmas.join(','));
     // La firma /35 (per-item payments) quedó absorbida por el DROP explícito.
     const ev35 = eventosCreateSaleV2('20261125120000_cp_pos_per_item_payments.sql',
       leerMigracion('20261125120000_cp_pos_per_item_payments.sql')).filter((e) => e.tipo === 'create');

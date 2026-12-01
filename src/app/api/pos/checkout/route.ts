@@ -216,6 +216,12 @@ const checkoutSchema = z.object({
     )
     .max(20)
     .optional(),
+  // MEJORA 3.2B (ADN-OPS-SALES-IMPROVEMENTS-001): modalidad de la
+  // transferencia. false/ausente = RECIBIDA (flujo histórico); true = la
+  // porción de transferencia queda PENDIENTE → cuenta por cobrar ligada a la
+  // venta (RPC p_transfer_pending; payment_status partial/unpaid; sin
+  // exigir número de operación inexistente — el cliente es obligatorio).
+  transfer_pending: z.boolean().optional(),
   idempotency_key: z.string().min(1),
   operation_date: z.string().datetime().optional(),
   items: z.array(itemSchema).min(1),
@@ -447,6 +453,13 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
     // 20261025120000 (CP-MONEY-002) deja UNA sola firma de 32 params, y la
     // llamada que OMITE la clave resuelve por DEFAULT NULL.
     ...(d.payment_components?.length ? { p_payment_components: d.payment_components } : {}),
+    // MEJORA 3.2B (ADN-OPS-SALES-IMPROVEMENTS-001): transferencia PENDIENTE →
+    // la venta genera cuenta por cobrar (create_sale_v2 con p_transfer_pending;
+    // la porción transfer NO se registra como cobro y la venta queda
+    // payment_status partial/unpaid). Clave CONDICIONAL (patrón CP-MONEY-002):
+    // solo viaja cuando el flujo la activa; sin ella, resolución y
+    // comportamiento IDÉNTICOS al histórico (transferencia RECIBIDA).
+    ...(d.transfer_pending ? { p_transfer_pending: true } : {}),
   });
 
   if (rpcError) {

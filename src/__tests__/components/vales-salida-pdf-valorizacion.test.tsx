@@ -188,11 +188,15 @@ describe('ValeSalidaDetalleModal — control de valorización del PDF (misión C
     expect(vi.mocked(toast.error)).not.toHaveBeenCalled();
   });
 
-  it('vale en REVISIÓN (pending): sin botón de exportación ni control de valorización', async () => {
+  it('vale en REVISIÓN (pending): MEJORA 1.2 — exportación y control de valorización disponibles', async () => {
+    // MEJORA 1.2 (ADN-OPS-SALES-IMPROVEMENTS-001): los vales guardados «En
+    // Revisión» también se visualizan/exportan (documento con estado real
+    // «Pendiente»; saldo proyectado documentado al pie). El modelo oficial se
+    // genera con los datos vigentes del documento.
     renderModal(VALE_PENDIENTE);
     await screen.findByRole('dialog');
-    expect(screen.queryByRole('checkbox', { name: /Incluir valores/i })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Exportar el vale como modelo oficial SC-2-08/i })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: /Incluir valores/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Exportar el vale como modelo oficial SC-2-08/i })).toBeInTheDocument();
     // El aviso documental de revisión sigue presente:
     expect(screen.getByText(/sin efecto en inventario todavía/i)).toBeTruthy();
   });
