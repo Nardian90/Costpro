@@ -35,7 +35,7 @@ import { usePriceListProducts, fetchPriceListStoreInfo } from '@/hooks/api/usePr
 import { parseSkuRange } from '@/lib/price-list/sku-order';
 import { useCommissionRules } from '@/hooks/api/useCommissionRules';
 import { resolveProductCommission } from '@/lib/price-list/commission-column';
-import { buildPriceListModel, selectPriceListRows, type PriceListModel, type PriceListStoreInfo } from '@/lib/price-list/model';
+import { buildPriceListModel, selectPriceListRows, STOCK_FILTER_LABELS, type PriceListModel, type PriceListStoreInfo, type StockPriceFilter } from '@/lib/price-list/model';
 import {
   isNeutralOperationalFilter,
   operationalFilterLabel,
@@ -46,6 +46,9 @@ import {
 } from '@/lib/price-list/operational-filters';
 import { OPERATIONAL_CLASS_OPTIONS, UNCLASSIFIED_LABEL } from '@/lib/product-operational-class';
 import { renderPriceListPdf, priceListFileName } from '@/lib/price-list/pdf';
+// MEJORA 4.2 (ADN-OPS-SALES-IMPROVEMENTS-001): imágenes reales de producto
+// para el documento (rasterizadas con caché; nunca artificiales).
+import { fetchProductImageData, type ProductImageData } from '@/lib/price-list/images';
 import { cn } from '@/lib/utils';
 
 const touch = 'min-h-[44px]';
@@ -81,6 +84,17 @@ export default function PriceListView() {
   // precio. Se combinan entre sí y con el rango de SKU.
   const [selClasses, setSelClasses] = useState<PriceClassSelection[]>([]);
   const [priceStatus, setPriceStatus] = useState<PricePriceStatus>('all');
+  // MEJORA 4.1: filtro por existencia — Todos / Con existencia / Sin
+  // existencia (default Con existencia = comportamiento histórico del
+  // listado: stock > 0). Vive en el ÚNICO pipeline de selección.
+  const [stockFilter, setStockFilter] = useState<StockPriceFilter>('in_stock');
+  // MEJORA 4.2: «Incluir imágenes de productos» — activa/desactiva las
+  // fotografías reales en vista previa y PDF (default No = diseño compacto
+  // histórico; sin reservar espacio innecesario).
+  const [includeImages, setIncludeImages] = useState(false);
+  // MEJORA 4.2: caché de imágenes por id de producto (evita re-descargar al
+  // re-generar la vista previa con la misma selección).
+  const imagesCacheRef = useRef<Map<string, ProductImageData>>(new Map());
   // CP-PRECIO-PDF-DESC-001: «Mostrar descripción en PDF» (Sí/No). Opción de
   // PRESENTACIÓN del documento: no filtra filas ni modifica datos; por
   // defecto Sí (conserva la riqueza informativa del listado).
@@ -164,15 +178,15 @@ export default function PriceListView() {
   // filas que produciría el modelo del documento para esta selección.
   // Responde al instante, sin necesidad de generar la vista previa.
   const liveCount = useMemo(
-    () => selectPriceListRows(productsQuery.data ?? [], range, opFilter).length,
-    [productsQuery.data, range, opFilter],
+    () => selectPriceListRows(productsQuery.data ?? [], range, opFilter, stockFilter).length,
+    [productsQuery.data, range, opFilter, stockFilter],
   );
 
 
   // La vista previa queda DESACTUALIZADA si los filtros cambian tras generar
-  // (incluye clasificación operativa, estado del precio y la opción de
-  // mostrar/ocultar la descripción en el PDF).
-  const previewSignature = `${activeStoreId}|${skuFrom.trim()}|${skuTo.trim()}|${selClasses.join(',')}|${priceStatus}|${showDescription ? 'con-descripcion' : 'sin-descripcion'}`;
+  // (incluye clasificación operativa, estado del precio, filtro de existencia,
+  // imágenes y la opción de mostrar/ocultar la descripción en el PDF).
+  const previewSignature = `${activeStoreId}|${skuFrom.trim()}|${skuTo.trim()}|${selClasses.join(',')}|${priceStatus}|${stockFilter}|${includeImages ? 'con-imagenes' : 'sin-imagenes'}|${showDescription ? 'con-descripcion' : 'sin-descripcion'}`;
   const stale = !!preview && preview.signature !== previewSignature;
 
   const clearFilters = useCallback(() => {
@@ -180,6 +194,7 @@ export default function PriceListView() {
     setSkuTo('');
     setSelClasses([]);
     setPriceStatus('all');
+    setStockFilter('in_stock');
   }, []);
 
   const handleGeneratePreview = useCallback(async () => {
@@ -188,6 +203,20 @@ export default function PriceListView() {
     setLoading(true);
     try {
       const generatedAt = new Date();
+      // MEJORA 4.2: con imágenes activas, resuelve las fotografías REALES de
+      // los productos seleccionados (caché por id; concurrencia limitada).
+      // Sin fotografía no se inventa ninguna (caja vacía uniforme).
+      if (includeImages) {
+        const selectedIds = selectPriceListRows(productsQuery.data ?? [], rangeActive ? range : null, opFilter, stockFilter)
+          .map(i => i.id);
+        const missing = selectedIds.filter(id => !imagesCacheRef.current.has(id));
+        if (missing.length > 0) {
+          const fetched = await fetchProductImageData(missing);
+          for (const [id, data] of fetched) {
+            imagesCacheRef.current.set(id, data);
+          }
+        }
+      }
       const model = buildPriceListModel({
         items: productsQuery.data ?? [],
         store: storeInfo,
@@ -196,6 +225,9 @@ export default function PriceListView() {
         // CP-OPERATIONAL-CLASS-001: el PDF previsualizado/exportado usa los
         // MISMOS filtros que la pantalla (un solo pipeline).
         operationalFilter: opFilter,
+        // MEJORA 4.1: el filtro por existencia viaja en el MISMO pipeline →
+        // contador vivo, vista previa y exportación.
+        stockFilter,
         // CP-PRECIO-PDF-DESC-001: la opción controla REALMENTE la inclusión
         // u omisión del campo descripción en el documento generado.
         includeDescription: showDescription,
@@ -215,9 +247,14 @@ export default function PriceListView() {
               ).label;
             }
           : undefined,
+        // MEJORA 4.2: imágenes reales (solo con la opción activa).
+        includeImages,
+        imageResolver: includeImages
+          ? (item) => imagesCacheRef.current.get(item.id) ?? null
+          : undefined,
       });
       if (model.meta.totalProducts === 0) {
-        toast.info('No hay productos que cumplan las condiciones (stock > 0 con los filtros de clasificación, precio y rango de SKU indicados).');
+        toast.info('No hay productos que cumplan las condiciones (filtros de existencia, clasificación, precio y rango de SKU indicados).');
         return;
       }
       const doc = await renderPriceListPdf(model);
@@ -237,7 +274,7 @@ export default function PriceListView() {
       buildingRef.current = false;
       setLoading(false);
     }
-  }, [rangeInvalid, rangeActive, range, storeInfo, productsQuery.data, activeStoreId, skuFrom, skuTo, selClasses, priceStatus, showDescription, previewSignature, opFilter, loading, showCommission, rulesQuery.data]);
+  }, [rangeInvalid, rangeActive, range, storeInfo, productsQuery.data, activeStoreId, skuFrom, skuTo, selClasses, priceStatus, showDescription, previewSignature, opFilter, loading, showCommission, rulesQuery.data, stockFilter, includeImages]);
 
   const handleExportPdf = useCallback(async () => {
     if (!preview || exporting) return;
@@ -374,6 +411,67 @@ export default function PriceListView() {
                 Sin precio = sin precio configurado para la tienda (campo vacío). Un precio 0 configurado cuenta como Con precio.
               </p>
             </div>
+          </div>
+          {/* ── MEJORA 4.1: Existencia — Todos / Con existencia / Sin ─────────
+              existencia (default: Con existencia = comportamiento histórico
+              stock > 0). El filtro vive en el ÚNICO pipeline de selección →
+              consulta, contador vivo, vista previa y exportación. */}
+          <div className="space-y-1.5">
+            <span className="text-sm font-medium">Existencia</span>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por existencia">
+              {(['all', 'in_stock', 'out_of_stock'] as StockPriceFilter[]).map(value => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={stockFilter === value}
+                  data-testid={`stock-filter-${value}`}
+                  onClick={() => setStockFilter(value)}
+                  className={cn(
+                    'min-h-[36px] rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+                    stockFilter === value
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border bg-card hover:border-primary/40'
+                  )}
+                >
+                  {STOCK_FILTER_LABELS[value]}
+                </button>
+              ))}
+            </div>
+            <p className="text-[10px] text-muted-foreground italic ml-1">
+              Con existencia = stock disponible mayor que cero · Sin existencia = stock igual a cero (regla del sistema).
+            </p>
+          </div>
+          {/* ── MEJORA 4.2: Incluir imágenes de productos ────────────────────
+              Activa/desactiva las fotografías REALES en vista previa y PDF.
+              Activas: imagen real, proporciones conservadas, caja uniforme.
+              Inactivas: sin reservar espacio — diseño compacto histórico. */}
+          <div className="space-y-1.5">
+            <span className="text-sm font-medium">Incluir imágenes de productos</span>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Incluir o excluir imágenes de productos en el documento">
+              {([
+                { value: true, label: 'Sí — Incluir imágenes', testid: 'imagenes-si' },
+                { value: false, label: 'No — Diseño compacto', testid: 'imagenes-no' },
+              ]).map((opt) => (
+                <button
+                  key={String(opt.value)}
+                  type="button"
+                  aria-pressed={includeImages === opt.value}
+                  data-testid={opt.testid}
+                  onClick={() => setIncludeImages(opt.value)}
+                  className={cn(
+                    'min-h-[36px] rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
+                    includeImages === opt.value
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border bg-card hover:border-primary/40'
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-[10px] text-muted-foreground italic ml-1">
+              Se usan las fotografías reales del catálogo (productos sin foto no generan imagen artificial). Aplica a vista previa y exportación.
+            </p>
           </div>
           {/* ── CP-PRECIO-PDF-DESC-001: Mostrar descripción en PDF ──────────
               Opción de presentación del documento (Sí/No), independiente de

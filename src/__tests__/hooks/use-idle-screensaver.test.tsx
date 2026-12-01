@@ -1,15 +1,15 @@
 /**
- * ADN-3D-TRIMODE-001 (misión §3/§7) — tests del detector de inactividad del
- * protector de pantalla (useIdleScreensaver).
+ * ADN-ENTRADA-BLOQUEO-001 (misión §6/§8) — tests del detector de inactividad
+ * del bloqueo (useIdleScreensaver).
  *
  * Cobertura con fake timers (patrón useSessionManager-auth-outage):
  *   - Activación EXACTA a los 5 minutos completos sin interacción.
  *   - Cada interacción reinicia el contador (pointermove/teclado/touch/scroll).
  *   - Pestaña oculta: el tiempo oculto NO cuenta (contador suspendido).
  *   - No interrumpe formularios: foco editable → activación POSPUESTA.
- *   - Activo: pointermove NO sale; pointerdown/keydown (Escape) SÍ salen.
- *   - Al salir, el contador se reinicia (5 min nuevos hasta reactivarse).
- *   - Limpieza: tras desmontar, nada activa el protector (sin listeners zombies).
+ *   - BLOQUEADO: NINGUNA interacción sale (pointerdown/Escape incluidos) — la
+ *     única salida es la contraseña validada (test del overlay).
+ *   - Limpieza: tras desmontar, nada activa el bloqueo (sin listeners zombies).
  *   - Override de QA (sessionStorage adn-screensaver-ms) acota el umbral.
  */
 
@@ -29,9 +29,10 @@ function setHidden(hidden: boolean): void {
   document.dispatchEvent(new Event('visibilitychange'));
 }
 
-describe('useIdleScreensaver (ADN-3D-TRIMODE-001)', () => {
+describe('useIdleScreensaver (ADN-ENTRADA-BLOQUEO-001)', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    try { localStorage.removeItem('adn-lock-active'); } catch { /* noop */ }
     useScreensaverStore.setState({ active: false });
     try { sessionStorage.removeItem('adn-screensaver-ms'); } catch { /* noop */ }
   });
@@ -42,7 +43,7 @@ describe('useIdleScreensaver (ADN-3D-TRIMODE-001)', () => {
     vi.restoreAllMocks();
   });
 
-  it('umbral por defecto: exactamente 5 minutos (misión §3)', () => {
+  it('umbral por defecto: exactamente 5 minutos (misión §8, conservado)', () => {
     expect(getIdleScreensaverMs()).toBe(5 * MIN);
   });
 
@@ -103,22 +104,29 @@ describe('useIdleScreensaver (ADN-3D-TRIMODE-001)', () => {
     unmount();
   });
 
-  it('activo: pointermove NO sale; pointerdown y keydown (Escape) SÍ salen', () => {
+  it('BLOQUEADO: ninguna interacción sale (pointermove/pointerdown/Escape incluidos)', () => {
     const { unmount } = renderHook(() => useIdleScreensaver());
     act(() => { vi.advanceTimersByTime(5 * MIN + 2 * 1000); });
     expect(useScreensaverStore.getState().active).toBe(true);
 
+    // Misión §6: la única salida es la contraseña validada — ninguna interacción
+    // desactiva la pantalla (antes pointerdown/Escape la liberaban: bloqueo
+    // decorativo).
     activity('pointermove');
     expect(useScreensaverStore.getState().active).toBe(true);
-
     activity('pointerdown');
-    expect(useScreensaverStore.getState().active).toBe(false);
-
-    // El contador se reinicia al salir: 5 minutos nuevos.
-    act(() => { vi.advanceTimersByTime(5 * MIN + 2 * 1000); });
+    expect(useScreensaverStore.getState().active).toBe(true);
+    activity('keydown'); // Escape u otra tecla: NO salen
+    expect(useScreensaverStore.getState().active).toBe(true);
+    activity('touchstart');
     expect(useScreensaverStore.getState().active).toBe(true);
 
-    activity('keydown'); // Escape u otra tecla = interacción explícita
+    // La pantalla sigue activa indefinidamente hasta el desbloqueo validado.
+    act(() => { vi.advanceTimersByTime(30 * MIN); });
+    expect(useScreensaverStore.getState().active).toBe(true);
+
+    // La vía legítima (deactivate desde el overlay tras validar) sí libera.
+    act(() => { useScreensaverStore.getState().deactivate(); });
     expect(useScreensaverStore.getState().active).toBe(false);
     unmount();
   });
@@ -129,6 +137,25 @@ describe('useIdleScreensaver (ADN-3D-TRIMODE-001)', () => {
     act(() => { vi.advanceTimersByTime(30 * MIN); });
     activity('pointermove');
     expect(useScreensaverStore.getState().active).toBe(false);
+  });
+
+  it('REGRESIÓN multi-pestaña: el desbloqueo abre una ventana NUEVA de inactividad', () => {
+    const { unmount } = renderHook(() => useIdleScreensaver());
+    // Se bloquea (5 min vencidos) y el contador envejece mientras bloqueada
+    // (las interacciones ignoradas NO lo reinician — contrato §6).
+    act(() => { vi.advanceTimersByTime(10 * MIN); });
+    expect(useScreensaverStore.getState().active).toBe(true);
+    act(() => { vi.advanceTimersByTime(10 * MIN); });
+    expect(useScreensaverStore.getState().active).toBe(true);
+
+    // Otra pestaña desbloquea (vía storage → setState sin pasar por deactivate
+    // de este tab). La pestaña NO debe re-bloquearse sola: nueva ventana.
+    act(() => { useScreensaverStore.setState({ active: false }); });
+    act(() => { vi.advanceTimersByTime(4 * MIN + 59 * 1000); });
+    expect(useScreensaverStore.getState().active).toBe(false);
+    act(() => { vi.advanceTimersByTime(2 * 1000); });
+    expect(useScreensaverStore.getState().active).toBe(true);
+    unmount();
   });
 
   it('override de QA: sessionStorage acota el umbral (demo/verificación)', () => {

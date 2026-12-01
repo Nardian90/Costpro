@@ -104,36 +104,48 @@ export default function AdnHeroScene({ exitProgress }: AdnHeroSceneProps) {
       className="pointer-events-none absolute inset-0 z-0 overflow-hidden select-none"
     >
       {enabled && (
-        <div
+        /* MISIÓN ADN-ENTRADA-BLOQUEO-001 §1/§2 — entrada de identidad: UN fade-in
+           único y discreto del wrapper (0→1, 0.9s); la INTENSIDAD BASE (0.45) y
+           la máscara viven en el div interior, sin pelear con el MotionValue.
+           El hero no remonta entre secciones: la entrada no se repite al navegar.
+           Reduced-motion: presencia estática inmediata (sin animación). */
+        <motion.div
           className="absolute inset-0"
-          style={{
-            // Intensidad base de la capa: presencia elegante, baja intensidad
-            // — los textos del hero conservan siempre el protagonismo.
-            opacity: 0.45,
-            maskImage:
-              'radial-gradient(ellipse 85% 80% at 50% 50%, black 55%, transparent 100%)',
-            WebkitMaskImage:
-              'radial-gradient(ellipse 85% 80% at 50% 50%, black 55%, transparent 100%)',
-          }}
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.05, duration: 0.9, ease: 'easeOut' }}
         >
-          {reduceMotion ? (
-            /* Reduced-motion: presencia estática — el scroll natural la retira
-               de la vista sin coreografía añadida. */
-            <div className="h-full w-full" style={{ transform: HERO_PLACEMENT }}>
-              <AdnCoreIdentity mode="ambient" className="h-full w-full" />
-            </div>
-          ) : (
-            <motion.div
-              data-testid="adn-hero-scene-motion"
-              style={{ opacity, y: translateY, scale }}
-              className="h-full w-full"
-            >
+          <div
+            className="absolute inset-0"
+            style={{
+              // Intensidad base de la capa: presencia elegante, baja intensidad
+              // — los textos del hero conservan siempre el protagonismo.
+              opacity: 0.45,
+              maskImage:
+                'radial-gradient(ellipse 85% 80% at 50% 50%, black 55%, transparent 100%)',
+              WebkitMaskImage:
+                'radial-gradient(ellipse 85% 80% at 50% 50%, black 55%, transparent 100%)',
+            }}
+          >
+            {reduceMotion ? (
+              /* Reduced-motion: presencia estática — el scroll natural la retira
+                 de la vista sin coreografía añadida. */
               <div className="h-full w-full" style={{ transform: HERO_PLACEMENT }}>
                 <AdnCoreIdentity mode="ambient" className="h-full w-full" />
               </div>
-            </motion.div>
-          )}
-        </div>
+            ) : (
+              <motion.div
+                data-testid="adn-hero-scene-motion"
+                style={{ opacity, y: translateY, scale }}
+                className="h-full w-full"
+              >
+                <div className="h-full w-full" style={{ transform: HERO_PLACEMENT }}>
+                  <AdnCoreIdentity mode="ambient" className="h-full w-full" />
+                </div>
+              </motion.div>
+            )}
+          </div>
+        </motion.div>
       )}
     </div>
   );

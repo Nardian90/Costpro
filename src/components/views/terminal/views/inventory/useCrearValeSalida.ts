@@ -64,6 +64,12 @@ export interface UseCrearValeSalidaReturn {
   submitError: string | null;
   emitirVale: (payload: Omit<CrearValePayload, 'idempotency_key'>) => Promise<CrearValeResult | null>;
   guardarEnRevision: (payload: Omit<CrearValePayload, 'idempotency_key'>) => Promise<CrearValeResult | null>;
+  /**
+   * MEJORA 1.1 (ADN-OPS-SALES-IMPROVEMENTS-001): actualiza un vale existente
+   * «En Revisión» (PUT /api/vale-salida/[id] → RPC update_vale_salida_pending).
+   * Conserva identificador, numeración, fechas, creador y estado 'pending'.
+   */
+  actualizarEnRevision: (slipId: string, payload: Omit<CrearValePayload, 'idempotency_key' | 'operation_date'>) => Promise<CrearValeResult | null>;
   regenerarClave: () => void;
   limpiarError: () => void;
 }
@@ -135,5 +141,33 @@ export function useCrearValeSalida(): UseCrearValeSalidaReturn {
     []
   );
 
-  return { isSubmitting, submitError, emitirVale, guardarEnRevision, regenerarClave, limpiarError };
+  /**
+   * MEJORA 1.1: actualiza el vale EN REVISIÓN original (mismo identificador
+   * y numeración; el estado sigue 'pending'; sin movimientos de inventario).
+   */
+  const actualizarEnRevision = useCallback(
+    async (slipId: string, payload: Omit<CrearValePayload, 'idempotency_key' | 'operation_date'>): Promise<CrearValeResult | null> => {
+      setIsSubmitting(true);
+      setSubmitError(null);
+      try {
+        const result = await apiFetch<CrearValeResult>(`/api/vale-salida/${slipId}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        });
+        return result ?? null;
+      } catch (e: unknown) {
+        const msg =
+          e instanceof Error
+            ? e.message
+            : 'No se pudo actualizar el vale en revisión. Intenta de nuevo.';
+        setSubmitError(msg);
+        return null;
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    []
+  );
+
+  return { isSubmitting, submitError, emitirVale, guardarEnRevision, actualizarEnRevision, regenerarClave, limpiarError };
 }

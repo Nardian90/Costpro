@@ -74,9 +74,12 @@ describe('AdnCoreIdentity · modos', () => {
     expect(screen.queryByTestId('adn-core-landing-chrome')).toBeNull();
   });
 
-  it('modo screensaver: pista de salida y sin CTA de marca (misión §3)', () => {
+  it('modo screensaver (ADN-ENTRADA-BLOQUEO-001 §6): SIN pista de salida por interacción — la pantalla solo se libera con contraseña', () => {
     render(<AdnCoreIdentity mode="screensaver" />);
-    expect(screen.getByTestId('adn-core-exit-hint')).toBeInTheDocument();
+    // La pista «PULSA ESC O TOCA LA PANTALLA» se RETIRÓ: contradecía el nuevo
+    // contrato (un clic/Escape ya NO liberan la pantalla de bloqueo).
+    expect(screen.queryByTestId('adn-core-exit-hint')).toBeNull();
+    expect(screen.queryByText(/PULSA ESC/i)).toBeNull();
     // A pantalla completa: sin marco de tarjeta.
     expect(screen.getByTestId('adn-core-identity').className).not.toContain('rounded-2xl');
   });

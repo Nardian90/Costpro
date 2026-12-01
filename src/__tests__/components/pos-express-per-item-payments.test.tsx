@@ -313,7 +313,9 @@ describe('CP-POS-PER-ITEM-PAYMENTS — carrito Express con pagos por producto', 
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
     expect(startCheckout).toHaveBeenCalledTimes(1);
     expect(startCheckout.mock.calls[0][0]).toBe('transfer');
-    expect(startCheckout.mock.calls[0][2]).toEqual({ saleNotes: null });
+    // MEJORA 3.2: el contexto viaja con la modalidad de transferencia
+    // (false = RECIBIDA — flujo histórico; la clave SIEMPRE presente).
+    expect(startCheckout.mock.calls[0][2]).toEqual({ saleNotes: null, transferPending: false });
   });
 
   it('I · importe parcialmente distribuido → «Pendiente» visible en el resumen', () => {

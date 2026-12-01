@@ -30,7 +30,9 @@
  *   · tema  : resolvedTheme === 'dark' (next-themes). El diseño Enhanced de
  *             la app es oscuro; en Light las luces NO se filtran.
  * Cuando la condición se rompe, el componente DESMONTA: cero nodos, cero
- * render oculto (coherente con AdnCoreAmbient — misión UX/3D anterior).
+ * render oculto. (Desde ADN-ENTRADA-BLOQUEO-001 la capa 3D ambiental del
+ * Panel de Control se retiró: estas luces son el ÚNICO ambiente del shell —
+ * el 3D vive en el hero del landing y en la pantalla de bloqueo.)
  *
  * RENDIMIENTO (misión §5): CSS puro (radial-gradient sin blur/filter), dos
  * divs, sin JavaScript animando nada. Coste de pintura ~nulo y sin consumo

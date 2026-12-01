@@ -1,13 +1,20 @@
 'use client';
 
 /**
- * ADN-3D-TRIMODE-001 (misión §3) — detección de inactividad del protector de
- * pantalla del NÚCLEO ADN.
+ * MISIÓN ADN-ENTRADA-BLOQUEO-001 (§8) — detección de inactividad del bloqueo.
  *
- * REGLA PRINCIPAL: después de CINCO MINUTOS COMPLETOS sin interacción del
- * usuario, activa el modo screensaver (store `useScreensaverStore`).
+ * REGLA PRINCIPAL (conservada de ADN-3D-TRIMODE-001): después de CINCO MINUTOS
+ * COMPLETOS sin interacción del usuario, activa la pantalla de bloqueo (store
+ * `useScreensaverStore`) — el MISMO mecanismo y la MISMA pantalla que el botón
+ * manual «Bloquear»: dos formas de activar, un solo sistema (misión §8).
  *
- * Contratos estrictos de la misión:
+ * CAMBIO DE CONTRATO (misión §6): mientras la pantalla está activa, NINGUNA
+ * interacción la desactiva. La única salida es la validación de la contraseña
+ * del usuario activo (ScreensaverOverlay) o el cierre de sesión explícito
+ * («Cambiar de usuario»). Antes, un clic o Escape liberaban la pantalla — eso
+ * convertía el salvapantallas en un bloqueo decorativo.
+ *
+ * Contratos restantes (intactos):
  *  - SOLO usuarios autenticados: este hook se monta únicamente dentro de
  *    `TerminalShell` (la app autenticada). Nunca en el landing ni el intro.
  *  - NO es cierre de sesión: no toca auth, ni sesiones, ni recargas.
@@ -18,23 +25,20 @@
  *  - No interrumpe formularios: si al cumplirse el plazo el foco está en un
  *    campo editable (input/textarea/select/contenteditable), la activación se
  *    POSPONE hasta que el foco salga del campo (sin reiniciar el plazo).
- *  - Mientras el protector está ACTIVO solo sale por interacción explícita
- *    (clic/tap o tecla — Escape incluido); el mero movimiento del ratón no lo
- *    cierra ni reinicia nada.
  *  - Un único juego de listeners y un único intervalo; limpieza total al
  *    desmontar (Strict Mode seguro: montar/desmontar/montar no duplica nada).
  *  - Sobrecarga ~nula: los handlers solo escriben en un ref (sin re-render).
  *
- * Ayuda para QA/demo (misión §7: verificar la activación automática sin
- * esperar 5 reales): `sessionStorage.setItem('adn-screensaver-ms', '8000')`
- * acota el umbral (3 s – 30 min) solo en la pestaña actual. Sin la clave, el
- * umbral es EXACTAMENTE 5 minutos.
+ * Ayuda para QA/demo (misión §11: verificar el bloqueo automático sin esperar
+ * 5 reales): `sessionStorage.setItem('adn-screensaver-ms', '8000')` acota el
+ * umbral (3 s – 30 min) solo en la pestaña actual. Sin la clave, el umbral es
+ * EXACTAMENTE 5 minutos.
  */
 
 import { useEffect } from 'react';
 import { useScreensaverStore } from '@/store/screensaver-store';
 
-/** Cinco minutos completos — requisito literal de la misión §3. */
+/** Cinco minutos completos — requisito literal de la misión §8 (conservado). */
 const IDLE_MS_DEFAULT = 5 * 60 * 1000;
 /** Granularidad del chequeo (1 s → la activación no se demora apreciablemente). */
 const CHECK_INTERVAL_MS = 1000;
@@ -82,14 +86,25 @@ export function useIdleScreensaver(): void {
       store.getState().activate();
     };
 
+    // MISIÓN ADN-ENTRADA-BLOQUEO-001 (§9, hallazgo de la verificación
+    // multi-pestaña): el desbloqueo — propio, de otra pestaña (evento storage)
+    // o el cambio de usuario — ABRE UNA VENTANA NUEVA de inactividad. Mientras
+    // la pantalla estuvo activa las interacciones NO reiniciaron el contador
+    // (contrato §6): sin este reset, la pestaña que estaba bloqueada desde
+    // hace >5 min se RE-BLOQUEARÍA sola justo después de que otra pestaña
+    // desbloqueara la sesión.
+    const unsubActive = store.subscribe((state) => {
+      if (!state.active) {
+        lastActivity = Date.now();
+      }
+    });
+
     const onUserEvent = (e: Event) => {
       if (store.getState().active) {
-        // Activo: SOLO la interacción explícita (clic/tap/tecla) sale. El
-        // movimiento del ratón no cierra el protector (misión §3.6).
-        if (e.type === 'pointerdown' || e.type === 'keydown') {
-          store.getState().deactivate();
-          lastActivity = Date.now();
-        }
+        // BLOQUEADO (misión §6): ninguna interacción desactiva la pantalla —
+        // ni clic, ni teclado, ni Escape. La salida es la contraseña validada
+        // (ScreensaverOverlay) o el cierre de sesión explícito. Los eventos no
+        // reinician el contador (irrelevante: la pantalla ya está activa).
         return;
       }
       lastActivity = Date.now(); // cada interacción reinicia el contador
@@ -117,6 +132,7 @@ export function useIdleScreensaver(): void {
     return () => {
       if (timer) clearInterval(timer);
       timer = null;
+      unsubActive();
       for (const type of activityTypes) {
         window.removeEventListener(type, onUserEvent);
       }

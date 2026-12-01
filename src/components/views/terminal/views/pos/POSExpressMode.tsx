@@ -56,6 +56,7 @@
  */
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -73,6 +74,8 @@ import {
   PackageSearch,
   CreditCard,
   ClipboardList,
+  Calculator,
+  Coins,
 } from "lucide-react";
 import { cn, formatCurrency, getSupabaseUrl } from "@/lib/utils";
 import { useCartStore, type CartItem } from "@/store/cart";
@@ -113,6 +116,16 @@ import { POSCartSuccessView } from "./POSCartSuccessView";
 import { usePOSCartExports } from "./usePOSCartExports";
 import type { LastSale } from "./POSCart.types";
 import { POSExpressPaymentModal } from "./POSExpressPaymentModal";
+// MEJORA 3.1 (ADN-OPS-SALES-IMPROVEMENTS-001): accesos rápidos en Cajero
+// Express — (a) la MISMA calculadora del sistema (FloatingCalculator en modo
+// embedded, estado propio: NO toca precios/cantidades del carrito) y (b) el
+// MISMO panel de consulta de tasas de Vender (RatesQueryModal — una sola
+// implementación compartida por ambas experiencias de venta).
+import RatesQueryModal from "./RatesQueryModal";
+// MEJORA 3.2: selector compartido de modalidad de la transferencia (recibida
+// vs cuenta por cobrar) — MISMA implementación que el Modo Carrito.
+import { TransferModeSelector } from "./TransferModeSelector";
+const FloatingCalculator = dynamic(() => import("@/components/ui/FloatingCalculator").then(m => m.FloatingCalculator), { ssr: false });
 
 interface POSExpressModeProps {
   products: Product[];
@@ -220,6 +233,13 @@ export function POSExpressMode({
   const [cartOpenMobile, setCartOpenMobile] = useState(false);
   // CP-POS-REDESIGN-PER-ITEM-PAYMENTS-001: resumen de pagos desplegable.
   const [showPaySummary, setShowPaySummary] = useState(false);
+  // MEJORA 3.1: accesos rápidos durante la operación — calculadora y tasas
+  // (modales independientes: el cajero NO abandona la venta en curso).
+  const [showCalc, setShowCalc] = useState(false);
+  const [showRatesQuery, setShowRatesQuery] = useState(false);
+  // MEJORA 3.2: modalidad de la transferencia — false = RECIBIDA (flujo
+  // histórico); true = cuenta por cobrar (transferencia pendiente).
+  const [transferPending, setTransferPending] = useState(false);
   // CP-UX-NAVIGATION-POS-REPAIR-001 (2026-11-24): la lista de resultados ahora
   // es DERIVADA (useMemo) — se muestra en vivo mientras se escribe, sin exigir
   // Enter ni depender de un dropdown overlay que se cerraba con un clic fuera.
@@ -365,11 +385,15 @@ export function POSExpressMode({
     if (!(customerName || '').trim()) return false;
     if (!(customerCi || '').trim()) return false;
     if (!(customerPhone || '').trim()) return false;
+    // MEJORA 3.2: con «Crear cuenta por cobrar» (transferencia PENDIENTE) el
+    // N.º de operación NO se exige — la transferencia aún no existe; los datos
+    // del pagador siguen siendo obligatorios (la deuda necesita deudor).
+    if (transferPending) return true;
     return transferRows.every(({ item, rowId }) => {
       const row = (item.payments || []).find(p => p.id === rowId);
       return !!(row?.reference || '').trim();
     });
-  }, [hasTransfer, customerName, customerCi, customerPhone, transferRows]);
+  }, [hasTransfer, customerName, customerCi, customerPhone, transferRows, transferPending]);
 
   /**
    * Resumen consolidado de la venta (misión §2.4) — SOLO agregaciones de los
@@ -709,8 +733,11 @@ export function POSExpressMode({
     // distribuciones reales por línea (ya no hay método global que obligue a
     // toda la venta a una sola forma de pago). Las notas de la venta viajan
     // por el mismo camino del carrito (paymentContext.saleNotes → notes).
+    // MEJORA 3.2: la modalidad transferPending viaja al checkout (cuenta por
+    // cobrar → create_sale_v2 p_transfer_pending).
     await startCheckout(derivedPaymentMethod, null, {
       saleNotes: saleNotes.trim() || null,
+      transferPending,
     });
   };
 
@@ -1161,6 +1188,31 @@ export function POSExpressMode({
             <h1 className="text-base sm:text-lg font-black uppercase tracking-widest text-foreground truncate">
               Cajero Express
             </h1>
+          </div>
+          {/* MEJORA 3.1 (ADN-OPS-SALES-IMPROVEMENTS-001): accesos rápidos durante
+              la operación — Calculadora y Tasas SIN abandonar la venta. La
+              calculadora es la MISMA del sistema (FloatingCalculator embedded:
+              estado propio, no toca precios/cantidades del carrito); «Tasas»
+              abre el MISMO panel de consulta de Vender (una implementación). */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowCalc(true)}
+              className="w-11 h-11 rounded-xl bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20 transition-all active:scale-95 flex items-center justify-center"
+              aria-label="Abrir calculadora"
+              title="Calculadora (sumas, restas, multiplicación, división, decimales) — no modifica el carrito"
+            >
+              <Calculator className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowRatesQuery(true)}
+              className="w-11 h-11 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/30 hover:bg-amber-500/20 transition-all active:scale-95 flex items-center justify-center"
+              aria-label="Consultar tasas de cambio"
+              title="Consultar la tasa del carrito frente a la vigente de la tienda"
+            >
+              <Coins className="w-5 h-5" />
+            </button>
           </div>
           {/* Zona exclusiva del cierre: separada por estructura flex (no por
               coordenadas absolutas). Área táctil 44px (WCAG 2.5.8). */}
@@ -1724,6 +1776,16 @@ export function POSExpressMode({
                   {saleNotes.length}/1000 · Se guarda con la venta
                 </p>
               </div>
+              {/* MEJORA 3.2: selector de modalidad de la transferencia (solo
+                  cuando la venta incluye transferencia). A = recibida
+                  (predeterminada, flujo histórico); B = cuenta por cobrar. */}
+              {hasTransfer && (
+                <TransferModeSelector
+                  pending={transferPending}
+                  onChange={setTransferPending}
+                  disabled={isProcessingSale}
+                />
+              )}
               {hasTransfer && !transferDataOk && (
                 <p className="text-[10px] font-bold text-amber-500" role="alert">
                   La venta incluye transferencia: completa la pestaña «Datos de transferencia»
@@ -1879,6 +1941,23 @@ export function POSExpressMode({
       <POSExpressPaymentModal
         item={livePayingItem}
         onClose={() => setPayingItem(null)}
+      />
+
+      {/* MEJORA 3.1: Calculadora — la MISMA del sistema (embedded, modal
+          accesible POSPortalModal). Estado propio de la calculadora: nunca
+          altera precios, cantidades ni importes del carrito. Cerrar conserva
+          la venta tal cual. */}
+      <POSPortalModal open={showCalc} onClose={() => setShowCalc(false)} title={<span className="text-sm font-black uppercase tracking-widest">Calculadora</span>} maxWidth="md">
+        <div className="h-[70vh] min-h-[420px]">
+          <FloatingCalculator embedded />
+        </div>
+      </POSPortalModal>
+
+      {/* MEJORA 3.1/2.2: panel de consulta «Tasas» — el MISMO componente de
+          Vender (tasa del carrito vs vigente; actualización explícita). */}
+      <RatesQueryModal
+        open={showRatesQuery}
+        onClose={() => setShowRatesQuery(false)}
       />
 
       {/* CP-UX-POLISH-002 (§2.1): el botón flotante fixed top-4 right-4 se RETIRA.

@@ -162,10 +162,10 @@
   },
   "src_dir": "supabase/migrations",
   "out_dir": ".e2e-migrations",
-  "total_considerados": 656,
-  "total_incluidos": 241,
+  "total_considerados": 658,
+  "total_incluidos": 243,
   "total_excluidos": 415,
-  "digest": "1412dff2116be0bec7abaf530e878f6df7387591f1c9fe404c565d5aaf2f70d3",
+  "digest": "1be63e99333e94d0512219610fbda7d31ef9bbaa7ebb4b6ae77581d06a199e01",
   "archivos": [
     {
       "nombre": "202401230001_add_get_users_for_encargado.sql",
@@ -6541,6 +6541,28 @@
       "observaciones": [],
       "posicion": 241,
       "sha256_generado": "67091aa95dbb679a08ff0f8fc8a56ca8c7e612bec56df484932f8c15f2d434bc"
+    },
+    {
+      "nombre": "20261201120000_vales_salida_editar_revision.sql",
+      "bytes": 8945,
+      "sha256_original": "efe2a3c671864207cb84721888e8d5b8bea51b5742dcf6039a4fd56ae3add686",
+      "estado": "incluido",
+      "razon": null,
+      "timestamp": "20261201",
+      "observaciones": [],
+      "posicion": 242,
+      "sha256_generado": "efe2a3c671864207cb84721888e8d5b8bea51b5742dcf6039a4fd56ae3add686"
+    },
+    {
+      "nombre": "20261201130000_cuentas_por_cobrar_ventas.sql",
+      "bytes": 133289,
+      "sha256_original": "7dfa34a9d95f0a7dd19fc684240b1a2a30779a59895ab2523881f594f2addf5d",
+      "estado": "incluido",
+      "razon": null,
+      "timestamp": "20261201",
+      "observaciones": [],
+      "posicion": 243,
+      "sha256_generado": "7dfa34a9d95f0a7dd19fc684240b1a2a30779a59895ab2523881f594f2addf5d"
     },
     {
       "nombre": "AUDIT_FIXES.md",

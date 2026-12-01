@@ -234,30 +234,41 @@ function ParticleRain() {
 /* ═══════════════════════════════════════════════════════════════════════════
    TITULAR MONUMENTAL — «MENOS MALABARES. MÁS negocio.»
    ─────────────────────────────────────────────────────────────────────────
-   Reveal tipográfico sincronizado en 3 tiempos:
-     1. «MENOS» asciende (fade+rise, t≈0.15s).
-     2. Las letras de «MALABARES.» entran DISPERSAS (offsets fijos) y se
-        asientan en la línea base con spring escalonado (t≈0.32s→0.7s):
-        la dispersión se ordena — el mensaje ES la animación.
-     3. «MÁS negocio.» asciende tras una máscara (t≈0.9s): la promesa llega
-        cuando el caos ya se ordenó. El acento verde es el remate.
+   Reveal tipográfico sincronizado — MISIÓN ADN-ENTRADA-BLOQUEO-001 §2:
+   la frase «MALABARES.» tiene un MOMENTO DEFINIDO dentro de la secuencia
+   (misión §1/§2) y su animación NO compite con los demás elementos:
+
+     0.00-0.95  NÚCLEO ADN 3D (identidad) — fade-in suave, composición fija
+     0.10-0.70  eyebrow + «MENOS» — la línea abre la secuencia
+     0.28-1.05  «MALABARES.» — las letras entran dispersas y SE ASENTAN;
+                spring AMORTIGUADO (damping 30): sin rebote perceptible
+                (misión §10: nada de rebotes excesivos), la dispersión se
+                ordena y queda quieta — el mensaje ES la animación.
+     1.02-1.85  firma «ADNegocio» (máscara ascendente) — llega cuando el
+                caos ya se ordenó; antes competía con las letras aún en
+                movimiento (diagnóstico de la misión §2).
+     1.20-2.15  «MÁS negocio.» — el remate verde, ya con la línea asentada.
+     1.38-2.20  promesa → CTAs → buscador — entrada progresiva y natural
+                (desplazamientos pequeños + opacidad, misión §10).
    «MALABARES.» en hueco (hero-outline-word): lo que se deja atrás queda
    vacío; «negocio.» serif sólido: lo que se gana tiene cuerpo.
    ======================================================================== */
 const MALABARES_LETTERS = 'MALABARES.'.split('');
 
-/** Offsets deterministas de dispersión (sin Math.random → hidratación estable). */
+/** Offsets deterministas de dispersión (sin Math.random → hidratación estable).
+    MISIÓN ADN-ENTRADA-BLOQUEO-001 §10: amplitud moderada — el desorden se lee
+    sin movimientos agresivos (máx ±18px vertical, ±6.5° rotación). */
 const MALABARES_SCATTER: ReadonlyArray<{ x: number; y: number; r: number }> = [
-  { x: -7, y: 24, r: -5.5 },
-  { x: 5, y: -15, r: 6 },
-  { x: -4, y: 19, r: -8 },
-  { x: 9, y: -21, r: 4.5 },
-  { x: -10, y: 13, r: -6.5 },
-  { x: 6, y: -11, r: 8.5 },
-  { x: -5, y: 21, r: -4.5 },
-  { x: 8, y: -17, r: 6.5 },
-  { x: -3, y: 15, r: -7.5 },
-  { x: 4, y: -19, r: 7.5 },
+  { x: -6, y: 18, r: -4.5 },
+  { x: 4, y: -12, r: 5 },
+  { x: -3, y: 15, r: -6 },
+  { x: 7, y: -16, r: 3.5 },
+  { x: -8, y: 10, r: -5 },
+  { x: 5, y: -9, r: 6.5 },
+  { x: -4, y: 16, r: -3.5 },
+  { x: 6, y: -13, r: 5 },
+  { x: -2, y: 12, r: -5.5 },
+  { x: 3, y: -15, r: 5.5 },
 ];
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -297,7 +308,7 @@ function HeroBrandSignOff() {
           className="block"
           initial={reduceMotion ? false : { y: '148%' }}
           animate={{ y: '0%' }}
-          transition={{ delay: 0.78, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ delay: 1.02, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
         >
           <BrandWordmark
             className="inline-block font-[family-name:var(--font-space-grotesk)] font-bold tracking-[-0.03em] leading-[1.04] text-[clamp(2.7rem,5vw,4.9rem)] [@media(max-height:920px)]:text-[clamp(2.5rem,4.6vw,4.5rem)] select-none"
@@ -347,7 +358,11 @@ function HeroHeadline() {
                   rotate: MALABARES_SCATTER[i].r,
                 }}
                 animate={{ opacity: 1, x: 0, y: 0, rotate: 0 }}
-                transition={{ type: 'spring', stiffness: 220, damping: 20, delay: 0.3 + i * 0.042, mass: 0.9 }}
+                /* MISIÓN ADN-ENTRADA-BLOQUEO-001 §2: spring AMORTIGUADO
+                   (damping 30 ≈ crítico) — las letras se asientan sin rebote
+                   perceptible; escalón 0.036s para una oleada legible que
+                   termina ~1.0s, ANTES de que llegue la firma (1.02s). */
+                transition={{ type: 'spring', stiffness: 200, damping: 30, delay: 0.28 + i * 0.036, mass: 0.9 }}
               >
                 {ch}
               </motion.span>
@@ -367,7 +382,7 @@ function HeroHeadline() {
             className="block"
             initial={reduceMotion ? false : { y: '146%' }}
             animate={{ y: '0%' }}
-            transition={{ delay: 0.92, duration: 0.95, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ delay: 1.2, duration: 0.95, ease: [0.16, 1, 0.3, 1] }}
           >
             MÁS&nbsp;
             <em className="font-[family-name:var(--font-editorial)] italic font-normal text-[#22c55e] text-[1.07em] leading-[0.9] pr-[0.08em]">
@@ -560,7 +575,7 @@ export default function HeroSection({
                   <motion.p
                     initial={reduceMotion ? false : { opacity: 0, y: 14 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 1.08, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ delay: 1.38, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
                     className="mt-[clamp(12px,2.2svh,30px)] max-w-xl text-base sm:text-lg text-white/60 leading-relaxed [@media(max-height:950px)]:max-w-2xl [@media(max-height:950px)]:text-base [@media(max-height:760px)]:mt-[clamp(6px,1.1svh,14px)]! [@media(max-height:760px)]:text-sm!"
                   >
                     Las operaciones de tu empresa dejan de estar dispersas —inventario,
@@ -572,7 +587,7 @@ export default function HeroSection({
                   <motion.div
                     initial={reduceMotion ? false : { opacity: 0, y: 14 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 1.22, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ delay: 1.52, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
                     className="mt-[clamp(12px,2.4svh,32px)] flex flex-col sm:flex-row sm:items-center gap-3.5 [@media(max-height:950px)]:mt-[clamp(6px,1.4svh,20px)] [@media(max-height:760px)]:mt-[clamp(4px,0.9svh,12px)]! [@media(max-height:760px)]:gap-2.5!"
                   >
                     <button
@@ -611,7 +626,7 @@ export default function HeroSection({
                   <motion.div
                     initial={reduceMotion ? false : { opacity: 0, y: 14 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 1.36, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ delay: 1.64, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
                     className="mt-[clamp(10px,2svh,26px)] [@media(max-height:950px)]:mt-[clamp(6px,1.2svh,16px)] [@media(max-height:760px)]:mt-2!"
                   >
                     <button

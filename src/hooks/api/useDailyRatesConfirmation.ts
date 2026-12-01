@@ -9,6 +9,22 @@
  * tasas vigentes siguen correctas — evita vender con tasas desactualizadas
  * por olvido.
  *
+ * MEJORA 2.1 (ADN-OPS-SALES-IMPROVEMENTS-001) — control de aparición:
+ *   · Primera venta del día → se muestra el diálogo (comportamiento vigente).
+ *   · Ventas siguientes SIN cambios → NO se muestra automáticamente: la
+ *     sesión recuerda (por día de negocio y tienda) que ya se presentó, y la
+ *     confirmación persistida evita molestar de nuevo. Ver el modal ≠ haber
+ *     confirmado: la memoria de sesión solo silencia la repetición del aviso
+ *     inicial; nunca escribe una confirmación.
+ *   · Cambio de tasa tras la última confirmación → aviso (rates_changed):
+ *     la comparación usa las tasas VIGENTES frescas (caché TTL de
+ *     rates-freshness.ts, revalidada al abrir el carrito), no una copia
+ *     posible estancada del carrito. Una confirmación anterior jamás oculta
+ *     una modificación posterior de las tasas.
+ *   · «Revalidate» es una consulta LIGERA cacheada (3 filas, TTL 60 s):
+ *     abrir el carrito repetidamente no dispara consultas nuevas mientras
+ *     la información siga vigente (requisito de rendimiento del brief).
+ *
  * Persistencia: tabla `user_preferences` del SERVIDOR (hook canónico
  * useUserPreferences, cross-device, RLS por usuario) con clave
  * `rates-confirmation:<storeId>:<YYYY-MM-DD>`. La caducidad diaria es
@@ -33,11 +49,35 @@ import {
   ratesConfirmationKey,
   evaluateRatesConfirmation,
   buildRatesConfirmationRecord,
+  ratesEqual,
   type RatesConfirmationRecord,
   type RatesConfirmationNeededReason,
 } from '@/lib/pos/rates-confirmation';
+import { fetchStoreRatesFresh } from '@/lib/pos/rates-freshness';
 import { auditService } from '@/services/audit-service';
 import { canManageStore } from '@/lib/roles';
+
+/** Clave de «ya presentado hoy» (memoria de SESIÓN, nunca persistente). */
+const seenKey = (storeId: string, businessDay: string) =>
+  `costpro:rates-seen:${storeId}:${businessDay}`;
+
+function readSeenToday(storeId: string, businessDay: string): boolean {
+  if (typeof window === 'undefined' || typeof window.sessionStorage === 'undefined') return false;
+  try {
+    return window.sessionStorage.getItem(seenKey(storeId, businessDay)) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeSeenToday(storeId: string, businessDay: string): void {
+  if (typeof window === 'undefined' || typeof window.sessionStorage === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(seenKey(storeId, businessDay), '1');
+  } catch {
+    /* sesión privada: la memoria no persiste, el diálogo reaparece — fail-safe */
+  }
+}
 
 export function useDailyRatesConfirmation(storeId: string | undefined) {
   // Día de negocio actual (America/Havana) — el mismo criterio canónico que
@@ -56,24 +96,59 @@ export function useDailyRatesConfirmation(storeId: string | undefined) {
   const globalRates = useCartStore((s) => s.globalRates);
   const user = useAuthStore((s) => s.user);
 
+  // ── MEJORA 2.1: tasas VIGENTES frescas (caché TTL) ──
+  // Revalidadas al abrir el carrito / al consultar el panel «Tasas». La
+  // comparación de cambio usa estas tasas (nunca una copia estancada); si la
+  // consulta falla, se usa la copia del carrito (fail-open informativo).
+  const [freshRates, setFreshRates] = useState<Record<string, number> | null>(null);
+  const [ratesUnreachable, setRatesUnreachable] = useState(false);
+
+  const revalidate = useCallback(async (force = false) => {
+    if (!storeId) return;
+    const fresh = await fetchStoreRatesFresh(storeId, force);
+    if (fresh) {
+      setFreshRates(fresh.rates);
+      setRatesUnreachable(false);
+    } else {
+      setRatesUnreachable(true);
+    }
+  }, [storeId]);
+
   // "Continuar sin confirmar" solo silencia por SESIÓN: no persiste ninguna
   // confirmación, así que al reabrir el carrito vuelve a preguntar.
   const [sessionDismissed, setSessionDismissed] = useState(false);
   const confirmingRef = useRef(false);
   const [confirming, setConfirming] = useState(false);
 
+  // Comparación con las tasas más frescas disponibles (vigentes reales);
+  // fallback a la copia del carrito si no se pudo verificar.
+  const comparisonRates = freshRates ?? globalRates;
+
   const evaluation = useMemo(() => {
     if (!storeId) return { needed: false as const, reason: null };
-    return evaluateRatesConfirmation(record, globalRates, { businessDay, storeId });
-  }, [record, globalRates, businessDay, storeId]);
+    return evaluateRatesConfirmation(record, comparisonRates, { businessDay, storeId });
+  }, [record, comparisonRates, businessDay, storeId]);
 
+  // ── MEJORA 2.1: matriz de aparición del brief ──
+  // · not_confirmed → solo si NO se presentó ya hoy (primera venta del día)
+  //   y el usuario no lo descartó en esta sesión.
+  // · rates_changed → SIEMPRE avisa (nueva tasa registrada en la tienda tras
+  //   la última confirmación — verificación con tasas frescas).
+  const seenToday = storeId ? readSeenToday(storeId, businessDay) : false;
   const canManageRates = canManageStore(user as never, storeId || '');
 
   const showDialog =
     !!storeId &&
     !loading &&
     evaluation.needed &&
-    (evaluation.reason === 'rates_changed' ? true : !sessionDismissed);
+    (evaluation.reason === 'rates_changed'
+      ? true
+      : !seenToday && !sessionDismissed);
+
+  /** Marca el diálogo como presentado hoy (memoria de sesión, NO confirmación). */
+  const markSeen = useCallback(() => {
+    if (storeId) writeSeenToday(storeId, businessDay);
+  }, [storeId, businessDay]);
 
   /** Acción A: confirmar tasas vigentes (persistente + auditable, idempotente). */
   const confirm = useCallback(async (): Promise<boolean> => {
@@ -92,24 +167,37 @@ export function useDailyRatesConfirmation(storeId: string | undefined) {
         reason: null,
       });
       setSessionDismissed(false);
+      markSeen();
       return true;
     } finally {
       confirmingRef.current = false;
       setConfirming(false);
     }
-  }, [storeId, businessDay, globalRates, update, user?.id]);
+  }, [storeId, businessDay, globalRates, update, user?.id, markSeen]);
 
-  /** Cerrar sin confirmar (no persiste confirmación; reaparece al reabrir). */
-  const dismiss = useCallback(() => setSessionDismissed(true), []);
+  /** Cerrar sin confirmar (no persiste confirmación; reaparece mañana o ante cambio). */
+  const dismiss = useCallback(() => {
+    setSessionDismissed(true);
+    markSeen();
+  }, [markSeen]);
 
   return {
     showDialog,
     reason: evaluation.reason as RatesConfirmationNeededReason | null,
     businessDay,
-    rates: globalRates,
+    /** Tasas para el diálogo: las más frescas verificadas (o las del carrito). */
+    rates: comparisonRates,
     confirming,
     confirm,
     dismiss,
+    markSeen,
     canManageRates,
+    // ── MEJORA 2.1 ──
+    /** Revalida las tasas vigentes (consulta ligera con caché TTL). */
+    revalidate,
+    /** No se pudo verificar la tasa vigente en la última revalidación. */
+    ratesUnreachable,
+    /** ¿Las tasas del carrito difieren de las vigentes? (panel «Tasas»). */
+    cartRatesDiffer: !!storeId && !ratesEqual(globalRates ?? {}, freshRates ?? {}),
   };
 }
