@@ -191,8 +191,11 @@ export function useCellEditor(): UseCellEditorReturn {
     (path: StorePath, val: string) => {
       const cls = classifyFormula(val);
       if (cls.kind === 'EQUATION' || cls.kind === 'ENGINE_FUNC') {
-        // Explicit "=..." or engine function without "=" (e.g. "=PCT(vh('2.1.1'), 9.09)")
-        const formulaStr = cls.kind === 'ENGINE_FUNC' ? '=' + val.trim() : val.trim();
+        // Explicit "=..." or engine function / implicit arithmetic (FP-FORMULA-001:
+        // "10+20" typed without "=" is promoted to a formula, no longer parsed
+        // as parseFloat → 10). Normalize with a leading "=" for persistence.
+        const raw = val.trim();
+        const formulaStr = raw.startsWith('=') ? raw : '=' + raw;
         setFields(path, { vhFormula: formulaStr, valorHistorico: 0 });
       } else if (cls.kind === 'ANNEX_REF') {
         // Bare annex ref without "=" (e.g. "AnexoI") — store as formula

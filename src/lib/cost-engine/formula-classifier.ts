@@ -35,6 +35,18 @@ export interface FormulaClassification {
 }
 
 /**
+ * FP-FORMULA-001: detects pure arithmetic typed WITHOUT the leading "="
+ * (e.g. "10+20", "(10+20)*2", "10 * 20"). Before this, such input fell to the
+ * NUMERIC branch and `parseFloat("10+20")` silently stored 10 — data loss.
+ * Only digits, binary operators, %, ^ and parentheses are accepted, and at
+ * least one operator must sit between two numeric operands.
+ */
+function looksLikeArithmeticExpression(compact: string): boolean {
+  if (!compact || !/^[\d.+\-*/^%()]+$/.test(compact)) return false;
+  return /(?:\d|\))(?:\.?\d*)*[-+*/^%](?:\(|\d)/.test(compact);
+}
+
+/**
  * Classify a raw user-input string (what the user types in a cell before clicking OK).
  *
  * Order matters: EQUATION is checked first because "=AnexoI" has a leading "="
@@ -65,6 +77,13 @@ export function classifyFormula(raw: string): FormulaClassification {
   // 3. Engine function call without "=" (ref('1.1')*0.3, vh('2.1'))
   if (FORMULA_FUNC_RE.test(trimmed)) {
     return { kind: 'ENGINE_FUNC', annexRoman: null };
+  }
+
+  // 3.5 FP-FORMULA-001: implicit arithmetic without "=" ("10+20") → EQUATION
+  // (saveTotal/saveVH prepend the "="). Guarded so plain numbers
+  // ("500", "-3.14") still classify as NUMERIC.
+  if (looksLikeArithmeticExpression(trimmed.replace(/\s+/g, ''))) {
+    return { kind: 'EQUATION', annexRoman: null };
   }
 
   // 4. Plain numeric value
