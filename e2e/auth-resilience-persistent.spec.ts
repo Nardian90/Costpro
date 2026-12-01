@@ -41,6 +41,50 @@ const SB_KEY_NAME = SB_REF ? `sb-${SB_REF}-auth-token` : 'sb-unknown-auth-token'
 const QA_EMAIL = process.env.E2E_QA_EMAIL || '';
 const QA_PASSWORD = process.env.E2E_QA_PASSWORD || '';
 
+/**
+ * ADN-ENHANCED-AMBIENT-001 (PARTE 1): los tres caminos de entrada viven en
+ * la SEGUNDA PRESENTACIÓN del landing (escena del capítulo INICIO en modo
+ * cine / bloque en flujo tras el hero). Este asistente avanza el scroll —
+ * corredor del escenario o página — hasta que el camino sea visible. No
+ * hace clic: solo revela.
+ */
+async function revealPaths(page: Page, testId = 'path-ficha-costo'): Promise<void> {
+  const target = page.getByTestId(testId);
+  // Determinista: reinicia al inicio del corredor y avanza EXACTAMENTE un
+  // viewport por paso (1 escena por viewport en cine), esperando el snap
+  // direccional (0.18-0.55 s + retardo) antes de cada comprobación.
+  // El landing debe estar MONTADO antes de rodar el corredor (p. ej. con
+  // GoTrue caído el splash dura hasta el failsafe de 25 s — INC-20261030).
+  await page
+    .getByRole('heading', { name: /menos malabares|más negocio|ADNegocio/i })
+    .first()
+    .waitFor({ state: 'visible', timeout: 25_000 })
+    .catch(() => {});
+  // El corredor del escenario debe EXISTIR antes de rodar (ScrollTrigger ya
+  // pineado: body ≫ un viewport). Sin esta espera, las primeras ruedas del
+  // arnés compiten con la inicialización de GSAP tras un reload.
+  await page
+    .waitForFunction(() => {
+      const vh = window.innerHeight || 800;
+      return document.body.scrollHeight > vh * 3;
+    }, { timeout: 15_000 })
+    .catch(() => {});
+  await page.waitForTimeout(400);
+  for (let round = 0; round < 2; round++) {
+    if (await target.isVisible().catch(() => false)) return;
+    await page.mouse.wheel(0, -30000);
+    await page.waitForTimeout(900);
+    for (let i = 0; i < 3; i++) {
+      if (await target.isVisible().catch(() => false)) return;
+      const vh = await page.evaluate(() => window.innerHeight);
+      await page.mouse.wheel(0, vh);
+      await page.waitForTimeout(1100);
+    }
+  }
+  // Último recurso (modo flujo o corredor que no respondió al gesto):
+  await target.scrollIntoViewIfNeeded({ timeout: 4000 }).catch(() => {});
+}
+
 async function newPersistentProfile(): Promise<string> {
   return mkdtempSync(join(tmpdir(), 'cp-auth-res-003-'));
 }
@@ -113,6 +157,7 @@ test.describe('CP-AUTH-RESILIENCE-003 · perfil persistente', () => {
   });
 
   test('1 · token residual MALFORMADO → sin crash, CTA abre modal sin recarga y limpia', async () => {
+    test.setTimeout(120_000); // reveal del corredor tras arranque con residuo
     userDataDir = await newPersistentProfile();
     const ctx = await openApp(userDataDir);
     const page = await ctx.newPage();
@@ -129,7 +174,8 @@ test.describe('CP-AUTH-RESILIENCE-003 · perfil persistente', () => {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await setReloadMarker(page);
 
-    // CTA «Entrar a COSTPRO» (camino 2 del landing).
+    // CTA «Entrar a COSTPRO» (camino 2, segunda presentación del landing).
+    await revealPaths(page);
     const cta = page.getByTestId('path-costpro');
     await expect(cta).toBeVisible({ timeout: 20_000 });
     await cta.click();
@@ -137,7 +183,7 @@ test.describe('CP-AUTH-RESILIENCE-003 · perfil persistente', () => {
     // Sin recarga: el marker sobrevive (mismo documento).
     expect(await reloadMarkerSurvived(page)).toBe(true);
     // Modal de login disponible.
-    await expect(page.getByRole('heading', { name: /Iniciar sesión/i })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('heading', { name: /Iniciar sesión/i }).first()).toBeVisible({ timeout: 10_000 });
     // El residuo malformado fue limpiado con el mecanismo controlado.
     await expect.poll(async () =>
       page.evaluate((key) => window.localStorage.getItem(key) === null, SB_KEY_NAME),
@@ -150,6 +196,7 @@ test.describe('CP-AUTH-RESILIENCE-003 · perfil persistente', () => {
   });
 
   test('2 · [REGRESIÓN INCIDENTE] residuo válido que GoTrue RECHAZA → limpieza + modal, IndexedDB intacto', async () => {
+    test.setTimeout(120_000); // reveal del corredor tras arranque con residuo
     test.skip(!SB_REF, 'Requiere NEXT_PUBLIC_SUPABASE_URL del entorno');
     userDataDir = await newPersistentProfile();
     const ctx = await openApp(userDataDir);
@@ -173,13 +220,14 @@ test.describe('CP-AUTH-RESILIENCE-003 · perfil persistente', () => {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await setReloadMarker(page);
 
+    await revealPaths(page);
     const cta = page.getByTestId('path-costpro');
     await expect(cta).toBeVisible({ timeout: 20_000 });
     await cta.click();
 
     // Sin bucle: mismo documento, modal visible.
     expect(await reloadMarkerSurvived(page)).toBe(true);
-    await expect(page.getByRole('heading', { name: /Iniciar sesión/i })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: /Iniciar sesión/i }).first()).toBeVisible({ timeout: 15_000 });
     // Limpieza controlada del residuo irrecuperable.
     await expect.poll(async () =>
       page.evaluate((key) => window.localStorage.getItem(key) === null, SB_KEY_NAME),
@@ -190,6 +238,8 @@ test.describe('CP-AUTH-RESILIENCE-003 · perfil persistente', () => {
   });
 
   test('3 · [INC-20261030] GoTrue inaccesible → modal con reconexión, sesión preservada; al recuperar, prosigue', async () => {
+    test.setTimeout(120_000); // reveal del corredor + failsafe INC (25 s) + reconexión
+
     userDataDir = await newPersistentProfile();
     const ctx = await openApp(userDataDir);
     const page = await ctx.newPage();
@@ -211,13 +261,14 @@ test.describe('CP-AUTH-RESILIENCE-003 · perfil persistente', () => {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await setReloadMarker(page);
 
+    await revealPaths(page);
     const cta = page.getByTestId('path-costpro');
     await expect(cta).toBeVisible({ timeout: 25_000 });
     await cta.click();
 
     // El modal abre aunque el backend esté caído (regla no negociable).
     expect(await reloadMarkerSurvived(page)).toBe(true);
-    await expect(page.getByRole('heading', { name: /Iniciar sesión/i })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('heading', { name: /Iniciar sesión/i }).first()).toBeVisible({ timeout: 20_000 });
     // La sesión local NO fue destruida por un fallo de infraestructura.
     await expect.poll(async () =>
       page.evaluate((key) => window.localStorage.getItem(key) !== null, SB_KEY_NAME),
@@ -235,6 +286,8 @@ test.describe('CP-AUTH-RESILIENCE-003 · perfil persistente', () => {
   });
 
   test('4 · actualización de COSTPRO con storage preservado → sin splash infinito, login disponible', async () => {
+    test.setTimeout(120_000); // reveal del corredor tras el arranque con residuo
+
     userDataDir = await newPersistentProfile();
     const ctx = await openApp(userDataDir);
     const page = await ctx.newPage();
@@ -249,12 +302,13 @@ test.describe('CP-AUTH-RESILIENCE-003 · perfil persistente', () => {
     // "Actualización": nueva carga del documento con el MISMO perfil persistente.
     await page.reload({ waitUntil: 'domcontentloaded' });
     // El landing debe renderizar en tiempo razonable (sin splash infinito).
+    await revealPaths(page);
     await expect(page.getByTestId('path-costpro')).toBeVisible({ timeout: 30_000 });
     // Y el CTA sigue funcionando: abre el modal sin recargar.
     await setReloadMarker(page);
     await page.getByTestId('path-costpro').click();
     expect(await reloadMarkerSurvived(page)).toBe(true);
-    await expect(page.getByRole('heading', { name: /Iniciar sesión/i })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: /Iniciar sesión/i }).first()).toBeVisible({ timeout: 15_000 });
     // Datos operativos intactos tras la "actualización" + limpieza de sesión.
     await expect.poll(async () =>
       page.evaluate(() => window.localStorage.getItem('costpro_offline_pending_sync') === '[]'),
@@ -270,6 +324,7 @@ test.describe('CP-AUTH-RESILIENCE-003 · perfil persistente', () => {
     const ctxA = await openApp(userDataDir);
     const pageA = await ctxA.newPage();
     await pageA.goto(BASE_URL + '/', { waitUntil: 'domcontentloaded' });
+    await revealPaths(pageA);
     await pageA.getByTestId('path-costpro').click();
     await pageA.getByLabel(/correo/i).fill(QA_EMAIL);
     await pageA.getByLabel(/contraseña/i).fill(QA_PASSWORD);

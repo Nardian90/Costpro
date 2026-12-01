@@ -34,6 +34,48 @@ import {
 } from './fixtures/session.fixture';
 import { readRunContext } from './fixtures/run-env';
 
+/**
+ * ADN-ENHANCED-AMBIENT-001 (PARTE 1): los caminos de entrada viven en la
+ * SEGUNDA PRESENTACIÓN del landing (escena del capítulo INICIO en cine /
+ * bloque en flujo tras el hero). Avanza el scroll hasta revelarlo.
+ */
+async function revealPaths(page: Page, testId = 'path-ficha-costo'): Promise<void> {
+  const target = page.getByTestId(testId);
+  // Determinista: reinicia al inicio del corredor y avanza EXACTAMENTE un
+  // viewport por paso (1 escena por viewport en cine), esperando el snap
+  // direccional (0.18-0.55 s + retardo) antes de cada comprobación.
+  // El landing debe estar MONTADO antes de rodar el corredor (p. ej. con
+  // GoTrue caído el splash dura hasta el failsafe de 25 s — INC-20261030).
+  await page
+    .getByRole('heading', { name: /menos malabares|más negocio|ADNegocio/i })
+    .first()
+    .waitFor({ state: 'visible', timeout: 25_000 })
+    .catch(() => {});
+  // El corredor del escenario debe EXISTIR antes de rodar (ScrollTrigger ya
+  // pineado: body ≫ un viewport). Sin esta espera, las primeras ruedas del
+  // arnés compiten con la inicialización de GSAP tras un reload.
+  await page
+    .waitForFunction(() => {
+      const vh = window.innerHeight || 800;
+      return document.body.scrollHeight > vh * 3;
+    }, { timeout: 15_000 })
+    .catch(() => {});
+  await page.waitForTimeout(400);
+  for (let round = 0; round < 2; round++) {
+    if (await target.isVisible().catch(() => false)) return;
+    await page.mouse.wheel(0, -30000);
+    await page.waitForTimeout(900);
+    for (let i = 0; i < 3; i++) {
+      if (await target.isVisible().catch(() => false)) return;
+      const vh = await page.evaluate(() => window.innerHeight);
+      await page.mouse.wheel(0, vh);
+      await page.waitForTimeout(1100);
+    }
+  }
+  // Último recurso (modo flujo o corredor que no respondió al gesto):
+  await target.scrollIntoViewIfNeeded({ timeout: 4000 }).catch(() => {});
+}
+
 let adminToken = '';
 // CP-BRA-R06: token de ENCARGADO por tienda (política: creación de
 // recepciones = encargado con membresía activa | superadmin).
@@ -606,6 +648,7 @@ test.describe.serial('CP-LOG-RECEPTION-MASTER-NAME-AUTHORITY-001 — 16 escenari
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(3000);
     if (!(await page.getByText('OPERACIÓN', { exact: true }).first().isVisible().catch(() => false))) {
+      await revealPaths(page);
       await page.getByTestId('path-costpro').first().click();
       const emailInput = page.locator('input[type="email"], input[name="email"]').first();
       await emailInput.waitFor({ state: 'visible', timeout: 20_000 });

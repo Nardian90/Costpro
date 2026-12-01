@@ -41,7 +41,10 @@ export default function PricingSection({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-4xl mx-auto">
           {pricingPlans.map((plan, i) => {
             const isGratis = plan.name === 'Gratis';
-            const isMultitienda = plan.name === 'Multitienda';
+            // ADN-RELEASE-QUALITY-001: el nombre real del plan en data.ts es
+            // 'Multi-Tienda' (con guion); la comparación previa ('Multitienda')
+            // nunca coincidía y el estilo premium amber quedaba muerto.
+            const isMultitienda = plan.name === 'Multi-Tienda';
             const isPopular = plan.popular;
 
             return (
