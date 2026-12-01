@@ -7,7 +7,7 @@
  *  · Encabezado con ambos períodos y fecha de proceso.
  *  · Regreso claro al Dashboard.
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, afterAll } from 'vitest';
 
 class RO { observe() {} unobserve() {} disconnect() {} }
 globalThis.ResizeObserver = globalThis.ResizeObserver || RO;
@@ -78,6 +78,16 @@ vi.mock('@/store', () => ({
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import ProductComparisonView from '@/components/views/terminal/views/product_comparison/ProductComparisonView';
+
+// ── Reloj congelado SOLO para Date (patrón del repo, toFake:['Date']) ──
+// El encabezado del componente se construye con la «ventana del mes en
+// curso» calculada por el hook con el reloj real (monthToDateWindow()), no
+// con el período del fixture RPC. Congelado en 2026-11-15 el encabezado es
+// 2026-11-01 / 2026-10-01 — exactamente las fechas que el test ya esperaba,
+// ahora de forma determinista (antes reventaba en cualquier mes ≠ noviembre:
+// falló en CI el 2026-12-01). Timers reales intactos para waitFor.
+vi.useFakeTimers({ now: new Date('2026-11-15T15:00:00Z').getTime(), toFake: ['Date'] });
+afterAll(() => { vi.useRealTimers(); });
 
 function renderView() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
