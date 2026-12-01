@@ -1,0 +1,19 @@
+minimatch  >=7.0.0 <11.0.1
+  eslint › @eslint/eslintrc › minimatch
+  eslint-plugin-jsx-a11y › minimatch
+  eslint-config-next › typescript-eslint › @typescript-eslint/utils › @typescript-eslint/typescript-estree › minimatch
+  @sentry/nextjs › @sentry/bundler-plugins › glob › minimatch
+  moderate: minimatch has potential denial of service via globparts amplification - https://github.com/advisories/GHSA-g3hv-75wg-m249
+
+glob  >=13.0.5 <=14.0.5
+  @sentry/nextjs › @sentry/bundler-plugins › glob
+  moderate: Glob : `ignore` patterns lack the braceExpandMax limit applied to `pattern` - https://github.com/advisories/GHSA-qxr8-q827-836c
+
+2 vulnerabilities (2 moderate)
+
+To update all dependencies to the latest compatible versions:
+  bun update
+
+To update all dependencies to the latest versions (including breaking changes):
+  bun update --latest
+
