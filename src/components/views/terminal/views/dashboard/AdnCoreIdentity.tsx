@@ -119,9 +119,17 @@ export interface AdnCoreIdentityProps {
   className?: string;
   /** dashboard: widget del Inicio · screensaver: pantalla completa por inactividad · ambient: capa de fondo sin chrome (ADN-UX-3D-INTEGRATION-001). */
   mode?: AdnCoreMode;
+  /** ADN-ENHANCED-AMBIENT-001 (PARTE 3): escala del encuadre como factor
+   *  LINEAL del tamaño aparente del modelo (1 = demo intacto). Implementado
+   *  alejando la cámara (BASE_Z/frameScale) — toda la composición (moneda,
+   *  anillos, partículas, suelo) escala proporcionalmente SIN recortes ni
+   *  reencuadres: se conserva la calidad y el encuadre del demo. Solo el
+   *  consumo del dashboard lo usa (0.55 ≈ -45%); hero y screensaver
+   *  permanecen en 1. */
+  frameScale?: number;
 }
 
-export default function AdnCoreIdentity({ className, mode = 'dashboard' }: AdnCoreIdentityProps) {
+export default function AdnCoreIdentity({ className, mode = 'dashboard', frameScale = 1 }: AdnCoreIdentityProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
 
@@ -150,7 +158,7 @@ export default function AdnCoreIdentity({ className, mode = 'dashboard' }: AdnCo
     import('three')
       .then((THREE) => {
         if (disposed) return;
-        cleanupScene = initAdnCoreScene(THREE, container, setWebglUnavailable, mode);
+        cleanupScene = initAdnCoreScene(THREE, container, setWebglUnavailable, mode, frameScale);
       })
       .catch(() => {
         // Reintento ÚNICO con pequeño retardo: la carga de un chunk puede
@@ -161,7 +169,7 @@ export default function AdnCoreIdentity({ className, mode = 'dashboard' }: AdnCo
           import('three')
             .then((THREE) => {
               if (disposed) return;
-              cleanupScene = initAdnCoreScene(THREE, container, setWebglUnavailable, mode);
+              cleanupScene = initAdnCoreScene(THREE, container, setWebglUnavailable, mode, frameScale);
             })
             .catch(() => {
               if (!disposed) setWebglUnavailable(true);
@@ -273,7 +281,10 @@ function initAdnCoreScene(
   THREE: typeof ThreeNS,
   container: HTMLElement,
   onFatal: (unavailable: boolean) => void,
-  mode: AdnCoreMode = 'dashboard'
+  mode: AdnCoreMode = 'dashboard',
+  /* ADN-ENHANCED-AMBIENT-001 (PARTE 3): escala lineal del encuadre —
+     aleja la cámara proporcionalmente (todo el sistema escala junto). */
+  frameScale = 1
 ): () => void {
   /* Flag de vida del montaje (scope PROPIO de la escena — el guard de
      startLoop lo consulta; el effect tiene el suyo para la carrera del
@@ -313,7 +324,12 @@ function initAdnCoreScene(
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   const scene = new THREE.Scene();
-  const BASE_Z = 5.5;
+  /* ADN-ENHANCED-AMBIENT-001 (PARTE 3): BASE_Z dividido por frameScale —
+     cámara más lejos = modelo más pequeño SIN tocar geometría ni luces;
+     la composición del demo se conserva íntegra (misión: «conservar su
+     calidad visual»). El cap 8.5 del narrow-path escala igual para
+     mantener el mismo margen relativo. */
+  const BASE_Z = 5.5 / frameScale;
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
   camera.position.set(0, 0.2, BASE_Z);
 
@@ -1088,7 +1104,7 @@ function initAdnCoreScene(
       camera.position.set(0, 0.2, targetZ);
       coinGroup.position.y = 0;
     } else {
-      targetZ = Math.min(BASE_Z * Math.sqrt(1.05 / aspect), 8.5);
+      targetZ = Math.min(BASE_Z * Math.sqrt(1.05 / aspect), 8.5 / frameScale);
       camera.position.set(0, 0.2, targetZ);
       coinGroup.position.y = 0.35;
     }

@@ -1,7 +1,7 @@
 /**
  * COSTPRO-SALES-DASHBOARD-001 · Pruebas de utilidades puras de período y variación.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   resolvePeriodWindow, previousEquivalentWindow, percentChange,
   havanaNow, toDateInputValue, granularityLabel, PERIOD_OPTIONS,
@@ -65,12 +65,18 @@ describe('COSTPRO-SALES-DASHBOARD-001 · períodos (America/Havana)', () => {
   });
 
   it('personalizado inválido cae al mes actual (fallback seguro)', () => {
-    const w = resolvePeriodWindow('custom', '', '');
-    const now = havanaNow();
-    // El mes actual se deriva de `now` (antes estaba hardcodeado '-11-' y la
-    // prueba explotaba el 1 de diciembre — bomba de tiempo, no una regresión).
-    const currentMonth = String(now.getUTCMonth() + 1).padStart(2, '0');
-    expect(toDateInputValue(w.from)).toBe(`${now.getUTCFullYear()}-${currentMonth}-01`);
+    // Reloj congelado (patrón del repo, toFake:['Date']): el fallback cae al
+    // inicio del MES EN CURSO según el reloj. Congelado en 2026-11-15 el mes
+    // actual es noviembre → 2026-11-01 (la misma expectativa original, ahora
+    // determinista: antes se hardcodeaba «-11-01» y reventaba en cualquier
+    // mes distinto de noviembre — falló en CI el 2026-12-01).
+    vi.useFakeTimers({ now: new Date('2026-11-15T15:00:00Z').getTime(), toFake: ['Date'] });
+    try {
+      const w = resolvePeriodWindow('custom', '', '');
+      expect(toDateInputValue(w.from)).toBe('2026-11-01');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

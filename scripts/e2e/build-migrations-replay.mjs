@@ -305,6 +305,38 @@ const TRANSFORMACIONES_TRAMO = new Map([
       motivo: 'REVOKE sobre firma obsoleta /7 reemplazada por fase 4 [MEDIDO]',
     },
   ]],
+  // CP-REPLAY-SECURITY-HARDENING-001 (2026-12-01): 20261128173000 deja el
+  // `COMMENT ON TABLE` FUERA del guard DO $cpsec$ que comprueba la existencia
+  // de exchange_rates_backup_cpfx001. Con la tabla ausente (BD aislada E2E,
+  // donde el rollback de CP-FX-001 la eliminó y NADA del stream la crea — se
+  // creó out-of-band por CTAS solo en producción) el DO sale limpio con
+  // NOTICE pero el COMMENT lanza 42P01 y el runner fail-closed aborta el
+  // replay. Hallazgo documentado en el cierre del Ciclo 5 (INFORME §3) con la
+  // recomendación «mover el COMMENT dentro del guard». El archivo original es
+  // INMUTABLE: aplicado a producción §11g (2026-11-28T17:53Z, sha256
+  // 9e4ec43046d75ee14f2b0a… registrado en el expediente CP-SEC y verificado
+  // 7/7 POST), «Prohibido modificar migraciones existentes»
+  // (docs/OPERATIONS/PROCESO_CAMBIOS_PRODUCCION.md) y libro append-only con
+  // sha256 del contenido aplicado. Solución COMPATIBLE en el mecanismo oficial
+  // de replay: en la CAPA GENERADA el COMMENT se traslada DENTRO del guard
+  // (antes del RAISE NOTICE final, tras las verificaciones fail-closed),
+  // semántica idéntica cuando la tabla existe y no-op limpio cuando no;
+  // el original queda byte a byte intacto (sha256_original sin cambios).
+  ['20261128173000_cpsec_fx_backup_private.sql', [
+    {
+      patron: /^  RAISE NOTICE 'cpsec-fx-backup: endurecimiento aplicado — RLS ON, anon\/authenticated\/PUBLIC sin privilegios, datos intactos\.';[ \t]*$/im,
+      reemplazo: `  -- [CP-REPLAY-SECURITY-HARDENING-001 transformación documentada del tramo] COMMENT ON TABLE trasladado DENTRO del guard del bloque DO (se ejecuta SOLO si la tabla existe, tras las verificaciones fail-closed). El original lo dejaba fuera del DO y lanzaba 42P01 con la tabla ausente (BD aislada E2E). Archivo original INMUTABLE e intocado (aplicado en producción §11g 2026-11-28T17:53Z, sha256 9e4ec430…; PROCESO_CAMBIOS_PRODUCCION.md: «Prohibido modificar migraciones existentes»). Semántica idéntica con tabla existente; no-op limpio sin ella (diseño de la cabecera). NOTA: este comentario vive dentro del cuerpo dollar-quoted del bloque — se evita a propósito la secuencia de terminación del dollar-quoting para no cerrarlo prematuramente.
+  COMMENT ON TABLE public.exchange_rates_backup_cpfx001 IS
+    'Respaldo CONGELADO de exchange_rates (snapshot 2026-11-28T13:27:04Z, 1.607 filas) creado por el canal gobernado scripts/fx-apply-recovery.mjs (CP-FX-001) antes de la recuperación histórica de la serie informal USD. Tabla EXCLUSIVAMENTE PRIVADA (CP-SEC-EXCHANGE-RATES-BACKUP-HARDENING-001): sin acceso anon/authenticated, RLS sin policies (deny-all), lectura/escritura solo por procesos privilegiados (Management API/service_role). Sin escritor activo: pg_stat n_tup_upd=0, n_tup_del=0 desde su creación. Propósito exclusivo: rollback de la recuperación CP-FX-001 (junto al dump JSON docs/audits/CP-FX-001/). NO eliminar sin autorización expresa del propietario.';
+  RAISE NOTICE 'cpsec-fx-backup: endurecimiento aplicado — RLS ON, anon/authenticated/PUBLIC sin privilegios, datos intactos.';`,
+      motivo: 'COMMENT fuera del guard lanzaba 42P01 con tabla ausente (hallazgo del cierre del Ciclo 5): en la capa de replay se traslada dentro del guard; original intocado',
+    },
+    {
+      patron: /^COMMENT ON TABLE public\.exchange_rates_backup_cpfx001 IS\n  '[^']*';[ \t]*$/im,
+      reemplazo: `-- [CP-REPLAY-SECURITY-HARDENING-001 transformación documentada del tramo] COMMENT ON TABLE omitido en esta posición: trasladado DENTRO del guard DO $cpsec$ (el original lo ejecutaba fuera y lanzaba 42P01 cuando la tabla no existe — BD aislada E2E, donde el rollback de CP-FX-001 la eliminó). Original íntegro y sin modificar en supabase/migrations/20261128173000_cpsec_fx_backup_private.sql (sha256 9e4ec430…).`,
+      motivo: 'neutralizar el COMMENT fuera del guard en la capa de replay (efecto equivalente al diseño de cabecera: no-op limpio sin tabla)',
+    },
+  ]],
 ]);
 
 // ── 3. Validación de orden del tramo ─────────────────────────────────────────

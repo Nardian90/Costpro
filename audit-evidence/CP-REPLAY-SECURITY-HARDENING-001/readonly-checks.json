@@ -1,0 +1,59 @@
+{
+  "ts": "2026-12-01T14:48:44.593Z",
+  "modo": "READ_ONLY",
+  "produccion": {
+    "identidad": {
+      "ref": "wthkddeleylijmonclxg",
+      "name": "CostproBD",
+      "status": "ACTIVE_HEALTHY"
+    },
+    "tabla_existe": true,
+    "rls": [
+      {
+        "rls": true
+      }
+    ],
+    "grants_anon_auth": [],
+    "filas": 1607,
+    "comment": [
+      {
+        "tiene_comment": true,
+        "comment": "Respaldo CONGELADO de exchange_rates (snapshot 2026-11-28T13:27:04Z, 1.607 filas) creado por el canal gobernado scripts/fx-apply-recovery.mjs (CP-FX-001) antes de la recuperación histórica de la serie informal USD. Tabla EXCLUSIVAMENTE PRIVADA (CP-SEC-EXCHANGE-RATES-BACKUP-HARDENING-001): sin acceso anon/authenticated, RLS sin policies (deny-all), lectura/escritura solo por procesos privilegiados (Management API/service_role). Sin escritor activo: pg_stat n_tup_upd=0, n_tup_del=0 desde su creación. Propósito exclusivo: rollback de la recuperación CP-FX-001 (junto al dump JSON docs/audits/CP-FX-001/). NO eliminar sin autorización expresa del propietario."
+      }
+    ],
+    "error": "Error: HTTP 400 wthkddeleylijmonclxg: {\"message\":\"Failed to run sql query: ERROR:  42703: column \\\"file_path\\\" does not exist\\nLINE 1: select version, file_path, sha256, status, mechanism from public.production_migration_ledger where file_path like '%20261128173000%' or version like '%20261128173000"
+  },
+  "aislada": {
+    "identidad": {
+      "ref": "lguovmvrozxgssupkwpf",
+      "name": "CostproE2E",
+      "status": "ACTIVE_HEALTHY"
+    },
+    "tabla_existe": false,
+    "replay_state_173000": [
+      {
+        "nombre": "20261128173000_cpsec_fx_backup_private.sql",
+        "estado": "aplicada",
+        "sha256": "989c788bf566ae3d2b422f407bccc9ccad7a2cdff10c7f0fec42812004c22576",
+        "posicion": 235,
+        "error": null,
+        "aplicado_en": "2026-12-01 13:36:49.60501+00"
+      }
+    ],
+    "replay_resumen": [
+      {
+        "estado": "aplicada",
+        "n": 253
+      },
+      {
+        "estado": "fallida",
+        "n": 2
+      },
+      {
+        "estado": "limpiada_para_baseline",
+        "n": 3
+      }
+    ],
+    "centinela": true
+  }
+}

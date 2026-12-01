@@ -3,7 +3,9 @@
 /**
  * sceneRegistry — ADN-LANDING-TRUE-FULLPAGE-EXPERIENCE-006
  * ============================================================================
- * Registro de las 15 escenas / 5 capítulos del escenario cinematográfico.
+ * Registro de las 16 escenas / 5 capítulos del escenario cinematográfico.
+ * (ADN-ENHANCED-AMBIENT-001: el capítulo INICIO gana su segunda presentación
+ * — los cuatro malabares + los tres caminos, trasladados del hero.)
  *
  * NARRATIVA (misión 006 §7): «Del caos del negocio al control de una empresa
  * conectada». El capítulo 2 (Plataforma) despliega la historia completa del
@@ -279,6 +281,18 @@ export function buildCinemaScenes({ onSignup, onOpenDemo, onSeeFeatures }: Build
       id: 'hero',
       chapter: 0,
       content: null, // lo inyecta LandingPage (HeroSection con props vivas)
+    },
+    /* ADN-ENHANCED-AMBIENT-001 (PARTE 1) — segunda presentación del INICIO:
+       los cuatro malabares (N.01–N.04) + el selector «¿Qué quieres hacer?»
+       se trasladan del hero a ESTA escena propia del capítulo 0. Contenido
+       vivo: lo inyecta LandingPage (PathsSection variant="scene").
+       Transición 'sweep': la línea ADN barre el caos del hero y abre la
+       mesa de edición de caminos — continuidad narrativa «lo disperso →
+       un solo sistema». */
+    {
+      chapter: 0,
+      inKind: 'sweep',
+      content: null,
     },
     /* ── CAPÍTULO 2 · PLATAFORMA (9 subescenas) ──────────────────────── */
     {

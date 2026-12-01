@@ -1,0 +1,48 @@
+{
+  "modo": "--apply-replay",
+  "transporte": "api",
+  "ref": "lguovmvrozxgssupkwpf",
+  "inicio": "2026-12-01T13:36:37.949Z",
+  "pasos": [
+    {
+      "nombre": "guard-identidad-replay",
+      "ok": true,
+      "detalle": "identidad validada (centinela diferido al final del replay: desviación documentada)",
+      "ts": "2026-12-01T13:36:37.949Z"
+    },
+    {
+      "nombre": "tabla-estado-replay",
+      "ok": true,
+      "detalle": "e2e_infra.e2e_migrations_replay_state (IF NOT EXISTS)",
+      "ts": "2026-12-01T13:36:43.785Z"
+    },
+    {
+      "nombre": "baseline-ya-aplicado",
+      "ok": true,
+      "detalle": "sha coincide — reanudación",
+      "ts": "2026-12-01T13:36:45.931Z"
+    },
+    {
+      "nombre": "replay-completo",
+      "ok": true,
+      "detalle": "baseline OK + tramo: 2 aplicadas en esta corrida + 239 reanudadas = 241/241",
+      "ts": "2026-12-01T13:36:53.917Z"
+    },
+    {
+      "nombre": "centinela-rest-instalado",
+      "ok": true,
+      "detalle": "HTTP 200 — public.e2e_is_isolated_db() === true",
+      "ts": "2026-12-01T13:36:57.241Z"
+    },
+    {
+      "nombre": "guard-normal-final",
+      "ok": true,
+      "detalle": "estado final: guard normal acepta el destino",
+      "ts": "2026-12-01T13:36:58.057Z"
+    }
+  ],
+  "manifest_sha256": "59ab3b47e2a916f6f543e205ccdc86f6e2403525cc221313751cad9d374601b4",
+  "manifest_total_tramo": 241,
+  "aplicadas_esta_corrida": 2,
+  "omitidas_reanudacion": 239
+}

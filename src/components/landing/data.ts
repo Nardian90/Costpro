@@ -83,7 +83,10 @@ export const pricingPlans = [
     ],
     cta: 'Escribir por WhatsApp',
     ctaType: 'whatsapp' as const,
-    popular: true,
+    // ADN-RELEASE-QUALITY-001: un único «RECOMENDADO» (Gratis — la vía de
+    // entrada). Multi-Tienda se distingue por su estilo premium amber
+    // (enterprise-gold-border), no con un segundo badge idéntico.
+    popular: false,
   },
   {
     name: 'Empresarial',

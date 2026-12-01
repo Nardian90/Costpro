@@ -27,6 +27,18 @@
  * cifras y etiquetas intacta. Sin WebGL → el núcleo ambiental degrada a NADA
  * (el contenido ya cubre el hueco).
  *
+ * ADN-ENHANCED-AMBIENT-001 (PARTE 3) — REDIMENSIONADO E INTEGRACIÓN:
+ *   · El modelo ocupa ~55% de su encuadre original (frameScale 0.55 ≈ −45%,
+ *     el centro del rango 40-50% pedido): reconocible, con calidad intacta
+ *     (la cámara se aleja — la composición del demo escala entera), detrás
+ *     de los indicadores y SIN ocupar toda la sección.
+ *   · Se integra con las DOS LUCES GLOBALES del modo Enhanced
+ *     (AdnAmbientLights en TerminalShell): NO añade luces propias — la
+ *     combinación halos + núcleo es una sola atmósfera.
+ *   · Las tarjetas indicadoras llevan `adn-surface-translucent` (fondo rgba
+ *     al 86%): una pequeña parte del núcleo se intuye a través de ellas sin
+ *     tocar su contenido (sin opacity global).
+ *
  * ALTERNATIVA LIGERA EN MÓVIL (misión §4): en viewports <768px la capa no se
  * monta — un canvas WebGL continuo de fondo en pantalla pequeña es justo el
  * coste que la misión ordena evitar; la alternativa ligera es el propio
@@ -50,6 +62,9 @@ const AdnCoreIdentity = dynamic(() => loadAdnCoreIdentity().then((m) => m.defaul
 
 /** Intensidad ambiental — presencia tecnológica de baja intensidad. */
 const AMBIENT_OPACITY = 0.18;
+/** ADN-ENHANCED-AMBIENT-001 (PARTE 3): escala lineal del modelo — 0.55 ≈
+ *  reducción del 45% (rango pedido 40-50%); reconocible sin ocupar la sección. */
+const AMBIENT_FRAME_SCALE = 0.55;
 /** Umbral de capacidad: ≥768px monta el canvas; por debajo, alternativa ligera. */
 const DESKTOP_QUERY = '(min-width: 768px)';
 
@@ -94,7 +109,7 @@ export default function AdnCoreAmbient() {
           'radial-gradient(ellipse 75% 70% at 50% 42%, black 55%, transparent 100%)',
       }}
     >
-      <AdnCoreIdentity mode="ambient" className="h-full w-full" />
+      <AdnCoreIdentity mode="ambient" frameScale={AMBIENT_FRAME_SCALE} className="h-full w-full" />
     </div>
   );
 }

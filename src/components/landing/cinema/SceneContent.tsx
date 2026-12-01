@@ -351,7 +351,9 @@ export function ScenePricing({
       <div className="mx-auto grid max-w-4xl grid-cols-1 gap-4 md:grid-cols-3">
         {pricingPlans.map((plan) => {
           const isGratis = plan.name === 'Gratis';
-          const isMultitienda = plan.name === 'Multitienda';
+          // ADN-RELEASE-QUALITY-001: nombre real 'Multi-Tienda' (data.ts);
+          // 'Multitienda' nunca coincidía y el estilo amber quedaba muerto.
+          const isMultitienda = plan.name === 'Multi-Tienda';
           const isPopular = plan.popular;
           return (
             <div

@@ -102,7 +102,9 @@ function KpiCard({
   testId: string;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-3.5 shadow-sm" data-testid={testId}>
+    /* ADN-ENHANCED-AMBIENT-001 (PARTE 3): fondo rgba al 86% en dark+enhanced —
+       el núcleo 3D se intuye detrás sin tocar textos ni cifras (sin opacity). */
+    <div className="adn-surface-translucent rounded-xl border border-border bg-card p-3.5 shadow-sm" data-testid={testId}>
       <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{label}</p>
       <p className="mt-1.5 text-xl font-black tabular-nums tracking-tight text-foreground">{value}</p>
       {sub && <p className="mt-0.5 text-[10px] text-muted-foreground tabular-nums">{sub}</p>}
@@ -199,7 +201,7 @@ export function IndicatorsSummary() {
     >
       {/* Tarjeta principal: ventas netas del mes en curso vs mismo tramo del mes anterior */}
       <section
-        className="rounded-xl border border-primary/15 bg-card p-4 shadow-sm sm:p-5"
+        className="adn-surface-translucent rounded-xl border border-primary/15 bg-card p-4 shadow-sm sm:p-5"
         aria-label="Ventas netas del mes en curso comparadas con el mismo tramo del mes anterior"
         data-testid="kpi-sales-card"
       >
@@ -271,7 +273,7 @@ export function IndicatorsSummary() {
           testId="kpi-avg-ticket"
         />
         <div
-          className="rounded-xl border border-border bg-card p-3.5 shadow-sm col-span-2 lg:col-span-1"
+          className="adn-surface-translucent rounded-xl border border-border bg-card p-3.5 shadow-sm col-span-2 lg:col-span-1"
           data-testid="kpi-units"
         >
           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Unidades vendidas</p>

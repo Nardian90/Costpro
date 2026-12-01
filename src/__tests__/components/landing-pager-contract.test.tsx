@@ -222,10 +222,19 @@ describe('ADN-LANDING-HERO-AND-PAGER-FIX-004 — contrato de identidad del hero'
     expect(sign).toContain('reduceMotion ? false');
   });
 
-  it('ADN-006 — la coreografía de salida del hero sigue conectada al escenario', () => {
-    expect(hero).toContain('DriftFragment');
+  it('ADN-006/ENHANCED-AMBIENT — la recesión del hero sigue conectada al escenario; la pieza editorial es estática en su segunda presentación', () => {
+    // ADN-ENHANCED-AMBIENT-001 (PARTE 1): el hero conserva el puente del
+    // progreso de salida (AlimentA AdnHeroScene — recesión 3D al scroll).
     expect(hero).toContain('exitProgress');
-    expect(hero).toContain('ProblemsEditorialScene exitProgress={exitProgress}');
+    expect(hero).toContain('<AdnHeroScene exitProgress={exitProgress} />');
+    // La coreografía DriftFragment desapareció al reubicar la pieza
+    // N.01–N.04 en PathsSection (segunda presentación, ESTÁTICA por diseño
+    // de la misión ADN-LANDING-FINAL-POLISH-003 §5).
+    expect(hero).not.toContain('DriftFragment');
+    const paths = read('src/components/landing/PathsSection.tsx');
+    expect(paths).toContain('ProblemsEditorialScene');
+    expect(paths).not.toContain('DriftFragment');
+    expect(paths).not.toContain('exitProgress');
     // El puente lo alimenta CinemaStage (MotionValue estable en LandingPage)
     expect(read('src/app/LandingPage.tsx')).toContain('heroExitMv={heroExitMv}');
   });

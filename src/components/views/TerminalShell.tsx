@@ -48,6 +48,10 @@ import { ScreensaverOverlay } from '@/components/views/terminal/ScreensaverOverl
 import { useKeyboardShortcuts } from '@/hooks/ui/useKeyboardShortcuts';
 import { KeyboardShortcutsModal } from '@/components/ui/KeyboardShortcutsModal';
 import { NavigationBreadcrumb } from '@/components/ui/NavigationBreadcrumb';
+// ADN-ENHANCED-AMBIENT-001 (PARTE 2): sistema GLOBAL de iluminación ambiental
+// del modo Enhanced — dos halos estáticos montados UNA vez en la raíz del
+// shell (persisten entre vistas; nunca por módulo).
+import AdnAmbientLights from '@/components/views/terminal/AdnAmbientLights';
 // ADNEGOCIO-DATA-PERF-002 (O7): loaders compartidos del Inicio (misma URL de
 // chunk para warm-up y runtime — ver lazy.ts).
 import { loadAICommandCenterView, loadDashboardView } from '@/components/views/terminal/views/dashboard/lazy';
@@ -782,7 +786,9 @@ export default function TerminalShell() {
     // FIX-SCROLL-DESKTOP (2026-10): h-full en vez de h-screen/h-dvh. El contenedor
     // definitivo de altura lo da HomePageClient (h-dvh) envolviendo a CyberShell;
     // el frame añade p-2+borde en ≥sm — usar 100vh aquí sumaba 18px al documento.
-    <div className="h-full flex bg-background text-foreground max-w-full overflow-hidden">
+    // ADN-ENHANCED-AMBIENT-001: `relative isolate` — contexto de apilamiento
+    // propio para la capa de luces ambientales (z-0) bajo sidebar y main (z-10).
+    <div className="h-full flex relative isolate bg-background text-foreground max-w-full overflow-hidden">
       {/* Skip Navigation — WCAG 2.4.1 */}
       <a
         href="#main-content"
@@ -790,6 +796,11 @@ export default function TerminalShell() {
       >
         Saltar al contenido
       </a>
+      {/* ADN-ENHANCED-AMBIENT-001 (PARTE 2) — DOS halos estáticos globales
+          (sup-izq verde · inf-der neutro), solo dark+enhanced, detrás de todo
+          el contenido, sin interceptar interacciones; persisten entre vistas
+          (no se reinician ni cambian de posición al navegar). */}
+      <AdnAmbientLights />
       {/* En modo lectura de ayuda, ocultamos el Sidebar global para tener pantalla completa. */}
       {!isHelpReadingMode && (
         <Sidebar

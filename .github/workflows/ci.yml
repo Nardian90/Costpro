@@ -135,9 +135,16 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Audit dependencies
-        run: bun audit 2>/dev/null || echo "Audit completed with warnings"
-        continue-on-error: true
+      - name: Security audit gate (bloquea critical/high — sin continue-on-error)
+        run: node scripts/ci/audit-gate.mjs
+        # CP-REPLAY-SECURITY-HARDENING-001 (2026-12-01): sustituye al paso
+        # `bun audit … || echo` + continue-on-error que OCULTABA fallos de
+        # seguridad (el CI salía verde con 63 vulnerabilidades, 2 critical).
+        # Política: critical/high BLOQUEAN el build (exit 1); moderate/low se
+        # imprimen con evidencia (paquete, versiones, advisory) sin bloquear.
+        # Sin --ignore ni supresiones: los residuales moderados quedan
+        # identificados con versión afectada y riesgo concreto en
+        # docs/audits/2026-12-01-cp-replay-security-hardening/INFORME.md.
 
       - name: Check for hardcoded secrets
         run: |
