@@ -1,0 +1,11 @@
+{
+  "verificacion": "solo-lectura (Management API) — patrón canónico ban+soft-delete y residuo documentado",
+  "fecha": "2026-12-02",
+  "proyecto": "CostproE2E (lguovmvrozxgssupkwpf)",
+  "centinela_e2e_is_isolated_db": 1,
+  "tiendas": { "total": 231, "archivadas_soft_delete": 187, "inactivas_no_archivadas": 0 },
+  "usuarios_auth": { "total": 131, "baneados": 54, "soft_deleted": 0 },
+  "libro_inmutable_fin_entries": { "asientos_total": 992, "autores_distintos_fk_bloqueados": 50 },
+  "lectura": "El residuo FK-bloqueado (autores de asientos no hard-borrables por CP-FIN-F4) creció del ~38 documentado en docs/audits/2026-12-01-fichas-costo-experto-ux/INFORME.md (§Residuo E2E estructural) a 50, consistente con +1-2 por corrida. Fuera de alcance por instrucción del propietario (requiere diseño dedicado).",
+  "patron_canonico": "e2e/fixtures/hard-cleanup.ts (hard-delete vía RPC e2e_hard_delete_* con guardas; fallback sancionado archive/ban)"
+}

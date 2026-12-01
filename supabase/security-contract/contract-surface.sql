@@ -1,9 +1,9 @@
 -- =====================================================================
 -- GENERATED FILE — DO NOT EDIT BY HAND
 -- Generator : scripts/export-contract-surface.cjs
--- Captured  : 2026-11-29T16:08:05.889Z
+-- Captured  : 2026-12-01T20:23:37.550Z
 -- Project   : wthkddeleylijmonclxg
--- Functions : 235 (SECURITY DEFINER write functions, public schema)
+-- Functions : 236 (SECURITY DEFINER write functions, public schema)
 -- Source    : same census query as scripts/security-contract-test.cjs (LIVE)
 -- =====================================================================
 -- scripts/security-contract-test-static.cjs (CI, no secrets) replays this
@@ -9350,6 +9350,89 @@ END;
 $function$
 
 
+-- @contract-function name=ensure_fin_initialization args="p_store_id uuid, p_actor uuid" owner=postgres proacl={postgres=X/postgres,service_role=X/postgres}
+CREATE OR REPLACE FUNCTION public.ensure_fin_initialization(p_store_id uuid, p_actor uuid DEFAULT NULL::uuid)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_existe_store boolean;
+  v_ya_gen_activa boolean;
+  v_ya_apertura boolean;
+  v_gen_id uuid;
+  v_ob_id uuid;
+  v_as_of date;
+BEGIN
+  SELECT EXISTS (SELECT 1 FROM public.stores WHERE id = p_store_id) INTO v_existe_store;
+  IF NOT v_existe_store THEN
+    RAISE EXCEPTION 'ERR_STORE_NO_EXISTE: %', p_store_id;
+  END IF;
+
+  -- IDEMPOTENCIA (protección de tiendas ya contabilizadas): si ya hay
+  -- generación activa, no se toca ABSOLUTAMENTE nada (ENERVIDA con 4.334
+  -- asientos queda fuera por diseño; una re-llamada jamás duplica).
+  SELECT EXISTS (
+    SELECT 1 FROM public.fin_posting_generations
+    WHERE store_id = p_store_id AND status = 'active'
+  ) INTO v_ya_gen_activa;
+  IF v_ya_gen_activa THEN
+    RETURN 'ya_inicializada';
+  END IF;
+
+  -- Fecha de corte de la apertura: la creación de la tienda (o hoy si no
+  -- se puede determinar).
+  SELECT greatest(coalesce(s.created_at::date, current_date), date '2026-01-01') INTO v_as_of
+    FROM public.stores s WHERE s.id = p_store_id;
+  IF v_as_of IS NULL THEN v_as_of := current_date; END IF;
+
+  -- 1a) Generación activa GEN-0 (el patrón real de las existentes).
+  INSERT INTO public.fin_posting_generations
+    (store_id, code, status, created_by, activated_at, activated_by, notes)
+  VALUES
+    (p_store_id, 'GEN-0', 'active', p_actor, now(), p_actor,
+     'CP-MASTER-001 P2: inicialización contable automática (apertura cero declarada, '
+     'reglas/categorías/mapeo globales ya vigentes para toda tienda).')
+  RETURNING id INTO v_gen_id;
+
+  -- 1b) Apertura en cero documentada (modelo canónico de ENERVIDA).
+  SELECT EXISTS (
+    SELECT 1 FROM public.fin_opening_balances
+    WHERE store_id = p_store_id AND category_code = 'PAT_CAPITAL'
+  ) INTO v_ya_apertura;
+  IF NOT v_ya_apertura THEN
+    INSERT INTO public.fin_opening_balances
+      (store_id, category_code, amount, currency, exchange_rate, amount_cup,
+       as_of_date, status, notes, authorized_by, created_by, applied_at)
+    VALUES
+      (p_store_id, 'PAT_CAPITAL', 0, 'CUP', 1, 0,
+       v_as_of, 'applied',
+       'CP-MASTER-001 P2: apertura en cero de tienda nueva — sin saldos reales de '
+       'apertura que declarar (§6.2 de la misión); declaración documentada, sin '
+       'asientos ficticios ni importes inventados.',
+       p_actor, p_actor, now())
+    RETURNING id INTO v_ob_id;
+
+    -- Entrada declarativa (idéntica en forma a la de ENERVIDA: APERTURA_FIN,
+    -- event 'apertura', sin movimientos; document_id enlazado a la apertura
+    -- para trazabilidad total).
+    INSERT INTO public.fin_entries
+      (store_id, document_type, document_id, document_number, event,
+       economic_date, rule_version_id, movements_snapshot, description,
+       created_by, generation_id, status, posted_at)
+    VALUES
+      (p_store_id, 'APERTURA_FIN', v_ob_id, 'APERTURA-' || v_as_of, 'apertura',
+       v_as_of, NULL, NULL,
+       'Declaración de apertura en cero: Patrimonio inicial (apertura)',
+       p_actor, v_gen_id, 'posted', now());
+  END IF;
+
+  RETURN 'inicializada';
+END
+$function$
+
+
 -- @contract-function name=ensure_fiscal_period args="p_store_id uuid, p_year integer, p_month integer" owner=postgres proacl={postgres=X/postgres,service_role=X/postgres}
 CREATE OR REPLACE FUNCTION public.ensure_fiscal_period(p_store_id uuid, p_year integer, p_month integer)
  RETURNS uuid
@@ -11041,6 +11124,11 @@ BEGIN
 
     -- Reparación CONTROLADA (misma transacción): movimientos reemplazados por
     -- los esperados; snapshot actualizado; traza de auditoría obligatoria.
+    -- F4 (CP-FIN-REM-001): ventana de mantenimiento CONTROLADA — se abre SOLO
+    -- para este asiento (set_config transaccional; el trigger la exige acotada
+    -- por fin_rectification_entry y audita CADA uso en audit_logs).
+    PERFORM set_config('costpro.fin_maintenance', 'on', true);
+    PERFORM set_config('costpro.fin_rectification_entry', v_entry_id::text, true);
     DELETE FROM public.fin_movements WHERE entry_id = v_entry_id;
     UPDATE public.fin_entries
        SET movements_snapshot = p_movements, description = coalesce(p_description, description)
@@ -11068,6 +11156,9 @@ BEGIN
             jsonb_build_object('entry_id', v_entry_id, 'documento', p_document_number,
                                'movimientos', v_expected, 'saldo', v_saldo),
             p_store_id) RETURNING id INTO v_audit;
+    -- F4: cierre de la ventana de mantenimiento (higiene; la transacción es la barrera real)
+    PERFORM set_config('costpro.fin_maintenance', 'off', true);
+    PERFORM set_config('costpro.fin_rectification_entry', '', true);
     RETURN jsonb_build_object('status', 'reparada', 'entry_id', v_entry_id,
       'generation_id', v_gen, 'movimientos', v_n_mov, 'saldo', v_saldo, 'audit_id', v_audit);
   END IF;
