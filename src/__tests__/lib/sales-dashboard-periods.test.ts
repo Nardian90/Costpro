@@ -67,7 +67,10 @@ describe('COSTPRO-SALES-DASHBOARD-001 · períodos (America/Havana)', () => {
   it('personalizado inválido cae al mes actual (fallback seguro)', () => {
     const w = resolvePeriodWindow('custom', '', '');
     const now = havanaNow();
-    expect(toDateInputValue(w.from)).toBe(`${now.getUTCFullYear()}-11-01`);
+    // El mes actual se deriva de `now` (antes estaba hardcodeado '-11-' y la
+    // prueba explotaba el 1 de diciembre — bomba de tiempo, no una regresión).
+    const currentMonth = String(now.getUTCMonth() + 1).padStart(2, '0');
+    expect(toDateInputValue(w.from)).toBe(`${now.getUTCFullYear()}-${currentMonth}-01`);
   });
 });
 

@@ -97,13 +97,24 @@ export function classifyFormula(raw: string): FormulaClassification {
 
 /**
  * Returns true if the formula string (possibly with "=" prefix) is a simple
- * annex reference.  Used by shared-mapping.ts to infer `baseDeCalculoRef`.
+ * BARE annex reference — "AnexoI" / "=AnexoI" (WITHOUT the Total prefix).
+ * Used by shared-mapping.ts to infer `baseDeCalculoRef` and route to
+ * IMPORTAR_ANEXO (prefix smart-resolve).
+ *
+ * FP-FORMULA-004 (Misión Fichas de Costo): "=TotalAnexoX" does NOT match —
+ * the Total-prefixed form means "TOTAL of the annex" and must stay on the
+ * FORMULA path, where the engine context resolves TotalAnexoX to the whole
+ * annex total. Before this fix "=TotalAnexoI" was routed to IMPORTAR_ANEXO,
+ * which tried to match the ROW'S OWN classification inside the annex —
+ * rows like 8.1.2 have no annex rows → silent 0 instead of the annex total.
  */
 export function isSimpleAnnexRef(formulaMaybeWithEquals: string): false | string {
   const stripped = formulaMaybeWithEquals.replace(/^=\s*/, '').trim();
-  const m = stripped.match(ANNEX_REF_RE);
+  // Bare form only: no 'Total' prefix (ANNEX_REF_RE allows it, but the
+  // IMPORTAR_ANEXO routing must not capture it).
+  const m = stripped.match(/^[Aa]nexo([IVXLC]+)$/);
   if (m && !stripped.includes(' ')) {
-    return m[2].toUpperCase();
+    return m[1].toUpperCase();
   }
   return false;
 }

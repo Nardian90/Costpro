@@ -109,8 +109,14 @@ describe('ProductComparisonView — comparación comercial (ADNEGOCIO-UI §5)', 
     // Encabezado: ambos períodos equivalentes y fecha de proceso
     await waitFor(() => expect(screen.getByTestId('comparison-header')).toBeInTheDocument(), { timeout: 4000 });
     const header = screen.getByTestId('comparison-header').textContent ?? '';
-    expect(header).toContain('2026-11-01');
-    expect(header).toContain('2026-10-01');
+    // Meses derivados de la fecha real (antes: '-11-'/'-10-' hardcodeados —
+    // bomba de tiempo que explotaba el 1 de diciembre, no una regresión).
+    const n = new Date();
+    const curMonth = `${n.getUTCFullYear()}-${String(n.getUTCMonth() + 1).padStart(2, '0')}-01`;
+    const p = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth() - 1, 1));
+    const prevMonth = `${p.getUTCFullYear()}-${String(p.getUTCMonth() + 1).padStart(2, '0')}-01`;
+    expect(header).toContain(curMonth);
+    expect(header).toContain(prevMonth);
     expect(header).toContain('Ventas procesadas hasta');
 
     // Resumen ejecutivo (misión §5.5): líder actual, líder anterior, cambio
