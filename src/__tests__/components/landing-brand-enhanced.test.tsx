@@ -37,6 +37,9 @@ vi.mock('framer-motion', async () => {
     motion: new Proxy({}, { get: (_t, tag: string) => passthrough(tag) }),
     useScroll: () => ({ scrollY: { get: () => 0, on: () => {}, unsubscribe: () => {} } }),
     useTransform: () => ({ get: () => 1, on: () => {}, unsubscribe: () => {} }),
+    // MISIÓN MOTION-REFINEMENT-003: scene-flow (SceneParallax/SceneBackdrop)
+    // consume useReducedMotion/useScroll — el mock los expone en modo estático.
+    useReducedMotion: () => false,
     AnimatePresence: ({ children }: Props) => React.createElement(React.Fragment, null, children),
   };
 });

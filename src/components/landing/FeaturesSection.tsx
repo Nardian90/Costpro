@@ -124,15 +124,21 @@ export default function FeaturesSection({
         </motion.div>
 
         {/* Índice editorial de áreas — filas con borde, número grande.
-            Dos columnas en ≥lg con el MISMO gutter del encabezado (gap-10/14). */}
+            Dos columnas en ≥lg con el MISMO gutter del encabezado (gap-10/14).
+            MISIÓN MOTION-REFINEMENT-003 (§4.3): revelación ESCALONADA ligada
+            a la entrada real en viewport (whileInView once) — antes las filas
+            nacían visibles (animate="visible" al montar) y el capítulo se
+            sentía como una tabla estática. El retardo se deriva de la COLUMNA
+            (i % 2): las parejas izquierda/derecha entran coordinadas. */}
         <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-x-10 xl:gap-x-14">
           {AREAS.map((area, i) => (
             <motion.div
               key={area.n}
-              custom={i}
+              custom={i % 2}
               variants={fadeUp}
               initial="hidden"
-              animate="visible"
+              whileInView="visible"
+              viewport={{ once: true, margin: '-60px' }}
               className="group grid grid-cols-[auto_1fr] gap-4 sm:gap-8 py-5 sm:py-6 border-b border-white/[0.06] last:border-b-0 items-baseline hover:bg-white/[0.02] transition-colors duration-300 rounded-lg px-2 -mx-2"
             >
               <span

@@ -686,11 +686,15 @@ export default function LandingPage() {
         {showPromo && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 36, opacity: 1 }}
+            /* MISIÓN MOTION-REFINEMENT-003 (§3 — chrome de la 1ª presentación):
+               la opacidad también se gatea por showChrome DENTRO de animate —
+               con `style={{opacity}}` framer-motion la pisaba con el valor
+               animado y el banner se veía en la primera presentación. */
+            animate={{ height: 36, opacity: showChrome ? 1 : 0 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.4, ease: 'easeOut' }}
             className="relative overflow-hidden w-full bg-[#060b09]/95 border-b border-[#22c55e]/25 shrink-0 z-30"
-            style={{ opacity: showChrome ? 1 : 0, pointerEvents: showChrome ? 'auto' : 'none' }}
+            style={{ pointerEvents: showChrome ? 'auto' : 'none' }}
           >
             <div className="relative flex items-center justify-center px-9 h-9 gap-2.5">
               <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e] shrink-0" aria-hidden="true" />

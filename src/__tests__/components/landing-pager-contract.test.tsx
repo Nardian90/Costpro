@@ -203,11 +203,15 @@ describe('ADN-LANDING-HERO-AND-PAGER-FIX-004 — contrato de identidad del hero'
     expect(sign).toContain('clamp('); // tamaño fluido de la pieza protagónica
   });
 
-  it('la máscara de la firma cubre la descendente de la «g» (lección misión 003)', () => {
-    const sign = hero.slice(hero.indexOf('function HeroBrandSignOff'), hero.indexOf('function HeroHeadline'));
-    expect(sign).toContain('overflow-hidden');
-    expect(sign).toMatch(/pb-\[0\.3em\]/);
-    expect(sign).toMatch(/y: '148%'/); // arranque oculto recalculado con el padding
+  it('MISIÓN MOTION-REFINEMENT-003 — la firma es PRESENCIA CONTINUA: sin segunda animación de la marca', () => {
+    // La revelación del nombre vive UNA sola vez por carga, en el splash de
+    // entrada (CostProLoader: línea → logo → fundido). El hero contiene el
+    // wordmark EN REPOSO — ni rise, ni re-reveal por hidratación/remontaje.
+    const sign = hero.slice(hero.indexOf('function HeroBrandSignOff'), hero.indexOf('export interface HeroSectionProps'));
+    expect(sign).toContain('<BrandWordmark');
+    expect(sign).toMatch(/pb-\[0\.3em\]/); // ritmo vertical de la firma intacto
+    expect(sign).not.toMatch(/y: '148%'/); // la re-revelación lenta está PROHIBIDA
+    expect(sign).not.toContain('motion.span'); // sin animación de entrada en el hero
   });
 
   it('ADN-LANDING-LOCK-002 — el eslogan abre la SEGUNDA presentación y el hero es minimalista', () => {
@@ -222,10 +226,13 @@ describe('ADN-LANDING-HERO-AND-PAGER-FIX-004 — contrato de identidad del hero'
     expect(paths).toContain('segunda-presentacion'); // destino exacto de «Conocer»
   });
 
-  it('reduced-motion: la firma es visible sin animación', () => {
+  it('reduced-motion: la firma es visible sin animación — estática por construcción', () => {
     const sign = hero.slice(hero.indexOf('function HeroBrandSignOff'), hero.indexOf('export default function HeroSection'));
-    expect(sign).toContain('useReducedMotion');
-    expect(sign).toContain('reduceMotion ? false');
+    // La firma ya no se anima NUNCA (presencia continua): reduced-motion se
+    // satisface por diseño — no hay nada que reducir, y nunca está oculta.
+    expect(sign).toContain('<BrandWordmark');
+    expect(sign).not.toContain('motion.span');
+    expect(sign).not.toContain('initial=');
   });
 
   it('ADN-006/ENHANCED-AMBIENT — la recesión del hero sigue conectada al escenario; la pieza editorial es estática en su segunda presentación', () => {

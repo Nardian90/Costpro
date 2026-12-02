@@ -46,6 +46,8 @@ import {
 } from 'lucide-react';
 import { enterFichaDeCosto } from '@/lib/fcEntry';
 import { entrarACostpro } from '@/lib/auth-recovery';
+// MISIÓN ADN-LANDING-MOTION-REFINEMENT-003 — parallax de capas del modo flujo.
+import { SceneParallax } from './scene-flow';
 
 interface PathsSectionProps {
   /** 'flow' = bloque nativo tras el hero · 'scene' = escena del capítulo 0 (cine). */
@@ -360,9 +362,16 @@ export default function PathsSection({
         {/* Problema a la izquierda · caminos a la derecha (mesa de edición) */}
         <div className="mt-[clamp(18px,3.4svh,44px)] grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12 items-center">
           <motion.div {...rise(0.08)} className="lg:col-span-5 flex justify-center lg:justify-start">
-            <ProblemsEditorialScene
-              className={isScene ? 'max-w-[400px] [@media(max-height:700px)]:max-w-[340px]!' : ''}
-            />
+            {/* MOTION-REFINEMENT-003 (§4.3): en flujo la pieza flotA con
+                parallax propio (capa profunda de la escena); en cine la
+                coreografía la aporta el escenario — la pieza entra asentada. */}
+            {isScene ? (
+              <ProblemsEditorialScene className="max-w-[400px] [@media(max-height:700px)]:max-w-[340px]!" />
+            ) : (
+              <SceneParallax rate={26} className="w-full flex justify-center lg:justify-start">
+                <ProblemsEditorialScene />
+              </SceneParallax>
+            )}
           </motion.div>
 
           <div className="lg:col-span-7 min-w-0">
