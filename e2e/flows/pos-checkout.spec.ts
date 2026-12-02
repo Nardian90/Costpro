@@ -25,6 +25,7 @@ import {
   seedProduct, getInventory, getStockMovements, getTransaction,
   getTransactionItems, cleanupProducts, num, TestStore, SeededProduct,
   restoreActiveStore,
+  injectSession, dismissCookieConsent,
 } from '../fixtures/session.fixture';
 
 let adminToken: string;
@@ -757,19 +758,15 @@ test.describe('POS Checkout V2 — flujo UI de usuario real', () => {
     // Active store = tienda de prueba (setup de datos, no el flujo bajo prueba)
     await sb.update('profiles', `id=eq.${adminId}`, { active_store_id: store.id });
 
-    await page.addInitScript(([key, val]: any) => {
-      window.localStorage.setItem(key, val);
-    }, [
-      `sb-${(process.env.NEXT_PUBLIC_SUPABASE_URL || '').match(/https?:\/\/([a-z0-9]+)\.supabase\.co/)?.[1]}-auth-token`,
-      JSON.stringify({
-        access_token: admin.token,
-        token_type: 'bearer',
-        expires_in: 3600,
-        expires_at: Math.floor(Date.now() / 1000) + 3600,
-        refresh_token: 'mock-refresh',
-        user: { id: admin.userId, email: ADMIN_EMAIL },
-      }),
-    ]);
+    // FIX-E2E-POS009-FLAKE (2026-12-02): sesión por el helper canónico
+    // SEC-TS-10 (injectSession) en lugar del bloque addInitScript heredado —
+    // misma raíz que el flake reparado de INV-008: el helper pre-siembra
+    // `costpro_cookie_consent` (el banner GDPR fixed z-50 monta de forma
+    // asíncrona y, sin la siembra, puede interceptar los clicks del área
+    // inferior — ver hallazgo local 2026-10-22 de este propio spec) y usa el
+    // refresh_token REAL de signIn. La intención del test no cambia: paso de
+    // ARRANQUE (sesión), no lógica bajo prueba.
+    await injectSession(page, admin);
 
     const stockBefore = num((await getInventory(store.id, product.id))!.quantity);
 
@@ -782,11 +779,11 @@ test.describe('POS Checkout V2 — flujo UI de usuario real', () => {
     // zona inferior y en el primer load intercepta el click en la tarjeta
     // del producto ("subtree intercepts pointer events" ×132 — hallazgo
     // local 2026-10-22). Antes este paso vivía DESPUÉS del click.
-    const banner = page.locator('[aria-label="Consentimiento de cookies"]');
-    if (await banner.isVisible().catch(() => false)) {
-      await page.locator('[aria-label="Rechazar cookies opcionales"]').click().catch(() => {});
-      await page.waitForTimeout(300);
-    }
+    // FIX-E2E-POS009-FLAKE: descarte canónico (espera `hidden`, sin la
+    // ventana isVisible+300ms que dejaba montar el banner entre el check y
+    // el click). Con el consentimiento pre-sembrado es un no-op, se
+    // conserva como defensa en profundidad.
+    await dismissCookieConsent(page);
 
     // 2. El producto de la tienda aparece en la grilla del POS
     //    (ProductCard variant="pos" → button aria-label "Agregar {name} al carrito…")

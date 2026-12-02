@@ -25,6 +25,7 @@ import {
   ADMIN_EMAIL, ADMIN_PASS, CLERK_EMAIL, CLERK_PASS, signIn, apiHeaders, sb, rpcAsUser, createTestStore, deleteTestStore,
   seedProduct, getInventory, getStockMovements, cleanupProducts, num,
   restoreActiveStore,
+  injectSession, dismissCookieConsent,
 } from '../fixtures/session.fixture';
 
 let adminToken: string;
@@ -238,16 +239,19 @@ test.describe('Inventario — flujo UI', () => {
     product = await seedProduct(store, { name: 'Producto E2E InvUI', price: 100, cost: 60, quantity: 30 });
 
     await sb.update('profiles', `id=eq.${adminId}`, { active_store_id: store.id });
-    await page.addInitScript(([key, val]: any) => {
-      window.localStorage.setItem(key, val);
-    }, [
-      `sb-${(process.env.NEXT_PUBLIC_SUPABASE_URL || '').match(/https?:\/\/([a-z0-9]+)\.supabase\.co/)?.[1]}-auth-token`,
-      JSON.stringify({
-        access_token: admin.token, token_type: 'bearer', expires_in: 3600,
-        expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'mock-refresh',
-        user: { id: admin.userId, email: ADMIN_EMAIL },
-      }),
-    ]);
+    // FIX-E2E-INV008-FLAKE (2026-12-02): inyección de sesión por el helper
+    // canónico SEC-TS-10 (injectSession) en lugar del bloque addInitScript
+    // heredado. El helper pre-siembra `costpro_cookie_consent` para que el
+    // banner GDPR NUNCA renderice: sin la siembra, el banner monta de forma
+    // asíncrona durante la hidratación y, al ser fixed z-50 igual que el
+    // modal, puede quedar POR ENCIMA del footer del modal justo en el
+    // instante del click → el click real cae en la tarjeta del banner y el
+    // handler Confirmar nunca corre (modal abierto, sin RPC, sin toast —
+    // firma exacta de los runs CI 512/513/516). El bloque manual además
+    // usaba refresh_token 'mock-refresh' (no auto-sanable). El helper usa el
+    // refresh_token REAL de signIn. La intención del test no cambia: son
+    // pasos de ARRANQUE (sesión + entorno), no la lógica bajo prueba.
+    await injectSession(page, admin);
 
     // 1. Abrir vista inventario
     await page.goto('/?view=inventory');
@@ -270,12 +274,12 @@ test.describe('Inventario — flujo UI', () => {
     // 4. Ajustar +7 unidades, motivo obligatorio y confirmar
     await unitsInput.fill('7');
     await page.locator('#reason').fill('Ajuste E2E automatizado');
-    // El banner de cookies (fixed z-50) intercepta el click del footer del modal
-    const banner = page.locator('[aria-label="Consentimiento de cookies"]');
-    if (await banner.isVisible().catch(() => false)) {
-      await page.locator('[aria-label="Rechazar cookies opcionales"]').click().catch(() => {});
-      await page.waitForTimeout(300);
-    }
+    // FIX-E2E-INV008-FLAKE: descarte canónico del banner de cookies (el
+    // helper espera `hidden` en vez del check único isVisible+300ms, cuya
+    // ventana dejaba montar el banner entre el check y el click — raíz del
+    // flake; ver comentario de injectSession arriba). Con el consentimiento
+    // pre-sembrado es un no-op, se conserva como defensa en profundidad.
+    await dismissCookieConsent(page);
     // La validación forward-only de la fecha es asíncrona → esperar a que el
     // botón Confirmar quede habilitado
     const confirmBtn = page.locator('[aria-label="Confirmar ajuste de inventario"]');
