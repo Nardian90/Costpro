@@ -1,7 +1,7 @@
 -- =====================================================================
 -- GENERATED FILE — DO NOT EDIT BY HAND
 -- Generator : scripts/export-contract-surface.cjs
--- Captured  : 2026-12-01T20:23:37.550Z
+-- Captured  : 2026-12-02T20:09:19.737Z
 -- Project   : wthkddeleylijmonclxg
 -- Functions : 236 (SECURITY DEFINER write functions, public schema)
 -- Source    : same census query as scripts/security-contract-test.cjs (LIVE)
@@ -21414,15 +21414,15 @@ BEGIN
         RETURN NEW;
     END IF;
 
+    -- ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: el stock del producto es el
+    -- saldo tras ESTE movimiento (calculado por fn_sync_inventory_on_movement
+    -- sobre el inventario ya actualizado). La re-consulta anterior resolvía
+    -- empates de (movement_date, created_at) de forma arbitraria cuando una
+    -- misma transacción insertaba varios movimientos del mismo producto
+    -- (p. ej. recepciones multilínea) → products.stock_current quedaba
+    -- desfasado de inventory.quantity.
     UPDATE public.products
-    SET stock_current = COALESCE(
-        (SELECT sm.balance_after
-         FROM public.stock_movements sm
-         WHERE sm.product_id = NEW.product_id
-         ORDER BY sm.movement_date DESC, sm.created_at DESC
-         LIMIT 1),
-        0
-    )
+    SET stock_current = COALESCE(NEW.balance_after, stock_current)
     WHERE id = NEW.product_id;
 
     RETURN NEW;
