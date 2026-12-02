@@ -1,0 +1,149 @@
+/**
+ * MISIÓN ADN-LANDING-LOCK-002 (§3/§4) — primera presentación MINIMALISTA.
+ *
+ * El primer viewport contiene ÚNICAMENTE: la firma ADNegocio, el NÚCLEO ADN
+ * (3D ≥768px / orbe ligero en móvil) y DOS acciones — Iniciar (login real
+ * existente vía entrarACostpro) y Conocer (navegación canónica a la segunda
+ * presentación). PROHIBIDO en esta vista: la frase comercial, subtítulos,
+ * buscador, cinta, navegación o cualquier bloque que compita con el modelo.
+ * La frase «Menos malabares, más negocio» ABRE la segunda presentación
+ * (PathsSection) y «Conocer» aterriza exactamente en ella.
+ */
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import HeroSection from '@/components/landing/HeroSection';
+import PathsSection from '@/components/landing/PathsSection';
+
+// ── Polyfill jsdom (patrón vales-salida-view.test.tsx): whileInView usa IO ──
+beforeAll(() => {
+  if (!(globalThis as unknown as Record<string, unknown>).IntersectionObserver) {
+    (globalThis as unknown as Record<string, unknown>).IntersectionObserver = class {
+      observe() {} unobserve() {} disconnect() {}
+    };
+  }
+});
+
+const noopRef = { current: null } as React.RefObject<never>;
+
+vi.mock('@/lib/auth-recovery', () => ({
+  entrarACostpro: vi.fn(async ({ openLogin }: { openLogin: () => void }) => {
+    // sin sesión activa en el entorno de prueba → abre el login real existente
+    openLogin();
+  }),
+}));
+
+vi.mock('@/components/landing/AdnHeroScene', () => ({
+  // el 3D real requiere WebGL/matchMedia: en jsdom el wrapper está deshabilitado
+  // (comportamiento seguro por defecto) — el contrato de gates vive en
+  // adn-hero-scene.test.tsx y aquí no se duplica.
+  default: () => <div data-testid="adn-hero-scene" aria-hidden="true" />,
+}));
+
+function renderHero(overrides: Partial<Parameters<typeof HeroSection>[0]> = {}) {
+  return render(
+    <HeroSection
+      heroInView={true}
+      showMobileNav={false}
+      leftPanelRef={noopRef as never}
+      heroRef={noopRef as never}
+      setShowLoginModal={vi.fn()}
+      setShowMobileNav={vi.fn()}
+      setLoginDefaultTab={vi.fn()}
+      {...overrides}
+    />
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe('ADN-LANDING-LOCK-002 — primera presentación del landing', () => {
+  it('contiene SOLO marca + modelo + Iniciar + Conocer (sin textos comerciales)', () => {
+    renderHero();
+    expect(screen.getByTestId('hero-iniciar')).toBeInTheDocument();
+    expect(screen.getByTestId('hero-conocer')).toBeInTheDocument();
+    expect(screen.getByTestId('adn-hero-scene')).toBeInTheDocument();
+    // firma de marca visible (identidad, no contenido comercial)
+    expect(screen.getByText(/ADN/)).toBeInTheDocument();
+    // PROHIBIDO en el primer viewport (misión §3.1)
+    expect(screen.queryByText(/Menos malabares/i)).toBeNull();
+    expect(screen.queryByText(/Plataforma de gestión empresarial/i)).toBeNull();
+    expect(screen.queryByTestId('hero-search')).toBeNull();
+    expect(screen.queryByText(/Las operaciones de tu empresa/i)).toBeNull();
+    expect(screen.queryByRole('navigation')).toBeNull();
+  });
+
+  it('Iniciar abre el flujo de autenticación EXISTENTE (entrarACostpro → login real)', () => {
+    const setShowLoginModal = vi.fn();
+    const setLoginDefaultTab = vi.fn();
+    renderHero({ setShowLoginModal, setLoginDefaultTab });
+    fireEvent.click(screen.getByTestId('hero-iniciar'));
+    expect(setShowLoginModal).toHaveBeenCalledWith(true);
+    expect(setLoginDefaultTab).toHaveBeenCalledWith('login');
+  });
+
+  it('Conocer navega a la segunda presentación vía el mecanismo canónico (sin página nueva ni modal)', () => {
+    const onConocer = vi.fn();
+    const setShowLoginModal = vi.fn();
+    renderHero({ onConocer, setShowLoginModal });
+    fireEvent.click(screen.getByTestId('hero-conocer'));
+    expect(onConocer).toHaveBeenCalledTimes(1);
+    expect(setShowLoginModal).not.toHaveBeenCalled();
+  });
+
+  it('fallback ligero en móvil (sin WebGL): la composición no se rompe ni bloquea la navegación', () => {
+    renderHero();
+    // orbe estático aria-hidden para <768px — sin canvas, sin carga bloqueante
+    expect(document.querySelector('[data-testid="hero-3d-fallback"]')).not.toBeNull();
+  });
+});
+
+describe('ADN-LANDING-LOCK-002 — segunda presentación (contenido comercial reubicado)', () => {
+  const renderPaths = (overrides: Partial<Parameters<typeof PathsSection>[0]> = {}) =>
+    render(
+      <PathsSection
+        variant="flow"
+        setShowLoginModal={vi.fn()}
+        setLoginDefaultTab={vi.fn()}
+        {...overrides}
+      />
+    );
+
+  it('ABRE con «Menos malabares, más negocio» y la propuesta de valor', () => {
+    renderPaths();
+    expect(screen.getByTestId('second-presentation-opening')).toBeInTheDocument();
+    expect(screen.getByText(/Menos malabares,/i)).toBeInTheDocument();
+    expect(screen.getByText(/más negocio/i)).toBeInTheDocument();
+    expect(screen.getByText(/Las operaciones de tu empresa/i)).toBeInTheDocument();
+  });
+
+  it('el ancla id="segunda-presentacion" existe SOLO en flujo (en cine el destino es la escena índice 1)', () => {
+    const { unmount } = renderPaths();
+    expect(document.getElementById('segunda-presentacion')).not.toBeNull();
+    unmount();
+    // en variante scene (cine) NO duplica el id — contrato de ids no duplicados
+    render(
+      <PathsSection
+        variant="scene"
+        setShowLoginModal={vi.fn()}
+        setLoginDefaultTab={vi.fn()}
+      />
+    );
+    expect(document.getElementById('segunda-presentacion')).toBeNull();
+  });
+
+  it('«Explorar funcionalidades» navega por el mecanismo canónico (sin scrollIntoView directo)', () => {
+    const onExploreFeatures = vi.fn();
+    renderPaths({ onExploreFeatures });
+    const cta = screen.queryByTestId('explore-features-cta');
+    expect(cta).not.toBeNull();
+    fireEvent.click(cta!);
+    expect(onExploreFeatures).toHaveBeenCalledTimes(1);
+  });
+
+  it('sin handler canónico, el CTA no se renderiza (nunca un CTA muerto sobre el stage pineado)', () => {
+    renderPaths();
+    expect(screen.queryByTestId('explore-features-cta')).toBeNull();
+  });
+});

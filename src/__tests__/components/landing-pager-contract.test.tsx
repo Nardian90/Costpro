@@ -210,14 +210,20 @@ describe('ADN-LANDING-HERO-AND-PAGER-FIX-004 — contrato de identidad del hero'
     expect(sign).toMatch(/y: '148%'/); // arranque oculto recalculado con el padding
   });
 
-  it('el eslogan aprobado permanece íntegro (MENOS MALABARES. MÁS negocio.)', () => {
-    expect(hero).toContain('MENOS MALABARES. MÁS NEGOCIO.'); // sr-only del h1
-    expect(hero).toContain('negocio.'); // acento serif verde de la misión 002
-    expect(hero).toContain('MALABARES_LETTERS');
+  it('ADN-LANDING-LOCK-002 — el eslogan abre la SEGUNDA presentación y el hero es minimalista', () => {
+    // El mensaje aprobado vive ahora en PathsSection (segunda presentación,
+    // misión §4) y está PROHIBIDO en la primera presentación (misión §3.1).
+    expect(hero).not.toContain('MENOS MALABARES. MÁS NEGOCIO.');
+    expect(hero).not.toContain('MALABARES_LETTERS');
+    expect(hero).toContain('Menos malabares'); // apertura de la 2ª presentación
+    const paths = read('src/components/landing/PathsSection.tsx');
+    expect(paths).toContain('Menos malabares');
+    expect(paths).toContain('más negocio');
+    expect(paths).toContain('segunda-presentacion'); // destino exacto de «Conocer»
   });
 
   it('reduced-motion: la firma es visible sin animación', () => {
-    const sign = hero.slice(hero.indexOf('function HeroBrandSignOff'), hero.indexOf('function HeroHeadline'));
+    const sign = hero.slice(hero.indexOf('function HeroBrandSignOff'), hero.indexOf('export default function HeroSection'));
     expect(sign).toContain('useReducedMotion');
     expect(sign).toContain('reduceMotion ? false');
   });

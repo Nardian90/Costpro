@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useScreensaverStore } from "@/store/screensaver-store";
 
 /**
  * POS-2 MM-1: Atajos POS locales.
@@ -50,6 +51,10 @@ export function usePOSShortcuts(handlers: POSShortcutHandlers, enabled: boolean 
     if (!enabled) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      // ADN-LANDING-LOCK-002 (§8.9): con la sesión bloqueada, NINGÚN atajo POS
+      // dispara acciones de negocio (F9 checkout, F2, Esc…) — mismo guard que
+      // useKeyboardShortcuts (patrón del PR #1773).
+      if (useScreensaverStore.getState().active) return;
       // F9 → cobrar (siempre, sin importar foco)
       if (e.key === "F9") {
         e.preventDefault();

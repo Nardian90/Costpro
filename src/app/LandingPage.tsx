@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence, useMotionValue } from 'framer-motion';
+import { motion, AnimatePresence, useMotionValue, useReducedMotion } from 'framer-motion';
 import { toast } from 'sonner';
 import {
   Lock, Headphones, X, Cookie, Newspaper,
@@ -51,6 +51,10 @@ export default function LandingPage() {
   // FIX (2026-07-18): landing SIEMPRE dark + enhanced — sin toggle de theme
   const [mounted, setMounted] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  /* ADN-LANDING-LOCK-002 (§3.1/§5): chrome de navegación (header + banner)
+     invisible en la PRIMERA presentación minimalista; entra con fade al
+     cruzar a la segunda presentación. */
+  const [showChrome, setShowChrome] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   // ── Extracted hooks (3.2) ──
   const { showCookieBanner, handleAcceptCookies, handleRejectCookies, handleReopenCookieSettings } = useCookieConsent();
@@ -238,14 +242,70 @@ export default function LandingPage() {
      posición de scroll del timeline). El fallback por ID (flujo) se conserva. */
   const scrollToSectionById = useCallback((idx: number) => {
     const controls = cinemaControlsRef.current;
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const behavior: ScrollBehavior = reduce ? 'auto' : 'smooth';
     if (controls && cinemaModeRef.current) {
       controls.gotoChapter(idx);
+      // ADN-LANDING-LOCK-002 (§5): hash coherente con el destino real.
+      history.pushState(null, '', `#${sectionIds[idx]}`);
       return;
     }
     const el = document.getElementById(sectionIds[idx]);
     if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.scrollIntoView({ behavior, block: 'start' });
+    history.pushState(null, '', `#${sectionIds[idx]}`);
   }, []);
+
+  /* ── ADN-LANDING-LOCK-002 (§3.3) — «Conocer» → segunda presentación ──
+     En cine, la segunda presentación es la ESCENA índice 1 del corredor
+     (hero=0, paths=1): el destino exacto es el reposo de esa escena
+     (controls.sceneScrollY(1)) — un gotoChapter(0) NO alcanza (el capítulo
+     INICIO tiene dos escenas). En flujo, scrollIntoView del id real. */
+  const scrollToSecondPresentation = useCallback(() => {
+    const controls = cinemaControlsRef.current;
+    const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const behavior: ScrollBehavior = reduce ? 'auto' : 'smooth';
+    if (controls && cinemaModeRef.current) {
+      window.scrollTo({ top: controls.sceneScrollY(1), behavior });
+      history.pushState(null, '', '#segunda-presentacion');
+      return;
+    }
+    const el = document.getElementById('segunda-presentacion');
+    if (!el) return;
+    el.scrollIntoView({ behavior, block: 'start' });
+    history.pushState(null, '', '#segunda-presentacion');
+  }, []);
+
+  /* ── ADN-LANDING-LOCK-002 (§5) — carga directa con hash (/​#funcionalidades) ──
+     Aliases legibles + ids canónicos; en cine se reintenta hasta que el
+     escenario registra sus controles (el stage pineado no acepta
+     scrollIntoView directo). */
+  useEffect(() => {
+    const HASH_ALIASES: Record<string, number> = {
+      hero: 0, inicio: 0,
+      'como-funciona': 1, plataforma: 1, 'segunda-presentacion': 1,
+      features: 2, funcionalidades: 2,
+      pricing: 3, precios: 3,
+      faq: 4, ayuda: 4,
+    };
+    let tries = 0;
+    const go = () => {
+      const raw = (window.location.hash || '').replace('#', '').toLowerCase();
+      if (!raw) return;
+      const idx = HASH_ALIASES[raw];
+      if (idx === undefined) return;
+      if (raw === 'segunda-presentacion') { scrollToSecondPresentation(); return; }
+      const controls = cinemaControlsRef.current;
+      if (cinemaModeRef.current && !controls && tries < 8) {
+        tries += 1;
+        setTimeout(go, 250); // el escenario aún no registró controles
+        return;
+      }
+      scrollToSectionById(idx);
+    };
+    const t = setTimeout(go, 650); // fuentes + montaje del escenario
+    return () => clearTimeout(t);
+  }, [scrollToSectionById, scrollToSecondPresentation]);
 
   useEffect(() => {
     queueMicrotask(() => setMounted(true));
@@ -315,6 +375,7 @@ export default function LandingPage() {
   useEffect(() => {
     const handleScroll = () => {
       setShowScrollTop(window.scrollY > window.innerHeight * 0.1);
+      setShowChrome(window.scrollY > window.innerHeight * 0.55);
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
       const progress = docHeight > 0 ? (window.scrollY / docHeight) * 100 : 0;
       setScrollProgress(progress);
@@ -478,6 +539,7 @@ export default function LandingPage() {
           setShowCommandPalette={setShowCommandPalette}
           setLoginDefaultTab={setLoginDefaultTab}
           exitProgress={heroExitMv}
+          onConocer={scrollToSecondPresentation}
         />
       ),
     };
@@ -495,6 +557,7 @@ export default function LandingPage() {
             setShowLoginModal={setShowLoginModal}
             setLoginDefaultTab={setLoginDefaultTab}
             onOpenDemo={() => setShowDemoModal(true)}
+            onExploreFeatures={() => scrollToSectionById(2)}
           />
         </SceneFrame>
       ),
@@ -610,6 +673,8 @@ export default function LandingPage() {
         setShowMobileNav={setShowMobileNav}
         setShowLoginModal={setShowLoginModal}
         setLoginDefaultTab={setLoginDefaultTab}
+        visible={showChrome}
+        onNavigate={scrollToSectionById}
       />
 
       {/* ─── PROMO BANNER — chrome global bajo el header (ADN-005: salió de la
@@ -625,6 +690,7 @@ export default function LandingPage() {
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.4, ease: 'easeOut' }}
             className="relative overflow-hidden w-full bg-[#060b09]/95 border-b border-[#22c55e]/25 shrink-0 z-30"
+            style={{ opacity: showChrome ? 1 : 0, pointerEvents: showChrome ? 'auto' : 'none' }}
           >
             <div className="relative flex items-center justify-center px-9 h-9 gap-2.5">
               <span className="h-1.5 w-1.5 rounded-full bg-[#22c55e] shrink-0" aria-hidden="true" />
@@ -679,6 +745,7 @@ export default function LandingPage() {
             setShowMobileNav={setShowMobileNav}
             setShowCommandPalette={setShowCommandPalette}
             setLoginDefaultTab={setLoginDefaultTab}
+            onConocer={scrollToSecondPresentation}
           />
 
           {/* ── SEGUNDA PRESENTACIÓN (ADN-ENHANCED-AMBIENT-001 · PARTE 1) ──
@@ -691,6 +758,7 @@ export default function LandingPage() {
             setShowLoginModal={setShowLoginModal}
             setLoginDefaultTab={setLoginDefaultTab}
             onOpenDemo={() => setShowDemoModal(true)}
+            onExploreFeatures={() => scrollToSectionById(2)}
           />
         </ActStage>
 

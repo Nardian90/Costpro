@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import { portalContainer } from '@/lib/portal-container';
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -136,7 +137,9 @@ export function POSPortalModal({
   const maxWidthClass =
     maxWidth === "sm" ? "max-w-sm" : maxWidth === "md" ? "max-w-md" : "max-w-lg";
 
-  // Portal para escapar del z-index/stacking context del sidebar
+  // ADN-LANDING-LOCK-002 (§8): portal al host del shell — conserva el escape
+  // del stacking del sidebar (el host es hermano de sidebar/main) y, con la
+  // sesión bloqueada, hereda `inert` y queda bajo el overlay (isolate del shell).
   return createPortal(
     <div
       className="fixed inset-0 z-[10000] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
@@ -176,6 +179,6 @@ export function POSPortalModal({
         {children}
       </div>
     </div>,
-    document.body,
+    portalContainer() ?? document.body,
   );
 }

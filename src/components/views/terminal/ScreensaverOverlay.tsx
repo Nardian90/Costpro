@@ -99,6 +99,33 @@ export function ScreensaverOverlay() {
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [cooldownLeft, setCooldownLeft] = useState(0);
   const passwordRef = useRef<HTMLInputElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+
+  /** ADN-LANDING-LOCK-002 (§8.6/C): TRAP DE FOCO — Tab/Shift+Tab ciclan solo
+      entre los controles autorizados del overlay; el shell queda inert y sin
+      foco. Enter/Space solo actúan en los controles del overlay (submit y
+      cambio de usuario), nunca desbloquean por sí mismos. */
+  const handleTrapKey = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Tab' || !overlayRef.current) return;
+    const nodes = overlayRef.current.querySelectorAll<HTMLElement>(
+      'button:not([disabled]):not([tabindex="-1"]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+    );
+    if (nodes.length === 0) return;
+    const list = Array.from(nodes).filter((n) => n.offsetParent !== null || n === passwordRef.current);
+    if (list.length === 0) return;
+    const first = list[0];
+    const last = list[list.length - 1];
+    const current = document.activeElement as HTMLElement | null;
+    if (e.shiftKey) {
+      if (current === first || !current || !overlayRef.current.contains(current)) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else if (current === last || !current || !overlayRef.current.contains(current)) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
 
   const initials = user?.fullName
     ? user.fullName.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase()
@@ -116,11 +143,45 @@ export function ScreensaverOverlay() {
     setCooldownUntil(0);
     setChecking(false);
     setSigningOut(false);
+    // ADN-LANDING-LOCK-002 (§8.6): si el foco quedó en un control del shell
+    // (p. ej. un Radix FocusScope abierto al bloquear), se suelta ANTES de
+    // inertizar — el overlay es el único espacio enfocable.
+    if (typeof document !== 'undefined') {
+      const el = document.activeElement as HTMLElement | null;
+      el?.blur?.();
+    }
     const raf = requestAnimationFrame(() => setVisible(true));
     const focusTimer = setTimeout(() => passwordRef.current?.focus({ preventScroll: true }), 350);
+    // ADN-LANDING-LOCK-002 (§8.6/C): guardia de foco — cualquier intento de
+    // robar el foco hacia el shell inertizado (FocusScope de Radix, historial
+    // de pestañas, restore del navegador) regresa al formulario autorizado.
+    const refocus = (e: FocusEvent) => {
+      const t = e.target as Node | null;
+      if (t && overlayRef.current?.contains(t)) return;
+      if (document.activeElement === passwordRef.current) return;
+      passwordRef.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener('focusin', refocus, true);
+    // Guardia complementaria (§8.6): si el foco ABANDONA el overlay (Tab en
+    // el último control, restore del navegador, script externo), regresa al
+    // formulario autorizado. Los navegadores reales respetan el
+    // preventDefault del Tab del trap; esta red cubre el resto.
+    const focusOut = (e: FocusEvent) => {
+      const next = e.relatedTarget as Node | null;
+      if (next && overlayRef.current?.contains(next)) return;
+      setTimeout(() => {
+        if (!overlayRef.current) return;
+        if (!overlayRef.current.contains(document.activeElement)) {
+          passwordRef.current?.focus({ preventScroll: true });
+        }
+      }, 0);
+    };
+    document.addEventListener('focusout', focusOut, true);
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(focusTimer);
+      document.removeEventListener('focusin', refocus, true);
+      document.removeEventListener('focusout', focusOut, true);
     };
   }, [active]);
 
@@ -208,11 +269,17 @@ export function ScreensaverOverlay() {
 
   return createPortal(
     <div
+      ref={overlayRef}
       data-testid="screensaver-overlay"
       role="dialog"
       aria-modal="true"
       aria-label="Pantalla de bloqueo de ADNegocio — introduce tu contraseña para continuar"
-      className="fixed inset-0 z-[80] bg-[#050505]"
+      onKeyDown={handleTrapKey}
+      /* ADN-LANDING-LOCK-002 (§8.7): z DOMINANTE — por encima de cualquier
+         portal/z-index de la app (SpeedDial z-110, CommandPalette z-100,
+         POSPortalModal z-10000, toasts de sonner z-999999999). Con el `inert`
+         del shell + el host de portales, NADA puede flotar ni operar encima. */
+      className="fixed inset-0 z-[2147483000] bg-[#050505]"
     >
       {/* Composición interior: se desvanece dentro de la capa YA opaca — la
           sesión queda protegida desde el primer frame (misión §9). */}
@@ -345,10 +412,11 @@ export function ScreensaverOverlay() {
         </div>
       </div>
     </div>,
-    // MISIÓN ADN-ENTRADA-BLOQUEO-001 §9: portal a document.body — el overlay
-    // compite en el contexto de apilamiento de PÁGINA (z-80 > banner de cookies
-    // z-50 y cualquier chrome fijo): NADA flota sobre la pantalla de bloqueo.
-    // El shell queda inert aparte; el portal no lo revierte.
+    // MISIÓN ADN-LANDING-LOCK-002 (§8): portal a document.body con z DOMINANTE
+    // (2147483000) — por encima de portales (SpeedDial/CommandPalette/POSPortal
+    // Modal) y de los toasts de sonner (z-999999999, root layout, fuera del
+    // shell). El shell queda inert aparte y los portales de la app montan en
+    // el host del shell (heredan inert): nada flota ni opera sobre el bloqueo.
     document.body
   );
 }

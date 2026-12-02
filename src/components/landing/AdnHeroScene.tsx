@@ -45,13 +45,14 @@ const AdnCoreIdentity = dynamic(() => loadAdnCoreIdentity().then((m) => m.defaul
 const DESKTOP_QUERY = '(min-width: 768px)';
 
 /**
- * Composición de la firma dentro del hero (decisión de arte de la misión):
- * la moneda se CONTIENE (0.8) y se desplaza hacia la zona editorial derecha —
- * el «caos» (fragmentos del hero) flota sobre el núcleo, que queda como
- * escenario de la narrativa sin pisar la columna de texto ni el selector de
- * caminos. Porcentajes → responsive en todo el rango ≥768px.
+ * Composición de la firma dentro del hero.
+ * ADN-LANDING-LOCK-002 (§3.1): con la primera presentación MINIMALISTA (solo
+ * marca + Iniciar + Conocer), el NÚCLEO ADN es el PROTAGONISTA visual: centrado
+ * y a escala completa (antes se contenía a 0.8 y se desplazaba a la derecha
+ * para dejar sitio a la columna editorial, que ya no existe en esta vista).
+ * Porcentajes → responsive en todo el rango ≥768px.
  */
-const HERO_PLACEMENT = 'translate3d(7%, 2%, 0) scale(0.8)';
+const HERO_PLACEMENT = 'translate3d(0%, 0%, 0) scale(1)';
 
 interface AdnHeroSceneProps {
   /** Modo cine: progreso de salida del Acto 1 (0→1). Ausente en modo flujo. */
@@ -118,13 +119,14 @@ export default function AdnHeroScene({ exitProgress }: AdnHeroSceneProps) {
           <div
             className="absolute inset-0"
             style={{
-              // Intensidad base de la capa: presencia elegante, baja intensidad
-              // — los textos del hero conservan siempre el protagonismo.
-              opacity: 0.45,
+              // ADN-LANDING-LOCK-002 (§3.1): intensidad de PROTAGONISTA — el
+              // núcleo es la primera impresión (antes 0.45, subordinado al
+              // texto editorial que ya no vive en esta vista).
+              opacity: 0.85,
               maskImage:
-                'radial-gradient(ellipse 85% 80% at 50% 50%, black 55%, transparent 100%)',
+                'radial-gradient(ellipse 95% 88% at 50% 50%, black 60%, transparent 100%)',
               WebkitMaskImage:
-                'radial-gradient(ellipse 85% 80% at 50% 50%, black 55%, transparent 100%)',
+                'radial-gradient(ellipse 95% 88% at 50% 50%, black 60%, transparent 100%)',
             }}
           >
             {reduceMotion ? (
