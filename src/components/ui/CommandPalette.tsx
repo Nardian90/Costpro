@@ -13,6 +13,8 @@ import { getNavigationRoute } from '@/config/navigation/navigation-map';
 import { useStores } from '@/hooks/api/useStores';
 import { useStoreSwitcher } from '@/hooks/ui/useStoreSwitcher';
 import { cn } from '@/lib/utils';
+import { portalContainer } from '@/lib/portal-container';
+import { useScreensaverStore } from '@/store/screensaver-store';
 
 // F1-T03: tipo unificado para items del palette — puede ser una acción o una tienda.
 // Ambos son buscables y seleccionables, pero se renderizan y dispatchan distinto.
@@ -106,6 +108,10 @@ export const CommandPalette = () => {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // ADN-LANDING-LOCK-002 (§8.9): ⌘K/Esc sin efecto con la sesión bloqueada
+      // — la paleta no se abre y no consume el Escape (mismo guard central que
+      // useKeyboardShortcuts, PR #1773).
+      if (useScreensaverStore.getState().active) return;
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
         setIsOpen(prev => !prev);
@@ -117,7 +123,10 @@ export const CommandPalette = () => {
 
     // GATE 1 P2-2: el buscador del sidebar abre el palette real (el hint
     // ⌘K era decorativo). El Sidebar despacha 'open-command-palette'.
-    const handleOpenEvent = () => setIsOpen(true);
+    const handleOpenEvent = () => {
+      if (useScreensaverStore.getState().active) return;
+      setIsOpen(true);
+    };
 
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('open-command-palette', handleOpenEvent);
@@ -206,6 +215,8 @@ export const CommandPalette = () => {
 
   if (typeof window === 'undefined') return null;
 
+  // ADN-LANDING-LOCK-002 (§8): portal al host del shell — durante el bloqueo
+  // hereda `inert` y queda bajo el overlay (isolate del shell).
   return createPortal(
     <AnimatePresence>
       {isOpen && (
@@ -216,7 +227,7 @@ export const CommandPalette = () => {
             exit={{ opacity: 0 }}
             className="fixed inset-0 bg-background/80 backdrop-blur-md"
             aria-hidden="true" /* FIX-ACC-008 */
-            onClick={() => setIsOpen(false)}
+            onClick={() => { if (!useScreensaverStore.getState().active) setIsOpen(false); }}
           />
 
           <motion.div
@@ -378,6 +389,6 @@ export const CommandPalette = () => {
         </div>
       )}
     </AnimatePresence>,
-    document.body
+    portalContainer() ?? document.body
   );
 };

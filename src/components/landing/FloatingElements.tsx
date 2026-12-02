@@ -26,6 +26,11 @@ export interface FloatingElementsProps {
   handleChatSend: () => void;
   scrollToSection: (idx: number) => void;
   featuresRef: React.RefObject<HTMLDivElement | null>;
+  /* ADN-LANDING-LOCK-002 (§5): navegación canónica — el FAB «Volver a
+     Funciones» y «Plan Free» delegan en el orquestador (gotoChapter en cine /
+     scrollIntoView por id en flujo). El scrollIntoView directo es no-op sobre
+     el escenario pineado del modo cine. */
+  onNavigate?: (sectionIdx: number) => void;
 }
 
 export default function FloatingElements({
@@ -46,6 +51,7 @@ export default function FloatingElements({
   handleChatSend,
   scrollToSection,
   featuresRef,
+  onNavigate,
 }: FloatingElementsProps) {
   return (
     <>
@@ -200,7 +206,7 @@ export default function FloatingElements({
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: -20, scale: 0.8 }}
             transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-            onClick={() => featuresRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            onClick={() => { if (onNavigate) onNavigate(2); else featuresRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
             className="fixed bottom-6 left-6 z-40 w-11 h-11 rounded-full bg-white/[0.08] backdrop-blur-xl border border-white/[0.12] text-[#22c55e] shadow-lg shadow-black/20 hover:bg-[#22c55e]/15 hover:border-[#22c55e]/30 hover:shadow-xl hover:shadow-[#22c55e]/10 transition-all duration-300 flex items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/40 group"
             aria-label="Volver a Funciones"
           >
@@ -226,7 +232,7 @@ export default function FloatingElements({
               className="flex flex-col items-end gap-2 mb-2"
             >
               {[
-                { icon: CreditCard, label: 'Plan Free', action: () => { const el = document.querySelector('#pricing'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); setShowFab(false); } },
+                { icon: CreditCard, label: 'Plan Free', action: () => { if (onNavigate) onNavigate(3); else { const el = document.querySelector('#pricing'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } setShowFab(false); } },
                 { icon: Play, label: 'Ver Demo', action: () => { const el = document.querySelector('[aria-label="Ver demo de ADNegocio"]'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); setShowFab(false); } },
                 { icon: Phone, label: 'Contactar', action: () => { setShowContactModal(true); setShowFab(false); } },
               ].map((item, idx) => (

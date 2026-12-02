@@ -30,13 +30,34 @@ export interface LandingHeaderProps {
   setShowMobileNav: (v: boolean) => void;
   setShowLoginModal: (v: boolean) => void;
   setLoginDefaultTab?: (tab: 'login' | 'register') => void;
+  /* ADN-LANDING-LOCK-002 (§5): navegación canónica por sección — el header
+     YA NO ejecuta scrollIntoView directo (causa raíz del CTA muerto sobre el
+     escenario pineado del modo cine): delega en el orquestador, que resuelve
+     gotoChapter (cine) o scrollIntoView por id (flujo) y mantiene el hash. */
+  onNavigate?: (sectionIdx: number) => void;
+  /* ADN-LANDING-LOCK-002 (§3.1/§5): la navegación principal NO aparece en la
+     primera presentación minimalista — entra con una transición suave a partir
+     de la segunda presentación. */
+  visible?: boolean;
 }
+
+/* Índice canónico de cada ancla (data.ts sectionIds:
+   ['hero','como-funciona','features','pricing','faq']). */
+const SECTION_INDEX: Record<string, number> = {
+  '#hero': 0,
+  '#como-funciona': 1,
+  '#features': 2,
+  '#pricing': 3,
+  '#faq': 4,
+};
 
 export default function LandingHeader({
   showMobileNav,
   setShowMobileNav,
   setShowLoginModal,
   setLoginDefaultTab,
+  onNavigate,
+  visible = true,
 }: LandingHeaderProps) {
   const reduceMotion = useReducedMotion();
   const [navScrolled, setNavScrolled] = React.useState(false);
@@ -84,6 +105,9 @@ export default function LandingHeader({
         navScrolled
           ? 'bg-[#05070A]/85 backdrop-blur-md border-b border-white/[0.06] shadow-[0_1px_0_rgba(255,255,255,0.02)]'
           : 'bg-transparent border-b border-transparent'
+      } ${
+        /* ADN-LANDING-LOCK-002: invisible en la primera presentación minimalista */
+        visible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-full pointer-events-none'
       }`}
       aria-label="Navegación principal"
     >
@@ -128,7 +152,17 @@ export default function LandingHeader({
             <a
               key={`${link.href}-${idx}`}
               href={link.href}
-              onClick={(e) => { e.preventDefault(); document.querySelector(link.href)?.scrollIntoView({ behavior: 'smooth' }); }}
+              onClick={(e) => {
+                e.preventDefault();
+                const targetIdx = SECTION_INDEX[link.href];
+                if (targetIdx === undefined) return;
+                if (onNavigate) {
+                  onNavigate(targetIdx);
+                } else {
+                  document.querySelector(link.href)?.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}
+              data-testid={`nav-${link.href.slice(1)}`}
               className="nav-link-hover px-4 py-2.5 text-[13px] font-medium text-white/60 hover:text-white/80 transition-colors duration-200" /* FIX-ACC-014 */
             >
               {link.label}

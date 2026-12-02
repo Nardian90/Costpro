@@ -197,14 +197,19 @@ describe('ADN-BRAND-REBUILD-001 — BrandWordmark', () => {
     for (const label of ['ventas en', 'inventario', 'a ojo', 'deudas']) {
       expect(paths).toContain(label);
     }
-    // El hero ya no contiene la pieza (el primer pantallazo es limpio)
+    // ADN-LANDING-LOCK-002: la pieza de problemas y el titular monumental ya
+    // NO viven en el hero (primera presentación minimalista).
     const hero = read('src/components/landing/HeroSection.tsx');
     expect(hero).not.toContain('ProblemsEditorialScene');
     expect(hero).not.toContain('y: [0, -6, 0]');
     expect(hero).not.toContain('ChaosToOrderChips');
-    // §4: la máscara del titular cubre la descendente de la «g» (Instrument Serif)
-    expect(hero).toContain('pb-[0.34em]');
-    expect(hero).toContain("y: '146%'");
+    expect(hero).not.toContain('function HeroHeadline');
+    // La apertura monumental de la segunda presentación (con la descendente
+    // de la «g» en «negocio») conserva la máscara de tinta como clase de
+    // seguridad tipográfica en PathsSection.
+    const pathsSecond = read('src/components/landing/PathsSection.tsx');
+    expect(pathsSecond).toContain('Menos malabares');
+    expect(pathsSecond).toContain('más negocio');
     // §4 (raíz): el SVG AdnWordmark declara caja de tinta con descendente
     const brand = read('src/components/brand/AdnBrand.tsx');
     expect(brand).toContain('WORDMARK_INK_TOP');
@@ -226,11 +231,14 @@ describe('ADN-BRAND-REBUILD-001 — BrandWordmark', () => {
     expect(paths).toContain('enterFichaDeCosto');
     expect(paths).toContain("from '@/lib/auth-recovery'");
     expect(paths).toContain("from '@/lib/fcEntry'");
-    // El hero conserva: CTA de entrada real + buscador (primer pantallazo)
+    // ADN-LANDING-LOCK-002 (§3.1/§3.2): el hero conserva el CTA de entrada
+    // real (entrarACostpro → login existente) y NADA más: sin buscador
+    // ⌘K en la primera presentación minimalista (moverlo sería reintroducirlo).
     const hero = read('src/components/landing/HeroSection.tsx');
     expect(hero).toContain('entrarACostpro');
-    expect(hero).toContain('data-testid="hero-search"');
-    expect(hero).toContain('setShowCommandPalette');
+    expect(hero).toContain('data-testid="hero-iniciar"');
+    expect(hero).toContain('data-testid="hero-conocer"');
+    expect(hero).not.toContain('data-testid="hero-search"');
   });
 
   it('contrato ADN-ENHANCED-AMBIENT-001: segunda presentación registrada en cine y flujo', () => {

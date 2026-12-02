@@ -48,6 +48,7 @@ import { useIdleScreensaver } from '@/hooks/ui/useIdleScreensaver';
 import { useLockSession } from '@/hooks/ui/useLockSession';
 import { useScreensaverStore } from '@/store/screensaver-store';
 import { ScreensaverOverlay } from '@/components/views/terminal/ScreensaverOverlay';
+import { LockPortalHost } from '@/components/views/terminal/LockPortalHost';
 import { useKeyboardShortcuts } from '@/hooks/ui/useKeyboardShortcuts';
 import { KeyboardShortcutsModal } from '@/components/ui/KeyboardShortcutsModal';
 import { NavigationBreadcrumb } from '@/components/ui/NavigationBreadcrumb';
@@ -996,6 +997,12 @@ export default function TerminalShell() {
 
       {/* NOTA: HelpFloatingButton removido — se superponía con ChatBot (ambos en bottom-right).
           El acceso a ayuda ya está disponible desde el botón "?" del Header global. */}
+
+      {/* MISIÓN ADN-LANDING-LOCK-002 (§8): host ÚNICO de portales de la app —
+          como último hijo del div raíz inertizado, todo lo que la app portaliza
+          (FAB/SpeedDial, CommandPalette, POSPortalModal, Radix) hereda el
+          `inert` del bloqueo y queda bajo el overlay (isolate del shell). */}
+      <LockPortalHost />
 
     </div>
 

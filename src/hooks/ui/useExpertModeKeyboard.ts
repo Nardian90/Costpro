@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useScreensaverStore } from '@/store/screensaver-store';
 
 interface KeyboardActions {
   toggleAllSections: () => void;
@@ -21,6 +22,8 @@ export const useExpertModeKeyboard = (actions: KeyboardActions, enabled = true) 
     if (!enabled) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      // ADN-LANDING-LOCK-002 (§8.9): sin acciones de experto con la sesión bloqueada.
+      if (useScreensaverStore.getState().active) return;
       const a = actionsRef.current;
 
       // Don't trigger if user is typing in an input

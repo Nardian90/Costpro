@@ -53,6 +53,11 @@ interface PathsSectionProps {
   setShowLoginModal: (v: boolean) => void;
   setLoginDefaultTab?: (tab: 'login' | 'register') => void;
   onOpenDemo?: () => void;
+  /** ADN-LANDING-LOCK-002 (§5): navegación canónica hacia «Funcionalidades».
+      Obligatorio recibirlo del orquestador (gotoChapter en cine / scrollIntoView
+      por id en flujo) — el scrollIntoView directo era la causa del CTA muerto
+      sobre el escenario pineado del modo cine. */
+  onExploreFeatures?: () => void;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -251,6 +256,7 @@ export default function PathsSection({
   setShowLoginModal,
   setLoginDefaultTab,
   onOpenDemo,
+  onExploreFeatures,
 }: PathsSectionProps) {
   const reduceMotion = useReducedMotion();
   const actions = usePathActions(setShowLoginModal, setLoginDefaultTab, onOpenDemo);
@@ -305,8 +311,32 @@ export default function PathsSection({
           isScene ? 'py-0' : 'py-[clamp(56px,10svh,120px)]',
         ].join(' ')}
       >
+        {/* ══ ADN-LANDING-LOCK-002 (§3.3/§4) — APERTURA DE LA SEGUNDA
+            PRESENTACIÓN ══ La frase «Menos malabares, más negocio» sale del
+            hero (que queda minimalista: solo NÚCLEO ADN + Iniciar + Conocer)
+            y ABRE aquí el relato comercial, seguida de la propuesta de valor.
+            El «Conocer» del hero aterriza EXACTAMENTE en esta cabecera
+            (id="segunda-presentacion" en flujo; escena índice 1 del cine). */}
+        <div id={isScene ? undefined : 'segunda-presentacion'} data-testid="second-presentation-opening">
+          <motion.div {...rise(0)} className="scroll-mt-[96px]">
+            <p className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.32em] text-white/45">
+              Presentación de ADNegocio
+            </p>
+            <h2 className="mt-[clamp(10px,1.6svh,22px)] font-bold leading-[1.02] tracking-[-0.02em] text-white text-[clamp(2.1rem,5.4vw,4.6rem)] [@media(max-height:760px)]:text-[clamp(1.8rem,4.2vw,3.2rem)]">
+              Menos malabares,{' '}
+              <span className="text-[#22c55e]">más negocio</span>
+              <span className="text-white/35">.</span>
+            </h2>
+            <p className="mt-[clamp(12px,2svh,26px)] max-w-2xl text-base sm:text-lg text-white/60 leading-relaxed [@media(max-height:760px)]:text-sm">
+              Las operaciones de tu empresa dejan de estar dispersas —inventario,
+              ventas, costos, documentos— y empiezan a funcionar como{' '}
+              <span className="text-white/90 font-medium">un solo sistema</span>.
+            </p>
+          </motion.div>
+        </div>
+
         {/* Cabecera del capítulo — continuidad editorial con el hero */}
-        <motion.div {...rise(0)} className="flex items-center gap-4 sm:gap-5">
+        <motion.div {...rise(0.06)} className="mt-[clamp(20px,3.2svh,40px)] flex items-center gap-4 sm:gap-5">
           <h2
             className="text-base sm:text-lg font-semibold text-white/85 tracking-tight whitespace-nowrap"
             id="paths-title"
@@ -436,26 +466,31 @@ export default function PathsSection({
           </div>
         </div>
 
-        {/* Puente hacia el recorrido — «Explorar» conserva su destino (#features) */}
-        <motion.div {...rise(0.42)} className="mt-[clamp(16px,3svh,36px)] flex justify-end">
-          <button
-            type="button"
-            onClick={() => document.querySelector('#features')?.scrollIntoView({ behavior: 'smooth' })}
-            className="group inline-flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
-            aria-label="Explorar funcionalidades"
-          >
-            <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/40 group-hover:text-white/70 transition-colors">
-              Explorar funcionalidades
-            </span>
-            <motion.span
-              animate={reduceMotion ? undefined : { y: [0, 5, 0] }}
-              transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-              className="inline-flex"
+        {/* Puente hacia el recorrido — «Explorar» conserva su destino (#features)
+            vía navegación canónica (ADN-LANDING-LOCK-002 §5): sin handler el
+            botón no se renderiza (no hay CTA muerto sobre el stage pineado). */}
+        {onExploreFeatures && (
+          <motion.div {...rise(0.42)} className="mt-[clamp(16px,3svh,36px)] flex justify-end">
+            <button
+              type="button"
+              onClick={onExploreFeatures}
+              className="group inline-flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              aria-label="Explorar funcionalidades"
+              data-testid="explore-features-cta"
             >
-              <ChevronDown className="w-4 h-4 text-white/40 group-hover:text-white/70 transition-colors" />
-            </motion.span>
-          </button>
-        </motion.div>
+              <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-white/40 group-hover:text-white/70 transition-colors">
+                Explorar funcionalidades
+              </span>
+              <motion.span
+                animate={reduceMotion ? undefined : { y: [0, 5, 0] }}
+                transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+                className="inline-flex"
+              >
+                <ChevronDown className="w-4 h-4 text-white/40 group-hover:text-white/70 transition-colors" />
+              </motion.span>
+            </button>
+          </motion.div>
+        )}
       </div>
     </section>
   );

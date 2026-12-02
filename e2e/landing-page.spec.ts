@@ -4,10 +4,11 @@ test.describe('Landing Page', () => {
   // Helper: wait for splash to dismiss and landing page to be visible
   async function waitForLandingPage(page: import('@playwright/test').Page) {
     await page.goto('/');
-    // ADN-BRAND-HERO-REFINEMENT-002: espera el titular monumental del hero
-    // («MENOS MALABARES. MÁS NEGOCIO.» — tras el splash)
-    const heroHeading = page.getByRole('heading', { name: /menos malabares|más negocio/i });
-    await expect(heroHeading).toBeVisible({ timeout: 15000 });
+    // ADN-LANDING-LOCK-002: la primera presentación es minimalista — espera
+    // las DOS acciones del hero (Iniciar / Conocer; tras el splash). El
+    // mensaje «Menos malabares, más negocio» vive desde la segunda presentación.
+    await expect(page.getByTestId('hero-iniciar')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId('hero-conocer')).toBeVisible();
   }
 
   test('should display main navigation', async ({ page }) => {
@@ -52,10 +53,12 @@ test.describe('Landing Page', () => {
   test('should display hero section with simplified first presentation', async ({ page }) => {
     await waitForLandingPage(page);
 
-    // ADN-ENHANCED-AMBIENT-001 (PARTE 1): el primer pantallazo concentra
-    // identidad + mensaje + buscador; el selector de caminos vive en la
-    // segunda presentación. El buscador ⌘K permanece en el hero.
-    await expect(page.getByTestId('hero-search')).toBeVisible({ timeout: 10000 });
+    // ADN-LANDING-LOCK-002 (§3.1): el primer viewport contiene ÚNICAMENTE el
+    // NÚCLEO ADN + la firma + las dos acciones. Sin buscador ni frase comercial.
+    await expect(page.getByTestId('hero-iniciar')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('hero-conocer')).toBeVisible();
+    await expect(page.getByTestId('hero-search')).toHaveCount(0);
+    await expect(page.locator('body')).not.toContainText('Menos malabares');
 
     // Los 3 caminos (Ficha de Costo · COSTPRO · Demostración) siguen
     // disponibles: se revelan avanzando el scroll y se verifican visibles.
