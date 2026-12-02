@@ -1,0 +1,28 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "src/server/recepciones/contracts.ts",
+    "src/server/recepciones/service.ts",
+    "src/hooks/api/useReceptions.ts",
+    "src/components/views/terminal/views/receptions/useReceptionsHistoryView.ts",
+    "src/components/views/terminal/views/receptions/ReceptionsHistoryView.tsx",
+    "src/components/views/terminal/views/receptions/ReceptionDetailsModal.tsx",
+    "src/components/views/terminal/views/receptions/ReceptionAddItemsPanel.tsx",
+    "src/lib/legal/sc204.ts",
+    "src/app/api/inventory/receptions/route.ts",
+    "src/app/api/inventory/receptions/[id]/route.ts",
+    "src/app/api/inventory/receptions/[id]/items/[itemId]/route.ts",
+    "src/app/api/inventory/receptions/[id]/confirm/route.ts",
+    "src/app/api/inventory/receptions/[id]/void/route.ts",
+    "src/app/api/inventory/receptions/[id]/document-data/route.ts",
+    "src/app/api/inventory/receptions/draft/route.ts",
+    "src/app/api/inventory/receptions/product-lines/route.ts",
+    "src/app/api/inventory/receptions/products/route.ts",
+    "src/app/api/inventory/receptions/backfill-tasas/route.ts",
+    "src/app/api/received-services/links/route.ts",
+    "src/app/api/received-services/distribution/route.ts"
+  ]
+}

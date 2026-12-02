@@ -1,0 +1,225 @@
+{
+  "runid": "MX6D1OLD",
+  "startedAt": "2026-12-02T16:48:57.793Z",
+  "steps": [
+    {
+      "s": "siembra · usuarios A y B creados",
+      "ok": true
+    },
+    {
+      "s": "siembra · tiendas A y B creadas",
+      "ok": true,
+      "storeA": "6205adcc-bdb5-4d58-899a-28e2fe669c0f",
+      "storeB": "66e05f98-ab26-4f0a-a42d-2ab462c2cc74"
+    },
+    {
+      "s": "siembra · membresías encargado activas + perfiles",
+      "ok": true
+    },
+    {
+      "s": "siembra · productos en A y B",
+      "ok": true
+    },
+    {
+      "s": "login · JWT de A y B",
+      "ok": true
+    },
+    {
+      "s": "borrador A1 creado por la puerta (CUP + USD@700)",
+      "ok": true,
+      "status": 201,
+      "id": "9b57784e-73bf-48a2-8deb-ec1b1fc791c0"
+    },
+    {
+      "s": "borradores A2/A3 (anular/eliminar) y B1/B2 (objetivos cruzados) creados",
+      "ok": true
+    },
+    {
+      "s": "listado de A contiene SOLO documentos de A",
+      "ok": true,
+      "status": 200,
+      "total": 3
+    },
+    {
+      "s": "A NO puede listar la tienda B (403 del servidor, no ocultamiento de UI)",
+      "ok": true,
+      "status": 403
+    },
+    {
+      "s": "B NO puede listar la tienda A (403)",
+      "ok": true,
+      "status": 403
+    },
+    {
+      "s": "vista por productos de A: TODAS las líneas son de la tienda A",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "s": "A NO puede ver la vista por productos de B (403)",
+      "ok": true,
+      "status": 403
+    },
+    {
+      "s": "A abre el detalle de su documento A1 (cabecera + líneas)",
+      "ok": true,
+      "status": 200,
+      "items": 2
+    },
+    {
+      "s": "A NO puede abrir el detalle de B1 manipulando el id (404 por RLS + gate)",
+      "ok": true,
+      "status": 404,
+      "code": "ERR_RECEIPT_NOT_FOUND"
+    },
+    {
+      "s": "búsqueda de productos de A funciona y la cruzada a B se rechaza (403)",
+      "ok": true,
+      "status": 200,
+      "cross": 403
+    },
+    {
+      "s": "A obtiene los datos documentales de A1 (motor SC-2-04)",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "s": "A NO puede previsualizar/exportar B1 (404)",
+      "ok": true,
+      "status": 404
+    },
+    {
+      "s": "A NO puede editar el borrador de B (404/403)",
+      "ok": true,
+      "status": 404
+    },
+    {
+      "s": "A NO puede modificar líneas de B (404/403)",
+      "ok": true,
+      "status": 404
+    },
+    {
+      "s": "A NO puede confirmar B2 — ni con storeId de B (403) ni con el suyo (rechazado por RLS/gate)",
+      "ok": true,
+      "conStoreB": 403,
+      "conStoreA": 404,
+      "code": "ERR_RECEIPT_NOT_FOUND"
+    },
+    {
+      "s": "A NO puede anular B2 (404/403)",
+      "ok": true,
+      "status": 404
+    },
+    {
+      "s": "A NO puede eliminar B2 (404/403)",
+      "ok": true,
+      "status": 404
+    },
+    {
+      "s": "A NO puede consultar vínculos de servicios de B2 (404/403)",
+      "ok": true,
+      "status": 404
+    },
+    {
+      "s": "A edita cabecera de su borrador A1 (200 + auditoría server-side)",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "s": "auditoría server-side de creación + edición presente en audit_logs",
+      "ok": true,
+      "acciones": [
+        "reception_created",
+        "reception_updated"
+      ]
+    },
+    {
+      "s": "A corrige la tasa de la línea USD del borrador (200)",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "s": "A confirma A1 (200, status active)",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "s": "confirmación aplica inventario UNA vez (10 CUP + 2 USD = 12 unidades)",
+      "ok": true,
+      "stock": "12.0000"
+    },
+    {
+      "s": "confirmación crea exactamente 1 movimiento POR LÍNEA (2 líneas → 2, sin duplicados)",
+      "ok": true,
+      "antes": 0,
+      "despues": 2
+    },
+    {
+      "s": "reintento de confirmación → 409 ERR_ALREADY_CONFIRMED (sin duplicar efectos)",
+      "ok": true,
+      "status": 409,
+      "code": "ERR_ALREADY_CONFIRMED",
+      "fin": 1,
+      "mvts": 2
+    },
+    {
+      "s": "asiento(s) contable(s) de A1 en partida doble equilibrada (Debe = Haber)",
+      "ok": true,
+      "porLado": {
+        "credito": 7400,
+        "debito": 7400
+      }
+    },
+    {
+      "s": "BARRERA API: PATCH de tasa sobre confirmada → 409 ERR_NOT_EDITABLE",
+      "ok": true,
+      "status": 409,
+      "code": "ERR_NOT_EDITABLE"
+    },
+    {
+      "s": "BARRERA RPC: ejecución directa por usuario autenticado rechazada (REVOKE: permission denied o ERR_NOT_EDITABLE — nunca éxito)",
+      "ok": true,
+      "status": 403,
+      "msg": "permission denied for function update_receipt_item_tasa"
+    },
+    {
+      "s": "BARRERA BD (trigger 20261114160000): UPDATE SQL directo de tasa → bloqueado",
+      "ok": true,
+      "msg": "ERR_RECEIPT_ITEM_IMMUTABLE: la recepción 9b57784e-73bf-48a2-8deb-ec1b1fc791c0 está \"active"
+    },
+    {
+      "s": "consultar/exportar A1 dos veces NO modifica updated_at, total ni tasa (720 intacta)",
+      "ok": true,
+      "updatedAtEstable": true,
+      "tasa": 720
+    },
+    {
+      "s": "A anula su borrador A2 (voided, conserva líneas)",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "s": "A elimina su borrador A3 (definitivo, solo pending)",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "s": "B confirma B1 con su propio flujo (inventario de B aplicado, no el de A)",
+      "ok": true,
+      "stock": 12
+    },
+    {
+      "s": "contrato estático: la puerta NO expone SERVICE_ROLE (gate AST + tests de transporte)",
+      "ok": true,
+      "nota": "ver PR: 0 puntos supabase en UI de recepciones"
+    }
+  ],
+  "cleanup": [
+    {
+      "residualStores": 0,
+      "residualUsers": 0
+    }
+  ],
+  "finishedAt": "2026-12-02T16:50:07.474Z",
+  "failures": 0
+}

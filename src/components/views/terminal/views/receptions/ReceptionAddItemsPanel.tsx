@@ -19,7 +19,10 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { Plus, Search, Trash2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
-import { supabase } from '@/lib/supabaseClient';
+// ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: la búsqueda de productos consume el
+// contrato de la puerta del dominio (GET /api/inventory/receptions/products
+// → RPC get_products_for_reception) — sin cliente Supabase en el navegador.
+import { apiFetch } from '@/lib/api-fetch';
 import { useDebounce } from '@/hooks/ui/useDebounce';
 import { cn } from '@/lib/utils';
 
@@ -84,15 +87,11 @@ export function ReceptionAddItemsPanel({
     const seq = ++searchSeq.current;
     setSearching(true);
     try {
-      const { data, error } = await supabase.rpc('get_products_for_reception', {
-        p_store_id: storeId,
-        p_search_term: term.trim(),
-        p_page: 1,
-        p_page_size: 8,
-      });
+      const res = await apiFetch<{ products: SearchResultRow[] }>(
+        `/api/inventory/receptions/products?storeId=${encodeURIComponent(storeId)}&search=${encodeURIComponent(term.trim())}&page=1&pageSize=8`,
+      );
       if (seq !== searchSeq.current) return; // respuesta obsoleta
-      if (error) throw error;
-      setResults(Array.isArray(data) ? (data as unknown as SearchResultRow[]) : []);
+      setResults(Array.isArray(res.products) ? res.products : []);
     } catch (e) {
       console.error('[ReceptionAddItemsPanel] búsqueda falló:', e);
       setResults([]);

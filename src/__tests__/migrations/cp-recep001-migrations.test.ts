@@ -183,15 +183,20 @@ describe('frontend — un solo generador (servidor); el cliente nunca inventa c�
     expect(state).toMatch(/la fila adopta el código oficial si el servidor lo asignó/);
   });
 
-  it('useReceptions (borradores): resolución canónica + fallback con código oficial', () => {
-    // El generador client-side desapareció del CÓDIGO (la única mención
-    // permitida es el comentario histórico que documenta su eliminación).
-    const codeWithoutComments = hooks.replace(/\/\/.*$/gm, '');
-    expect(codeWithoutComments).not.toMatch(/SKU-\$\{Date\.now\(\)/);
-    expect(codeWithoutComments).not.toMatch(/create_master_product/);
-    expect(hooks).toMatch(/assign_next_catalog_sku/);
-    expect(hooks).toMatch(/resolve_reception_import_rows/);
-    expect(hooks).toMatch(/emparejamiento es POR POSICIÓN/);
+  it('borradores: resolución canónica + fallback con código oficial (AHORA en la puerta del dominio)', () => {
+    // ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: el flujo de borradores migró del
+    // hook (cliente) a la PUERTA (src/server/recepciones/service.ts). El
+    // generador client-side desapareció de AMBOS (la única mención permitida
+    // es el comentario histórico que documenta su eliminación).
+    const hooksCode = hooks.replace(/\/\/.*$/gm, '');
+    expect(hooksCode).not.toMatch(/SKU-\$\{Date\.now\(\)/);
+    expect(hooksCode).not.toMatch(/create_master_product/);
+    // La puerta conserva el escritor canónico intacto (misma invariante,
+    // nueva ubicación — server-side y transaccional).
+    const gateway = read('src/server/recepciones/service.ts');
+    expect(gateway).toMatch(/assign_next_catalog_sku/);
+    expect(gateway).toMatch(/resolve_reception_import_rows/);
+    expect(gateway).toMatch(/por POSICIÓN/);
   });
 
   it('sc204: la opción de valores económicos viaja por modelo y render', () => {

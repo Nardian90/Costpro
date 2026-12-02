@@ -30,6 +30,9 @@ import { validateReceiptItemsTasa } from "@/lib/receipt-items-validation";
 // BD validate_operation_date (dentro del RPC) aplica el piso histórico de
 // 6 meses; aquí se aplica el tope estricto HOY → 422 accionable.
 import { checkNotFutureOperationDate } from "@/lib/pos/operation-date";
+// ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001 — puerta de datos del dominio
+import { recepcionesCtx, listReceipts } from "@/server/recepciones/service";
+import { recepcionesErrorResponse } from "@/server/recepciones/http";
 
 async function postHandler(request: NextRequest, session: AuthenticatedSession) {
   const clientId = request.headers.get('x-forwarded-for') || session.user.id;
@@ -201,4 +204,29 @@ async function postHandler(request: NextRequest, session: AuthenticatedSession) 
   );
 }
 
+/**
+ * GET /api/inventory/receptions?storeId=...
+ *
+ * ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001 — consulta del listado a través de la
+ * puerta de datos del dominio (listReceipts). Adaptador delgado: withStoreAccess
+ * determina el contexto de tienda autorizado en servidor; la puerta aplica el
+ * filtro de tienda + RLS (JWT del usuario) y devuelve las mismas columnas y
+ * orden del flujo histórico (tope 200, created_at desc).
+ */
+async function getHandler(request: NextRequest, session: AuthenticatedSession) {
+  try {
+    const storeId = request.nextUrl.searchParams.get('storeId')
+      || request.nextUrl.searchParams.get('store_id')
+      || '';
+    if (!storeId) {
+      return NextResponse.json({ error: 'storeId es requerido', code: 'ERR_VALIDATION' }, { status: 400 });
+    }
+    const receipts = await listReceipts(recepcionesCtx(session), { storeId });
+    return NextResponse.json({ receipts });
+  } catch (e) {
+    return recepcionesErrorResponse(e);
+  }
+}
+
 export const POST = withTracing(withStoreAccess(postHandler) as any, 'POST /api/inventory/receptions');
+export const GET = withTracing(withStoreAccess(getHandler) as any, 'GET /api/inventory/receptions');

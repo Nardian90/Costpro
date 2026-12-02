@@ -59,22 +59,17 @@
  *    cuando no está presente — igual que el resto de Recepciones).
  *  - El PDF se genera SOLO LECTURA: no muta la recepción, el inventario,
  *    el kardex ni ningún registro.
- *  - Las lecturas se hacen con el cliente Supabase del usuario (RLS activa)
- *    y siempre filtradas por la tienda activa — sin cruce entre tiendas.
+ *  - ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: los datos fuente se leen por la
+ *    PUERTA del dominio (GET /api/inventory/receptions/[id]/document-data) —
+ *    servidor + RLS — sin cliente Supabase en el navegador.
  */
 
 import { format } from 'date-fns';
 import type { Receipt } from '@/types';
-import { supabase } from '@/lib/supabaseClient';
+import { apiFetch } from '@/lib/api-fetch';
 import { createPDFDocument } from '@/lib/export/lazy-pdf';
 import { resolveScLogoDataUrl } from './sc-logo';
-import {
-  calcularSaldoPosterior,
-  fetchMovimientosPorProducto,
-  movimientosDeRecepcion,
-  type SaldoPosteriorMovement,
-  type SaldoPosteriorResultado,
-} from '@/lib/inventory/saldo-posterior';
+import type { SaldoPosteriorResultado } from '@/lib/inventory/saldo-posterior';
 import {
   RES11_BLANK_LINE,
   drawRes11DataBlock,
@@ -442,103 +437,24 @@ export async function fetchSc204SourceData(
   receipt: Sc204SourceData['receipt'],
   activeStoreId?: string | null,
 ): Promise<Pick<Sc204SourceData, 'entidadNombre' | 'entidadCodigo' | 'logoUrl' | 'items' | 'saldosPorProducto' | 'proveedorTaxId'>> {
+  // ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: lectura por la PUERTA del dominio.
+  // El servidor (getReceiptDocumentData) valida el acceso a la tienda del
+  // documento, lee bajo RLS con el JWT del usuario y devuelve exactamente el
+  // mismo contrato: líneas + entidad + NIT/CI proveedor + saldos históricos
+  // del ledger. Esta función es ahora un adaptador fino del cliente.
   const storeId = receipt.store_id || activeStoreId || null;
-  const { data: items, error } = await supabase
-    .from('receipt_items')
-    .select(
-      'id, receipt_id, product_id, quantity, unit_cost, moneda_recepcion, tasa_cambio_recepcion, products(name, sku, unit_of_measure)',
-    )
-    .eq('receipt_id', receipt.id)
-    .order('created_at', { ascending: true });
-  if (error) throw error;
-  const sourceItems = (items as unknown as Sc204SourceItem[]) || [];
-
-  let entidadNombre = '';
-  let entidadCodigo = '';
-  let logoUrl: string | null = null;
-  if (storeId) {
-    // CP-DOC-SC-DATA-MAPPING-006: store_code = código documental de la
-    // entidad receptora (consecutivo persistente por tenant del trigger).
-    const { data: storeRow, error: storeError } = await supabase
-      .from('stores')
-      .select('name, logo_url, store_code')
-      .eq('id', storeId)
-      .maybeSingle();
-    if (storeError) {
-      // El nombre de la entidad no bloquea el informe: queda en blanco.
-      logger.warn('DATABASE', 'SC204_STORE_NAME_READ_FAILED', { data: storeError });
-    } else {
-      const row = storeRow as { name?: string | null; logo_url?: string | null; store_code?: number | string | null } | null;
-      entidadNombre = row?.name || '';
-      entidadCodigo = row?.store_code === null || row?.store_code === undefined ? '' : String(row.store_code);
-      logoUrl = row?.logo_url || null;
-    }
+  const qs = storeId ? `?storeId=${encodeURIComponent(storeId)}` : '';
+  const res = await apiFetch<{
+    data: Pick<
+      Sc204SourceData,
+      'entidadNombre' | 'entidadCodigo' | 'logoUrl' | 'items' | 'saldosPorProducto' | 'proveedorTaxId'
+    >;
+  }>(`/api/inventory/receptions/${receipt.id}/document-data${qs}`);
+  if (!res?.data) {
+    throw new Error('La puerta de Recepciones no devolvió datos del documento');
   }
-
-  // ── Código del proveedor (NIT/CI) — fuente única: la ficha real ──
-  // 1º snapshot congelado al recibir (supplier_tax_id, fiel a la operación);
-  // 2º ficha suppliers de la tienda cuando la recepción histórica no trae el
-  // snapshot (match por nombre; solo si el match es inequívoco). Nunca el
-  // nombre del proveedor ni el id interno como código.
-  let proveedorTaxId = (receipt.supplier_tax_id || '').trim();
-  if (!proveedorTaxId && storeId && (receipt.supplier || '').trim()) {
-    try {
-      const escaped = receipt.supplier!.trim().replace(/([%_\\])/g, '\\$1');
-      const { data: supplierRows, error: supplierError } = await supabase
-        .from('suppliers')
-        .select('tax_id')
-        .eq('store_id', storeId)
-        .ilike('name', escaped)
-        .limit(2);
-      if (!supplierError && supplierRows && supplierRows.length === 1) {
-        proveedorTaxId = (supplierRows[0] as { tax_id?: string | null }).tax_id || '';
-      }
-    } catch (e) {
-      // El código del proveedor no bloquea el informe: línea en blanco.
-      logger.warn('DATABASE', 'SC204_SUPPLIER_TAX_ID_READ_FAILED', { error: e });
-    }
-  }
-
-  // ── Saldo posterior histórico por producto (Σ líneas del mismo SKU) ──
-  const saldosPorProducto: Record<string, SaldoPosteriorResultado> = {};
-  const productIds = Array.from(
-    new Set(sourceItems.map((i) => i.product_id).filter((id): id is string => !!id)),
-  );
-  if (storeId && productIds.length > 0) {
-    try {
-      const ledger = await fetchMovimientosPorProducto(supabase, productIds, storeId);
-      // Σ cantidades recibidas por producto (varias líneas del mismo SKU)
-      const deltaPorProducto: Record<string, number> = {};
-      for (const it of sourceItems) {
-        if (!it.product_id) continue;
-        deltaPorProducto[it.product_id] = (deltaPorProducto[it.product_id] || 0) + (it.quantity || 0);
-      }
-      const pendiente = receipt.status === 'pending';
-      for (const pid of productIds) {
-        const movs: SaldoPosteriorMovement[] = ledger[pid] || [];
-        saldosPorProducto[pid] = calcularSaldoPosterior({
-          movimientos: movs,
-          movimientosPropios: movimientosDeRecepcion(movs, receipt.id),
-          deltaDocumento: deltaPorProducto[pid] || 0,
-          pendienteContabilizar: pendiente,
-        });
-      }
-    } catch (e) {
-      // El saldo no bloquea el informe: las líneas quedan «s/d» y el pie lo documenta.
-      logger.warn('DATABASE', 'SC204_SALDO_POSTERIOR_READ_FAILED', { error: e });
-    }
-  }
-
-  return {
-    entidadNombre,
-    entidadCodigo,
-    logoUrl,
-    proveedorTaxId,
-    items: sourceItems,
-    saldosPorProducto,
-  };
+  return res.data;
 }
-
 // ────────────────────────────────────────────────────────────────────────────
 // Generación del PDF (jsPDF + autoTable — mismas librerías del proyecto)
 // ────────────────────────────────────────────────────────────────────────────

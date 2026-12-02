@@ -197,12 +197,11 @@ export default function ReceptionsHistoryView() {
     setBackfillForm(prev => ({ ...prev, moneda, tasa: moneda === 'CUP' ? 1 : prev.tasa }));
     if (moneda !== 'CUP') {
       try {
-        const res = await fetch(`/api/exchange-rates?currency=${moneda}&source=BCC&segment=3&days=1`);
-        if (res.ok) {
-          const data = await res.json();
-          // FIX-F03: la API devuelve { rates: [...] } no un array directo.
-          if (data?.rates && data.rates.length > 0) setBackfillForm(prev => ({ ...prev, tasa: data.rates[0].rate }));
-        }
+        // ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: apiFetch unificado (auth + errores)
+        const data = await apiFetch<{ rates?: { rate: number }[] }>(`/api/exchange-rates?currency=${moneda}&source=BCC&segment=3&days=1`);
+        // FIX-F03: la API devuelve { rates: [...] } no un array directo.
+        const rates = data?.rates;
+        if (rates && rates.length > 0) setBackfillForm(prev => ({ ...prev, tasa: rates[0].rate }));
       } catch {}
     }
   };

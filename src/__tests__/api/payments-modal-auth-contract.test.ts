@@ -87,19 +87,25 @@ describe.skipIf(!RSV || !RDM)('Modales de pago a proveedor — contrato de auten
   });
 
   describe('ReceptionDetailsModal (recepciones)', () => {
-    it('el GET del historial envía Authorization + store_id obligatorio', () => {
+    // ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: el modal migró TODAS sus llamadas
+    // a apiFetch, que garantiza Authorization Bearer desde la sesión (ver
+    // contrato de api-fetch). El contrato estático del modal ahora exige:
+    // cero fetch crudo con auth manual y presencia de apiFetch en cada ruta.
+
+    it('el GET del historial usa apiFetch con store_id obligatorio', () => {
       expect(RDM).toContain(
-        'fetch(`/api/payments?ref_type=receipt&ref_id=${receiptId}&store_id=${storeId}`, {'
+        'apiFetch<any>('
       );
-      expect(RDM).toMatch(/Authorization: `Bearer \$\{authToken\}`/);
+      expect(RDM).toContain(
+        '`/api/payments?ref_type=receipt&ref_id=${receiptId}&store_id=${storeId}`'
+      );
+      // Sin fetch crudo residual: toda llamada a la API pasa por apiFetch.
+      const rawFetches = RDM.match(/await fetch\(/g) || [];
+      expect(rawFetches.length).toBe(0);
     });
 
-    it('el POST del pago usa authHeaders y envía payment_date + idempotencia', () => {
-      const postBlock = RDM.slice(
-        RDM.indexOf("await fetch('/api/payments', {"),
-        RDM.indexOf("await fetch('/api/payments', {") + 900
-      );
-      expect(postBlock).toContain('headers: authHeaders');
+    it('el POST del pago usa apiFetch y envía payment_date + idempotencia', () => {
+      expect(RDM).toContain("apiFetch('/api/payments', {");
       expect(RDM).toContain('payment_date: formatOperationDateForRPC(paymentDate)');
       // CP-LOG-UNIFICATION-001 (§3.1): idempotencia ESTABLE por fingerprint del
       // lote (patrón ADN-009 §8, helper compartida payRowsFingerprint) — la
@@ -120,19 +126,14 @@ describe.skipIf(!RSV || !RDM)('Modales de pago a proveedor — contrato de auten
       expect(RDM).toMatch(/<OperationDatePicker[^>]*label="Fecha del pago"/);
     });
 
-    it('el DELETE del historial envía Authorization', () => {
-      const delBlock = RDM.slice(
-        RDM.indexOf('fetch(`/api/payments/${p.id}`, {'),
-        RDM.indexOf('fetch(`/api/payments/${p.id}`, {') + 400
-      );
-      expect(delBlock).toMatch(/Authorization: `Bearer \$\{authToken\}`/);
+    it('el DELETE/anulación del historial usa apiFetch', () => {
+      expect(RDM).toContain('apiFetch<{ message?: string }>(`/api/payments/${p.id}`, {');
     });
 
-    it('creación rápida y recálculo de servicios desde la recepción usan Bearer', () => {
-      expect(RDM).toContain("useAuthStore.getState().token");
-      // dos usos: handleQuickCreate + handleRecalculate + DELETE (≥3)
-      const uses = RDM.match(/useAuthStore\.getState\(\)\.token/g) || [];
-      expect(uses.length).toBeGreaterThanOrEqual(3);
+    it('creación rápida, recálculo y vínculos de servicios usan apiFetch', () => {
+      expect(RDM).toContain("apiFetch('/api/received-services', {");
+      expect(RDM).toContain("apiFetch('/api/received-services/distribute', {");
+      expect(RDM).toContain("apiFetch('/api/received-services/links', {");
     });
   });
 });

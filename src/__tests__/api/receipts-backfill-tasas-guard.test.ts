@@ -12,7 +12,15 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const sessionState = { value: { user: { id: 'a1111111-1111-1111-1111-111111111111', role: 'admin' } } as any };
+const sessionState = {
+  value: {
+    user: {
+      id: 'a1111111-1111-1111-1111-111111111111',
+      role: 'admin',
+      memberships: [{ store_id: '5e6fe821-5465-48b1-b3f1-3aa3182edc38', role: 'manager', status: 'active' }],
+    },
+  } as any,
+};
 vi.mock('@/lib/auth-middleware', () => ({
   withAuth: (fn: any) => async (req: any) => fn(req, sessionState.value),
   AuthenticatedSession: {},
@@ -57,7 +65,19 @@ const mockAdminClient = {
     return chain;
   },
 };
+// ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: la ruta delega en la puerta del
+// dominio, que corre con el JWT del usuario (getSupabaseForSession) y
+// verifica el acceso a la tienda con la sesión enriquecida por withAuth
+// (membresías frescas por request) en lugar de la RPC has_store_access_as.
+vi.mock('@/lib/supabase-session', () => ({ getSupabaseForSession: () => mockAdminClient }));
 vi.mock('@/lib/supabase-admin', () => ({ getSupabaseAdminSafe: () => mockAdminClient }));
+vi.mock('@/services/audit-service', () => ({
+  auditService: {
+    logReceptionCreated: vi.fn(async () => {}),
+    logReceptionUpdated: vi.fn(async () => {}),
+    logReceptionVoided: vi.fn(async () => {}),
+  },
+}));
 
 import { POST } from '@/app/api/inventory/receptions/backfill-tasas/route';
 
@@ -82,7 +102,13 @@ beforeEach(() => {
   rpcItemResults.queue = [];
   accessState.value = { data: true, error: null };
   queryState.value = { data: [], error: null };
-  sessionState.value = { user: { id: 'a1111111-1111-1111-1111-111111111111', role: 'admin' } };
+  sessionState.value = {
+    user: {
+      id: 'a1111111-1111-1111-1111-111111111111',
+      role: 'admin',
+      memberships: [{ store_id: '5e6fe821-5465-48b1-b3f1-3aa3182edc38', role: 'manager', status: 'active' }],
+    },
+  };
 });
 
 describe('POST backfill-tasas — guard de estado + recalculo (CP-RECEIPT-INTEGRITY-001)', () => {
@@ -95,16 +121,31 @@ describe('POST backfill-tasas — guard de estado + recalculo (CP-RECEIPT-INTEGR
     expect(eqCalls).toContainEqual(['moneda_recepcion', 'CUP']);
   });
 
-  it('403 fail-fast si has_store_access_as niega (sin tocar items)', async () => {
-    accessState.value = { data: false, error: null };
+  it('403 fail-fast si la sesión NO tiene acceso a la tienda (sin tocar items)', async () => {
+    // ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: el gate es la sesión enriquecida
+    // (canViewStore ⇄ membresía activa o admin). Un manager SIN membresía en
+    // la tienda objetivo no pasa — equivalente al has_store_access_as negado.
+    sessionState.value = {
+      user: {
+        id: 'a1111111-1111-1111-1111-111111111111',
+        role: 'manager',
+        memberships: [{ store_id: 'otra-tienda', role: 'manager', status: 'active' }],
+      },
+    };
     const { status, data } = await call(VALID);
     expect(status).toBe(403);
     expect(data.code).toBe('ERR_UNAUTHORIZED');
     expect(rpcCalls.filter((r) => r.name === 'update_receipt_item_tasa')).toHaveLength(0);
   });
 
-  it('403 si has_store_access_as falla con error', async () => {
-    accessState.value = { data: null, error: { message: 'boom' } };
+  it('403 si la membresía de la sesión está inactiva', async () => {
+    sessionState.value = {
+      user: {
+        id: 'a1111111-1111-1111-1111-111111111111',
+        role: 'manager',
+        memberships: [{ store_id: '5e6fe821-5465-48b1-b3f1-3aa3182edc38', role: 'manager', status: 'revoked' }],
+      },
+    };
     expect((await call(VALID)).status).toBe(403);
   });
 
@@ -167,11 +208,19 @@ describe('POST backfill-tasas — guard de estado + recalculo (CP-RECEIPT-INTEGR
   it('400 con tasa ≤ 1.5 (F-21, rechazo antes de cualquier consulta)', async () => {
     const { status } = await call({ ...VALID, tasa: 1 });
     expect(status).toBe(400);
-    expect(rpcCalls).toHaveLength(0);
+    // Ninguna RPC de NEGOCIO se invoca (rate_limit_take es infraestructura
+    // del withSecurity añadido por la puerta — ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001).
+    expect(rpcCalls.filter((r) => r.name !== 'rate_limit_take')).toHaveLength(0);
   });
 
   it('403 para rol sin privilegio', async () => {
-    sessionState.value = { user: { id: 'a1111111-1111-1111-1111-111111111111', role: 'cajero' } };
+    sessionState.value = {
+      user: {
+        id: 'a1111111-1111-1111-1111-111111111111',
+        role: 'cajero',
+        memberships: [{ store_id: '5e6fe821-5465-48b1-b3f1-3aa3182edc38', role: 'clerk', status: 'active' }],
+      },
+    };
     expect((await call(VALID)).status).toBe(403);
   });
 });
