@@ -1,0 +1,38 @@
+== PRE (sin fila id=92): 87 filas ==
+FICHERO_DESCONOCIDO: 15
+  - BASELINE-2026-11-06 [baseline]
+  - 2026110814100 [applied]
+  - 2026110815000 [applied]
+  - 2026110820000 [applied]
+  - 2026110820100 [applied]
+  - 2026110822000 [applied]
+  - 2026111012000 [applied]
+  - 20261110120000-2 [applied]
+  - 20261121130000 [applied]
+  - 20261121130100 [applied]
+  - CP-MASTER-001-G1 [reconstructed_historical]
+  - CP-MASTER-001-G-INIT [reconstructed_historical]
+  - CP-MASTER-001-G-QA [reconstructed_historical]
+  - CP-MASTER-001-G2-M13 [reconstructed_historical]
+  - CP-MASTER-001-G2-PP [reconstructed_historical]
+== POST (con fila id=92): 88 filas ==
+FICHERO_DESCONOCIDO: 15
+  - BASELINE-2026-11-06 [baseline]
+  - 2026110814100 [applied]
+  - 2026110815000 [applied]
+  - 2026110820000 [applied]
+  - 2026110820100 [applied]
+  - 2026110822000 [applied]
+  - 2026111012000 [applied]
+  - 20261110120000-2 [applied]
+  - 20261121130000 [applied]
+  - 20261121130100 [applied]
+  - CP-MASTER-001-G1 [reconstructed_historical]
+  - CP-MASTER-001-G-INIT [reconstructed_historical]
+  - CP-MASTER-001-G-QA [reconstructed_historical]
+  - CP-MASTER-001-G2-M13 [reconstructed_historical]
+  - CP-MASTER-001-G2-PP [reconstructed_historical]
+
+¿Mi registro añadió discrepancias? NO
+Fila 20261202000000 registrada: SÍ id=92
+¿20261202000000 es FICHERO_DESCONOCIDO? NO (archivo existe en repo)
