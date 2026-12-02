@@ -6,11 +6,22 @@ on:
   # runs. Mismos checks — ningún control desactivado.
   workflow_dispatch:
   pull_request:
+    # R1 (CP-ARCH-DATA-GATE-CI-001-R1): si se modifica el detector, sus pruebas,
+    # la allowlist, el workflow o la configuración que condiciona su análisis
+    # (package.json / bun.lock / tsconfig), el control vuelve a ejecutarse.
     paths:
       - 'supabase/migrations/**'
       - 'src/app/api/**'
+      - 'src/components/**'
+      - 'src/hooks/**'
       - 'ci-gate-allowlist.json'
+      - 'ci-gate-allowlist-ui-supabase.json'
       - 'scripts/ci-gate-*.js'
+      - 'scripts/ci-gate-*.cjs'
+      - '.github/workflows/security-gate.yml'
+      - 'package.json'
+      - 'bun.lock'
+      - 'tsconfig*.json'
   push:
     # Defensa en profundidad (CP-SEC-027 v3): la allowlist solo puede
     # vencer sin revisión si un push directo a main la modifica saltando
@@ -20,8 +31,16 @@ on:
     paths:
       - 'supabase/migrations/**'
       - 'src/app/api/**'
+      - 'src/components/**'
+      - 'src/hooks/**'
       - 'ci-gate-allowlist.json'
+      - 'ci-gate-allowlist-ui-supabase.json'
       - 'scripts/ci-gate-*.js'
+      - 'scripts/ci-gate-*.cjs'
+      - '.github/workflows/security-gate.yml'
+      - 'package.json'
+      - 'bun.lock'
+      - 'tsconfig*.json'
 
 jobs:
   ts-security-checks:
@@ -37,6 +56,41 @@ jobs:
 
       - name: Run TypeScript security checks
         run: node scripts/ci-gate-ts-checks.js
+
+  # CP-ARCH-DATA-GATE-CI-001 (2026-12-02): cerco contra NUEVA deuda de acceso
+  # directo a Supabase desde UI. Compara (como multiconjunto, por punto de
+  # acceso individual) el árbol actual contra la línea base versionada en
+  # ci-gate-allowlist-ui-supabase.json. La deuda existente sigue pasando; una
+  # llamada nueva falla, incluso dentro de un archivo ya autorizado.
+  # Requiere "typescript" (devDependency) para el análisis AST → bun install.
+  ui-supabase-direct-access:
+    name: UI Supabase Direct Access Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # R1: historia completa para la gobernanza de la allowlist (comparación
+          # contra la versión de la rama base / HEAD~1 en push).
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Detector tests (fixtures controlados)
+        run: node scripts/ci-gate-ui-supabase.test.cjs
+
+      - name: Run UI Supabase Direct Access Gate
+        run: node scripts/ci-gate-ui-supabase.js
 
   # El job `sql-security-checks` fue RETIRADO y sustituido por el workflow
   # dedicado .github/workflows/sql-security-gate.yml (selección por rutas).
