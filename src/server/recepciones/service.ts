@@ -34,6 +34,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AuthenticatedSession } from '@/lib/auth-middleware';
 import { getSupabaseForSession } from '@/lib/supabase-session';
+// EXCEPCIÓN PRIVILEGIADA JUSTIFICADA (objetivo 7): las RPC update_receipt_item_tasa
+// está REVOKEada de `authenticated` y concedida SOLO a service_role (hardening
+// 20260902000002 — el navegador jamás puede ejecutarla). La puerta la invoca
+// desde el servidor con el actor de la sesión (p_user_id); la RPC revalida
+// el gate CP-BRA-R06 con ese actor (creador/superadmin) por dentro.
+import { getSupabaseAdminSafe } from '@/lib/supabase-admin';
 import { canViewStore } from '@/lib/roles';
 import {
   sessionCanCreateReception,
@@ -133,7 +139,7 @@ async function auditSafe(
   try {
     await op();
   } catch (e) {
-    logger.error('SECURITY', 'RECEPTION_AUDIT_WRITE_FAILED', { evento, ...meta, error: e });
+    logger.error('AUDIT', 'RECEPTION_AUDIT_WRITE_FAILED', { evento, ...meta, error: e });
   }
 }
 
@@ -973,7 +979,14 @@ export async function updateReceiptItemTasa(
     throw new RecepcionesError(400, 'ERR_F21_TASA_INVALIDA', `${tasaValidation.error} — ${tasaValidation.details}`);
   }
 
-  const { data: rpcResult, error: rpcErrorObj } = await db.rpc('update_receipt_item_tasa', {
+  // RPC service-role-only (REVOKE de authenticated, hardening 20260902000002):
+  // invocación privilegiada EN SERVIDOR con el actor real de la sesión — la
+  // RPC revalida el gate CP-BRA-R06 (creador/superadmin) con ese actor.
+  const adminDb = getSupabaseAdminSafe();
+  if (!adminDb) {
+    throw new RecepcionesError(500, 'ERR_CONFIG', 'Server misconfigured');
+  }
+  const { data: rpcResult, error: rpcErrorObj } = await adminDb.rpc('update_receipt_item_tasa', {
     p_receipt_item_id: itemId,
     p_new_tasa_cambio_recepcion: newTasa,
     p_new_moneda_recepcion: moneda_recepcion || null,
@@ -1137,11 +1150,13 @@ export async function voidReceipt(
     .from('receipts')
     .select('status, store_id, user_id')
     .eq('id', p.receiptId)
-    .single();
+    .maybeSingle();
   if (receiptErr) {
     throw new RecepcionesError(500, 'ERR_RPC', `Error al obtener recepción: ${receiptErr.message}`);
   }
   if (!receipt) {
+    // RLS oculta la fila de otra tienda: para el usuario no existe (sin
+    // filtrar información de su existencia).
     throw new RecepcionesError(404, 'ERR_RECEIPT_NOT_FOUND', 'Recepción no encontrada');
   }
   if (
@@ -1294,8 +1309,14 @@ export async function backfillTasas(
   const failedItems: Array<{ itemId: string; error: string }> = [];
   const totalsByReceipt = new Map<string, number>();
 
+  // RPC service-role-only (ver nota en updateReceiptItemTasa): privilegiada
+  // en servidor con el actor de la sesión; gate revalidado dentro de la RPC.
+  const adminDb = getSupabaseAdminSafe();
+  if (!adminDb) {
+    throw new RecepcionesError(500, 'ERR_CONFIG', 'Server misconfigured');
+  }
   for (const item of itemsToUpdate) {
-    const { data: rpcResult, error: rpcErrorObj } = await db.rpc('update_receipt_item_tasa', {
+    const { data: rpcResult, error: rpcErrorObj } = await adminDb.rpc('update_receipt_item_tasa', {
       p_receipt_item_id: item.id,
       p_new_tasa_cambio_recepcion: tasa,
       p_new_moneda_recepcion: moneda,

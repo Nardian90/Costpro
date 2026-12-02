@@ -147,3 +147,4 @@ scripts-tmp/
 
 # CP-INFRA-020: censos locales de row-census.cjs (contienen nombre de BD, no datos)
 scripts/ops/censos/
+evidencia*
