@@ -63,7 +63,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   try { localStorage.removeItem('adn-lock-active'); } catch { /* noop */ }
   useScreensaverStore.setState({ active: false });
-  useAuthStore.setState({ user: mockUser, token: 't', status: 'authenticated', isMocked: false });
+  useAuthStore.setState({ user: mockUser, token: 't', status: 'authenticated_valid', isMocked: false });
   useScreensaverStore.getState().activate();
 });
 
