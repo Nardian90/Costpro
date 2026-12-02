@@ -11,6 +11,10 @@ import {
   deleteReceiptDraft,
 } from '@/server/recepciones/service';
 import { recepcionesErrorResponse } from '@/server/recepciones/http';
+// ADNEGOCIO-ARCH-RECEPCIONES-PILOT-CLOSURE-001: validación de borde con el
+// contrato zod ÚNICO de la puerta (el servicio re-valida — defensa en
+// profundidad). El schema del PATCH es passthrough: no pierde campos.
+import { updateReceiptDraftSchema } from '@/server/recepciones/contracts';
 
 /**
  * PATCH /api/inventory/receptions/[id]
@@ -49,8 +53,15 @@ async function patchHandler(req: NextRequest, session: AuthenticatedSession) {
     return NextResponse.json({ error: 'Cuerpo de solicitud inválido' }, { status: 400 });
   }
 
+  // Validación de borde con el contrato de la puerta (400 ERR_VALIDATION;
+  // el servicio re-valida internamente).
+  const parsed = updateReceiptDraftSchema.safeParse(body);
+  if (!parsed.success) {
+    return recepcionesErrorResponse(parsed.error);
+  }
+
   try {
-    const result = await updateReceiptDraft(recepcionesCtx(session), id, body as Record<string, unknown>);
+    const result = await updateReceiptDraft(recepcionesCtx(session), id, parsed.data);
 
     const failedCount = Number((result as Record<string, unknown>).failed_count ?? 0);
     if (failedCount > 0) {

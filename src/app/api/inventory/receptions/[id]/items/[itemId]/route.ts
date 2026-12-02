@@ -7,6 +7,10 @@ import { invalidateCacheForStore } from '@/app/api/inventory/costeo-dinamico/rou
 // del dominio; esta ruta es un adaptador delgado.
 import { recepcionesCtx, updateReceiptItemTasa } from '@/server/recepciones/service';
 import { recepcionesErrorResponse } from '@/server/recepciones/http';
+// ADNEGOCIO-ARCH-RECEPCIONES-PILOT-CLOSURE-001: validación de borde con el
+// contrato zod ÚNICO de la puerta (el servicio re-valida — defensa en
+// profundidad).
+import { updateReceiptItemTasaSchema } from '@/server/recepciones/contracts';
 
 /**
  * PATCH /api/inventory/receptions/[id]/items/[itemId]
@@ -48,8 +52,15 @@ async function patchHandler(req: NextRequest, session: AuthenticatedSession) {
     body = {};
   }
 
+  // Validación de borde con el contrato de la puerta (400 ERR_VALIDATION;
+  // el servicio re-valida internamente). El schema es passthrough.
+  const parsed = updateReceiptItemTasaSchema.safeParse(body);
+  if (!parsed.success) {
+    return recepcionesErrorResponse(parsed.error);
+  }
+
   try {
-    const result = await updateReceiptItemTasa(recepcionesCtx(session), receiptId, itemId, body);
+    const result = await updateReceiptItemTasa(recepcionesCtx(session), receiptId, itemId, parsed.data);
 
     // F4-GAP1: invalidar cache del costeo dinámico tras el cambio de tasa
     // (store resuelto en servidor por la propia operación de la puerta).

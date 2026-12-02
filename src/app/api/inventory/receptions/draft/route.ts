@@ -6,6 +6,10 @@ import { withTracing } from '@/lib/observability';
 import { checkNotFutureOperationDate } from '@/lib/pos/operation-date';
 import { recepcionesCtx, createReceiptDraft } from '@/server/recepciones/service';
 import { recepcionesErrorResponse } from '@/server/recepciones/http';
+// ADNEGOCIO-ARCH-RECEPCIONES-PILOT-CLOSURE-001: validación de borde con el
+// contrato zod ÚNICO de la puerta (el servicio re-valida — defensa en
+// profundidad; sin segunda biblioteca de validación).
+import { createReceiptDraftSchema } from '@/server/recepciones/contracts';
 
 /**
  * POST /api/inventory/receptions/draft
@@ -49,10 +53,15 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
     );
   }
 
+  // Validación de borde con el contrato de la puerta (400 ERR_VALIDATION;
+  // el servicio re-valida internamente).
+  const parsed = createReceiptDraftSchema.safeParse(body);
+  if (!parsed.success) {
+    return recepcionesErrorResponse(parsed.error);
+  }
+
   try {
-    const result = await createReceiptDraft(recepcionesCtx(session), body as Parameters<
-      typeof createReceiptDraft
-    >[1]);
+    const result = await createReceiptDraft(recepcionesCtx(session), parsed.data);
     return NextResponse.json({ id: result.id, autoCreatedSkus: result.autoCreatedSkus, success: true }, { status: 201 });
   } catch (e) {
     return recepcionesErrorResponse(e);

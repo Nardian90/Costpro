@@ -7,6 +7,10 @@ import { invalidateCacheForStore } from '@/app/api/inventory/costeo-dinamico/rou
 // del dominio (backfillTasas); esta ruta es un adaptador delgado.
 import { recepcionesCtx, backfillTasas } from '@/server/recepciones/service';
 import { recepcionesErrorResponse } from '@/server/recepciones/http';
+// ADNEGOCIO-ARCH-RECEPCIONES-PILOT-CLOSURE-001: validación de borde con el
+// contrato zod ÚNICO de la puerta (el servicio re-valida — defensa en
+// profundidad).
+import { backfillTasasSchema } from '@/server/recepciones/contracts';
 
 export const runtime = 'nodejs';
 
@@ -33,13 +37,18 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
     body = {};
   }
 
+  // Validación de borde con el contrato de la puerta (400 ERR_VALIDATION;
+  // el servicio re-valida internamente).
+  const parsed = backfillTasasSchema.safeParse(body);
+  if (!parsed.success) {
+    return recepcionesErrorResponse(parsed.error);
+  }
+
   try {
-    const result = await backfillTasas(recepcionesCtx(session), body as Parameters<
-      typeof backfillTasas
-    >[1]);
+    const result = await backfillTasas(recepcionesCtx(session), parsed.data);
 
     // Invalidar cache del costeo dinámico de la tienda afectada
-    invalidateCacheForStore(String(body.store_id || ''));
+    invalidateCacheForStore(parsed.data.store_id);
 
     return NextResponse.json({ success: true, ...result });
   } catch (e) {

@@ -4,6 +4,10 @@ import { withSecurity } from '@/lib/with-security';
 import { withTracing } from '@/lib/observability';
 import { recepcionesCtx, confirmReceipt } from '@/server/recepciones/service';
 import { recepcionesErrorResponse } from '@/server/recepciones/http';
+// ADNEGOCIO-ARCH-RECEPCIONES-PILOT-CLOSURE-001: validación de borde con el
+// contrato zod ÚNICO de la puerta (el servicio re-valida — defensa en
+// profundidad).
+import { confirmReceiptSchema } from '@/server/recepciones/contracts';
 
 /**
  * POST /api/inventory/receptions/[id]/confirm
@@ -37,8 +41,15 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
     // body opcional: sin storeId la puerta rechaza por validación
   }
 
+  // Validación de borde con el contrato de la puerta (400 ERR_VALIDATION;
+  // el servicio re-valida internamente).
+  const parsed = confirmReceiptSchema.safeParse({ receiptId: id, storeId });
+  if (!parsed.success) {
+    return recepcionesErrorResponse(parsed.error);
+  }
+
   try {
-    const result = await confirmReceipt(recepcionesCtx(session), { receiptId: id, storeId });
+    const result = await confirmReceipt(recepcionesCtx(session), parsed.data);
     return NextResponse.json({ success: true, receiptId: result.receiptId });
   } catch (e) {
     return recepcionesErrorResponse(e);

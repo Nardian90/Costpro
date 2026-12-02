@@ -24,6 +24,11 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Client } from 'pg';
+import { join } from 'node:path';
+// ADNEGOCIO-ARCH-RECEPCIONES-PILOT-CLOSURE-001: guard canónico del repo
+// (e2e/fixtures/assert-isolated-db.cjs) — mismo centinela e2e_is_isolated_db
+// que exige el manifest de escritores para isolationProtected.
+const { assertIsolatedDb } = await import(join(import.meta.dirname, '..', '..', 'e2e', 'fixtures', 'assert-isolated-db.cjs'));
 
 // ─── Entorno y guard de aislamiento ─────────────────────────────────────────
 const ROOT = process.cwd();
@@ -42,6 +47,10 @@ const BASE = 'http://localhost:3000';
 if (!SUPA || !SVC || !ANON || !DB_URL) {
   console.error('FATAL: faltan credenciales del entorno'); process.exit(1);
 }
+// Guard canónico fail-closed: verifica ref E2E + centinela e2e_is_isolated_db()
+// en la BD destino (igual que el resto de escritores isolationProtected).
+await assertIsolatedDb({ env });
+// Cinturón y tirantes: el .env del servidor también debe apuntar a la aislada.
 if (!SUPA.includes('lguovmvrozxgssupkwpf')) {
   console.error('FATAL: el .env NO apunta a la BD aislada — abortando (guard de aislamiento).');
   process.exit(2);
