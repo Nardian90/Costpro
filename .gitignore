@@ -147,4 +147,10 @@ scripts-tmp/
 
 # CP-INFRA-020: censos locales de row-census.cjs (contienen nombre de BD, no datos)
 scripts/ops/censos/
-evidencia*
+
+# ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: volcados locales de evidencia en la
+# RAÍZ del repo (evidencia-*.json). Anclado a raíz: el patrón sin anclar
+# colisionaba con el directorio TRACKED docs/audits/NOMINAS-PDF-CONF-20261121/
+# evidencia/ y bloqueaba `git add` de esa evidencia versionada
+# (ADNEGOCIO-ARCH-RECEPCIONES-PILOT-CLOSURE-001).
+/evidencia*
