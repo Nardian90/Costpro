@@ -2,8 +2,8 @@
   "version": 1,
   "description": "Línea base del gate de acceso directo a Supabase desde UI (CP-ARCH-DATA-GATE-CI-001). Regla: la lista solo puede ENCOGERSE. Cada punto de acceso es individual (multiconjunto): una segunda llamada idéntica a una autorizada falla. Para ampliar la línea base se exige una PR con revisión explícita que modifique este archivo.",
   "baseline": {
-    "generated_from_head": "4972eb74ecf3bf8cf6ca5e7ccbe3f39d3ce6f50e",
-    "generated_at": "2026-12-02T01:23:06.276Z",
+    "generated_from_head": "c9ba850c3525450df207175f991338f9906126f7",
+    "generated_at": "2026-12-02T03:33:43.737Z",
     "detector_version": "1.0.0",
     "totals": {
       "files": 118,
