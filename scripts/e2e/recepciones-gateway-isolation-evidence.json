@@ -1,6 +1,6 @@
 {
-  "runid": "MX67G7Q6",
-  "startedAt": "2026-12-02T14:12:18.078Z",
+  "runid": "MX6D1OLD",
+  "startedAt": "2026-12-02T16:48:57.793Z",
   "steps": [
     {
       "s": "siembra · usuarios A y B creados",
@@ -9,8 +9,8 @@
     {
       "s": "siembra · tiendas A y B creadas",
       "ok": true,
-      "storeA": "d76e54bf-f1cb-4309-a3c1-b271eaec0347",
-      "storeB": "1c479827-8a54-4247-b249-41e30de77ef1"
+      "storeA": "6205adcc-bdb5-4d58-899a-28e2fe669c0f",
+      "storeB": "66e05f98-ab26-4f0a-a42d-2ab462c2cc74"
     },
     {
       "s": "siembra · membresías encargado activas + perfiles",
@@ -28,7 +28,7 @@
       "s": "borrador A1 creado por la puerta (CUP + USD@700)",
       "ok": true,
       "status": 201,
-      "id": "2628ddec-a7cd-4084-8e2b-d5d94db3dd97"
+      "id": "9b57784e-73bf-48a2-8deb-ec1b1fc791c0"
     },
     {
       "s": "borradores A2/A3 (anular/eliminar) y B1/B2 (objetivos cruzados) creados",
@@ -185,7 +185,7 @@
     {
       "s": "BARRERA BD (trigger 20261114160000): UPDATE SQL directo de tasa → bloqueado",
       "ok": true,
-      "msg": "ERR_RECEIPT_ITEM_IMMUTABLE: la recepción 2628ddec-a7cd-4084-8e2b-d5d94db3dd97 está \"active"
+      "msg": "ERR_RECEIPT_ITEM_IMMUTABLE: la recepción 9b57784e-73bf-48a2-8deb-ec1b1fc791c0 está \"active"
     },
     {
       "s": "consultar/exportar A1 dos veces NO modifica updated_at, total ni tasa (720 intacta)",
@@ -220,6 +220,6 @@
       "residualUsers": 0
     }
   ],
-  "finishedAt": "2026-12-02T14:13:36.465Z",
+  "finishedAt": "2026-12-02T16:50:07.474Z",
   "failures": 0
 }
