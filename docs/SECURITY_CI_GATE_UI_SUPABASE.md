@@ -1,7 +1,7 @@
 # Security CI Gate — Acceso directo a Supabase desde UI
 
-**Misión:** CP-ARCH-DATA-GATE-CI-001 · **Referencia:** informe CP-ARCH-DATA-GATE-000
-**Fecha:** 2026-12-02
+**Misión:** CP-ARCH-DATA-GATE-CI-001 · **Hardening R1** (vías de elusión cerradas antes de fusión) · **Referencia:** informe CP-ARCH-DATA-GATE-000
+**Fecha:** 2026-12-02 · **Detector:** v1.1.0
 **Estado:** Implementado (cerco activo en `security-gate.yml`, job `ui-supabase-direct-access`)
 
 ---
@@ -17,35 +17,54 @@ Regla progresiva:
 - El código legado puede seguir funcionando (línea base versionada).
 - Ninguna llamada nueva pasa el gate, **ni siquiera dentro de un archivo ya autorizado**.
 - Cada migración futura puede **reducir** la allowlist (comando `--prune`).
-- La allowlist no puede crecer en silencio: crecer exige modificarla en una PR con
-  revisión explícita.
+- La allowlist no puede crecer en silencio: **gobernanza automática en CI** — se compara
+  contra la versión de la rama base del PR y se rechazan nuevos archivos, nuevas huellas,
+  incrementos de conteo y cambios silenciosos de justificación (R1).
+- La creación/extensión inicial de la línea base es una operación de **bootstrap**
+  excepcional que exige la marca `bootstrap` (mission/reason) en el JSON y solo es
+  válida cuando la rama base aún no contiene el archivo (R1).
+- El análisis cubre también los **módulos locales UI-alcanzables** (helpers de
+  `src/lib`, `src/services`, … que terminan ejecutándose desde la presentación):
+  mover el `.from()` fuera del componente NO elude el gate (R1).
 
 ---
 
 ## 2. Línea base medida (HEAD verificado)
 
 Medida con el propio detector sobre el HEAD real de trabajo (no se asumen cifras de
-informes previos):
+informes previos). Comando reproducible: `node scripts/ci-gate-ui-supabase.js --write-baseline`.
 
-| Métrica | Valor en `4972eb74` |
-| --- | --- |
-| Archivos con puntos de acceso | **118** |
-| — con llamadas efectivas (`call`) | 109 |
-| — con `factory-call` | 1 (`InventoryView.tsx` → `getSupabaseAdminSafe`) |
-| — SOLO import sin uso | 9 |
-| Huellas (pares archivo+punto) | **345** |
-| Ocurrencias totales (multiconjunto) | **447** |
+| Métrica | Población protegida | UI-alcanzable (R1) | Total R1 |
+| --- | --- | --- | --- |
+| Archivos | **118** | **25** | **143** |
+| Huellas únicas (puntos de acceso) | **345** | **93** | **438** |
+| Ocurrencias totales (multiconjunto) | **447** | **166** | **613** |
 
-Desglose por tipo: `call` 223 · `import-static` 109 · `import-dynamic` 12 · `factory-call` 1.
-Desglose de llamadas por método: `from` 198 · `rpc` 79 · `auth.*` 29 · `storage.from` 9 ·
-`channel`/`removeChannel` 6.
+Unidades (misma medida para todos los totales):
+- **Huella única** = par (archivo, punto de acceso normalizado sin nº de línea).
+- **Ocurrencia** = cada aparición real de esa huella (multiconjunto; una huella con
+  `count: 3` son 3 llamadas idénticas).
+- **Archivo** = archivo con al menos un punto. Un archivo puede tener N huellas y
+  M ≥ N ocurrencias.
 
-**Reconciliación con el pre-flight:** el informe CP-ARCH-DATA-GATE-000 citaba
-"141 archivos con llamadas efectivas" y "188 `.from()` + 23 `.rpc()`" medidos por
-texto en un commit anterior. La cifra AST reproducible en este HEAD es la de la
-tabla (el método de conteo del pre-flight mezclaba coincidencias de texto como
-`Array.from` y subestimaba `.rpc()`: 79 reales vs 23 reportados). Comando para
-reproducir: `node scripts/ci-gate-ui-supabase.js`.
+Desglose de **huellas** por tipo (total 438): `call` 275 · `import-static` 133 ·
+`import-dynamic` 12 · `factory-call` 2 · `call-unclassified` 16.
+Desglose de **ocurrencias** por tipo (total 613): `call` 417 · `import-static` 133 ·
+`import-dynamic` 14 · `factory-call` 18 · `call-unclassified` 31.
+
+Comprobación aritmética: 275+133+12+2+16 = 438 huellas; 417+133+14+18+31 = 613
+ocurrencias; 345+93 = 438 y 447+166 = 613.
+
+**Reconciliación de cifras anteriores (corregido en R1):** la descripción de la PR
+original mezclaba unidades — citaba "call 323 (from 198 · rpc 79 · auth 31 · storage 9 ·
+channel 6)" como desglose de ocurrencias, lo que NO cierra contra 345 huellas ni contra
+447 ocurrencias. El desglose correcto de la población (medido y verificable) es el de
+la tabla: `call` 223 huellas / 323 ocurrencias (de ahí el 323: ocurrencias de llamadas,
+no huellas totales), `import-static` 109/109, `import-dynamic` 12/12, `factory-call` 1/1.
+Los import-static y factory-call no tienen multiplicador (1 ocurrencia por huella en
+esta base), por eso huellas 345 = 223+109+12+1 y ocurrencias 447 = 323+109+12+1 +
+2 ocurrencias extra de `import-dynamic` (12 huellas → 14 ocurrencias). No se modificó
+ninguna línea base sin nueva medición reproducible.
 
 Los 9 archivos "solo import" son los candidatos más baratos para las primeras
 reducciones de deuda (retirar el import retira la entrada completa).
@@ -57,9 +76,14 @@ reducciones de deuda (retirar el import retira la entrada completa).
 - **AST, no texto.** El detector (`scripts/ci-gate-ui-supabase.js`, CommonJS, sin
   dependencias nuevas) usa la API del compilador TypeScript (devDependency
   existente, v5). Comentarios, cadenas y JSX nunca se interpretan como llamadas.
-- **Población fija:** solo escanea `src/components/**` y `src/hooks/**`
-  (850 archivos: 207 `.ts` + 643 `.tsx`). El código server-side (API, `src/lib`,
-  servicios) queda fuera por diseño: ahí el acceso a Supabase es legítimo.
+- **Población fija + módulos UI-alcanzables (R1):** escanea `src/components/**` y
+  `src/hooks/**` y, además, TODO módulo local alcanzable desde ellos por el grafo
+  de dependencias (imports estáticos, re-exports, `import()`, `require()`). Las
+  fronteras reales de servidor (`import 'server-only'`, directiva `'use server'`)
+  podan el recorrido: esos módulos NO se tratan como código de navegador. Los
+  módulos que DEFINEN clientes (llaman a `createClient`) solo se vigilan por
+  llamadas/consultas/HTTP — su creación de clientes es la tubería legítima. No se
+  escanea el repositorio entero: el BFS es dirigido desde la población.
 - **Clasificación estructural de clientes.** Los módulos exportadores de clientes
   se descubren por lo que **hacen** (inicializan `createClient`, devuelven
   clientes, reexportan cadenas), no por su nombre:
@@ -85,6 +109,9 @@ reducciones de deuda (retirar el import retira la entrada completa).
   | `factory-call` | `factory-call:<módulo>#<factoría>` |
   | `call` | `call:<método>:<origen del cliente>:<recurso>` (p. ej. `call:from:src/lib/supabaseClient.ts#supabase:products`, `call:storage.from:…:<bucket>`, `call:auth.getUser:…:<sin-recurso>`) |
   | `call-unclassified` | `.from()`/`.rpc()` cuya procedencia no puede clasificarse — se registra igual (fail-closed) |
+  | `method-extract` (R1) | `method-extract:<método>:<origen del cliente>` — extracción que oculta el punto de llamada |
+  | `method-extract-unclassified` (R1) | `method-extract-unclassified:<origen>` — extracción con método dinámico `supabase[var]` (fail-closed) |
+  | `http-supabase` (R1) | `http-supabase:<callee o const>:<superficie>` — HTTP directo a `/rest/v1/`, `/rpc/`, `/auth/v1/`, `/storage/v1/`, `/functions/v1/` |
 
 - **Multiconjunto.** La comparación es por pares (huella → ocurrencias). Si la
   allowlist autoriza 2 llamadas idénticas y el árbol tiene 3, la tercera falla.
@@ -126,8 +153,78 @@ reducciones de deuda (retirar el import retira la entrada completa).
 12. `.from()`/`.rpc()` sobre expresiones no clasificables (p. ej. cliente recibido
     por parámetro) → `call-unclassified`, fail-closed.
 
+### 4.1 Patrones R1 (hardening — verificado con fixtures, 78/78 verdes)
+
+**Métodos extraídos** (la llamada se oculta tras un binding local) — todos bloqueados
+incluso en un archivo ya autorizado:
+
+1. Destructuring: `const { from } = supabase; from('t')` → `method-extract` + `call`.
+2. Destructuring con renombrado: `const { rpc: execute } = supabase; execute('r')`.
+3. Alias: `const fromTable = supabase.from; fromTable('t')`.
+4. Corchetes con literal: `const execute = supabase['rpc']` / `supabase['from']('t')`
+   (esta queda **clasificada** como `call:from:…`, no unclassified).
+5. Corchetes dinámicos: `supabase[method]('t')` → `call-unclassified` (fail-closed;
+   la procedencia del método no puede establecerse).
+6. `.bind()`: `const f = supabase.from.bind(supabase); f('t')` y la forma inline
+   `(supabase.from.bind(supabase))('t')`.
+7. Optional chaining: `supabase?.from('t')` y `f?.('t')` sobre método extraído.
+8. Extracción de subobjetos: `const { storage, auth, functions } = supabase` con
+   usos posteriores (`storage.from`, `auth.getUser`, `functions.invoke`).
+9. Accesos anidados: `supabase.storage.from('bucket')`, `supabase['storage'].from('b')`.
+10. Exportación del método extraído: `export const from = supabase.from` (o
+    `const { from } = supabase; export { from }`) + consumo desde otro archivo —
+    el consumidor obtiene un binding `client-method` rastreado.
+
+**Helpers UI-alcanzables** (mover el `.from()` a `src/lib` NO elude el gate):
+
+11. Helper con consulta importado por hook o componente (ejemplo exacto de la misión:
+    `src/lib/catalog-helper.ts` → el helper es el archivo sancionado).
+12. Cadena de dos o más módulos intermedios (hook → A → B → consulta).
+13. Helper que importa una factoría privilegiada (import + factory-call + call).
+14. Helper que reexporta el cliente (`export { supabase } from …`).
+
+**HTTP directo a superficies Supabase**:
+
+15. `fetch(`${NEXT_PUBLIC_SUPABASE_URL}/rest/v1/products`)`, `/auth/v1/`,
+    `/storage/v1/`, `/functions/v1/` y `/rpc/` (con lookbehind que excluye rutas
+    propias `/api/rpc/…` de Next.js).
+16. Constantes de URL que construyen esas superficies (`const REST = URL + '/rest/v1/'`)
+    y su propagación a `fetch`/`axios`/`XMLHttpRequest`.
+17. `axios` y clientes equivalentes si se introdujeran (detección por forma de
+    llamada `axios.<verbo>(…)`, sin exigir que el paquete esté instalado hoy).
+
+**Fronteras reales** (sin falsos positivos):
+
+18. Helper genuinamente server-only (`import 'server-only'`) o módulo `'use server'`
+    con consultas → NO se escanea (código exclusivamente servidor).
+19. Helper alcanzable sin relación con Supabase → 0 puntos.
+20. Módulo NO importado desde la población → no se escanea (BFS dirigido).
+21. Objetos locales con métodos homónimos (`{ from: (t) => … }`) sin referencia a
+    clientes → 0 falsos positivos; si el objeto ENVUELVE un cliente
+    (`{ db: supabase }`) → `call-unclassified` (no se acepta en silencio).
+
+### 4.2 Gobernanza de la allowlist (R1)
+
+En contexto de PR el gate compara la allowlist actual contra la **versión de la rama
+base** (`origin/$GITHUB_BASE_REF` en `pull_request`; `HEAD~1` en `push`):
+
+- **Permitido:** eliminar archivos autorizados, eliminar huellas, reducir ocurrencias
+  (los tres casos informan «deuda reducida» y no fallan).
+- **Rechazado (fail-closed):** nuevos archivos autorizados (`allowlist:nuevo-archivo`),
+  nuevas huellas (`allowlist:nueva-huella`), incrementos de conteo
+  (`allowlist:conteo-aumentado`) y cambios silenciosos de la justificación
+  (`allowlist:justificacion-cambiada`).
+- Si la base no contiene el archivo (PR que introduce/redefine el gate), se exige la
+  marca `bootstrap` con `mission`/`reason` en el JSON (`allowlist:bootstrap-sin-marca`).
+- La creación inicial de la línea base en la PR del gate es la operación de bootstrap
+  excepcional; NO es una autorización general para las siguientes PR.
+- El CI nunca actualiza el JSON automáticamente y `--prune` solo puede eliminar.
+
 ## 5. Qué NO detecta / limitaciones conocidas
 
+- **URL 100% dinámica** (`['rest','v1'].join('/')`): sin marcador textual no hay
+  detección posible; el gate lo declara como límite explícito, nunca como protección
+  completa contra todos los canales de acceso.
 - **Reasignaciones posteriores a la declaración** (`let c; c = factory();`): el
   binding no se rastrea, pero la llamada `.from()` resultante cae en
   `call-unclassified` (fail-closed: bloqueada como nueva si no está en línea base).
@@ -167,11 +264,14 @@ reducciones de deuda (retirar el import retira la entrada completa).
 # CI (modo comparación; lo que corre security-gate.yml):
 node scripts/ci-gate-ui-supabase.js
 
-# Tests del detector (fixtures controlados, ~31 aserciones):
+# Tests del detector (fixtures controlados, ~78 aserciones):
 node scripts/ci-gate-ui-supabase.test.cjs
 
-# Regenerar línea base (SOLO en PR dedicada y revisada):
+# Regenerar línea base (SOLO en PR dedicada y revisada; añade la marca bootstrap):
 node scripts/ci-gate-ui-supabase.js --write-baseline
+
+# Gobernanza forzada contra una ref concreta (por defecto: automática en PR):
+node scripts/ci-gate-ui-supabase.js --allowlist-governance-base origin/main
 
 # Reducir la allowlist tras una migración (la lista solo puede encoger):
 node scripts/ci-gate-ui-supabase.js --prune          # dry-run informativo
@@ -189,10 +289,13 @@ node scripts/ci-gate-ui-supabase.js --prune --write   # aplica y se commitea en 
 
 ### Cómo ampliar la línea base (excepcional)
 
-La allowlist no puede crecer en silencio. Si una excepción se considera
-imprescindible: modificar `ci-gate-allowlist-ui-supabase.json` en la misma PR,
-justificarla en la descripción y dejar constancia en `reason`/`added_by`.
-El diff de la allowlist es la pista de auditoría.
+**La allowlist no puede crecer durante las migraciones ordinarias; únicamente puede
+reducirse.** El CI lo impone automáticamente (gobernanza §4.2). La creación/extensión
+inicial de la línea base es una operación de **bootstrap** excepcional (marca
+`bootstrap` en el JSON, válida solo si la rama base no contiene el archivo). Una
+excepción genuina futura exige el procedimiento explícito de autorización y revisión
+PR por PR; no existe vía normal de ampliación. El CI nunca actualiza el JSON y
+`--prune` solo puede eliminar autorizaciones, nunca añadirlas.
 
 ## 8. Integración en CI
 
@@ -200,11 +303,15 @@ El diff de la allowlist es la pista de auditoría.
   `ui-supabase-direct-access` (checkout → node 22 → bun 1.3.14 →
   `bun install --frozen-lockfile` → tests del detector → gate). Los jobs
   existentes (`ts-security-checks`, `allowlist-review`) quedan intactos.
-- Triggers añadidos a `pull_request`/`push` (además de los existentes):
-  `src/components/**`, `src/hooks/**`, `ci-gate-allowlist-ui-supabase.json`,
-  `scripts/ci-gate-*.cjs`. Consecuencia: los dos jobs existentes (baratos, sin
-  install) también corren en PRs de UI — cobertura extra, ningún control
-  debilitado.
+- Triggers (`pull_request`/`push`, R1): los filtros `paths` incluyen ahora el
+  **propio workflow**, `package.json`, `bun.lock`, `tsconfig*.json` además de los
+  existentes (`src/components/**`, `src/hooks/**`, `ci-gate-allowlist*.json`,
+  `scripts/ci-gate-*.js`, `scripts/ci-gate-*.cjs`, `src/app/api/**`,
+  `supabase/migrations/**`). Regla: si se modifica el detector, sus pruebas, la
+  allowlist, el workflow o la configuración que condiciona su análisis, el control
+  vuelve a ejecutarse. No se eliminó ningún filtro existente.
+- El job usa `fetch-depth: 0` para que la gobernanza pueda leer la versión base
+  de la allowlist.
 - Los tests del detector viven en `scripts/ci-gate-ui-supabase.test.cjs`
   (autocontenidos, fixtures en tmpdir: no contaminan `tsc`, `eslint` ni
   vitest) y corren en el mismo job ANTES del gate.
