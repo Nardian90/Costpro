@@ -20,7 +20,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const h = vi.hoisted(() => ({
   fromMock: vi.fn(),
   rpcMock: vi.fn(),
-  auditLogUpdated: vi.fn(async () => {}),
+  auditLogUpdated: vi.fn(async (_params: Record<string, unknown>) => {}),
   session: {
     user: {
       id: '55555555-5555-4555-8555-555555555555',
@@ -97,7 +97,10 @@ describe('updateReceiptDraft (puerta de Recepciones) — auditoría de edición 
 
     expect(headerUpdates).toHaveLength(1);
     expect(h.auditLogUpdated).toHaveBeenCalledTimes(1);
-    const call = h.auditLogUpdated.mock.calls[0][0];
+    const call = h.auditLogUpdated.mock.calls[0][0] as {
+      userId: string; receiptId: string; storeId: string;
+      fields: string[]; changes: Record<string, unknown>;
+    };
     expect(call.userId).toBe('55555555-5555-4555-8555-555555555555');
     expect(call.receiptId).toBe(RECEIPT.id);
     expect(call.storeId).toBe(RECEIPT.store_id);
@@ -112,8 +115,9 @@ describe('updateReceiptDraft (puerta de Recepciones) — auditoría de edición 
     });
 
     expect(h.auditLogUpdated).toHaveBeenCalledTimes(1);
-    expect(h.auditLogUpdated.mock.calls[0][0].fields).toEqual(['reference_doc']);
-    expect(h.auditLogUpdated.mock.calls[0][0].changes.reference_doc).toBe('FAC-999');
+    const call2 = h.auditLogUpdated.mock.calls[0][0] as { fields: string[]; changes: Record<string, unknown> };
+    expect(call2.fields).toEqual(['reference_doc']);
+    expect(call2.changes.reference_doc).toBe('FAC-999');
   });
 
   it('3 · sin campos de cabecera (solo itemUpdates) NO audita cabecera', async () => {
@@ -154,7 +158,8 @@ describe('updateReceiptDraft (puerta de Recepciones) — auditoría de edición 
 
     expect(headerUpdates).toHaveLength(1);
     expect(h.auditLogUpdated).toHaveBeenCalledTimes(1);
-    expect(h.auditLogUpdated.mock.calls[0][0].fields).toEqual(['notes']);
+    const call5 = h.auditLogUpdated.mock.calls[0][0] as { fields: string[] };
+    expect(call5.fields).toEqual(['notes']);
   });
 
   it('6 · fallo del INSERT de auditoría NO rompe la operación (resiliencia)', async () => {
