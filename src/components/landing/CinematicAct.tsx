@@ -13,11 +13,24 @@
  * tablet y reduced-motion (donde NO hay escenario cinematográfico) y conserva
  * los ids canónicos de la misión 004 en sus wrappers — el paginador, el
  * scrollspy, los anchors y los E2E del modo flujo resuelven posiciones
- * estables. Sin pin, sin pasillos, sin scrub: flujo nativo puro.
+ * estables. Sin pin, sin pasillos, sin scrub en el CONTENIDO: flujo nativo
+ * puro.
+ *
+ * MISIÓN ADN-LANDING-MOTION-REFINEMENT-003 (§4.1/§4.2 — recuperar la
+ * experiencia premium en flujo): cada capítulo es una PRESENTACIÓN con
+ * identidad visual propia —
+ *   · `SceneBackdrop` (act ≥ 2): atmósfera del capítulo que ENTRA y se
+ *     RETIRA ligada al progreso real del scroll (solo opacity — §9). El
+ *     Acto 1 no la lleva: el hero ya compone su propia atmósfera (retícula,
+ *     glow y NÚCLEO ADN) y duplicarla sería ruido.
+ *   · El contenido vive en un wrapper `relative z-10` dentro del contexto
+ *     de apilamiento del acto (`isolate`): el fondo escénico nunca compite
+ *     con el contenido ni con capas fijas del landing.
  * ============================================================================
  */
 
 import { useRef, type ReactNode } from 'react';
+import { SceneBackdrop } from './scene-flow';
 
 interface ActStageProps {
   /** sectionId canónico — vive en el WRAPPER (bloque de flujo normal). */
@@ -52,10 +65,11 @@ export default function ActStage({
       id={id}
       ref={wrapperRef}
       data-act={act}
-      className={`act-wrap--flow relative ${className}`}
+      className={`act-wrap--flow relative isolate ${className}`}
       aria-label={`Acto ${act}`}
     >
-      {children}
+      {act >= 2 && <SceneBackdrop act={act} />}
+      <div className="relative z-10">{children}</div>
     </section>
   );
 }

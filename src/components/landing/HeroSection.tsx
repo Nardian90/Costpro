@@ -59,26 +59,25 @@ import { BrandWordmark } from '@/components/landing/BrandWordmark';
 // una sola experiencia de entrada (sin valla COMENZAR), recesión al scroll.
 import AdnHeroScene from '@/components/landing/AdnHeroScene';
 
-/* ── Controlled immersion particles ──
-   Landing version: dots + soft glows only (no streaks).
-   Respects mode-enhanced / prefers-reduced-motion. */
+/* ── Firma de marca del hero — PRESENCIA CONTINUA ──
+   MISIÓN ADN-LANDING-MOTION-REFINEMENT-003 (§2.1 — diagnóstico de la entrada
+   duplicada): el nombre ADNegocio se presenta UNA SOLA VEZ por carga — la
+   revelación vive en el splash de entrada (CostProLoader, línea → logo →
+   fundido), y al disolverse el splash el hero ya contiene la firma EN REPOSO.
+   Aquí NO hay segunda animación: ni rise, ni re-reveal por hidratación,
+   remontaje o retorno de sección. La curva profesional de la entrada es la
+   del splash; la vida cinematográfica del hero la aportan el NÚCLEO ADN
+   (fade-in de AdnHeroScene) y las dos acciones (Iniciar/Conocer).
+   Reduced-motion: la secuencia del splash ya se desactiva sola
+   (CostProLoader) y esta firma es estática por construcción. */
 function HeroBrandSignOff() {
-  const reduceMotion = useReducedMotion();
-
   return (
     <div className="mt-[clamp(12px,2.2svh,32px)] flex items-center gap-5 [@media(max-height:950px)]:mt-[clamp(6px,1.2svh,18px)] [@media(max-height:760px)]:mt-1!">
       <span className="h-px w-9 sm:w-14 bg-[#22c55e]/55 shrink-0" aria-hidden="true" />
-      <span className="block overflow-hidden pb-[0.3em] -mb-[0.22em]">
-        <motion.span
-          className="block"
-          initial={reduceMotion ? false : { y: '148%' }}
-          animate={{ y: '0%' }}
-          transition={{ delay: 1.02, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <BrandWordmark
-            className="inline-block font-[family-name:var(--font-space-grotesk)] font-bold tracking-[-0.03em] leading-[1.04] text-[clamp(2.7rem,5vw,4.9rem)] [@media(max-height:920px)]:text-[clamp(2.5rem,4.6vw,4.5rem)] select-none"
-          />
-        </motion.span>
+      <span className="block pb-[0.3em] -mb-[0.22em]">
+        <BrandWordmark
+          className="inline-block font-[family-name:var(--font-space-grotesk)] font-bold tracking-[-0.03em] leading-[1.04] text-[clamp(2.7rem,5vw,4.9rem)] [@media(max-height:920px)]:text-[clamp(2.5rem,4.6vw,4.5rem)] select-none"
+        />
       </span>
     </div>
   );

@@ -8,6 +8,8 @@ import {
 } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import FeatureVisual from './FeatureVisual';
+// MISIÓN ADN-LANDING-MOTION-REFINEMENT-003 — parallax de capas del modo flujo.
+import { SceneParallax } from './scene-flow';
 
 /**
  * MultiStoreVisualSection — Demostración visual del ecosistema multi-tienda.
@@ -138,15 +140,19 @@ export function MultiStoreVisualSection() {
             <span className="text-sm font-black text-white/70 uppercase tracking-widest">Administra</span>
           </div>
           {/* Captura REAL: selector de sucursales de ADNegocio (demo controlado).
-              FIX CALIDAD: sizes = ancho real del frame dentro de max-w-5xl. */}
-          <FeatureVisual
-            src="/landing/capturas/selector-tiendas.webp"
-            srcMobile="/landing/capturas/selector-tiendas-movil.webp"
-            alt="Selector de sucursales de ADNegocio abierto sobre el panel principal, mostrando las tiendas del negocio con búsqueda y cambio de tienda en un clic."
-            caption="Panel real de ADNegocio — selector de sucursales (datos de demostración)"
-            frameLabel="adnegocio.app · cambiar sucursal"
-            sizes="(max-width: 640px) 100vw, (max-width: 1056px) calc(100vw - 3rem), 976px"
-          />
+              FIX CALIDAD: sizes = ancho real del frame dentro de max-w-5xl.
+              MOTION-REFINEMENT-003 (§4.3): capa con parallax propio — la pieza
+              flota a un ritmo distinto del texto (solo transform). */}
+          <SceneParallax rate={28}>
+            <FeatureVisual
+              src="/landing/capturas/selector-tiendas.webp"
+              srcMobile="/landing/capturas/selector-tiendas-movil.webp"
+              alt="Selector de sucursales de ADNegocio abierto sobre el panel principal, mostrando las tiendas del negocio con búsqueda y cambio de tienda en un clic."
+              caption="Panel real de ADNegocio — selector de sucursales (datos de demostración)"
+              frameLabel="adnegocio.app · cambiar sucursal"
+              sizes="(max-width: 640px) 100vw, (max-width: 1056px) calc(100vw - 3rem), 976px"
+            />
+          </SceneParallax>
         </motion.div>
 
         {/* Arrow connecting admin → stores */}
@@ -205,15 +211,19 @@ export function MultiStoreVisualSection() {
             <span className="w-6 h-6 rounded-full bg-[#22c55e] text-white text-xs font-black flex items-center justify-center">3</span>
             <span className="text-sm font-black text-white/70 uppercase tracking-widest">Muéstralo públicamente</span>
           </div>
-          {/* Captura REAL: vitrina pública de la tienda (demo controlado) */}
-          <FeatureVisual
-            src="/landing/capturas/tienda-publica-productos.webp"
-            srcMobile="/landing/capturas/tienda-publica-movil.webp"
-            alt="Vitrina digital pública de una tienda de ADNegocio: catálogo con fotos de productos, precios en CUP y badge de disponibilidad, que los clientes consultan sin instalar nada."
-            caption="Vitrina pública real — la grilla de productos que ve tu cliente"
-            frameLabel="tienda.adnegocio.app"
-            sizes="(max-width: 640px) 100vw, (max-width: 1056px) calc(100vw - 3rem), 976px"
-          />
+          {/* Captura REAL: vitrina pública de la tienda (demo controlado).
+              MOTION-REFINEMENT-003 (§4.3): parallax opuesto al paso 1 —
+              profundidad coordinada entre las dos piezas ancla. */}
+          <SceneParallax rate={-24}>
+            <FeatureVisual
+              src="/landing/capturas/tienda-publica-productos.webp"
+              srcMobile="/landing/capturas/tienda-publica-movil.webp"
+              alt="Vitrina digital pública de una tienda de ADNegocio: catálogo con fotos de productos, precios en CUP y badge de disponibilidad, que los clientes consultan sin instalar nada."
+              caption="Vitrina pública real — la grilla de productos que ve tu cliente"
+              frameLabel="tienda.adnegocio.app"
+              sizes="(max-width: 640px) 100vw, (max-width: 1056px) calc(100vw - 3rem), 976px"
+            />
+          </SceneParallax>
         </motion.div>
 
         {/* Caption */}
