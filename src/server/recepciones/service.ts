@@ -1327,10 +1327,18 @@ export async function backfillTasas(
     tasa,
   });
 
+  // Paridad de respuesta con la ruta histórica: totales frescos por
+  // recepción recalculada (último valor conocido por cabecera).
+  const totals_por_recepcion: Record<string, number> = {};
+  for (const [rid, total] of totalsByReceipt.entries()) {
+    totals_por_recepcion[rid] = total;
+  }
+
   return {
     updated,
     failed,
     failed_items: failedItems.slice(0, 20),
     recalculated_receipts: totalsByReceipt.size,
+    totals_por_recepcion,
   };
 }

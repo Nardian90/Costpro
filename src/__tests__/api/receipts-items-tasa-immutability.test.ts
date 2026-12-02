@@ -79,7 +79,19 @@ const mockAdminClient = {
     };
   },
 };
+// ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: la ruta delega en la puerta del
+// dominio, que corre con el JWT del usuario (getSupabaseForSession) — ya NO
+// con el cliente privilegiado. El mock apunta a la nueva dependencia; las
+// aserciones de comportamiento se conservan exactamente.
+vi.mock('@/lib/supabase-session', () => ({ getSupabaseForSession: () => mockAdminClient }));
 vi.mock('@/lib/supabase-admin', () => ({ getSupabaseAdminSafe: () => mockAdminClient }));
+vi.mock('@/services/audit-service', () => ({
+  auditService: {
+    logReceptionCreated: vi.fn(async () => {}),
+    logReceptionUpdated: vi.fn(async () => {}),
+    logReceptionVoided: vi.fn(async () => {}),
+  },
+}));
 
 import { PATCH } from '@/app/api/inventory/receptions/[id]/items/[itemId]/route';
 import { invalidateCacheForStore } from '@/app/api/inventory/costeo-dinamico/route';
