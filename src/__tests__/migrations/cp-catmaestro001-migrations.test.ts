@@ -223,7 +223,10 @@ describe('frontend — un solo generador de códigos (el oficial, server-side)',
 
   it('panel de altas: existe, se integra en el modal y viaja en el guardado', () => {
     const panel = read(ADD_PANEL);
-    expect(panel).toMatch(/get_products_for_reception/);
+    // ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: el panel consume el contrato de
+    // la puerta (la RPC get_products_for_reception la invoca el servidor).
+    expect(panel).not.toMatch(/supabase/);
+    expect(panel).toMatch(/apiFetch/);
     expect(panel).toMatch(/data-testid="reception-add-items-search"/);
     expect(panel).toMatch(/el sistema asignará el siguiente código del Catálogo Maestro|siguiente código disponible del Catálogo Maestro/);
     expect(panel).toMatch(/origin: 'master'/);
@@ -237,9 +240,14 @@ describe('frontend — un solo generador de códigos (el oficial, server-side)',
     expect(history).toMatch(/newItems\?: Array</);
     expect(history).toMatch(/queryClient\.invalidateQueries\(\{ queryKey: \['receipt-items', receiptId\] \}\)/);
 
+    // ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: la transacción save_pending_
+    // reception_changes la orquesta la puerta; la ruta es adaptador delgado.
     const route = read(PATCH_ROUTE);
-    expect(route).toMatch(/save_pending_reception_changes/);
-    expect(route).toMatch(/p_new_items: newItems/);
-    expect(route).toMatch(/newItems: z\.array\(z\.unknown\(\)\)\.optional\(\)/);
+    expect(route).toMatch(/updateReceiptDraft/);
+    const gateway = read('src/server/recepciones/service.ts');
+    expect(gateway).toMatch(/save_pending_reception_changes/);
+    expect(gateway).toMatch(/p_new_items: newItems/);
+    const contracts = read('src/server/recepciones/contracts.ts');
+    expect(contracts).toMatch(/newItems: z\.array\(z\.unknown\(\)\)\.optional\(\)/);
   });
 });

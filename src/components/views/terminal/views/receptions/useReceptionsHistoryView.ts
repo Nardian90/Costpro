@@ -20,7 +20,10 @@ import { useInvertDocument } from '@/hooks/api/useDocumentActions';
 import { useDuplicateDocumentV2 } from '@/hooks/api/useDuplicateDocumentV2';
 import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
-import { supabase } from '@/lib/supabaseClient';
+// ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: la vista ya no toca Supabase — las
+// lecturas por id (apertura desde la pestaña Productos) pasan por la puerta
+// del dominio (GET /api/inventory/receptions/[id]).
+import { apiFetch } from '@/lib/api-fetch';
 // CP-AP-ACCOUNTING-INTEGRITY-AND-SUPPLIER-RECONCILIATION-001 — FASE 4: guard
 // de pagos vivos antes de anular/revertir un documento con pagos aplicados.
 import {
@@ -114,8 +117,9 @@ export function useReceptionsHistoryView() {
 
   // MISIÓN RECEPCIONES (2026-10-28): abrir el documento de origen desde una
   // línea de la pestaña Productos. Si el documento ya está en la lista
-  // cargada se reutiliza; si no (documentos antiguos fuera del tope), se
-  // lee su cabecera por ID — siempre bajo RLS y sin modificar nada.
+  // cargada se reutiliza; si no (documentos antiguos fuera del tope), la
+  // PUERTA del dominio lee su cabecera por id — el servidor valida el acceso
+  // a la tienda del documento y RLS aplica (sin lectura directa del navegador).
   const handleViewDetailsById = useCallback(async (receiptId: string) => {
     const inList = receptions.find((r: any) => r.id === receiptId);
     if (inList) {
@@ -124,17 +128,12 @@ export function useReceptionsHistoryView() {
       return;
     }
     try {
-      const { data, error } = await supabase
-        .from('receipts')
-        .select('*')
-        .eq('id', receiptId)
-        .maybeSingle();
-      if (error) throw error;
-      if (!data) {
+      const res = await apiFetch<{ receipt: Receipt }>(`/api/inventory/receptions/${receiptId}`);
+      if (!res?.receipt) {
         toast.error('No se encontró el documento de origen (¿fue eliminado?).');
         return;
       }
-      setOverrideReceipt(data as Receipt);
+      setOverrideReceipt(res.receipt as Receipt);
       setSelectedReceiptId(receiptId);
     } catch (error) {
       logger.error('DATABASE', 'RECEPTION_OPEN_FROM_LINE_FAILED', { error, receiptId });

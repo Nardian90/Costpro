@@ -1,82 +1,79 @@
 /**
  * Test de regresión — CP-SEC-004 (Misión Continua 2026-10-21).
  *
- * Defecto residual: useUpdateReception (src/hooks/api/useReceptions.ts)
- * edita la cabecera de una recepción (proveedor / nro. factura / notas)
- * con UPDATE directo y NO dejaba rastro en audit_logs — el último hueco
- * del hallazgo audit_v3 §7 (voids ya auditan vía RPC PR-3; la creación,
- * vía logReceptionCreated; transfers, vía RPC create_transfer auditable).
+ * ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: la auditoría de edición de cabecera
+ * de recepciones (proveedor / nro. factura / notas) pasó del hook del cliente
+ * a la PUERTA del dominio (updateReceiptDraft → auditService.logReceptionUpdated).
  *
- * Fix: auditService.logReceptionUpdated (action 'reception_updated') en
- * onSuccess con actor + campos cambiados + valores nuevos.
+ * Motivo de la migración: el hook ya no ejecutaba la auditoría desde que el
+ * modal cambió al PATCH de la API — la edición de cabecera por la vía oficial
+ * quedó SIN rastro (hueco que esta misión cierra, §FASE 5). La invariante se
+ * conserva y ahora es inescquivable: la audita el servidor para TODOS los
+ * callers (hook, sync, llamadas directas al contrato).
+ *
+ * Invariante: editar cabecera inserta audit_logs (action 'reception_updated')
+ * con actor + campos cambiados + valores nuevos; sin usuario válido no se
+ * inventa actor; el fallo del INSERT de auditoría NO rompe la operación.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook, act, waitFor } from '@testing-library/react';
-import React from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const h = vi.hoisted(() => ({
   fromMock: vi.fn(),
-  userState: { value: null as null | { id: string } },
-  updateResult: { value: null as null | { data: unknown; error: unknown } },
-  auditInserts: [] as any[],
+  rpcMock: vi.fn(),
+  auditLogUpdated: vi.fn(async () => {}),
+  session: {
+    user: {
+      id: '55555555-5555-4555-8555-555555555555',
+      role: 'encargado',
+      memberships: [
+        { store_id: '44444444-4444-4444-8444-444444444444', role: 'encargado', status: 'active' },
+      ],
+    },
+    token: 'test-token',
+  },
 }));
 
-vi.mock('@/lib/supabaseClient', () => ({
-  supabase: { from: h.fromMock, rpc: vi.fn() },
+vi.mock('@/lib/supabase-session', () => ({
+  getSupabaseForSession: () => ({ from: h.fromMock, rpc: h.rpcMock }),
 }));
 
-vi.mock('@/hooks/api/base', async (importOriginal) => {
-  const orig = await importOriginal<typeof import('@/hooks/api/base')>();
-  return { ...orig, withTableLogging: (_op: any, _table: any, fn: any) => fn() };
-});
-
-vi.mock('@/store', () => ({
-  useAuthStore: Object.assign(
-    (sel?: (s: unknown) => unknown) => (sel ? sel({ user: h.userState.value }) : { user: h.userState.value }),
-    { getState: () => ({ user: h.userState.value }) },
-  ),
+vi.mock('@/services/audit-service', () => ({
+  auditService: { logReceptionUpdated: h.auditLogUpdated },
 }));
 
-// DETERMINISMO MULTI-ENTORNO (fallo de CI 2026-10-22): auditService usa
-// `getAdminClientSync() ?? supabase`. En CI existen env vars de Supabase
-// → getSupabaseAdminSafe devuelve un cliente → los inserts de auditoría
-// iban al cliente admin (no capturados) y los tests 1-2 fallaban con
-// `expected [] to have a length of 1`. Forzando null, el fallback al mock
-// `supabase` es idéntico en local y en CI.
-vi.mock('@/lib/supabase-admin', () => ({
-  getSupabaseAdminSafe: () => null,
-}));
-
-import { useUpdateReception } from '@/hooks/api/useReceptions';
+import {
+  recepcionesCtx,
+  updateReceiptDraft,
+} from '@/server/recepciones/service';
+import { RecepcionesError } from '@/server/recepciones/contracts';
 
 const RECEIPT = {
   id: '33333333-3333-4333-8333-333333333333',
   store_id: '44444444-4444-4444-8444-444444444444',
-  status: 'active',
+  user_id: '55555555-5555-4555-8555-555555555555',
+  status: 'pending',
   supplier: 'Proveedor Viejo SA',
   reference_doc: 'FAC-001',
   notes: 'Nota original',
 };
 
+let receiptRow: Record<string, unknown> = { ...RECEIPT };
+let headerUpdates: Record<string, unknown>[] = [];
+
 function installSupabaseMocks() {
   h.fromMock.mockImplementation((table: string) => {
     if (table === 'receipts') {
-      const chain: any = {};
-      chain.update = () => chain;
-      chain.eq = () => chain;
-      chain.neq = () => chain;
-      chain.select = () => chain;
-      chain.single = () => Promise.resolve(
-        h.updateResult.value ?? { data: { ...RECEIPT }, error: null },
-      );
-      return chain;
-    }
-    if (table === 'audit_logs') {
       return {
-        insert: (row: any) => {
-          h.auditInserts.push(row);
-          return Promise.resolve({ error: null });
+        select: () => ({
+          eq: () => ({
+            single: () => Promise.resolve({ data: { ...receiptRow }, error: null }),
+          }),
+        }),
+        update: (payload: Record<string, unknown>) => {
+          headerUpdates.push(payload);
+          return {
+            eq: () => Promise.resolve({ error: null }),
+          };
         },
       };
     }
@@ -84,108 +81,111 @@ function installSupabaseMocks() {
   });
 }
 
-function wrapper({ children }: { children: React.ReactNode }) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
-}
-
 beforeEach(() => {
-  h.fromMock.mockReset();
-  h.auditInserts.length = 0;
-  h.updateResult.value = null;
-  h.userState.value = { id: '55555555-5555-4555-8555-555555555555' };
+  vi.clearAllMocks();
+  receiptRow = { ...RECEIPT };
+  headerUpdates = [];
   installSupabaseMocks();
 });
 
-describe('useUpdateReception — auditoría de edición de cabecera (CP-SEC-004)', () => {
-  it('1 · editar proveedor y notas inserta audit_logs con actor, campos y valores nuevos', async () => {
-    const { result } = renderHook(() => useUpdateReception(), { wrapper });
-
-    await act(async () => {
-      result.current.mutate({
-        receiptId: RECEIPT.id,
-        supplier: 'Proveedor Nuevo SA',
-        notes: 'Nota corregida por el encargado',
-      });
+describe('updateReceiptDraft (puerta de Recepciones) — auditoría de edición de cabecera (CP-SEC-004)', () => {
+  it('1 · editar proveedor y notas audita con actor, campos y valores nuevos', async () => {
+    await updateReceiptDraft(recepcionesCtx(h.session as any), RECEIPT.id, {
+      supplier: 'Proveedor Nuevo SA',
+      notes: 'Nota corregida por el encargado',
     });
 
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(h.auditInserts).toHaveLength(1);
-    const audit = h.auditInserts[0];
-    expect(audit.action).toBe('reception_updated');
-    expect(audit.table_name).toBe('receipts');
-    expect(audit.record_id).toBe(RECEIPT.id);
-    expect(audit.store_id).toBe(RECEIPT.store_id);
-    expect(audit.user_id).toBe('55555555-5555-4555-8555-555555555555');
-    expect(audit.metadata.fields_updated).toEqual(['supplier', 'notes']);
-    expect(audit.metadata.changes.supplier).toBe('Proveedor Nuevo SA');
-    expect(audit.metadata.changes.notes).toBe('Nota corregida por el encargado');
+    expect(headerUpdates).toHaveLength(1);
+    expect(h.auditLogUpdated).toHaveBeenCalledTimes(1);
+    const call = h.auditLogUpdated.mock.calls[0][0];
+    expect(call.userId).toBe('55555555-5555-4555-8555-555555555555');
+    expect(call.receiptId).toBe(RECEIPT.id);
+    expect(call.storeId).toBe(RECEIPT.store_id);
+    expect(call.fields).toEqual(['supplier', 'notes']);
+    expect(call.changes.supplier).toBe('Proveedor Nuevo SA');
+    expect(call.changes.notes).toBe('Nota corregida por el encargado');
   });
 
-  it('2 · editar solo reference_doc registra exactamente ese campo', async () => {
-    const { result } = renderHook(() => useUpdateReception(), { wrapper });
-
-    await act(async () => {
-      result.current.mutate({ receiptId: RECEIPT.id, referenceDoc: 'FAC-999' });
+  it('2 · editar solo referenceDoc registra exactamente ese campo', async () => {
+    await updateReceiptDraft(recepcionesCtx(h.session as any), RECEIPT.id, {
+      referenceDoc: 'FAC-999',
     });
 
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(h.auditInserts).toHaveLength(1);
-    expect(h.auditInserts[0].metadata.fields_updated).toEqual(['reference_doc']);
-    expect(h.auditInserts[0].metadata.changes.reference_doc).toBe('FAC-999');
+    expect(h.auditLogUpdated).toHaveBeenCalledTimes(1);
+    expect(h.auditLogUpdated.mock.calls[0][0].fields).toEqual(['reference_doc']);
+    expect(h.auditLogUpdated.mock.calls[0][0].changes.reference_doc).toBe('FAC-999');
   });
 
-  it('3 · sin usuario autenticado NO se escribe auditoría (no inventa actor)', async () => {
-    h.userState.value = null;
-    const { result } = renderHook(() => useUpdateReception(), { wrapper });
-
-    await act(async () => {
-      result.current.mutate({ receiptId: RECEIPT.id, notes: 'x' });
-    });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(h.auditInserts).toHaveLength(0);
-  });
-
-  it('4 · UPDATE sin store_id legible (fila rara) → sin auditoría inventada', async () => {
-    h.updateResult.value = { data: { ...RECEIPT, store_id: null }, error: null };
-    const { result } = renderHook(() => useUpdateReception(), { wrapper });
-
-    await act(async () => {
-      result.current.mutate({ receiptId: RECEIPT.id, notes: 'y' });
-    });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(h.auditInserts).toHaveLength(0);
-  });
-
-  it('5 · fallo del INSERT de auditoría NO rompe la mutación (resiliencia)', async () => {
-    h.fromMock.mockImplementation((table: string) => {
-      if (table === 'receipts') {
-        const chain: any = {};
-        chain.update = () => chain;
-        chain.eq = () => chain;
-        chain.neq = () => chain;
-        chain.select = () => chain;
-        chain.single = () => Promise.resolve({ data: { ...RECEIPT }, error: null });
-        return chain;
+  it('3 · sin campos de cabecera (solo itemUpdates) NO audita cabecera', async () => {
+    h.rpcMock.mockImplementation(async (fn: string) => {
+      if (fn === 'update_reception_items') {
+        return { data: { updated_count: 1, failed_count: 0, new_total: 100 }, error: null };
       }
-      if (table === 'audit_logs') {
-        return {
-          insert: () => Promise.resolve({ error: { message: 'audit table down' } }),
-        };
-      }
-      throw new Error(`tabla inesperada: ${table}`);
+      throw new Error(`RPC no mockeada: ${fn}`);
     });
+
+    await updateReceiptDraft(recepcionesCtx(h.session as any), RECEIPT.id, {
+      itemUpdates: [{ id: 'item-1', quantity: 2, unit_cost: 5, deleted: false }],
+    } as any);
+
+    expect(headerUpdates).toHaveLength(0);
+    expect(h.auditLogUpdated).not.toHaveBeenCalled();
+  });
+
+  it('4 · recepción CONFIRMADA con campos económicos → 409 ERR_NOT_EDITABLE y sin auditoría', async () => {
+    receiptRow = { ...RECEIPT, status: 'active' };
+
+    await expect(
+      updateReceiptDraft(recepcionesCtx(h.session as any), RECEIPT.id, {
+        supplier: 'Intento Prohibido',
+      }),
+    ).rejects.toMatchObject({ status: 409, code: 'ERR_NOT_EDITABLE' });
+
+    expect(headerUpdates).toHaveLength(0);
+    expect(h.auditLogUpdated).not.toHaveBeenCalled();
+  });
+
+  it('5 · notes SÍ es editable en una recepción confirmada (anotación no económica)', async () => {
+    receiptRow = { ...RECEIPT, status: 'active' };
+
+    await updateReceiptDraft(recepcionesCtx(h.session as any), RECEIPT.id, {
+      notes: 'Anotación posterior permitida',
+    });
+
+    expect(headerUpdates).toHaveLength(1);
+    expect(h.auditLogUpdated).toHaveBeenCalledTimes(1);
+    expect(h.auditLogUpdated.mock.calls[0][0].fields).toEqual(['notes']);
+  });
+
+  it('6 · fallo del INSERT de auditoría NO rompe la operación (resiliencia)', async () => {
+    h.auditLogUpdated.mockRejectedValueOnce(new Error('audit table down'));
     const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    const { result } = renderHook(() => useUpdateReception(), { wrapper });
-    await act(async () => {
-      result.current.mutate({ receiptId: RECEIPT.id, notes: 'z' });
-    });
+    await expect(
+      updateReceiptDraft(recepcionesCtx(h.session as any), RECEIPT.id, { notes: 'z' }),
+    ).resolves.toBeDefined();
 
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(errSpy).toHaveBeenCalled();
+    expect(headerUpdates).toHaveLength(1);
     errSpy.mockRestore();
+  });
+
+  it('7 · sesión que NO es el creador → 403 antes de mutar (gate CP-BRA-R06)', async () => {
+    const otraSesion = {
+      ...h.session,
+      user: {
+        ...h.session.user,
+        id: '99999999-9999-4999-8999-999999999999',
+        memberships: [
+          { store_id: RECEIPT.store_id, role: 'encargado', status: 'active' },
+        ],
+      },
+    };
+
+    await expect(
+      updateReceiptDraft(recepcionesCtx(otraSesion as any), RECEIPT.id, { notes: 'x' }),
+    ).rejects.toBeInstanceOf(RecepcionesError);
+
+    expect(headerUpdates).toHaveLength(0);
+    expect(h.auditLogUpdated).not.toHaveBeenCalled();
   });
 });

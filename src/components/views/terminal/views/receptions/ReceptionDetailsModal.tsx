@@ -8,7 +8,6 @@ import { type Receipt, type ReceiptItem } from '@/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { resolveProductImage, getProductImageUrl, formatCurrency, formatDate } from '@/lib/utils';
 import { cn } from '@/lib/utils';
-import { supabase } from '@/lib/supabaseClient';
 import { apiFetch } from '@/lib/api-fetch';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/store';
@@ -174,12 +173,10 @@ export function ReceptionDetailsModal({
       setBatchTasa(1);
     } else {
       try {
-        const res = await fetch(`/api/exchange-rates?currency=${moneda}&source=BCC&segment=3&days=1`);
-        if (res.ok) {
-          const data = await res.json();
-          // FIX-F03: la API devuelve { rates: [...] } no un array directo.
-          if (data?.rates && data.rates.length > 0) setBatchTasa(data.rates[0].rate);
-        }
+        // ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: apiFetch unificado (auth + errores)
+        const data = await apiFetch<{ rates?: { rate: number }[] }>(`/api/exchange-rates?currency=${moneda}&source=BCC&segment=3&days=1`);
+        // FIX-F03: la API devuelve { rates: [...] } no un array directo.
+        if (data?.rates && data.rates.length > 0) setBatchTasa(data.rates[0].rate);
       } catch {}
     }
   };
@@ -852,14 +849,12 @@ export function ReceptionDetailsModal({
                                     if (tasaInput) tasaInput.disabled = false;
                                     // Auto-fill from exchange_rates
                                     try {
-                                      const res = await fetch(`/api/exchange-rates?currency=${moneda}&source=BCC&segment=3&days=1`);
-                                      if (res.ok) {
-                                        const data = await res.json();
-                                        // FIX-F03: la API devuelve { rates: [...] } no un array directo.
-                                        if (data?.rates && data.rates.length > 0) {
-                                          if (tasaInput) tasaInput.value = String(data.rates[0].rate);
-                                          await updateItemTasa(item.id, moneda, data.rates[0].rate);
-                                        }
+                                      // ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: apiFetch unificado
+                                      const data = await apiFetch<{ rates?: { rate: number }[] }>(`/api/exchange-rates?currency=${moneda}&source=BCC&segment=3&days=1`);
+                                      // FIX-F03: la API devuelve { rates: [...] } no un array directo.
+                                      if (data?.rates && data.rates.length > 0) {
+                                        if (tasaInput) tasaInput.value = String(data.rates[0].rate);
+                                        await updateItemTasa(item.id, moneda, data.rates[0].rate);
                                       }
                                     } catch {}
                                   }
@@ -985,17 +980,13 @@ function CostsAssociatedTab({ receiptId }: { receiptId: string }) {
   const fetchServices = useCallback(async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('service_reception_links')
-        .select(`
-          *,
-          received_services!inner(*)
-        `)
-        .eq('receipt_id', receiptId);
-      if (error) throw error;
-      setServices(data || []);
+      // ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: contrato del dominio Servicios
+      // Recibidos (GET /api/received-services/links) — sin lectura directa.
+      const res = await apiFetch<{ links: any[] }>(
+        `/api/received-services/links?receipt_id=${encodeURIComponent(receiptId)}`,
+      );
+      setServices(res?.links || []);
     } catch (e: any) {
-      // Tabla puede no existir todavía en algunos entornos
       console.warn('[CostsAssociatedTab] Error:', e.message);
     } finally {
       setLoading(false);
@@ -1010,15 +1001,10 @@ function CostsAssociatedTab({ receiptId }: { receiptId: string }) {
       return;
     }
     try {
-      // MISIÓN SERVICIOS RECIBIDOS: + Authorization Bearer — la ruta usa
-      // withAuth y el fetch crudo recibía 401 en silencio.
-      const authToken = useAuthStore.getState().token;
-      const res = await fetch('/api/received-services', {
+      // ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: apiFetch unificado (auth + CSRF
+      // + errores del contrato) sobre el dominio Servicios Recibidos.
+      await apiFetch('/api/received-services', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-        },
         body: JSON.stringify({
           service_type_name: type,
           total_amount: parseFloat(amount),
@@ -1026,7 +1012,6 @@ function CostsAssociatedTab({ receiptId }: { receiptId: string }) {
           distribution_method: 'amount',
         }),
       });
-      if (!res.ok) throw new Error('Error al crear servicio');
       toast.success(`${type} creado y vinculado`);
       setShowCreate(false);
       fetchServices();
@@ -1037,17 +1022,10 @@ function CostsAssociatedTab({ receiptId }: { receiptId: string }) {
 
   const handleRecalculate = async (serviceId: string) => {
     try {
-      // MISIÓN SERVICIOS RECIBIDOS: + Authorization Bearer (withAuth).
-      const authToken = useAuthStore.getState().token;
-      const res = await fetch('/api/received-services/distribute', {
+      await apiFetch('/api/received-services/distribute', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-        },
         body: JSON.stringify({ service_id: serviceId }),
       });
-      if (!res.ok) throw new Error('Error al recalcular');
       toast.success('Distribución recalculada');
     } catch (e: any) {
       toast.error(e.message);
@@ -1068,16 +1046,27 @@ function CostsAssociatedTab({ receiptId }: { receiptId: string }) {
 
   const fetchAvailableServices = useCallback(async () => {
     try {
-      const { data, error } = await supabase
-        .from('received_services')
-        .select('id, service_number, service_type_name, total_amount, supplier, service_date')
-        .eq('status', 'active')
-        .order('created_at', { ascending: false })
-        .limit(20);
-      if (error) throw error;
+      // ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: contrato del dominio Servicios
+      // Recibidos (GET /api/received-services?status=active) — el filtro de
+      // tienda lo resuelve el servidor con la sesión.
+      const storeId = useAuthStore.getState().user?.activeStoreId || '';
+      if (!storeId) return;
+      const res = await apiFetch<{ data: any[] }>(
+        `/api/received-services?store_id=${encodeURIComponent(storeId)}&status=active`,
+      );
+      const rows = (res?.data || [])
+        .map((s: any) => ({
+          id: s.id,
+          service_number: s.service_number,
+          service_type_name: s.service_type_name,
+          total_amount: s.total_amount,
+          supplier: s.supplier,
+          service_date: s.service_date,
+        }))
+        .slice(0, 20);
       // Filter out already linked
       const linkedIds = services.map(s => s.service_id);
-      setAvailableServices((data || []).filter((s: any) => !linkedIds.includes(s.id)));
+      setAvailableServices(rows.filter((s: any) => !linkedIds.includes(s.id)));
     } catch (e: any) {
       console.warn('[LinkExisting] Error:', e.message);
     }
@@ -1087,15 +1076,17 @@ function CostsAssociatedTab({ receiptId }: { receiptId: string }) {
     if (!selectedServiceId) return;
     setLinking(true);
     try {
-      const svc = availableServices.find(s => s.id === selectedServiceId);
-      if (!svc) return;
-      const { error } = await supabase.from('service_reception_links').insert({
-        service_id: selectedServiceId,
-        receipt_id: receiptId,
-        allocation_percentage: 100,
-        allocated_amount: svc.total_amount,
+      // ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: vínculo por el contrato del
+      // dominio Servicios Recibidos (POST /api/received-services/links) — el
+      // servidor valida tienda del servicio ⟷ tienda de la recepción y
+      // asigna el importe desde la fila real (nunca del navegador).
+      await apiFetch('/api/received-services/links', {
+        method: 'POST',
+        body: JSON.stringify({
+          service_id: selectedServiceId,
+          receipt_id: receiptId,
+        }),
       });
-      if (error) throw error;
       toast.success('Servicio vinculado correctamente');
       setShowLinkExisting(false);
       setSelectedServiceId('');
@@ -1113,17 +1104,13 @@ function CostsAssociatedTab({ receiptId }: { receiptId: string }) {
       return;
     }
     try {
-      const { data, error } = await supabase
-        .from('service_cost_distributions')
-        .select(`
-          distribution_amount,
-          distribution_percentage,
-          receipt_items!inner(quantity, unit_cost, product_id, products!inner(name))
-        `)
-        .eq('service_id', serviceId)
-        .eq('receipt_id', receiptId);
-      if (error) throw error;
-      setDistributionData(data || []);
+      // ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: distribución por el contrato del
+      // dominio Servicios Recibidos (GET /api/received-services/links con
+      // service_id) — sin lectura directa de service_cost_distributions.
+      const res = await apiFetch<{ distribution: any[] }>(
+        `/api/received-services/links?receipt_id=${encodeURIComponent(receiptId)}&service_id=${encodeURIComponent(serviceId)}`,
+      );
+      setDistributionData(res?.distribution || []);
       setShowDistribution(serviceId);
     } catch (e: any) {
       toast.error('Error al cargar distribución: ' + e.message);
@@ -1346,11 +1333,7 @@ function PaymentsTab({ receiptId, totalCost }: { receiptId: string; totalCost: n
   // Bearer → 401 (SEC-024 fail-closed) y, en el GET, falta además el
   // store_id obligatorio (FIX-AUD5-H1) → la pestaña nunca mostró pagos.
   const { user } = useAuthStore();
-  const authToken = useAuthStore((s) => s.token);
-  const authHeaders = {
-    'Content-Type': 'application/json',
-    ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-  };
+
   const [payments, setPayments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -1373,22 +1356,19 @@ function PaymentsTab({ receiptId, totalCost }: { receiptId: string; totalCost: n
   const fetchPayments = useCallback(async () => {
     setLoading(true);
     try {
-      // FIX-AUD5-H1: store_id OBLIGATORIO (antes 400 silencioso) +
-      // MISIÓN SERVICIOS RECIBIDOS: Authorization Bearer (antes 401).
+      // ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: apiFetch unificado sobre el
+      // dominio Pagos (FIX-AUD5-H1: store_id obligatorio; auth automática).
       const storeId = user?.activeStoreId || '';
-      const res = await fetch(`/api/payments?ref_type=receipt&ref_id=${receiptId}&store_id=${storeId}`, {
-        headers: { ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}) },
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setPayments(data);
-      }
+      const data = await apiFetch<any>(
+        `/api/payments?ref_type=receipt&ref_id=${receiptId}&store_id=${storeId}`,
+      );
+      setPayments(data);
     } catch (e) {
       console.error('[PaymentsTab] Error:', e);
     } finally {
       setLoading(false);
     }
-  }, [receiptId, user?.activeStoreId, authToken]);
+  }, [receiptId, user?.activeStoreId]);
 
   useEffect(() => { fetchPayments(); }, [fetchPayments]);
 
@@ -1437,9 +1417,10 @@ function PaymentsTab({ receiptId, totalCost }: { receiptId: string; totalCost: n
     }
     setSubmitting(true);
     try {
-      const res = await fetch('/api/payments', {
+      // ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: apiFetch unificado sobre el
+      // dominio Pagos (auth automática + errores del contrato).
+      await apiFetch('/api/payments', {
         method: 'POST',
-        headers: authHeaders,
         body: JSON.stringify({
           ref_type: 'receipt',
           ref_id: receiptId,
@@ -1453,20 +1434,16 @@ function PaymentsTab({ receiptId, totalCost }: { receiptId: string; totalCost: n
           idempotency_key: payAttemptKeyRef.current,
         }),
       });
-      if (res.ok) {
-        toast.success(`Pago registrado (${payloadRows.length} componente${payloadRows.length === 1 ? '' : 's'})`);
-        setPayRows([newPaymentRow(storeRates)]);
-        setShowForm(false);
-        setPaymentDate(todayBusinessDay());
-        // Nueva clave de intento tras ÉXITO (el siguiente pago es un lote nuevo)
-        payAttemptKeyRef.current = `${receiptId}::${crypto.randomUUID()}`;
-        fetchPayments();
-      } else {
-        const err = await res.json().catch(() => ({}));
-        toast.error(err.error || err.message || 'Error al registrar pago');
-      }
-    } catch (e) {
-      toast.error('Error de conexión');
+      toast.success(`Pago registrado (${payloadRows.length} componente${payloadRows.length === 1 ? '' : 's'})`);
+      setPayRows([newPaymentRow(storeRates)]);
+      setShowForm(false);
+      setPaymentDate(todayBusinessDay());
+      // Nueva clave de intento tras ÉXITO (el siguiente pago es un lote nuevo)
+      payAttemptKeyRef.current = `${receiptId}::${crypto.randomUUID()}`;
+      fetchPayments();
+    } catch (e: any) {
+      // apiFetch lanza Error con el mensaje del contrato del servidor.
+      toast.error(e?.message || 'Error al registrar pago');
     } finally {
       setSubmitting(false);
     }
@@ -1610,23 +1587,14 @@ function PaymentsTab({ receiptId, totalCost }: { receiptId: string; totalCost: n
                   });
                   if (reason === null) return;
                   try {
-                    const authToken = useAuthStore.getState().token;
-                    const res = await fetch(`/api/payments/${p.id}`, {
+                    // ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: apiFetch unificado
+                    const body = await apiFetch<{ message?: string }>(`/api/payments/${p.id}`, {
                       method: 'POST',
-                      headers: {
-                        'Content-Type': 'application/json',
-                        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-                      },
                       body: JSON.stringify({ reason: reason.trim() || null }),
                     });
-                    const body = await res.json().catch(() => ({}));
-                    if (res.ok) {
-                      toast.success(body.message || 'Pago anulado (reversión registrada)');
-                      fetchPayments();
-                    } else {
-                      toast.error(body.error || 'Error al anular pago');
-                    }
-                  } catch { toast.error('Error de conexión'); }
+                    toast.success(body?.message || 'Pago anulado (reversión registrada)');
+                    fetchPayments();
+                  } catch (e: any) { toast.error(e?.message || 'Error al anular pago'); }
                 }}
                 className="p-2 min-h-[44px] min-w-[44px] self-end sm:self-center rounded text-destructive hover:bg-destructive/10"
                 title="Anular pago (reversión contable)"
