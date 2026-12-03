@@ -1,0 +1,30 @@
+{
+  "identidad": {
+    "db": "postgres",
+    "usr": "postgres",
+    "version": "PostgreSQL 17.6 on aarch64-unknown-linux-gnu, compiled by gcc (GCC) 13.2.0, 64-bit",
+    "server_utc": "2026-12-02 20:06:54.612804"
+  },
+  "schema_migrations": {
+    "total": 12,
+    "max_version": "20260615000003",
+    "filas_20261202000000": 0
+  },
+  "ledger": {
+    "total": 88,
+    "ultima_fila": {
+      "version": "20261202000000",
+      "status": "applied",
+      "applied_at": "2026-12-02 20:05:05.245998+00"
+    },
+    "filas_20261202000000": 1
+  },
+  "conteos": {
+    "products": 452,
+    "inventory": 350,
+    "stock_movements": 2002,
+    "stores": 5,
+    "transactions": 1055
+  },
+  "desfases_stock": 0
+}
