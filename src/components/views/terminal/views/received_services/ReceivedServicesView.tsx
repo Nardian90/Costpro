@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Truck, Package, Shield, Link2, Eye, RefreshCw, Ban, FileText, Search, CheckCircle2, Settings2, Pencil, ChevronDown, MoreVertical, XCircle, Trash2 } from 'lucide-react';
+import { Plus, Truck, Package, Shield, Link2, Eye, RefreshCw, Ban, FileText, Search, CheckCircle2, Settings2, Pencil, ChevronDown, MoreVertical, XCircle, Trash2, FileDown, Printer, CalendarRange, BarChart3, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { cn, formatCurrency } from '@/lib/utils';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuthStore } from '@/store';
@@ -25,6 +25,14 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useServiceTypes, type ServiceType } from '@/hooks/useServiceTypes';
 import { useStoreRates } from '@/hooks/useStoreRates';
+// MISIÓN 2026-12-04 (§1): consulta documental de Servicios Recibidos —
+// período, tipos, paginación real del lado del servidor, totales del conjunto
+// filtrado completo y reporte PDF agrupado por documento.
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { buildReceivedServicesPdf } from './received-services-pdf';
+import { currentMonthRange, ALLOWED_PAGE_SIZES, totalPages as totalPagesOf } from '@/lib/received-services/report-model';
 import PaymentRowsEditor, {
   newPaymentRow, rowsCupTotal, rowsToPayload, rowsAreValid, payRowsFingerprint,
   type PaymentEditorRow,
@@ -118,6 +126,26 @@ export default function ReceivedServicesView() {
   // ADN-008 §3.3: los borradores se filtran y se recuperan desde el listado.
   // ADN-010: los borradores también pueden CANCELARSE (status 'cancelled').
   const [statusFilter, setStatusFilter] = useState<'all' | 'draft' | 'active' | 'cancelled' | 'voided'>('all');
+  // ── MISIÓN 2026-12-04 §1.1–§1.3: consulta con período + tipos + paginación real ──
+  // Período por DEFECTO: mes actual (fecha de negocio service_date del servicio).
+  const [dateFrom, setDateFrom] = useState<string>(() => currentMonthRange().from);
+  const [dateTo, setDateTo] = useState<string>(() => currentMonthRange().to);
+  // Tipos seleccionados: [] = TODOS los tipos (el selector lo comunica claramente).
+  const [selectedTypeIds, setSelectedTypeIds] = useState<string[]>([]);
+  const [typesPopoverOpen, setTypesPopoverOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(25);
+  const [serverTotal, setServerTotal] = useState(0);
+  const [totalsByCur, setTotalsByCur] = useState<Record<string, { total: number; count: number }>>({});
+  const [storeName, setStoreName] = useState('Tienda');
+  // Reporte PDF (§1.4): vista previa en modal + descarga desde la MISMA fuente.
+  const [pdfOpen, setPdfOpen] = useState(false);
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const pdfDocRef = useRef<Awaited<ReturnType<typeof buildReceivedServicesPdf>> | null>(null);
+  const pdfUrlRef = useRef<string | null>(null);
+  const setCurrentView = useUIStore((s) => s.setCurrentView);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   // ADN-008 §3.3: edición/confirmación de un borrador existente.
   const [editService, setEditService] = useState<ReceivedService | null>(null);
@@ -142,25 +170,58 @@ export default function ReceivedServicesView() {
     liveRows: DocumentPaymentRow[];
   } | null>(null);
 
-  const fetchServices = useCallback(async () => {
+  // ── MISIÓN 2026-12-04 §1.3: listado paginado del lado del servidor ──
+  // El API aplica TODOS los filtros (período sobre service_date — fecha de
+  // negocio —, tipos por service_type_id, estado y búsqueda) y devuelve la
+  // página + el total EXACTO + los totales del conjunto COMPLETO filtrado
+  // (por moneda) + los documentos vinculados de las filas de la página.
+  const fetchServices = useCallback(async (opts?: { page?: number; pageSize?: number }) => {
     if (!user?.activeStoreId) return;
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('received_services')
-        .select('*')
-        .eq('store_id', user.activeStoreId)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      setServices(data || []);
+      const p = opts?.page ?? page;
+      const ps = opts?.pageSize ?? pageSize;
+      const params = new URLSearchParams({
+        store_id: user.activeStoreId,
+        from: dateFrom,
+        to: dateTo,
+        status: statusFilter,
+        page: String(p),
+        pageSize: String(ps),
+        with_links: '1',
+      });
+      if (selectedTypeIds.length > 0) params.set('type_ids', selectedTypeIds.join(','));
+      if (search.trim()) params.set('search', search.trim());
+      const res = await fetch(`/api/received-services/list?${params.toString()}`, {
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        },
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Error al cargar servicios');
+      }
+      const json = await res.json();
+      setServices(json.data || []);
+      setServerTotal(json.total || 0);
+      setTotalsByCur(json.totals?.byCurrency || {});
+      setStoreName(json.store?.name || 'Tienda');
     } catch (e: any) {
       toast.error('Error al cargar servicios: ' + e.message);
     } finally {
       setLoading(false);
     }
-  }, [user?.activeStoreId]);
+  }, [user?.activeStoreId, authToken, dateFrom, dateTo, statusFilter, selectedTypeIds, search, page, pageSize]);
 
   useEffect(() => { fetchServices(); }, [fetchServices]);
+
+  // Búsqueda con pequeño retardo para no golpear el API por cada tecla.
+  const [searchInput, setSearchInput] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => { setSearch(searchInput.trim()); setPage(1); }, 350);
+    return () => clearTimeout(t);
+  }, [searchInput]);
 
   // CP-FIN-SUBMAYOR-001 (FASE 4): consumo ÚNICO del contexto «Ver documento»
   // — abre el detalle REAL del servicio recibido que originó la
@@ -203,17 +264,9 @@ export default function ReceivedServicesView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finOriginDocNavContext, setFinOriginDocNavContext]);
 
-  const filtered = services.filter(s => {
-    if (statusFilter !== 'all' && s.status !== statusFilter) return false;
-    if (search) {
-      const q = search.toLowerCase();
-      return s.service_number.toLowerCase().includes(q) ||
-             s.service_type_name.toLowerCase().includes(q) ||
-             (s.supplier || '').toLowerCase().includes(q) ||
-             (s.reference_doc || '').toLowerCase().includes(q);
-    }
-    return true;
-  });
+  // Los filtros (período/estado/tipos/búsqueda) los aplica el SERVIDOR — las
+  // filas de `services` son exactamente la página consultada.
+  const filtered = services;
 
   // ADN-008 §3: dos modos de guardar diferenciados.
   //  · save_as_draft=true → POST create_received_service_draft (sin activar,
@@ -541,6 +594,94 @@ export default function ReceivedServicesView() {
     }
   };
 
+  // ── MISIÓN 2026-12-04 §1.4: Reporte PDF del universo completo filtrado ──
+  // El API (all=1) devuelve TODAS las filas que cumplen los filtros — la
+  // paginación de la tabla nunca recorta el documento.
+  const openPdfPreview = async () => {
+    if (!user?.activeStoreId) return;
+    setPdfOpen(true);
+    setPdfLoading(true);
+    setPdfError(null);
+    try {
+      const params = new URLSearchParams({
+        store_id: user.activeStoreId,
+        from: dateFrom,
+        to: dateTo,
+        status: statusFilter,
+        all: '1',
+      });
+      if (selectedTypeIds.length > 0) params.set('type_ids', selectedTypeIds.join(','));
+      if (search.trim()) params.set('search', search.trim());
+      const res = await fetch(`/api/received-services/list?${params.toString()}`, {
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        },
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Error al recopilar los servicios del reporte');
+      }
+      const json = await res.json();
+      const selectedTypeNames = (selectedTypeIds.length > 0
+        ? types.filter((t: ServiceType) => selectedTypeIds.includes(t.id)).map((t: ServiceType) => t.name)
+        : null);
+      const doc = await buildReceivedServicesPdf(json.data || [], {
+        storeName: json.store?.name || 'Tienda',
+        from: dateFrom,
+        to: dateTo,
+        typeNames: selectedTypeNames,
+        generatedAt: new Date(),
+        statusLabel: statusFilter === 'all' ? 'Todos los estados' : statusFilter === 'draft' ? 'Borradores' : statusFilter === 'active' ? 'Activos' : statusFilter === 'cancelled' ? 'Cancelados' : 'Anulados',
+      });
+      pdfDocRef.current = doc;
+      if (pdfUrlRef.current) { try { URL.revokeObjectURL(pdfUrlRef.current); } catch {} }
+      const url = doc.output('bloburl');
+      pdfUrlRef.current = String(url);
+      setPdfUrl(String(url));
+    } catch (e: any) {
+      setPdfError(e.message || 'No se pudo generar el PDF');
+    } finally {
+      setPdfLoading(false);
+    }
+  };
+
+  const closePdfPreview = () => {
+    setPdfOpen(false);
+    if (pdfUrlRef.current) { try { URL.revokeObjectURL(pdfUrlRef.current); } catch {} pdfUrlRef.current = null; }
+    pdfDocRef.current = null;
+    setPdfUrl(null);
+  };
+
+  const downloadPdf = () => {
+    const doc = pdfDocRef.current;
+    if (!doc) return;
+    doc.save(`Reporte-Servicios-Recibidos-${dateFrom}_${dateTo}.pdf`);
+  };
+
+  const printPdf = () => {
+    const frame = document.getElementById('sr-pdf-frame') as HTMLIFrameElement | null;
+    try { frame?.contentWindow?.focus(); frame?.contentWindow?.print(); } catch {
+      toast.error('No se pudo abrir el diálogo de impresión — usa Descargar.');
+    }
+  };
+
+  // Cambio de página/tamaño: recarga server-side manteniendo filtros.
+  const goToPage = (p: number) => {
+    const max = totalPagesOf(serverTotal, pageSize);
+    setPage(Math.min(Math.max(1, p), max));
+  };
+  const changePageSize = (ps: string) => {
+    setPageSize(Number(ps));
+    setPage(1);
+  };
+  const applyCurrentMonth = () => {
+    const r = currentMonthRange();
+    setDateFrom(r.from);
+    setDateTo(r.to);
+    setPage(1);
+  };
+
   return (
     <div className="w-full max-w-7xl mx-auto space-y-6 p-4">
       {/* Header */}
@@ -558,32 +699,152 @@ export default function ReceivedServicesView() {
             </p>
           </div>
         </div>
-        <Button
-          onClick={() => setCreateModalOpen(true)}
-          className="h-11 min-h-[44px] rounded-xl font-black uppercase tracking-widest text-xs gap-2"
-        >
-          <Plus className="w-4 h-4" />
-          Nuevo Servicio
-        </Button>
+        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-start sm:justify-end">
+          {/* MISIÓN 2026-12-04 §2: acceso directo al análisis diario Servicios vs. Ventas */}
+          <Button
+            onClick={() => setCurrentView('services-vs-sales')}
+            variant="outline"
+            className="h-11 min-h-[44px] rounded-xl font-black uppercase tracking-widest text-xs gap-2"
+          >
+            <BarChart3 className="w-4 h-4" />
+            Análisis vs. Ventas
+          </Button>
+          {/* MISIÓN 2026-12-04 §1.4: reporte PDF del universo filtrado */}
+          <Button
+            onClick={openPdfPreview}
+            variant="outline"
+            className="h-11 min-h-[44px] rounded-xl font-black uppercase tracking-widest text-xs gap-2"
+          >
+            <FileDown className="w-4 h-4" />
+            Reporte PDF
+          </Button>
+          <Button
+            onClick={() => setCreateModalOpen(true)}
+            className="h-11 min-h-[44px] rounded-xl font-black uppercase tracking-widest text-xs gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            Nuevo Servicio
+          </Button>
+        </div>
       </div>
 
-      {/* Filtros */}
+      {/* Filtros — MISIÓN 2026-12-04 §1.1/§1.2: período + tipos + búsqueda/estado */}
       <div className="flex gap-3 flex-wrap items-center">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
             type="text"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
+            value={searchInput}
+            onChange={e => setSearchInput(e.target.value)}
             placeholder="Buscar por número, tipo, proveedor..."
             className="w-full h-11 pl-10 pr-3 rounded-xl border border-border bg-background text-sm font-medium min-h-[44px]"
           />
         </div>
+        {/* §1.1: período por fecha de NEGOCIO del servicio (service_date) */}
+        <div className="flex items-center gap-2 flex-wrap bg-card border border-border rounded-xl px-3 py-1.5">
+          <CalendarRange className="w-4 h-4 text-muted-foreground shrink-0" />
+          <label className="flex flex-col">
+            <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Desde</span>
+            <input
+              id="sr-date-from"
+              type="date"
+              value={dateFrom}
+              max={dateTo}
+              onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
+              className="bg-transparent text-xs font-bold outline-none"
+            />
+          </label>
+          <span className="text-muted-foreground text-xs">—</span>
+          <label className="flex flex-col">
+            <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Hasta</span>
+            <input
+              id="sr-date-to"
+              type="date"
+              value={dateTo}
+              min={dateFrom}
+              onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
+              className="bg-transparent text-xs font-bold outline-none"
+            />
+          </label>
+          <button
+            onClick={applyCurrentMonth}
+            className="ml-1 h-8 px-2.5 rounded-lg bg-muted hover:bg-muted/70 text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors min-h-[32px]"
+            title="Volver al mes actual"
+          >
+            Mes actual
+          </button>
+        </div>
+        {/* §1.2: selector MULTI de tipos de servicio (catálogo oficial global).
+            Sin selección = TODOS los tipos — el gatillo lo comunica claramente. */}
+        <Popover open={typesPopoverOpen} onOpenChange={setTypesPopoverOpen}>
+          <PopoverTrigger asChild>
+            <button
+              className={cn(
+                "h-11 min-h-[44px] px-3 rounded-xl border text-xs font-bold flex items-center gap-2 transition-colors min-w-[150px]",
+                selectedTypeIds.length > 0
+                  ? "border-primary/50 bg-primary/5 text-primary"
+                  : "border-border bg-background text-muted-foreground",
+              )}
+              data-testid="sr-types-trigger"
+            >
+              <FileText className="w-4 h-4 shrink-0" />
+              <span className="truncate">
+                {selectedTypeIds.length === 0
+                  ? 'Todos los tipos'
+                  : selectedTypeIds.length === 1
+                    ? (types.find(t => t.id === selectedTypeIds[0])?.name || '1 tipo')
+                    : `${selectedTypeIds.length} tipos seleccionados`}
+              </span>
+              <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-72 p-3">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Tipos de servicio</span>
+              {selectedTypeIds.length > 0 && (
+                <button
+                  onClick={() => { setSelectedTypeIds([]); setPage(1); }}
+                  className="text-[10px] font-bold text-primary hover:underline"
+                >
+                  Ver todos
+                </button>
+              )}
+            </div>
+            {typesLoading ? (
+              <p className="text-xs text-muted-foreground py-2">Cargando catálogo…</p>
+            ) : activeTypes.length === 0 ? (
+              <p className="text-xs text-muted-foreground py-2">Catálogo sin tipos activos.</p>
+            ) : (
+              <div className="max-h-64 overflow-y-auto space-y-1">
+                {activeTypes.map((t: ServiceType) => (
+                  <label
+                    key={t.id}
+                    className="flex items-center gap-2.5 rounded-lg px-2 py-2 hover:bg-muted/60 cursor-pointer"
+                  >
+                    <Checkbox
+                      checked={selectedTypeIds.includes(t.id)}
+                      onCheckedChange={(v) => {
+                        setSelectedTypeIds(prev => v ? [...prev, t.id] : prev.filter(id => id !== t.id));
+                        setPage(1);
+                      }}
+                    />
+                    <span className="text-xs font-medium">{t.name}</span>
+                  </label>
+                ))}
+              </div>
+            )}
+            <p className="text-[10px] text-muted-foreground mt-2 border-t border-border pt-2">
+              {selectedTypeIds.length === 0
+                ? 'Consultando TODOS los servicios'
+                : `Consultando ${selectedTypeIds.length} de ${activeTypes.length} tipos`}
+            </p>
+          </PopoverContent>
+        </Popover>
         <div className="flex gap-1 bg-muted p-0.5 rounded-lg border border-border overflow-x-auto">
           {(['all', 'draft', 'active', 'cancelled', 'voided'] as const).map(s => (
             <button
               key={s}
-              onClick={() => setStatusFilter(s)}
+              onClick={() => { setStatusFilter(s); setPage(1); }}
               className={cn(
                 "px-4 py-2 rounded-md text-xs font-black uppercase tracking-widest transition-all min-h-[44px] whitespace-nowrap",
                 statusFilter === s ? "bg-background text-primary shadow-sm" : "text-muted-foreground hover:text-foreground"
@@ -595,6 +856,28 @@ export default function ReceivedServicesView() {
         </div>
       </div>
 
+      {/* Totales del conjunto COMPLETO filtrado (§1.3) — nunca solo la página */}
+      {!loading && (
+        <div className="flex gap-3 flex-wrap items-stretch">
+          <div className="bg-card rounded-xl border border-border px-4 py-3">
+            <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Registros filtrados</p>
+            <p className="text-lg font-black text-foreground mt-0.5" data-testid="sr-total-records">{serverTotal}</p>
+          </div>
+          {Object.entries(totalsByCur).sort(([a], [b]) => a.localeCompare(b)).map(([cur, t]) => (
+            <div key={cur} className="bg-card rounded-xl border border-border px-4 py-3">
+              <p className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Total {cur}</p>
+              <p className="text-lg font-black text-foreground mt-0.5 font-mono" data-testid={`sr-total-${cur.toLowerCase()}`}>
+                {formatCurrency(t.total, cur)}
+              </p>
+              <p className="text-[10px] text-muted-foreground">{t.count} servicio{t.count === 1 ? '' : 's'}</p>
+            </div>
+          ))}
+          <p className="text-[10px] text-muted-foreground self-end max-w-[220px] leading-tight">
+            Totales del conjunto completo filtrado (período {dateFrom} — {dateTo}), independiente de la página visible. Cada moneda se presenta por separado.
+          </p>
+        </div>
+      )}
+
       {/* Tabla */}
       <div className="bg-card rounded-2xl border border-border overflow-hidden">
         {loading ? (
@@ -605,8 +888,8 @@ export default function ReceivedServicesView() {
         ) : filtered.length === 0 ? (
           <div className="p-12 text-center">
             <Truck className="w-12 h-12 text-muted-foreground/20 mx-auto mb-4" />
-            <p className="text-sm font-bold text-muted-foreground">No hay servicios registrados</p>
-            <p className="text-xs text-muted-foreground/70 mt-1">Crea tu primer servicio recibido</p>
+            <p className="text-sm font-bold text-muted-foreground">Sin servicios en el período/filtros seleccionados</p>
+            <p className="text-xs text-muted-foreground/70 mt-1">Ajusta el rango de fechas o los tipos de servicio</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -617,6 +900,8 @@ export default function ReceivedServicesView() {
                   <th className="px-4 py-3 text-left text-xs font-black uppercase tracking-widest text-muted-foreground">Fecha</th>
                   <th className="px-4 py-3 text-left text-xs font-black uppercase tracking-widest text-muted-foreground">Tipo</th>
                   <th className="px-4 py-3 text-left text-xs font-black uppercase tracking-widest text-muted-foreground">Proveedor</th>
+                  {/* §1.3: documentos vinculados — identificar a qué documento pertenece */}
+                  <th className="px-4 py-3 text-left text-xs font-black uppercase tracking-widest text-muted-foreground">Documentos</th>
                   <th className="px-4 py-3 text-right text-xs font-black uppercase tracking-widest text-muted-foreground">Importe</th>
                   <th className="px-4 py-3 text-center text-xs font-black uppercase tracking-widest text-muted-foreground">Estado</th>
                   <th className="px-4 py-3 text-center text-xs font-black uppercase tracking-widest text-muted-foreground">Acciones</th>
@@ -642,6 +927,24 @@ export default function ReceivedServicesView() {
                         </div>
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">{svc.supplier || '—'}</td>
+                      {/* Documentos vinculados (recepciones ENT-… y órdenes OP-…) */}
+                      <td className="px-4 py-3">
+                        {(!svc.links || svc.links.length === 0) ? (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        ) : (
+                          <div className="flex flex-wrap gap-1 max-w-[220px]">
+                            {svc.links.map((l, idx) => (
+                              <span
+                                key={`${l.kind}-${l.documentId}-${idx}`}
+                                title={l.kind === 'receipt' ? 'Recepción' : 'Orden de Producción/Servicio'}
+                                className="px-1.5 py-0.5 rounded bg-muted text-[10px] font-mono font-bold text-muted-foreground"
+                              >
+                                {l.documentNumber || l.referenceDoc || l.documentId.slice(0, 8)}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </td>
                       <td className="px-4 py-3 text-right font-mono font-bold text-sm">{formatCurrency(svc.total_amount)} {svc.currency}</td>
                       <td className="px-4 py-3 text-center">
                         <span className={cn(
@@ -747,6 +1050,60 @@ export default function ReceivedServicesView() {
           </div>
         )}
       </div>
+
+      {/* Paginación real del lado del servidor (§1.3) — los totales NO cambian con la página */}
+      {!loading && serverTotal > 0 && (
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold text-muted-foreground">Tamaño de página</span>
+            <Select value={String(pageSize)} onValueChange={changePageSize}>
+              <SelectTrigger className="h-9 w-[76px] rounded-lg text-xs font-bold">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ALLOWED_PAGE_SIZES.map((ps) => (
+                  <SelectItem key={ps} value={String(ps)}>{ps}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <span className="text-xs text-muted-foreground">
+              {serverTotal} registro{serverTotal === 1 ? '' : 's'} · página <strong className="text-foreground">{page}</strong> de {totalPagesOf(serverTotal, pageSize)}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => goToPage(1)}
+              disabled={page <= 1}
+              className="p-2 rounded-lg border border-border hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed min-h-[40px] min-w-[40px]"
+              aria-label="Primera página"
+            >
+              <ChevronsLeft className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => goToPage(page - 1)}
+              disabled={page <= 1}
+              className="px-3 py-2 rounded-lg border border-border hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold min-h-[40px]"
+            >
+              Anterior
+            </button>
+            <button
+              onClick={() => goToPage(page + 1)}
+              disabled={page >= totalPagesOf(serverTotal, pageSize)}
+              className="px-3 py-2 rounded-lg border border-border hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed text-xs font-bold min-h-[40px]"
+            >
+              Siguiente
+            </button>
+            <button
+              onClick={() => goToPage(totalPagesOf(serverTotal, pageSize))}
+              disabled={page >= totalPagesOf(serverTotal, pageSize)}
+              className="p-2 rounded-lg border border-border hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed min-h-[40px] min-w-[40px]"
+              aria-label="Última página"
+            >
+              <ChevronsRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Modal de creación */}
       <CreateServiceModal
@@ -910,6 +1267,57 @@ export default function ReceivedServicesView() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* MISIÓN 2026-12-04 §1.4: vista previa del Reporte de Servicios Recibidos
+          (documento agrupado por documento). Misma fuente para previsualizar,
+          imprimir y descargar — sin diálogos nativos. */}
+      <BaseModal
+        open={pdfOpen}
+        onOpenChange={(o) => { if (!o) closePdfPreview(); }}
+        title="Reporte de Servicios Recibidos"
+        description={`${storeName} · ${dateFrom} — ${dateTo}`}
+        maxWidth="sm:max-w-4xl"
+        aria-label="Vista previa del reporte PDF de servicios recibidos"
+        footer={
+          <div className="flex items-center justify-end gap-2 w-full">
+            <Button variant="outline" onClick={closePdfPreview} className="min-h-[44px] rounded-xl text-xs font-black uppercase tracking-widest">
+              Cerrar
+            </Button>
+            <Button variant="outline" onClick={printPdf} disabled={pdfLoading || !pdfUrl} className="min-h-[44px] rounded-xl text-xs font-black uppercase tracking-widest gap-2">
+              <Printer className="w-4 h-4" /> Imprimir
+            </Button>
+            <Button onClick={downloadPdf} disabled={pdfLoading || !pdfUrl} className="min-h-[44px] rounded-xl text-xs font-black uppercase tracking-widest gap-2">
+              <FileDown className="w-4 h-4" /> Descargar
+            </Button>
+          </div>
+        }
+      >
+        <div className="w-full h-[64vh] min-h-[320px]">
+          {pdfLoading && (
+            <div className="h-full flex flex-col items-center justify-center gap-3">
+              <RefreshCw className="w-8 h-8 animate-spin text-primary" />
+              <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">Generando reporte...</p>
+            </div>
+          )}
+          {!pdfLoading && pdfError && (
+            <div className="h-full flex flex-col items-center justify-center gap-2 text-center px-6">
+              <XCircle className="w-8 h-8 text-destructive" />
+              <p className="text-sm font-bold text-destructive">{pdfError}</p>
+              <Button variant="outline" onClick={openPdfPreview} className="mt-2 min-h-[44px] rounded-xl text-xs font-black uppercase tracking-widest">
+                Reintentar
+              </Button>
+            </div>
+          )}
+          {!pdfLoading && !pdfError && pdfUrl && (
+            <iframe
+              id="sr-pdf-frame"
+              src={pdfUrl}
+              title="Vista previa del Reporte de Servicios Recibidos"
+              className="w-full h-full rounded-xl border border-border bg-background"
+            />
+          )}
+        </div>
+      </BaseModal>
     </div>
   );
 }

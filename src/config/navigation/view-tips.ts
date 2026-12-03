@@ -17,6 +17,7 @@ export const VIEW_TIPS: Record<string, string> = {
   'dashboard': 'Pídele lo que necesitas a Darian, tu asistente IA',
   'store-dashboard': 'Centro de Inteligencia: resumen ejecutivo con comparación de períodos y análisis de ventas — ubícalo en Análisis → Dashboard',
   'product-comparison': 'Comparar Productos: evolución del ranking comercial entre períodos, con informe ejecutivo exportable — ubícalo en Análisis → Comparar Productos',
+  'services-vs-sales': 'Análisis de Servicios vs. Ventas: qué proporción de las ventas representa cada tipo de servicio, día a día — ubícalo en Análisis → Análisis de Servicios vs. Ventas',
 
   // Chat
   'chat': 'Pregunta a Darian sobre costos, ventas o inventario',

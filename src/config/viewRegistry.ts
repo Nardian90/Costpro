@@ -231,6 +231,12 @@ export const VIEW_REGISTRY: ViewRegistryItem[] = [
     actions: ["generate_labels", "print_labels"]
   },
   {
+    id: "services-vs-sales",
+    route: "/?view=services-vs-sales",
+    description: "Análisis de Servicios vs. Ventas: proporción diaria de los servicios recibidos respecto a las ventas del mismo día (% sobre totales del período), con filtros por período/tipos, gráfica de evolución y exportación a PDF.",
+    actions: ["view_daily_analysis", "filter_by_period", "filter_by_service_type", "export_pdf"]
+  },
+  {
     id: "news",
     route: "/?view=news",
     description: "Noticias y comunicados internos de la empresa.",

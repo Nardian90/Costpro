@@ -140,6 +140,7 @@ const CostSheetView = dynamic(() => import('@/components/views/terminal/views/co
 const ReportsView = dynamic(() => import('@/components/views/terminal/views/reports/ReportsView'), { ssr: false });
 const ExchangeIntelligenceView = dynamic(() => import('@/components/views/terminal/views/exchange_intelligence/ExchangeIntelligenceView'), { ssr: false });
 const ReceivedServicesView = dynamic(() => import('@/components/views/terminal/views/received_services/ReceivedServicesView'), { ssr: false });
+const ServicesVsSalesView = dynamic(() => import('@/components/views/terminal/views/analysis/ServicesVsSalesView'), { ssr: false });
 const IPVView = dynamic(() => import('@/components/views/terminal/views/ipv/IPVView'), { ssr: false });
 // CP-INFRA-002b (2026-10-23): AcademyView retirado junto con el módulo Academia.
 const InventoryAdjustmentsView = dynamic(() => import('@/components/views/terminal/views/inventory/InventoryAdjustmentsView'), { ssr: false });
@@ -630,6 +631,7 @@ export default function TerminalShell() {
         case 'reports': return <ViewErrorBoundary viewName="Reportes"><ReportsView /></ViewErrorBoundary>;
         case 'exchange-intelligence': return <ViewErrorBoundary viewName="Inteligencia Cambiaria"><ExchangeIntelligenceView /></ViewErrorBoundary>;
         case 'received-services': return <ViewErrorBoundary viewName="Servicios Recibidos"><ReceivedServicesView /></ViewErrorBoundary>;
+        case 'services-vs-sales': return <ViewErrorBoundary viewName="Análisis de Servicios vs. Ventas"><ServicesVsSalesView /></ViewErrorBoundary>;
         case 'ipv': return <ViewErrorBoundary viewName="IPV"><IPVView /></ViewErrorBoundary>;
         case 'inventory_adjustments': return <ViewErrorBoundary viewName="Ajustes de Inventario"><InventoryAdjustmentsView /></ViewErrorBoundary>;
         // MÓDULO DE INVENTARIO FÍSICO (misión 2026-10-23): conteos por tienda y
