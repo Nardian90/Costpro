@@ -3,7 +3,10 @@
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { Plus, Search, Ban, Undo2, Copy, X, Loader2, Eye, FileDown, RefreshCcw, ChevronDown, ChevronUp, CheckCircle2, ClipboardCheck, LayoutList, List } from 'lucide-react';
 import { cn, formatCurrency, formatDate } from '@/lib/utils';
-import { supabase } from '@/lib/supabaseClient';
+// ADNEGOCIO-ARCH-INVENTORY-PILOT-003 — la vista ya NO construye consultas
+// Supabase: toda operación (lecturas y escrituras de ajustes) consume la
+// puerta de datos del dominio (/api/inventory/stock/adjustments/**).
+import { apiFetch } from '@/lib/api-fetch';
 import { useAuthStore } from '@/store';
 import { toast } from 'sonner';
 import { exportSc216ForAdjustment } from '@/lib/legal/sc216';
@@ -112,18 +115,15 @@ export default function InventoryAdjustmentsView() {
     queryKey: ['inventory-adjustments', storeId],
     queryFn: async () => {
       if (!storeId) return [] as AdjustmentDoc[];
-      const { data, error } = await supabase
-        .from('inventory_adjustments')
-        // FIX PGRST201 (misión 2026-10-23): el embed de profiles era ambiguo
-        // desde que v2.2 añadió el FK confirmed_by → hint !fk_created_by.
-        // Añade source_physical_inventory para la etiqueta «Ajuste por
-        // inventario físico» persistida (source_physical_inventory_id).
-        .select('*, items:inventory_adjustment_items(*, products(name, sku)), creator:profiles!fk_created_by(full_name), source_physical_inventory:physical_inventories(pi_number, cutoff_date, blind_mode)')
-        .eq('store_id', storeId)
-        .order('created_at', { ascending: false })
-        .limit(100);
-      if (error) throw error;
-      return (data || []) as unknown as AdjustmentDoc[];
+      // PUERTA DE INVENTARIO (PILOT-003): misma selección (el embed ambiguo de
+      // profiles con hint !fk_created_by del FIX PGRST201 2026-10-23 y el
+      // etiquetado de inventario físico lo resuelve el servidor), mismo orden
+      // y límite — solo cambia la tubería (apiFetch → ruta API → puerta →
+      // JWT del usuario + RLS).
+      const res = await apiFetch<{ adjustments: AdjustmentDoc[] }>(
+        `/api/inventory/stock/adjustments?storeId=${encodeURIComponent(storeId)}`,
+      );
+      return res.adjustments || [];
     },
     enabled: !!storeId,
     staleTime: 30_000,
@@ -138,33 +138,35 @@ export default function InventoryAdjustmentsView() {
     });
   }, [docs, search, statusFilter]);
 
-  // Fase 1 C3: usar RPC con autorización (no UPDATE directo)
+  // Fase 1 C3 → PILOT-003: la puerta llama a la misma RPC server-side
+  // (void_inventory_adjustment) con el actor de la sesión; el guard de
+  // tienda del documento queda en el RPC como barrera final.
   const handleVoid = useCallback(async (doc: AdjustmentDoc) => {
     try {
-      const { error } = await supabase.rpc('void_inventory_adjustment', {
-        p_adjustment_id: doc.id,
-        p_user_id: user?.id,
+      await apiFetch('/api/inventory/stock/adjustments/void', {
+        method: 'POST',
+        body: JSON.stringify({ adjustmentId: doc.id, storeId }),
       });
-      if (error) throw error;
       toast.success('Ajuste anulado');
       queryClient.invalidateQueries({ queryKey: ['inventory-adjustments'] });
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       toast.error('Error: ' + msg);
     }
-  }, [user?.id, queryClient]);
+  }, [storeId, queryClient]);
 
-  // Fase 1 C1+C2: usar RPC correcta (no apply_physical_count)
-  // R-05: el RPC ahora rechaza con ERR_ADJUSTMENT_CONFIRMATION_NOT_ALLOWED a
-  // quien no tenga rol de gestión — mensaje comprensible y accionable.
+  // Fase 1 C1+C2 → PILOT-003: la puerta llama a la misma RPC transaccional
+  // (confirm_inventory_adjustment: lock FOR UPDATE + guard INV-005 + stock +
+  // kardex + auditoría en una transacción). R-05: la RPC rechaza con
+  // ERR_ADJUSTMENT_CONFIRMATION_NOT_ALLOWED a quien no tenga rol de gestión —
+  // la puerta preserva el código/mensaje y el mapeo de la UI queda intacto.
   const handleConfirm = useCallback(async (doc: AdjustmentDoc) => {
     try {
-      const { data, error } = await supabase.rpc('confirm_inventory_adjustment', {
-        p_adjustment_id: doc.id,
-        p_user_id: user?.id,
+      const res = await apiFetch<{ itemsApplied: number }>('/api/inventory/stock/adjustments/confirm', {
+        method: 'POST',
+        body: JSON.stringify({ adjustmentId: doc.id, storeId }),
       });
-      if (error) throw error;
-      toast.success(`Ajuste confirmado: ${data?.items_applied || 0} producto(s) aplicado(s) al inventario`);
+      toast.success(`Ajuste confirmado: ${res.itemsApplied || 0} producto(s) aplicado(s) al inventario`);
       queryClient.invalidateQueries({ queryKey: ['inventory-adjustments'] });
       queryClient.invalidateQueries({ queryKey: ['inventory'] });
     } catch (e) {
@@ -177,7 +179,7 @@ export default function InventoryAdjustmentsView() {
         toast.error('Error: ' + msg);
       }
     }
-  }, [user?.id, queryClient]);
+  }, [storeId, queryClient]);
 
   // MISIÓN RESOLUCIÓN 11 — exportación SC-2-16 «Ajuste de Inventario».
   // Solo lectura: no muta el ajuste ni el inventario. RLS: tienda activa.
@@ -522,7 +524,6 @@ export default function InventoryAdjustmentsView() {
       {showCreate && storeId && (
         <CreateAdjustmentModal
           storeId={storeId}
-          userId={user?.id || ''}
           onClose={() => setShowCreate(false)}
           onCreated={() => { queryClient.invalidateQueries({ queryKey: ['inventory-adjustments'] }); setShowCreate(false); }}
         />
@@ -724,9 +725,8 @@ function TablaAjustes({
 // Modal de Creación (Fase 3+4+5: tipado, debounce, validación)
 // ═══════════════════════════════════════════════════════════════════════
 
-function CreateAdjustmentModal({ storeId, userId, onClose, onCreated }: {
+function CreateAdjustmentModal({ storeId, onClose, onCreated }: {
   storeId: string;
-  userId: string;
   onClose: () => void;
   onCreated: () => void;
 }) {
@@ -744,19 +744,18 @@ function CreateAdjustmentModal({ storeId, userId, onClose, onCreated }: {
   const [submitting, setSubmitting] = useState(false);
   const debouncedSearch = useDebounce(productSearch, 300);
 
-  // S4: debounce en búsqueda de productos
+  // S4: debounce en búsqueda de productos — PILOT-003: la búsqueda pasa por
+  // la puerta (mismas columnas y límite 5; el término se sanea server-side).
   useEffect(() => {
     if (debouncedSearch.length < 2) { setSearchResults([]); return; }
     let cancelled = false;
     (async () => {
       try {
-        const { data } = await supabase
-          .from('products')
-          .select('id, name, sku, stock_current, cost_average')
-          .eq('store_id', storeId)
-          .or(`name.ilike.%${debouncedSearch}%,sku.ilike.%${debouncedSearch}%`)
-          .limit(5);
-        if (!cancelled) setSearchResults((data || []) as ProductSearchResult[]);
+        const res = await apiFetch<{ products: ProductSearchResult[] }>(
+          `/api/inventory/stock/adjustments/products/search?storeId=${encodeURIComponent(storeId)}` +
+          `&searchTerm=${encodeURIComponent(debouncedSearch)}`,
+        );
+        if (!cancelled) setSearchResults(res.products || []);
       } catch { if (!cancelled) setSearchResults([]); }
     })();
     return () => { cancelled = true; };
@@ -801,29 +800,23 @@ function CreateAdjustmentModal({ storeId, userId, onClose, onCreated }: {
       const reasonEnum = mapReasonToEnum(reason);
       const fullNotes = `${reason}${notes ? ' — ' + notes : ''}`;
 
-      const { data: adj, error: e1 } = await supabase
-        .from('inventory_adjustments')
-        .insert({
-          store_id: storeId,
-          created_by: userId,
-          status: 'pending',
+      // PILOT-003: UNA sola llamada al gateway — la puerta crea cabecera y
+      // líneas como UNA unidad transaccional (antes: 2 INSERT independientes
+      // del navegador; un fallo del segundo dejaba la cabecera huérfana).
+      // El creador real lo fija el servidor con la sesión.
+      await apiFetch('/api/inventory/stock/adjustments', {
+        method: 'POST',
+        body: JSON.stringify({
+          storeId,
           reason: reasonEnum,
           notes: fullNotes,
-        })
-        .select()
-        .single();
-      if (e1) throw e1;
-
-      const itemsToInsert = items.map(i => ({
-        adjustment_id: adj.id,
-        product_id: i.product_id,
-        expected_quantity: i.expected,
-        counted_quantity: i.counted,
-      }));
-      const { error: e2 } = await supabase
-        .from('inventory_adjustment_items')
-        .insert(itemsToInsert);
-      if (e2) throw e2;
+          items: items.map(i => ({
+            product_id: i.product_id,
+            expected_quantity: i.expected,
+            counted_quantity: i.counted,
+          })),
+        }),
+      });
 
       toast.success('Ajuste creado en estado "en proceso"');
       onCreated();

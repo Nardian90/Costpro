@@ -847,3 +847,533 @@ describe('PILOT-002 · invariantes de desacoplamiento de la interfaz', () => {
     expect(src).toContain('auditVisibilitySafe');
   });
 });
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ADNEGOCIO-ARCH-INVENTORY-PILOT-003 — ajustes de inventario:
+// escrituras server-side atómicas + lecturas de la vista de ajustes.
+// ═══════════════════════════════════════════════════════════════════════════
+
+import {
+  listAdjustments,
+  searchAdjustmentProducts,
+  createAdjustmentDraft,
+  confirmAdjustment,
+  voidAdjustment,
+  quickAdjustStock,
+} from '@/server/inventario/service';
+import {
+  createAdjustmentDraftSchema,
+  quickAdjustStockSchema,
+  confirmAdjustmentSchema,
+  searchAdjustmentProductsSchema,
+} from '@/server/inventario/contracts';
+
+const ADJUSTMENT_1 = 'cccccccc-1111-2222-3333-444444444444';
+
+// ── Contratos PILOT-003 ─────────────────────────────────────────────────────
+
+describe('PILOT-003 · contratos Zod de ajustes', () => {
+  const validItem = { product_id: PRODUCT_1, expected_quantity: 10, counted_quantity: 12 };
+
+  it('createAdjustmentDraftSchema acepta un borrador válido con sus líneas', () => {
+    const p = createAdjustmentDraftSchema.parse({
+      storeId: STORE_A,
+      reason: 'STOCKTAKE_SHRINKAGE',
+      notes: 'Conteo físico — merma detectada',
+      items: [validItem, { product_id: PRODUCT_2, expected_quantity: 5, counted_quantity: 5 }],
+    });
+    expect(p.items).toHaveLength(2);
+    expect(p.reason).toBe('STOCKTAKE_SHRINKAGE');
+  });
+
+  it('createAdjustmentDraftSchema rechaza motivos fuera del enum de la BD', () => {
+    expect(() =>
+      createAdjustmentDraftSchema.parse({ storeId: STORE_A, reason: 'MOTIVO_INVENTADO', notes: 'x', items: [validItem] }),
+    ).toThrow();
+  });
+
+  it('createAdjustmentDraftSchema rechaza cantidades fraccionarias y negativas (columnas INT)', () => {
+    expect(() =>
+      createAdjustmentDraftSchema.parse({
+        storeId: STORE_A, reason: 'OTHER', notes: 'x',
+        items: [{ product_id: PRODUCT_1, expected_quantity: 2.5, counted_quantity: 3 }],
+      }),
+    ).toThrow();
+    expect(() =>
+      createAdjustmentDraftSchema.parse({
+        storeId: STORE_A, reason: 'OTHER', notes: 'x',
+        items: [{ product_id: PRODUCT_1, expected_quantity: 10, counted_quantity: -1 }],
+      }),
+    ).toThrow();
+  });
+
+  it('createAdjustmentDraftSchema rechaza productos duplicados, listas vacías y topes', () => {
+    const dup = [validItem, { ...validItem }];
+    expect(() =>
+      createAdjustmentDraftSchema.parse({ storeId: STORE_A, reason: 'OTHER', notes: 'x', items: dup }),
+    ).toThrow();
+    expect(() =>
+      createAdjustmentDraftSchema.parse({ storeId: STORE_A, reason: 'OTHER', notes: 'x', items: [] }),
+    ).toThrow();
+    const many = Array.from({ length: 201 }, (_, i) => ({
+      product_id: `aaaaaaaa-0000-0000-0000-${String(i).padStart(12, '0')}`,
+      expected_quantity: 1, counted_quantity: 1,
+    }));
+    expect(() =>
+      createAdjustmentDraftSchema.parse({ storeId: STORE_A, reason: 'OTHER', notes: 'x', items: many }),
+    ).toThrow();
+    expect(() =>
+      createAdjustmentDraftSchema.parse({ storeId: STORE_A, reason: 'OTHER', notes: '', items: [validItem] }),
+    ).toThrow();
+    expect(() =>
+      createAdjustmentDraftSchema.parse({ storeId: 'no-uuid', reason: 'OTHER', notes: 'x', items: [validItem] }),
+    ).toThrow();
+  });
+
+  it('quickAdjustStockSchema espeja el contrato de la cola offline (p_user_id no forma parte)', () => {
+    const p = quickAdjustStockSchema.parse({
+      storeId: STORE_A,
+      productId: PRODUCT_1,
+      quantityDelta: -3,
+      unitCostAdjustment: null,
+      reason: 'Merma por daño',
+    });
+    expect(p.quantityDelta).toBe(-3);
+    expect(p.unitCostAdjustment).toBeNull();
+    expect(p).not.toHaveProperty('userId');
+    const withDate = quickAdjustStockSchema.parse({
+      storeId: STORE_A, productId: PRODUCT_1, quantityDelta: 0,
+      unitCostAdjustment: 12.5, reason: 'Re-valuación',
+      operationDate: new Date().toISOString(),
+    });
+    expect(withDate.operationDate).toBeTruthy();
+    expect(() =>
+      quickAdjustStockSchema.parse({ storeId: STORE_A, productId: PRODUCT_1, quantityDelta: 1, reason: '' }),
+    ).toThrow();
+    expect(() =>
+      quickAdjustStockSchema.parse({ storeId: STORE_A, productId: 'no-uuid', quantityDelta: 1, reason: 'x' }),
+    ).toThrow();
+  });
+
+  it('confirmAdjustmentSchema exige uuids estrictos', () => {
+    expect(() => confirmAdjustmentSchema.parse({ adjustmentId: 'no-uuid', storeId: STORE_A })).toThrow();
+    expect(() => confirmAdjustmentSchema.parse({ adjustmentId: ADJUSTMENT_1, storeId: 'nope' })).toThrow();
+    const ok = confirmAdjustmentSchema.parse({ adjustmentId: ADJUSTMENT_1, storeId: STORE_A });
+    expect(ok.adjustmentId).toBe(ADJUSTMENT_1);
+  });
+
+  it('searchAdjustmentProductsSchema aplica límite 5 por defecto (máx 10)', () => {
+    const p = searchAdjustmentProductsSchema.parse({ storeId: STORE_A, searchTerm: 'azúcar' });
+    expect(p.limit).toBe(5);
+    expect(() => searchAdjustmentProductsSchema.parse({ storeId: STORE_A, searchTerm: '' })).toThrow();
+    expect(() => searchAdjustmentProductsSchema.parse({ storeId: STORE_A, searchTerm: 'x', limit: 11 })).toThrow();
+  });
+});
+
+// ── Autorización PILOT-003 (fail-closed antes de ejecutar) ──────────────────
+
+describe('PILOT-003 · autorización por tienda (ajustes)', () => {
+  it('listAdjustments rechaza 403 una tienda SIN membresía y no consulta', async () => {
+    await expect(
+      listAdjustments(inventarioCtx(h.session as any), { storeId: STORE_B }),
+    ).rejects.toMatchObject({ status: 403, code: 'ERR_UNAUTHORIZED' });
+    expect(h.fromMock).not.toHaveBeenCalled();
+  });
+
+  it('createAdjustmentDraft es fail-closed con tienda ajena (ninguna escritura)', async () => {
+    await expect(
+      createAdjustmentDraft(inventarioCtx(h.session as any), {
+        storeId: STORE_B,
+        reason: 'OTHER',
+        notes: 'x',
+        items: [{ product_id: PRODUCT_1, expected_quantity: 1, counted_quantity: 1 }],
+      }),
+    ).rejects.toMatchObject({ status: 403, code: 'ERR_UNAUTHORIZED' });
+    expect(h.fromMock).not.toHaveBeenCalled();
+  });
+
+  it('confirmAdjustment rechaza 403 sin membresía y jamás invoca la RPC', async () => {
+    await expect(
+      confirmAdjustment(inventarioCtx(h.session as any), { adjustmentId: ADJUSTMENT_1, storeId: STORE_B }),
+    ).rejects.toMatchObject({ status: 403, code: 'ERR_UNAUTHORIZED' });
+    expect(h.rpcMock).not.toHaveBeenCalled();
+  });
+
+  it('voidAdjustment rechaza 403 sin membresía', async () => {
+    await expect(
+      voidAdjustment(inventarioCtx(h.session as any), { adjustmentId: ADJUSTMENT_1, storeId: STORE_B }),
+    ).rejects.toMatchObject({ status: 403, code: 'ERR_UNAUTHORIZED' });
+    expect(h.rpcMock).not.toHaveBeenCalled();
+  });
+
+  it('quickAdjustStock rechaza 403 sin membresía y no ejecuta la RPC de stock', async () => {
+    await expect(
+      quickAdjustStock(inventarioCtx(h.session as any), {
+        storeId: STORE_B, productId: PRODUCT_1, quantityDelta: 5, reason: 'x',
+      }),
+    ).rejects.toMatchObject({ status: 403, code: 'ERR_UNAUTHORIZED' });
+    expect(h.rpcMock).not.toHaveBeenCalled();
+  });
+});
+
+// ── Ejecución PILOT-003 ─────────────────────────────────────────────────────
+
+describe('PILOT-003 · listAdjustments (lectura)', () => {
+  it('mismos embeds/orden/límite que el queryFn histórico (hint !fk_created_by preservado)', async () => {
+    installFrom('inventory_adjustments', { data: [{ id: ADJUSTMENT_1, status: 'pending' }], error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+
+    const res = await listAdjustments(inventarioCtx(h.session as any), { storeId: STORE_A });
+    expect(res.adjustments).toHaveLength(1);
+    const calls = installed['inventory_adjustments'].calls;
+    const selectCall = calls.find((c) => c.method === 'select');
+    const sel = String(selectCall?.args[0] ?? '');
+    expect(sel).toContain('items:inventory_adjustment_items(*, products(name, sku))');
+    expect(sel).toContain('creator:profiles!fk_created_by(full_name)');
+    expect(sel).toContain('source_physical_inventory:physical_inventories(pi_number, cutoff_date, blind_mode)');
+    expect(calls.find((c) => c.method === 'eq')).toMatchObject({ args: ['store_id', STORE_A] });
+    expect(calls.find((c) => c.method === 'order')).toMatchObject({ args: ['created_at', { ascending: false }] });
+    expect(calls.find((c) => c.method === 'limit')).toMatchObject({ args: [100] });
+  });
+
+  it('error de consulta → ERR_QUERY (fail-closed)', async () => {
+    installFrom('inventory_adjustments', { data: null, error: { message: 'boom' } });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    await expect(
+      listAdjustments(inventarioCtx(h.session as any), { storeId: STORE_A }),
+    ).rejects.toMatchObject({ status: 500, code: 'ERR_QUERY' });
+  });
+});
+
+describe('PILOT-003 · searchAdjustmentProducts (búsqueda del modal)', () => {
+  it('filtra por tienda, sanea el término para el or() y respeta el límite 5', async () => {
+    installFrom('products', { data: [{ id: PRODUCT_1 }], error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+
+    const res = await searchAdjustmentProducts(inventarioCtx(h.session as any), {
+      storeId: STORE_A,
+      searchTerm: 'aceite, girasol (5L) 20%',
+    });
+    expect(res.products).toHaveLength(1);
+    const calls = installed['products'].calls;
+    expect(calls.find((c) => c.method === 'eq')).toMatchObject({ args: ['store_id', STORE_A] });
+    const orCall = calls.find((c) => c.method === 'or');
+    // El término saneado nunca conserva los caracteres que PostgREST
+    // interpreta; la coma estructural entre condiciones es la única.
+    const filter = String(orCall?.args[0] ?? '');
+    expect(filter).toBe(
+      'name.ilike.%aceite  girasol  5L  20%,sku.ilike.%aceite  girasol  5L  20%',
+    );
+    expect(calls.find((c) => c.method === 'limit')).toMatchObject({ args: [5] });
+    // Columnas del contrato histórico del modal.
+    expect(String(calls.find((c) => c.method === 'select')?.args[0] ?? '')).toBe(
+      'id, name, sku, stock_current, cost_average',
+    );
+  });
+
+  it('término que queda vacío tras el saneo NO consulta (fail-closed)', async () => {
+    const res = await searchAdjustmentProducts(inventarioCtx(h.session as any), {
+      storeId: STORE_A, searchTerm: '%%%',
+    });
+    expect(res.products).toEqual([]);
+    expect(h.fromMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('PILOT-003 · createAdjustmentDraft (W1 — unidad transaccional)', () => {
+  it('verifica pertenencia de productos y crea cabecera+líneas en UNA escritura anidada', async () => {
+    // 1ª consulta: productos de la tienda (pertenencia).
+    installFrom('products', { data: [{ id: PRODUCT_1 }, { id: PRODUCT_2 }], error: null });
+    // 2ª consulta: insert anidado + select single.
+    installFrom('inventory_adjustments', { data: { id: ADJUSTMENT_1, status: 'pending' }, error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+
+    const res = await createAdjustmentDraft(inventarioCtx(h.session as any), {
+      storeId: STORE_A,
+      reason: 'STOCKTAKE_SURPLUS',
+      notes: 'Conteo físico — sobrante',
+      items: [
+        { product_id: PRODUCT_1, expected_quantity: 10, counted_quantity: 12 },
+        { product_id: PRODUCT_2, expected_quantity: 5, counted_quantity: 3 },
+      ],
+    });
+
+    expect(res).toEqual({ id: ADJUSTMENT_1, status: 'pending', itemsCount: 2 });
+
+    // La pertenencia se consultó acotada por tienda.
+    const prodCalls = installed['products'].calls;
+    expect(prodCalls.find((c) => c.method === 'eq')).toMatchObject({ args: ['store_id', STORE_A] });
+    expect(prodCalls.find((c) => c.method === 'in')).toMatchObject({ args: ['id', [PRODUCT_1, PRODUCT_2]] });
+
+    // UNA sola llamada a from('inventory_adjustments') con el payload anidado.
+    const adjCalls = installed['inventory_adjustments'].calls;
+    expect(adjCalls.filter((c) => c.method === 'insert')).toHaveLength(1);
+    const insertPayload = (adjCalls.find((c) => c.method === 'insert')?.args[0] ?? {}) as Record<string, unknown>;
+    expect(insertPayload.store_id).toBe(STORE_A);
+    expect(insertPayload.created_by).toBe(h.session.user.id); // actor = sesión del servidor
+    expect(insertPayload.status).toBe('pending');
+    expect(insertPayload.reason).toBe('STOCKTAKE_SURPLUS');
+    expect(Array.isArray(insertPayload.inventory_adjustment_items)).toBe(true);
+    expect(insertPayload.inventory_adjustment_items).toEqual([
+      { product_id: PRODUCT_1, expected_quantity: 10, counted_quantity: 12 },
+      { product_id: PRODUCT_2, expected_quantity: 5, counted_quantity: 3 },
+    ]);
+    // El resultado se lee con .single() (una fila: la cabecera creada).
+    expect(adjCalls.some((c) => c.method === 'single')).toBe(true);
+  });
+
+  it('producto ajeno a la tienda → 404 ERR_NOT_FOUND y CERO escrituras', async () => {
+    installFrom('products', { data: [{ id: PRODUCT_1 }], error: null }); // PRODUCT_2 falta
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+
+    await expect(
+      createAdjustmentDraft(inventarioCtx(h.session as any), {
+        storeId: STORE_A,
+        reason: 'OTHER',
+        notes: 'x',
+        items: [
+          { product_id: PRODUCT_1, expected_quantity: 1, counted_quantity: 1 },
+          { product_id: PRODUCT_2, expected_quantity: 1, counted_quantity: 1 },
+        ],
+      }),
+    ).rejects.toMatchObject({ status: 404, code: 'ERR_NOT_FOUND' });
+    // La escritura jamás se intentó (fail-closed antes del insert).
+    expect(h.fromMock).not.toHaveBeenCalledWith('inventory_adjustments');
+  });
+
+  it('fallo del insert anidado → ERR_QUERY sin respuesta parcial', async () => {
+    installFrom('products', { data: [{ id: PRODUCT_1 }], error: null });
+    installFrom('inventory_adjustments', { data: null, error: { message: 'RLS: insert denied' } });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+
+    await expect(
+      createAdjustmentDraft(inventarioCtx(h.session as any), {
+        storeId: STORE_A,
+        reason: 'OTHER',
+        notes: 'x',
+        items: [{ product_id: PRODUCT_1, expected_quantity: 1, counted_quantity: 1 }],
+      }),
+    ).rejects.toMatchObject({ status: 500, code: 'ERR_QUERY' });
+  });
+});
+
+describe('PILOT-003 · confirmAdjustment (W2/W5 — misma RPC transaccional)', () => {
+  function installPendingState() {
+    installFrom('inventory_adjustments', {
+      data: { id: ADJUSTMENT_1, store_id: STORE_A, status: 'pending' },
+      error: null,
+    });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+  }
+
+  it('invoca la RPC canónica SOLO con p_adjustment_id (el actor lo fija auth.uid())', async () => {
+    installPendingState();
+    h.rpcMock.mockResolvedValueOnce({ data: { status: 'success', id: ADJUSTMENT_1, items_applied: 2 }, error: null });
+
+    const res = await confirmAdjustment(inventarioCtx(h.session as any), {
+      adjustmentId: ADJUSTMENT_1, storeId: STORE_A,
+    });
+    expect(res).toEqual({ status: 'success', id: ADJUSTMENT_1, itemsApplied: 2 });
+    expect(h.rpcMock).toHaveBeenCalledWith('confirm_inventory_adjustment', { p_adjustment_id: ADJUSTMENT_1 });
+  });
+
+  it('documento no-pendiente → 409 ERR_NOT_PENDING SIN invocar la RPC (transiciones DOC-005)', async () => {
+    installFrom('inventory_adjustments', {
+      data: { id: ADJUSTMENT_1, store_id: STORE_A, status: 'confirmed' },
+      error: null,
+    });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+
+    await expect(
+      confirmAdjustment(inventarioCtx(h.session as any), { adjustmentId: ADJUSTMENT_1, storeId: STORE_A }),
+    ).rejects.toMatchObject({ status: 409, code: 'ERR_NOT_PENDING' });
+    expect(h.rpcMock).not.toHaveBeenCalled();
+  });
+
+  it('documento invisible (ajeno/inexistente bajo RLS) → 404 ERR_NOT_FOUND', async () => {
+    installFrom('inventory_adjustments', { data: null, error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    await expect(
+      confirmAdjustment(inventarioCtx(h.session as any), { adjustmentId: ADJUSTMENT_1, storeId: STORE_A }),
+    ).rejects.toMatchObject({ status: 404, code: 'ERR_NOT_FOUND' });
+    expect(h.rpcMock).not.toHaveBeenCalled();
+  });
+
+  it('storeId del navegador que no coincide con la tienda del documento → 403', async () => {
+    installFrom('inventory_adjustments', {
+      data: { id: ADJUSTMENT_1, store_id: STORE_B, status: 'pending' }, // doc de otra tienda visible por admin
+      error: null,
+    });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    await expect(
+      confirmAdjustment(inventarioCtx(h.session as any), { adjustmentId: ADJUSTMENT_1, storeId: STORE_A }),
+    ).rejects.toMatchObject({ status: 403, code: 'ERR_UNAUTHORIZED' });
+    expect(h.rpcMock).not.toHaveBeenCalled();
+  });
+
+  it('el guard INV-005 de la RPC llega a la UI con su código estable (403)', async () => {
+    installPendingState();
+    h.rpcMock.mockResolvedValueOnce({
+      data: null,
+      error: { message: 'ERR_ADJUSTMENT_CONFIRMATION_NOT_ALLOWED: la confirmación de ajustes de inventario exige rol de gestión en la tienda' },
+    });
+    await expect(
+      confirmAdjustment(inventarioCtx(h.session as any), { adjustmentId: ADJUSTMENT_1, storeId: STORE_A }),
+    ).rejects.toMatchObject({ status: 403, code: 'ERR_ADJUSTMENT_CONFIRMATION_NOT_ALLOWED' });
+  });
+
+  it('ERR_NOT_PENDING post-lock (carrera entre lectura y escritura) → 409 con el código estable', async () => {
+    installPendingState();
+    h.rpcMock.mockResolvedValueOnce({ data: null, error: { message: 'ERR_NOT_PENDING: solo se pueden confirmar ajustes pendientes' } });
+    await expect(
+      confirmAdjustment(inventarioCtx(h.session as any), { adjustmentId: ADJUSTMENT_1, storeId: STORE_A }),
+    ).rejects.toMatchObject({ status: 409, code: 'ERR_NOT_PENDING' });
+  });
+});
+
+describe('PILOT-003 · voidAdjustment (W3)', () => {
+  it('invoca la RPC canónica SOLO con p_adjustment_id y mapea newStatus', async () => {
+    installFrom('inventory_adjustments', {
+      data: { id: ADJUSTMENT_1, store_id: STORE_A, status: 'pending' },
+      error: null,
+    });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    h.rpcMock.mockResolvedValueOnce({ data: { status: 'success', id: ADJUSTMENT_1, new_status: 'voided' }, error: null });
+
+    const res = await voidAdjustment(inventarioCtx(h.session as any), { adjustmentId: ADJUSTMENT_1, storeId: STORE_A });
+    expect(res).toEqual({ status: 'success', id: ADJUSTMENT_1, newStatus: 'voided' });
+    expect(h.rpcMock).toHaveBeenCalledWith('void_inventory_adjustment', { p_adjustment_id: ADJUSTMENT_1 });
+  });
+
+  it('ERR_UNAUTHORIZED de la RPC (tienda del documento) → 403 estable', async () => {
+    installFrom('inventory_adjustments', {
+      data: { id: ADJUSTMENT_1, store_id: STORE_A, status: 'pending' },
+      error: null,
+    });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    h.rpcMock.mockResolvedValueOnce({ data: null, error: { message: 'ERR_UNAUTHORIZED' } });
+    await expect(
+      voidAdjustment(inventarioCtx(h.session as any), { adjustmentId: ADJUSTMENT_1, storeId: STORE_A }),
+    ).rejects.toMatchObject({ status: 403, code: 'ERR_UNAUTHORIZED' });
+  });
+});
+
+describe('PILOT-003 · quickAdjustStock (W4 — misma RPC que la cola offline)', () => {
+  it('invoca perform_inventory_adjustment con los p_* del contrato y SIN p_user_id', async () => {
+    h.rpcMock.mockResolvedValueOnce({
+      data: { success: true, new_stock: 12, new_cost_average: 25.5 },
+      error: null,
+    });
+
+    const res = await quickAdjustStock(inventarioCtx(h.session as any), {
+      storeId: STORE_A,
+      productId: PRODUCT_1,
+      quantityDelta: -3,
+      unitCostAdjustment: null,
+      reason: 'Merma por daño',
+    });
+    expect(res).toEqual({ success: true, new_stock: 12, new_cost_average: 25.5 });
+    expect(h.rpcMock).toHaveBeenCalledWith('perform_inventory_adjustment', {
+      p_product_id: PRODUCT_1,
+      p_store_id: STORE_A,
+      p_quantity_delta: -3,
+      p_unit_cost_adjustment: null,
+      p_reason: 'Merma por daño',
+      p_operation_date: null,
+    });
+  });
+
+  it('reenvía la fecha de operación (forward-only locking) íntegra', async () => {
+    h.rpcMock.mockResolvedValueOnce({ data: { success: true, new_stock: 5, new_cost_average: 10 }, error: null });
+    const when = '2026-12-01T15:00:00.000Z';
+    await quickAdjustStock(inventarioCtx(h.session as any), {
+      storeId: STORE_A, productId: PRODUCT_1, quantityDelta: 2,
+      unitCostAdjustment: 9.75, reason: 'Corrección', operationDate: when,
+    });
+    expect(h.rpcMock).toHaveBeenCalledWith('perform_inventory_adjustment', expect.objectContaining({
+      p_operation_date: when,
+      p_unit_cost_adjustment: 9.75,
+    }));
+  });
+
+  it('ERR_BACKDATED_DOCUMENT mantiene su código para el mapeo de la UI', async () => {
+    h.rpcMock.mockResolvedValueOnce({
+      data: null,
+      error: { message: 'ERR_BACKDATED_DOCUMENT: no se puede retroceder en el tiempo operativo' },
+    });
+    await expect(
+      quickAdjustStock(inventarioCtx(h.session as any), {
+        storeId: STORE_A, productId: PRODUCT_1, quantityDelta: 1, reason: 'x',
+      }),
+    ).rejects.toMatchObject({ status: 400, code: 'ERR_BACKDATED_DOCUMENT' });
+  });
+
+  it('RPC sin resultado → ERR_QUERY (nunca un éxito falso)', async () => {
+    h.rpcMock.mockResolvedValueOnce({ data: null, error: null });
+    await expect(
+      quickAdjustStock(inventarioCtx(h.session as any), {
+        storeId: STORE_A, productId: PRODUCT_1, quantityDelta: 1, reason: 'x',
+      }),
+    ).rejects.toMatchObject({ status: 500, code: 'ERR_QUERY' });
+  });
+});
+
+// ── Invariantes de desacoplamiento PILOT-003 ────────────────────────────────
+
+describe('PILOT-003 · invariante de desacoplamiento de la interfaz de ajustes', () => {
+  it('InventoryAdjustmentsView YA NO construye consultas Supabase — consume la puerta', async () => {
+    const fs = await import('fs');
+    const src = fs.readFileSync(
+      'src/components/views/terminal/views/inventory/InventoryAdjustmentsView.tsx',
+      'utf8',
+    );
+    expect(src).not.toMatch(/from ['"]@\/lib\/supabaseClient['"]/);
+    expect(src).not.toMatch(/supabase\.from\(/);
+    expect(src).not.toMatch(/supabase\.rpc\(/);
+    // La tubería nueva: apiFetch hacia la puerta del dominio.
+    expect(src).toContain('/api/inventory/stock/adjustments');
+    expect(src).toContain('/api/inventory/stock/adjustments/confirm');
+    expect(src).toContain('/api/inventory/stock/adjustments/void');
+    expect(src).toContain('/api/inventory/stock/adjustments/products/search');
+    // queryKey histórico preservado.
+    expect(src).toContain("['inventory-adjustments', storeId]");
+  });
+
+  it('useAdjustStock YA NO llama RPCs desde el navegador — puerta + cola offline intacta', async () => {
+    const fs = await import('fs');
+    const src = fs.readFileSync('src/hooks/api/useInventory.ts', 'utf8');
+    // La mutación de ajuste rápido ya no construye supabase.rpc en línea
+    // (la RPC la ejecuta el servidor); la cola offline permanece.
+    expect(src).toContain('/api/inventory/stock/adjustments/quick');
+    expect(src).toContain("addToQueue('adjustment', 'CREATE', params)");
+    // El rpc dinámico restante es exclusivo de Recepciones (register_reception).
+    expect(src).toContain("supabase.rpc(rpcName, params)");
+    expect(src).toContain("const rpcName = 'register_reception'");
+  });
+
+  it('PhysicalInventoryDetail ya no importa supabaseClient dinámicamente para confirmar', async () => {
+    const fs = await import('fs');
+    const src = fs.readFileSync(
+      'src/components/views/terminal/views/physical_inventory/PhysicalInventoryDetail.tsx',
+      'utf8',
+    );
+    expect(src).not.toMatch(/import\(['"]@\/lib\/supabaseClient['"]\)/);
+    // La llamada rpc desaparece del código (las menciones en comentarios
+    // documentales no cuentan).
+    expect(src).not.toMatch(/\.rpc\(['"]confirm_inventory_adjustment['"]/);
+    expect(src).toContain('/api/inventory/stock/adjustments/confirm');
+  });
+
+  it('la puerta de ajustes vive en el Gateway del dominio (una sola puerta)', async () => {
+    const fs = await import('fs');
+    const src = fs.readFileSync('src/server/inventario/service.ts', 'utf8');
+    expect(src).toContain('createAdjustmentDraft');
+    expect(src).toContain('confirmAdjustment');
+    expect(src).toContain('voidAdjustment');
+    expect(src).toContain('quickAdjustStock');
+    // Las RPC existentes siguen siendo la barrera transaccional final.
+    expect(src).toContain('confirm_inventory_adjustment');
+    expect(src).toContain('void_inventory_adjustment');
+    expect(src).toContain('perform_inventory_adjustment');
+  });
+});

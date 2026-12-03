@@ -62,8 +62,11 @@ function chain(result: { data: unknown; error: unknown | null } = { data: AJUSTE
 }
 
 const fromMock = vi.fn();
-vi.mock('@/lib/supabaseClient', () => ({
-  supabase: { from: (...args: unknown[]) => fromMock(...args) },
+// PILOT-003: la vista consume la puerta de datos por apiFetch — el mock
+// intercepta la tubería nueva (el listado llega de /api/inventory/stock/adjustments).
+const apiFetchMock = vi.fn();
+vi.mock('@/lib/api-fetch', () => ({
+  apiFetch: (...args: unknown[]) => apiFetchMock(...args),
 }));
 
 const authState = vi.hoisted(() => ({
@@ -102,7 +105,7 @@ function renderView() {
 beforeEach(() => {
   cleanup();
   window.localStorage.clear();
-  fromMock.mockReset().mockImplementation(() => chain());
+  apiFetchMock.mockReset().mockResolvedValue({ adjustments: AJUSTES });
 });
 
 describe('InventoryAdjustmentsView — toggle tabla/tarjetas (misión 2026-11-07)', () => {

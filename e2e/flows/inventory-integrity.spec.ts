@@ -303,3 +303,353 @@ test.describe('Inventario — flujo UI', () => {
     await deleteTestStore(request, adminToken, store.id);
   });
 });
+
+/**
+ * ADNEGOCIO-ARCH-INVENTORY-PILOT-003 — Gateway de ajustes de inventario.
+ * ============================================================================
+ * Evidencia E2E sobre la infraestructura aislada (CostproE2E). Cobertura:
+ *
+ *   - 401 sin sesión en las 5 rutas nuevas de la puerta (fail-closed).
+ *   - 400 contratos Zod (reason inventado, cantidad fraccionaria, items
+ *     vacíos, uuid malformado) — nada se escribe.
+ *   - 403 manipulación de storeId (clerk sin membresía) en las 4 escrituras
+ *     y el listado — un storeId del navegador NUNCA es prueba.
+ *   - CREACIÓN ATÓMICA (garantías 1-3/6): un borrador de 2 líneas se crea
+ *     completo (1 cabecera + 2 items, stock INTACTO); un borrador con una
+ *     línea inválida NO deja cabecera huérfana (0 escrituras parciales).
+ *   - CONFIRMACIÓN IDEMPOTENTE (garantías 4/7/8): doble confirmación → la
+ *     2ª recibe 409 ERR_NOT_PENDING; el stock se aplica UNA sola vez, un
+ *     único movimiento y una única fila de auditoría ADJUSTMENT_CONFIRMED
+ *     (reintento tras respuesta perdida no duplica efectos).
+ *   - ANULACIÓN (transición pending → voided) sin efecto en stock.
+ *   - Aislamiento multi-tienda: manipular el storeId del body jamás altera
+ *     el documento de la otra tienda.
+ *
+ * La limpieza es por tienda (deleteTestStore → e2e_hard_delete_store
+ * limpia inventory_adjustments/items por store_id) — net-zero del run.
+ * ============================================================================
+ */
+test.describe('Inventario — Gateway de ajustes (PILOT-003)', () => {
+  let gwStore: { id: string; name: string; slug: string };
+  let gwProduct: { id: string; name: string; price: number; cost: number; initialStock: number };
+  let gwProduct2: { id: string; name: string; price: number; cost: number; initialStock: number };
+
+  async function headerCount(): Promise<number> {
+    const rows = await sb.select('inventory_adjustments', `store_id=eq.${gwStore.id}&select=id`);
+    return rows.length;
+  }
+
+  async function itemsOf(adjustmentId: string) {
+    return sb.select('inventory_adjustment_items', `adjustment_id=eq.${adjustmentId}&select=*&order=created_at.asc`);
+  }
+
+  async function confirmedAudits(adjustmentId: string) {
+    return sb.select('audit_logs', `table_name=eq.inventory_adjustments&record_id=eq.${adjustmentId}&action=eq.ADJUSTMENT_CONFIRMED&select=*`);
+  }
+
+  test.beforeAll(async ({ request }: { request: APIRequestContext }) => {
+    const admin = await signIn(ADMIN_EMAIL, ADMIN_PASS);
+    adminToken = admin.token;
+    adminId = admin.userId;
+    const clerk = await signIn(CLERK_EMAIL, CLERK_PASS);
+    clerkToken = clerk.token;
+    gwStore = await createTestStore(request, adminToken, 'INV-GW');
+    gwProduct = await seedProduct(gwStore, {
+      name: 'Producto E2E Gateway Ajustes',
+      price: 100,
+      cost: 60,
+      quantity: INITIAL_STOCK,
+    });
+    gwProduct2 = await seedProduct(gwStore, {
+      name: 'Producto E2E Gateway Ajustes B',
+      price: 50,
+      cost: 30,
+      quantity: 20,
+    });
+  });
+
+  test.afterAll(async ({ request }: { request: APIRequestContext }) => {
+    if (gwStore?.id) {
+      await restoreActiveStore(adminId);
+      await deleteTestStore(request, adminToken, gwStore.id);
+    }
+  });
+
+  test('401 sin sesión en las 5 rutas de la puerta de ajustes', async ({ request }) => {
+    const base = '/api/inventory/stock/adjustments';
+    const dummy = '00000000-0000-0000-0000-000000000001';
+    expect((await request.get(`${base}?storeId=${dummy}`)).status()).toBe(401);
+    expect((await request.post(base, { data: { storeId: dummy, reason: 'OTHER', notes: 'x', items: [] } })).status()).toBe(401);
+    expect((await request.post(`${base}/confirm`, { data: { adjustmentId: dummy, storeId: dummy } })).status()).toBe(401);
+    expect((await request.post(`${base}/void`, { data: { adjustmentId: dummy, storeId: dummy } })).status()).toBe(401);
+    expect((await request.post(`${base}/quick`, { data: { storeId: dummy, productId: dummy, quantityDelta: 1, reason: 'x' } })).status()).toBe(401);
+  });
+
+  test('400 contratos: reason inventado, cantidad fraccionaria, items vacíos, uuid malformado', async ({ request }) => {
+    const headers = apiHeaders(adminToken);
+    const url = '/api/inventory/stock/adjustments';
+    const before = await headerCount();
+
+    const r1 = await request.post(url, {
+      headers, data: { storeId: gwStore.id, reason: 'MOTIVO_INVENTADO', notes: 'x', items: [{ product_id: gwProduct.id, expected_quantity: 1, counted_quantity: 1 }] },
+    });
+    expect(r1.status()).toBe(400);
+
+    const r2 = await request.post(url, {
+      headers, data: { storeId: gwStore.id, reason: 'OTHER', notes: 'x', items: [{ product_id: gwProduct.id, expected_quantity: 2.5, counted_quantity: 3 }] },
+    });
+    expect(r2.status()).toBe(400);
+
+    const r3 = await request.post(url, {
+      headers, data: { storeId: gwStore.id, reason: 'OTHER', notes: 'x', items: [] },
+    });
+    expect(r3.status()).toBe(400);
+
+    const r4 = await request.post(url, {
+      headers, data: { storeId: 'no-uuid', reason: 'OTHER', notes: 'x', items: [{ product_id: gwProduct.id, expected_quantity: 1, counted_quantity: 1 }] },
+    });
+    expect(r4.status()).toBe(400);
+
+    // Nada se escribió (fail-closed de los contratos).
+    expect(await headerCount()).toBe(before);
+  });
+
+  test('403 clerk sin membresía en la tienda solicitada (manipulación de storeId)', async ({ request }) => {
+    const clerkHeaders = apiHeaders(clerkToken);
+    const base = '/api/inventory/stock/adjustments';
+    const dummy = '00000000-0000-0000-0000-000000000001';
+
+    expect((await request.get(`${base}?storeId=${gwStore.id}`, { headers: clerkHeaders })).status()).toBe(403);
+    expect((await request.post(base, {
+      headers: clerkHeaders,
+      data: { storeId: gwStore.id, reason: 'OTHER', notes: 'x', items: [{ product_id: gwProduct.id, expected_quantity: 1, counted_quantity: 1 }] },
+    })).status()).toBe(403);
+    expect((await request.post(`${base}/confirm`, { headers: clerkHeaders, data: { adjustmentId: dummy, storeId: gwStore.id } })).status()).toBe(403);
+    expect((await request.post(`${base}/void`, { headers: clerkHeaders, data: { adjustmentId: dummy, storeId: gwStore.id } })).status()).toBe(403);
+    expect((await request.post(`${base}/quick`, {
+      headers: clerkHeaders, data: { storeId: gwStore.id, productId: gwProduct.id, quantityDelta: 5, reason: 'x' },
+    })).status()).toBe(403);
+
+    // El stock del producto está intacto (ninguna escritura pasó).
+    const inv = await getInventory(gwStore.id, gwProduct.id);
+    expect(num(inv?.quantity)).toBe(INITIAL_STOCK);
+  });
+
+  test('creación atómica: borrador de 2 líneas (2 productos) se crea completo y el stock no se mueve', async ({ request }) => {
+    const headers = apiHeaders(adminToken);
+    const before = await headerCount();
+
+    const res = await request.post('/api/inventory/stock/adjustments', {
+      headers,
+      data: {
+        storeId: gwStore.id,
+        reason: 'STOCKTAKE_SHRINKAGE',
+        notes: 'PILOT-003 — borrador atómico (2 líneas)',
+        items: [
+          { product_id: gwProduct.id, expected_quantity: INITIAL_STOCK, counted_quantity: INITIAL_STOCK - 2 },
+          { product_id: gwProduct2.id, expected_quantity: 20, counted_quantity: 22 },
+        ],
+      },
+    });
+    expect(res.status()).toBe(201);
+    const body = await res.json();
+    expect(body.status).toBe('pending');
+    expect(body.itemsCount).toBe(2);
+
+    // Cabecera y AMBAS líneas existen (la unidad funcional completa).
+    const rows = await sb.select('inventory_adjustments', `store_id=eq.${gwStore.id}&select=*`);
+    const created = rows.find((r: { id: string }) => r.id === body.id);
+    expect(created, 'la cabecera debe existir en DB').toBeTruthy();
+    expect(created!.status).toBe('pending');
+    const items = await itemsOf(body.id);
+    expect(items).toHaveLength(2);
+    expect(items.map((i: { product_id: string }) => i.product_id).sort()).toEqual([gwProduct.id, gwProduct2.id].sort());
+
+    // Garantía: el borrador NO mueve stock.
+    const inv1 = await getInventory(gwStore.id, gwProduct.id);
+    const inv2 = await getInventory(gwStore.id, gwProduct2.id);
+    expect(num(inv1?.quantity)).toBe(INITIAL_STOCK);
+    expect(num(inv2?.quantity)).toBe(20);
+    expect(await headerCount()).toBe(before + 1);
+  });
+
+  test('producto inexistente en una línea → 404 y CERO cabeceras (sin escrituras parciales)', async ({ request }) => {
+    const headers = apiHeaders(adminToken);
+    const before = await headerCount();
+    const ghost = 'eeeeeeee-0000-0000-0000-00000000000e';
+
+    const res = await request.post('/api/inventory/stock/adjustments', {
+      headers,
+      data: {
+        storeId: gwStore.id,
+        reason: 'OTHER',
+        notes: 'PILOT-003 — línea fantasma',
+        items: [
+          { product_id: gwProduct.id, expected_quantity: 1, counted_quantity: 1 },
+          { product_id: ghost, expected_quantity: 1, counted_quantity: 1 },
+        ],
+      },
+    });
+    expect(res.status()).toBe(404);
+    const body = await res.json();
+    expect(body.code).toBe('ERR_NOT_FOUND');
+
+    // La unidad funcional completa se rechazó: ni cabecera ni items.
+    expect(await headerCount()).toBe(before);
+  });
+
+  test('conflicto de duplicados en el contrato → 400 sin escrituras', async ({ request }) => {
+    const headers = apiHeaders(adminToken);
+    const before = await headerCount();
+    const res = await request.post('/api/inventory/stock/adjustments', {
+      headers,
+      data: {
+        storeId: gwStore.id,
+        reason: 'OTHER',
+        notes: 'PILOT-003 — duplicado',
+        items: [
+          { product_id: gwProduct.id, expected_quantity: 1, counted_quantity: 1 },
+          { product_id: gwProduct.id, expected_quantity: 1, counted_quantity: 2 },
+        ],
+      },
+    });
+    expect(res.status()).toBe(400);
+    expect(await headerCount()).toBe(before);
+  });
+
+  test('confirmación idempotente: 200 una vez, 409 el reintento, efectos aplicados UNA vez', async ({ request }) => {
+    test.setTimeout(120_000);
+    const headers = apiHeaders(adminToken);
+    const base = '/api/inventory/stock/adjustments';
+
+    // 1) Borrador que sube +2 al confirmar (counted = expected + 2).
+    const createRes = await request.post(base, {
+      headers,
+      data: {
+        storeId: gwStore.id,
+        reason: 'STOCKTAKE_SURPLUS',
+        notes: 'PILOT-003 — confirmación idempotente',
+        items: [{ product_id: gwProduct.id, expected_quantity: INITIAL_STOCK, counted_quantity: INITIAL_STOCK + 2 }],
+      },
+    });
+    expect(createRes.status()).toBe(201);
+    const draft = await createRes.json();
+
+    // 2) Confirmación #1 → 200 + itemsApplied 1.
+    const c1 = await request.post(`${base}/confirm`, {
+      headers, data: { adjustmentId: draft.id, storeId: gwStore.id },
+    });
+    expect(c1.status()).toBe(200);
+    const c1Body = await c1.json();
+    expect(c1Body.itemsApplied).toBe(1);
+
+    // 3) Efectos EXACTOS: stock +2, UN movimiento, UNA auditoría.
+    const inv = await getInventory(gwStore.id, gwProduct.id);
+    expect(num(inv?.quantity)).toBe(INITIAL_STOCK + 2);
+    const movements = await getStockMovements(gwStore.id, gwProduct.id);
+    const adjMovements = movements.filter((m: { movement_type: string }) => m.movement_type === 'adjustment');
+    expect(adjMovements.filter((m: { quantity_change: unknown }) => num(m.quantity_change) === 2)).toHaveLength(1);
+    const audits = await confirmedAudits(draft.id);
+    expect(audits, 'auditoría ADJUSTMENT_CONFIRMED transaccional').toHaveLength(1);
+
+    // 4) Confirmación #2 (doble clic / reintento tras respuesta perdida) →
+    //    409 ERR_NOT_PENDING y los efectos NO se duplican.
+    const c2 = await request.post(`${base}/confirm`, {
+      headers, data: { adjustmentId: draft.id, storeId: gwStore.id },
+    });
+    expect(c2.status()).toBe(409);
+    const c2Body = await c2.json();
+    expect(c2Body.code).toBe('ERR_NOT_PENDING');
+
+    const inv2 = await getInventory(gwStore.id, gwProduct.id);
+    expect(num(inv2?.quantity)).toBe(INITIAL_STOCK + 2);
+    const movements2 = await getStockMovements(gwStore.id, gwProduct.id);
+    expect(movements2.filter((m: { movement_type: string }) => m.movement_type === 'adjustment' && num(m.quantity_change) === 2)).toHaveLength(1);
+    const audits2 = await confirmedAudits(draft.id);
+    expect(audits2).toHaveLength(1);
+
+    // 5) Estado persistido del documento: confirmed (transición DOC-005).
+    const docRows = await sb.select('inventory_adjustments', `id=eq.${draft.id}&select=status`);
+    expect(docRows[0]?.status).toBe('confirmed');
+  });
+
+  test('anulación: pending → voided sin efecto en stock (round-trip con hard cleanup)', async ({ request }) => {
+    const headers = apiHeaders(adminToken);
+    const base = '/api/inventory/stock/adjustments';
+
+    const createRes = await request.post(base, {
+      headers,
+      data: {
+        storeId: gwStore.id,
+        reason: 'DAMAGED_GOODS',
+        notes: 'PILOT-003 — anulación',
+        items: [{ product_id: gwProduct.id, expected_quantity: INITIAL_STOCK + 2, counted_quantity: INITIAL_STOCK + 5 }],
+      },
+    });
+    expect(createRes.status()).toBe(201);
+    const draft = await createRes.json();
+
+    const v1 = await request.post(`${base}/void`, {
+      headers, data: { adjustmentId: draft.id, storeId: gwStore.id },
+    });
+    expect(v1.status()).toBe(200);
+    const v1Body = await v1.json();
+    expect(v1Body.newStatus).toBe('voided');
+
+    // Reintento → 409 (ya no está pendiente).
+    const v2 = await request.post(`${base}/void`, {
+      headers, data: { adjustmentId: draft.id, storeId: gwStore.id },
+    });
+    expect(v2.status()).toBe(409);
+
+    // El stock NUNCA se movió (los voided no aplican nada).
+    const inv = await getInventory(gwStore.id, gwProduct.id);
+    expect(num(inv?.quantity)).toBe(INITIAL_STOCK + 2);
+
+    const docRows = await sb.select('inventory_adjustments', `id=eq.${draft.id}&select=status`);
+    expect(docRows[0]?.status).toBe('voided');
+
+    // Cleanup del documento anulado (net-zero del run: la tienda se borra en
+    // afterAll vía e2e_hard_delete_store — aquí se verifica el estado antes).
+  });
+
+  test('listado por la puerta refleja los documentos de la tienda con sus items', async ({ request }) => {
+    const headers = apiHeaders(adminToken);
+    const res = await request.get(`/api/inventory/stock/adjustments?storeId=${gwStore.id}`, { headers });
+    expect(res.status()).toBe(200);
+    const body = await res.json();
+    expect(Array.isArray(body.adjustments)).toBe(true);
+    expect(body.adjustments.length).toBeGreaterThanOrEqual(2);
+    const statuses = body.adjustments.map((a: { status: string }) => a.status);
+    expect(statuses).toContain('confirmed');
+    expect(statuses).toContain('voided');
+    const withItems = body.adjustments.find((a: { items?: unknown[] }) => Array.isArray(a.items));
+    expect(withItems, 'los embeds de items llegan por la puerta').toBeTruthy();
+  });
+
+  test('aislamiento multi-tienda: el storeId del body jamás mueve datos de otra tienda', async ({ request }) => {
+    const headers = apiHeaders(adminToken);
+    // gwProduct vive en gwStore; con storeId de la tienda PILOTO A (si existe
+    // en el run) o de un uuid arbitrario, la puerta debe rechazar (404 por
+    // pertenencia de productos) sin escribir nada.
+    const otherStore = process.env.E2E_TEST_STORE_ID || '00000000-0000-0000-0000-00000000000a';
+    const res = await request.post('/api/inventory/stock/adjustments', {
+      headers,
+      data: {
+        storeId: otherStore,
+        reason: 'OTHER',
+        notes: 'PILOT-003 — cross-store',
+        items: [{ product_id: gwProduct.id, expected_quantity: 1, counted_quantity: 1 }],
+      },
+    });
+    // El admin SÍ es miembro de la tienda piloto A (si existe) — el rechazo
+    // viene de la pertenencia del producto (404), nunca una escritura cruzada.
+    expect([403, 404]).toContain(res.status());
+
+    // El producto NO cambió de tienda ni recibió ajuste.
+    const prod = await sb.select('products', `id=eq.${gwProduct.id}&select=store_id,stock_current`);
+    expect(prod[0]?.store_id).toBe(gwStore.id);
+    const inv = await getInventory(gwStore.id, gwProduct.id);
+    expect(num(inv?.quantity)).toBe(INITIAL_STOCK + 2);
+  });
+});

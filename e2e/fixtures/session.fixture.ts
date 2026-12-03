@@ -607,14 +607,24 @@ export interface SeededProduct {
  * Siembra un producto con stock conocido en una tienda de prueba.
  * Es SETUP de datos (no el flujo bajo prueba): las operaciones posteriores
  * (venta, ajuste, transferencia…) pasan por la API/RPC real de la app.
+ *
+ * PILOT-003 (2026-12-04): el insert fija `tenant_id` del run aislado —
+ * higiene de fixtures extendida desde run-env/ensureRunProduct (PILOT-002).
+ * Antes las filas quedaban con tenant NULL (service-role sin la columna):
+ * algo imposible en el flujo real (`products_tenant_insert` exige el tenant
+ * del usuario) y RLS `products_tenant_update` bloqueaba todo update con JWT
+ * de usuario sobre ellas. Los fixtures deben ser tan realistas como los
+ * datos de producción. En modo legacy sin tenant queda como antes (NULL).
  */
 export async function seedProduct(
   store: TestStore,
   opts: { name: string; price: number; cost: number; quantity: number; sku?: string },
 ): Promise<SeededProduct> {
   const sku = opts.sku ?? `E2E80-${testSuffix()}`;
+  const runTenantId = getRunTenantId();
   const [product] = await sb.insert<{ id: string }>('products', [{
     store_id: store.id,
+    ...(runTenantId ? { tenant_id: runTenantId } : {}),
     name: opts.name,
     description: `Producto E2E ${opts.name}`,
     sku,

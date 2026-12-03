@@ -537,60 +537,6 @@
         }
       ]
     },
-    "src/components/views/terminal/views/inventory/InventoryAdjustmentsView.tsx": {
-      "layer": "population",
-      "reason": "Deuda técnica preexistente — línea base CP-ARCH-DATA-GATE-CI-001 (hardening R1: población UI-alcanzable + métodos extraídos + HTTP directo)",
-      "added_by": "cp-arch-data-gate-ci-001",
-      "points": [
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "from",
-          "resource": "inventory_adjustment_items",
-          "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:inventory_adjustment_items",
-          "count": 1
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "from",
-          "resource": "inventory_adjustments",
-          "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:inventory_adjustments",
-          "count": 2
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "from",
-          "resource": "products",
-          "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:products",
-          "count": 1
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "rpc",
-          "resource": "confirm_inventory_adjustment",
-          "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:confirm_inventory_adjustment",
-          "count": 1
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "rpc",
-          "resource": "void_inventory_adjustment",
-          "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:void_inventory_adjustment",
-          "count": 1
-        },
-        {
-          "type": "import-static",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "supabase",
-          "fingerprint": "import-static:src/lib/supabaseClient.ts#supabase:as:supabase",
-          "count": 1
-        }
-      ]
-    },
     "src/components/views/terminal/views/inventory/MaterialRequestFormModal.tsx": {
       "layer": "population",
       "reason": "Deuda técnica preexistente — línea base CP-ARCH-DATA-GATE-CI-001 (hardening R1: población UI-alcanzable + métodos extraídos + HTTP directo)",
@@ -1028,21 +974,6 @@
           "method": "from",
           "resource": "physical_inventory_count_log",
           "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:physical_inventory_count_log",
-          "count": 1
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "rpc",
-          "resource": "confirm_inventory_adjustment",
-          "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:confirm_inventory_adjustment",
-          "count": 1
-        },
-        {
-          "type": "import-dynamic",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "sb",
-          "fingerprint": "import-dynamic:src/lib/supabaseClient.ts#supabase:as:sb",
           "count": 1
         },
         {
@@ -2053,7 +1984,7 @@
           "method": "rpc",
           "resource": "<dinámico>",
           "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:<dinámico>",
-          "count": 2
+          "count": 1
         },
         {
           "type": "import-static",

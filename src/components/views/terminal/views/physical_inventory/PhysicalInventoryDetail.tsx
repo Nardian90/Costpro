@@ -1014,7 +1014,7 @@ function ReconciliationPanel({
 // Panel de AJUSTES — documentos generados
 // ──────────────────────────────────────────────────────────────────────────
 
-function AdjustmentsPanel({ pi, onChanged, canConfirm = false }: { pi: PIHeader; onChanged: () => void; /** R-05/INV-005: gate de gestión (admin|manager|encargado — canAuthorize del padre, espejo del guard server-side 20261126170000). */ canConfirm?: boolean }) {
+function AdjustmentsPanel({ pi, onChanged, canConfirm = false }: { pi: PIHeader & { store_id: string }; onChanged: () => void; /** R-05/INV-005: gate de gestión (admin|manager|encargado — canAuthorize del padre, espejo del guard server-side 20261126170000). */ canConfirm?: boolean }) {
   const queryClient = useQueryClient();
   const links = pi.adjustments || [];
 
@@ -1029,10 +1029,15 @@ function AdjustmentsPanel({ pi, onChanged, canConfirm = false }: { pi: PIHeader;
   const confirmAdjustment = async (adjustmentId: string) => {
     const tid = toast.loading('Confirmando ajuste…');
     try {
-      const { supabase: sb } = await import('@/lib/supabaseClient');
-      const { error } = await sb.rpc('confirm_inventory_adjustment', { p_adjustment_id: adjustmentId });
-      if (error) throw new Error(error.message);
-      toast.success('Ajuste confirmado y aplicado al inventario', { id: tid });
+      // PILOT-003: la confirmación pasa por la puerta de datos del dominio
+      // (misma RPC transaccional server-side confirm_inventory_adjustment —
+      // lock FOR UPDATE + guard INV-005 + stock + kardex + auditoría en una
+      // transacción). El storeId del documento manda en la verificación.
+      const res = await apiFetch<{ itemsApplied: number }>('/api/inventory/stock/adjustments/confirm', {
+        method: 'POST',
+        body: JSON.stringify({ adjustmentId, storeId: pi.store_id }),
+      });
+      toast.success(`Ajuste confirmado y aplicado al inventario (${res.itemsApplied} producto(s))`, { id: tid });
       queryClient.invalidateQueries({ queryKey: ['pi-detail', pi.id] });
       queryClient.invalidateQueries({ queryKey: ['inventory-adjustments'] });
       onChanged();
@@ -1041,6 +1046,8 @@ function AdjustmentsPanel({ pi, onChanged, canConfirm = false }: { pi: PIHeader;
       // R-05/INV-005: mensaje comprensible para el rechazo de autorización
       if (msg.includes('ERR_ADJUSTMENT_CONFIRMATION_NOT_ALLOWED')) {
         toast.error('No autorizado: la confirmación requiere rol de gestión (admin, manager o encargado en esta tienda)', { id: tid });
+      } else if (msg.includes('ERR_NOT_PENDING')) {
+        toast.error('El ajuste ya no está pendiente — refresca la lista', { id: tid });
       } else {
         toast.error('No se pudo confirmar', { id: tid, description: msg });
       }
