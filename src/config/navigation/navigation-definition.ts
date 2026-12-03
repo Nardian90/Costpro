@@ -825,6 +825,23 @@ export const NAVIGATION_SECTIONS: NavEntry[] = [
         type: 'item',
         keywords: ['abc', 'análisis', 'productos', 'clasificación', 'pareto'],
       },
+      {
+        // MISIÓN 2026-12-04 (Parte 2): reporte analítico «Análisis de Servicios
+        // vs. Ventas» — proporción diaria que representan los servicios
+        // recibidos respecto a las ventas del mismo día. Consulta/presentación
+        // pura: NO contabiliza ni altera importes (misión §3.3). Ubicación
+        // oficial: ANÁLISIS (finalidad de gestión, no tabla operativa — la
+        // tabla operativa vive en FINANZAS → Servicios Recibidos, que enlaza
+        // aquí con un acceso directo).
+        id: 'services-vs-sales',
+        label: 'Análisis de Servicios vs. Ventas',
+        description: 'Proporción diaria de los servicios recibidos respecto a las ventas: tabla día a día, % global del período, gráfica de evolución y PDF.',
+        icon: BarChart3,
+        type: 'item',
+        navClass: 'primary',
+        roles: ['admin', 'manager', 'encargado'],
+        keywords: ['análisis servicios', 'servicios vs ventas', 'servicios ventas', 'comisión', 'aduana', 'proporción', 'porcentaje servicios', 'reporte servicios', 'servicios recibidos', 'comparar servicios', 'evolución diaria'],
+      },
       // MISIÓN INTEGRAL 2026-11-22 (§9): «Configuración de Documentos» se
       // trasladó a SISTEMA (su naturaleza es administrativa, no analítica).
       // La entrada se eliminó de ANÁLISIS sin duplicarla; el acceso
@@ -1736,6 +1753,8 @@ export const VALID_VIEWS: Set<string> = new Set([
   // ejecutivo — hoja oficial de ANÁLISIS (antes solo alcanzable desde el botón
   // del Ranking Comercial del Inicio).
   'product-comparison',
+  // MISIÓN 2026-12-04: Análisis de Servicios vs. Ventas (hoja de ANÁLISIS).
+  'services-vs-sales',
   'abc-analysis', 'calculator', 'accounts-payable',
   // CP-INFRA-002: 'bank-reconciliation' retirado del producto activo.
   'punto_venta', 'almacen_gestion', 'almacen_operaciones', 'analitica',
