@@ -6,57 +6,65 @@
 > `docs/audits/ADNEGOCIO-ARCH-INVENTORY-PILOT-002/` (DIAGNOSTICO.md + WORKLOG.md).
 > Convención de nombres: `DDMMAAAA-<tema>.md`.
 
-## Estado de la misión (actualizar en cada cierre de sesión)
+## Estado de la misión: CERRADA Y FUSIONADA ✔
 
 | Campo | Valor |
 |---|---|
 | Misión | ADNEGOCIO-ARCH-INVENTORY-PILOT-002 — InventoryView Visibility Gateway Migration |
-| SHA inicial de `main` | `e6637c1f95256c6ebcff828415b4bc71b0511036` (merge PR #1781, verificado 2026-12-04) |
-| PRs previos fusionados | #1780 (postcss, merge `604942d7b`), #1781 (gateway inventario inc. 1, merge `e6637c1f9`) |
-| Rama de trabajo | `feat/inventario-visibility-gateway-20261204` |
-| Fase actual | Fase A→B (diagnóstico redactado, implementación en curso) |
-| Certificación previa | 7.367 tests aprobados · AST 400 puntos / 132 archivos |
+| SHA inicial de `main` | `e6637c1f95256c6ebcff828415b4bc71b0511036` (merge PR #1781) |
+| **SHA final de `main`** | **`1daa42e5b9f54f960d6c3f0fda4a91f25c07b172`** |
+| PR creado | **#1782** (`feat/inventario-visibility-gateway-20261204`) |
+| Merge SHA del PR | `1daa42e5b9f54f960d6c3f0fda4a91f25c07b172` (método merge commit) |
+| HEAD certificado pre-merge | `c532435ae` — 8/8 checks verdes + E2E aislado 96/96 + Vercel Preview READY |
+| Checks post-merge en main | 6/6 success |
+| Vercel Production | READY (`dpl_919mKGFfsFRi`, sha `1daa42e5b`) |
+| Métricas AST | 400→**392** puntos · 132→**130** archivos · allowlist 563→**550** |
+| Migraciones SQL / producción | NINGUNA aplicada ni incluida |
 
-## Contexto técnico esencial (lo que la siguiente sesión necesita saber)
+## Resumen técnico esencial (lo que la siguiente sesión necesita saber)
 
-1. **Puerta de datos de referencia:** `src/server/inventario/` (contracts.ts + http.ts +
-   service.ts, patrón VALIDAR→AUTORIZAR→EJECUTAR→DEVOLVER, cliente JWT del usuario,
-   `assertStoreAccess` con `canViewStore`, errores `ERR_*` estables). Rutas:
-   `/api/inventory/stock/**` (7 operaciones de lectura del incremento 1).
-2. **Alcance del incremento 2 (esta misión):** eliminar de la interfaz de InventoryView
-   (a) los 6 updates directos de visibilidad sobre `products`
-   (`visible_en_tienda`, `price_visible`, `stock_visible`, `on_promotion` — single ×4 +
-   bulk ×2, en `src/components/views/terminal/views/inventory/InventoryView.tsx`
-   líneas ~579-875), (b) la inserción de `audit_logs` con cliente ADMIN desde el
-   navegador (`getSupabaseAdminSafe` import dinámico), y (c) las 2 lecturas directas de
-   `useProductFCStatus.ts` (`product_cost_sheets` + `store_cost_templates`).
-3. **Semántica de autorización vigente (NO cambiar):** RLS `products_tenant_update`
-   (tenant + is_admin() O membresía activa de la tienda del producto). Cualquier
-   miembro activo de la tienda puede togglear visibilidad hoy — la puerta replica esa
-   población vía `canViewStore` y RLS queda como barrera final. NO introducir
-   `canManageStore` (restringiría reglas de negocio).
-4. **Auditoría:** solo el toggle single de `visible_en_tienda` audita hoy
-   (`product_visibility_on/off`, metadata {product_name, visible}). La auditoría migra
-   al servidor (patrón `auditSafe`/auditService de recepciones — cliente admin
-   LEGÍTIMO solo server-side). Bulk de `visible_en_tienda` pasa a auditar por producto
-   (mejora de trazabilidad documentada; los otros 3 flags siguen sin auditar — paridad).
-5. **Fuera de alcance explícito:** ajustes de inventario (`useAdjustStock` →
-   incremento 003), editor de productos (EditProductModal/useUpdateProduct/
-   catalogService — dominio Catálogo), recepciones (useRegisterReception).
-6. **Métricas AST esperadas:** InventoryView 5 puntos → 0; useProductFCStatus 3
-   puntos → 0. Allowlist: prune oficial de las entradas retiradas.
-7. **Riesgos conocidos heredados:** evaluador PostCSS de Turbopack en Vercel
-   (reintento vía API si falla); gate CP-BRA-001 exige sección de reglas de negocio en
-   el cuerpo del PR; workflows degradados (`branches: ain...]` — no tocar).
-8. **Entorno:** bun 1.3.14 exacto; PM2 `costpro` en :3000 (health `/api/health`);
-   .env principal restaurado al cierre; E2E SOLO contra CostproE2E
-   (ref lguovmvrozxgssupkwpf) con swap `.env.e2e-run` y guard net-zero.
-   Credenciales: usar el prompt de inicio del propietario (nunca commitearlas).
+1. **Qué se migró**: los 6 updates de visibilidad de InventoryView (single ×4 flags +
+   bulk ×2) → `PATCH/POST /api/inventory/stock/products/visibility[/bulk]`; el insert de
+   `audit_logs` con cliente admin desde el navegador (era código muerto: la service key
+   no existe en el bundle → ahora audita el servidor con el actor de la sesión); y las 2
+   lecturas de `useProductFCStatus` → `GET .../products/fc-data` + `GET .../cost-template`.
+2. **Semántica preservada**: autorización con `canViewStore` (misma población que RLS
+   `products_tenant_update`, sin estrechar), flags = operativos de la fila LOCAL por
+   tienda (maestro intacto), queryKeys e invalidaciones intactos, UX intacta.
+   Mejoras fail-closed documentadas: filtro id+store_id en el origen, 404 ERR_NOT_FOUND
+   en vez de éxito silencioso, tope 500 bulk, rate limit en escrituras.
+3. **Reglas CP-BRA-001 declaradas en el PR**: CAT-001, TEN-001 (preservadas), DOC-005
+   (reforzada). El gate EXIGE IDs válidos del catálogo — texto sin IDs no pasa.
+4. **Hallazgo E2E importante**: los fixtures sembraban productos con `tenant_id NULL`
+   (service-role sin tenant) — RLS bloquea todo update de user-JWT sobre filas sin
+   tenant. `run-env.ts/ensureRunProduct` YA está corregido (siembra con tenant del run);
+   `session.fixture.ts/seedProduct` QUEDA PENDIENTE (ningún test actual lo necesita;
+   el incremento 003 debe extender el fix si prueba updates de products con JWT).
+5. **Próximo incremento**: `ADNEGOCIO-ARCH-INVENTORY-PILOT-003` — ajustes de inventario
+   server-side atómicos (`useAdjustStock` → `perform_inventory_adjustment` RPC directa;
+   `InventoryAdjustmentsView` hace 2 INSERT sin transacción). Leer
+   `docs/audits/ADNEGOCIO-ARCH-INVENTORY-PILOT-001/DIAGNOSTICO.md` §6 (matriz ajustes) y
+   el WORKLOG de PILOT-002 (hallazgos tenant/fixtures).
+6. **Riesgos heredados**: evaluador PostCSS de Turbopack en Vercel (previews no
+   deterministas; reintento vía API); workflows con `branches: ain...]` degradados
+   (pendiente del propietario); **key E2E local rotada** (`E2E_SUPABASE_SERVICE_ROLE_KEY`
+   rechazada por el proyecto aislado — el E2E local queda bloqueado hasta que el
+   propietario rote la credencial del prompt de sesión; CI usa sus propios secrets y no
+   está afectado).
+7. **Entorno**: bun 1.3.14 exacto; PM2 `costpro` en :3000 con el .env PRINCIPAL
+   (health OK); E2E SOLO contra CostproE2E (lguovmvrozxgssupkwpf); nunca commitear
+   credenciales (el diff del PR se escaneó: 0 coincidencias).
 
 ## Bitácora de sesiones
 
-### 2026-12-04 (sesión 1 — esta sesión)
-- Verificado `main` @ `e6637c1f9`; PRs #1780/#1781 fusionados; docs de PILOT-001 leídos.
-- Diagnóstico PILOT-002 completado (matriz por operación en
-  `docs/audits/ADNEGOCIO-ARCH-INVENTORY-PILOT-002/DIAGNOSTICO.md`).
-- [En curso] Implementación del incremento 2. Ver WORKLOG canónico para el detalle.
+### 2026-12-04 (sesión 1 — misión completa)
+- Fase A: estado real verificado (main @ e6637c1f9; PRs #1780/#1781 merged; AST 400/132).
+  Diagnóstico PILOT-002 con matriz por operación (8 puntos AST en 2 archivos).
+- Fases B+C: 4 operaciones nuevas en `src/server/inventario/` + 4 rutas API; UI migrada
+  (InventoryView + useProductFCStatus sin acceso Supabase).
+- Fase D: +22 unit, +11 E2E; suite local 7374/0 por directorios; gates AST/TS verdes;
+  E2E local bloqueado por key rotada (CI lo validó: 96/96).
+- Fase E: diff revisado (14 archivos de la misión, 0 secretos, 0 accesos nuevos).
+- Fase F: PR #1782 → 2 fixes intermedios (TS2578; fixture tenant E2E) → HEAD c532435ae
+  8/8 verde → merge `1daa42e5b` → post-merge 6/6 + Vercel Production READY.
+- Documentación: DIAGNOSTICO.md + WORKLOG.md canónicos actualizados; este worklog raíz.
