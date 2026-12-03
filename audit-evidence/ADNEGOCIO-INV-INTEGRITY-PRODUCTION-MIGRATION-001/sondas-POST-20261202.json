@@ -1,0 +1,88 @@
+{
+  "identidad": {
+    "db": "postgres",
+    "usr": "postgres",
+    "version": "PostgreSQL 17.6 on aarch64-unknown-linux-gnu, compiled by gcc (GCC) 13.2.0, 64-bit",
+    "server_utc": "2026-12-02 20:06:54.612804"
+  },
+  "schema_migrations": {
+    "total": 12,
+    "max_version": "20260615000003",
+    "filas_20261202000000": 0
+  },
+  "ledger": {
+    "total": 88,
+    "ultima_fila": {
+      "version": "20261202000000",
+      "status": "applied",
+      "applied_at": "2026-12-02 20:05:05.245998+00"
+    },
+    "filas_20261202000000": 1
+  },
+  "sync_product_stock": {
+    "sha256_prosrc": "699593edb13084db45f3e917f95da272e0741f6c9ffe8a7c72c72710132daab2",
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "proconfig": [
+      "search_path=public, pg_temp"
+    ],
+    "prosecdef": true,
+    "owner": "postgres",
+    "comment": "ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: stock del producto = balance_after del movimiento recién insertado (NEW) — elimina el empate arbitrario de la re-consulta ORDER BY movement_date DESC, created_at DESC cuando una transacción inserta varios movimientos del mismo producto.",
+    "md5_functiondef": "42f40258f9bef6932802a3afed08822e",
+    "tiene_NEW_balance_after": true,
+    "tiene_reconsulta_antigua": false,
+    "functiondef": "CREATE OR REPLACE FUNCTION public.sync_product_stock()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\nBEGIN\n    -- Bypass durante restauración\n    IF current_setting('app.restore_mode', true) = 'true' THEN\n        RETURN NEW;\n    END IF;\n\n    -- ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001: el stock del producto es el\n    -- saldo tras ESTE movimiento (calculado por fn_sync_inventory_on_movement\n    -- sobre el inventario ya actualizado). La re-consulta anterior resolvía\n    -- empates de (movement_date, created_at) de forma arbitraria cuando una\n    -- misma transacción insertaba varios movimientos del mismo producto\n    -- (p. ej. recepciones multilínea) → products.stock_current quedaba\n    -- desfasado de inventory.quantity.\n    UPDATE public.products\n    SET stock_current = COALESCE(NEW.balance_after, stock_current)\n    WHERE id = NEW.product_id;\n\n    RETURN NEW;\nEND;\n$function$\n"
+  },
+  "fn_sync_inventory_on_movement": {
+    "sha256_prosrc": "13b6572e5ab60799f9a3e0ec3ab498576b7ec52e67ff18489f14536ac5aea6af",
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "proconfig": [
+      "search_path=public, pg_temp"
+    ],
+    "prosecdef": true,
+    "owner": "postgres",
+    "comment": "FIX H-01 (20260820000007): Valida store_id coincide con products.store_id.\n   Rechaza movimientos cross-store con ERR_STORE_MISMATCH."
+  },
+  "triggers_stock_movements": [
+    {
+      "tgname": "tr_sync_inventory_after_movement",
+      "def": "CREATE TRIGGER tr_sync_inventory_after_movement BEFORE INSERT ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION fn_sync_inventory_on_movement()",
+      "tgenabled": "O"
+    },
+    {
+      "tgname": "trg_auto_kardex",
+      "def": "CREATE TRIGGER trg_auto_kardex AFTER INSERT ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION auto_kardex_on_stock_movement()",
+      "tgenabled": "O"
+    },
+    {
+      "tgname": "trg_cp_infra_020_block_truncate",
+      "def": "CREATE TRIGGER trg_cp_infra_020_block_truncate BEFORE TRUNCATE ON public.stock_movements FOR EACH STATEMENT EXECUTE FUNCTION block_truncate()",
+      "tgenabled": "A"
+    },
+    {
+      "tgname": "trg_sync_product_stock",
+      "def": "CREATE TRIGGER trg_sync_product_stock AFTER INSERT ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION sync_product_stock()",
+      "tgenabled": "O"
+    }
+  ],
+  "conteos": {
+    "products": 452,
+    "inventory": 350,
+    "stock_movements": 2002,
+    "stores": 5,
+    "transactions": 1055
+  },
+  "desfases_stock": 0,
+  "empates_24h": 0,
+  "balance_after_null": 0,
+  "duplicados_inventory": 0,
+  "alcance_excluido": {
+    "update_vale_salida_pending_existe": false,
+    "columna_payment_status_existe": 0
+  },
+  "meta": {
+    "generado_utc": "2026-12-02T20:07:25.870Z",
+    "ref_objetivo": "wthkddeleylijmonclxg",
+    "guard": "solo SELECT/WITH; ALLOW_PROD=read-only exigido"
+  }
+}

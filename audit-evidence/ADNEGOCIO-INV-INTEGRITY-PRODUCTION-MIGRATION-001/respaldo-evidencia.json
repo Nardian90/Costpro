@@ -1,0 +1,41 @@
+{
+  "control": "FASE 1 - Respaldo/restauracion conforme a politica (CP-INFRA-020)",
+  "mision": "ADNEGOCIO-INV-INTEGRITY-PRODUCTION-EXECUTION-AND-CLOSURE-001",
+  "fecha_utc": "2026-12-02T19:52:02Z",
+  "tipo": "Salva completa cifrada fresca de produccion, tomada minutos antes de la aplicacion de la migracion 20261202000000",
+  "verificacion_directa": {
+    "metodo": "pg_dump 17.12 custom format (-Fc -Z 6) contra produccion via session pooler IPv4 aws-1-us-east-1.pooler.supabase.com:5432 (usuario postgres.wthkddeleylijmonclxg)",
+    "exit_code": 0,
+    "db_size_reportada": "115 MB",
+    "archivo_dump": "costproBD_full_20261202T1952Z.dump",
+    "sha256_dump": "93655450bb6439ad1e653f55beddef483718e9600d5c73758ec5b4d7f617fe81",
+    "archivo_cifrado": "costproBD_full_20261202T1952Z_pgdump.zip",
+    "cifrado": "ZIP con passphrase designada por el propietario en su protocolo de salvas (no registrada en este expediente por contener credencial)",
+    "sha256_zip": "c57767daf42ffef62a96a15a6e071609256406176ad57edafbbc2d338a90f515",
+    "integridad_zip": "unzip -t OK, sin errores",
+    "toc": {
+      "archivo": "costproBD_full_20261202T1952Z_TOC.txt",
+      "entries": 4923,
+      "secciones_table_data": 235,
+      "dumped_from": "PostgreSQL 17.6",
+      "dumped_by": "pg_dump 17.12",
+      "formato": "CUSTOM"
+    },
+    "alcance": "Base completa de produccion (todos los esquemas accesibles por el usuario postgres: datos + esquema public, supabase_migrations, audit, etc.)",
+    "disponibilidad": "Archivo local en download/respaldos-prod/ y legible (TOC verificado con pg_restore -l exit 0); passphrase en poder del propietario"
+  },
+  "respaldos_gestionados_supabase": {
+    "backups": [],
+    "pitr_enabled": false,
+    "walg_enabled": true,
+    "lectura": "GET /v1/projects/wthkddeleylijmonclxg/database/backups devolvio lista vacia (plan Free sin snapshots gestionados listables) - por eso la verificacion directa exige salva fresca propia"
+  },
+  "politica_aplicable": [
+    "docs/OPERATIONS/PROCESO_CAMBIOS_PRODUCCION.md - censo de filas con cada respaldo (CP-INFRA-020 T5)",
+    "docs/BACKUP_RESTORE_FINAL.md - runbook de restauracion (restore_store_backup / app.restore_mode)",
+    "Protocolo de salvas del propietario (pg_dump + zip cifrado con passphrase designada)"
+  ],
+  "punto_de_restauracion_aplicable": "Salva completa 2026-12-02T19:52:02Z, anterior a la aplicacion de la migracion 20261202000000 y coherente con los conteos PRE (products 452 / inventory 350 / stock_movements 2002, capturados 19:51:50 UTC). Restauracion segun docs/BACKUP_RESTORE_FINAL.md; para revertir el DDL de la funcion existe ademas el rollback verbatim probado (SHA-256 691b9360...).",
+  "limitaciones_documentadas": "La verificacion de integridad se limita a exit 0 del pg_dump + TOC legible + prueba zip + censo de filas; no se realizo restauracion completa en servidor local (sandbox sin postgres server ni root). El zip usa cifrado ZipCrypto estandar segun protocolo del propietario (se reitera la recomendacion de rotar la passphrase tras la filtracion historica del prompt).",
+  "sin_secretos": true
+}
