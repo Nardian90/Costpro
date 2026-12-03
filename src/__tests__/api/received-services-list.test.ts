@@ -81,7 +81,7 @@ function makeListResult(rows: any[], count: number) {
 
 describe('GET /api/received-services/list — autorización y validación', () => {
   it('sin store_id → 400', async () => {
-    const res = await GET(makeReq({ from: '2026-12-01', to: '2026-12-31' }), null as any);
+    const res = await GET(makeReq({ from: '2026-12-01', to: '2026-12-31' }));
     expect(res.status).toBe(400);
   });
 
@@ -89,7 +89,7 @@ describe('GET /api/received-services/list — autorización y validación', () =
     canViewStoreMock.value = false;
     const { chain, state } = makeDb();
     dbMock.client = chain;
-    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-31' }), null as any);
+    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-31' }));
     expect(res.status).toBe(403);
     expect(state.applied).toHaveLength(0);
   });
@@ -97,9 +97,9 @@ describe('GET /api/received-services/list — autorización y validación', () =
   it('rango inválido (from > to o formato no ISO) → 400', async () => {
     const { chain } = makeDb();
     dbMock.client = chain;
-    const r1 = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-31', to: '2026-12-01' }), null as any);
+    const r1 = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-31', to: '2026-12-01' }));
     expect(r1.status).toBe(400);
-    const r2 = await GET(makeReq({ store_id: UUID_STORE, from: '2026/12/01', to: '2026-12-31' }), null as any);
+    const r2 = await GET(makeReq({ store_id: UUID_STORE, from: '2026/12/01', to: '2026-12-31' }));
     expect(r2.status).toBe(400);
   });
 
@@ -107,7 +107,7 @@ describe('GET /api/received-services/list — autorización y validación', () =
     const { chain, state } = makeDb();
     dbMock.client = chain;
     state.rows = []; state.count = 0;
-    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-31', status: 'DROP TABLE' }), null as any);
+    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-31', status: 'DROP TABLE' }));
     expect(res.status).toBe(200);
     const eqs = state.applied.filter((a: any) => a.op === 'eq').map((a: any) => a.args[0]);
     expect(eqs).not.toContain('status');
@@ -116,7 +116,7 @@ describe('GET /api/received-services/list — autorización y validación', () =
   it('type_ids con UUID inválido → 400', async () => {
     const { chain } = makeDb();
     dbMock.client = chain;
-    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-31', type_ids: 'no-uuid' }), null as any);
+    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-31', type_ids: 'no-uuid' }));
     expect(res.status).toBe(400);
   });
 });
@@ -130,7 +130,7 @@ describe('GET /api/received-services/list — criterios de filtrado y paginació
     const res = await GET(makeReq({
       store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-31',
       status: 'active', page: '2', pageSize: '25',
-    }), null as any);
+    }));
     expect(res.status).toBe(200);
     const ops = state.applied;
     // Consulta de página: store, rango de service_date, status
@@ -159,7 +159,7 @@ describe('GET /api/received-services/list — criterios de filtrado y paginació
       { id: 'c', total_amount: 20, currency: 'USD' },
     ];
     state.count = 3;
-    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-31' }), null as any);
+    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-31' }));
     const json = await res.json();
     expect(json.totals.byCurrency['CUP'].total).toBe(1500);
     expect(json.totals.byCurrency['CUP'].count).toBe(2);
@@ -174,7 +174,7 @@ describe('GET /api/received-services/list — criterios de filtrado y paginació
     await GET(makeReq({
       store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-31',
       type_ids: UUID_TYPE, search: 'ENT-1,(*)',
-    }), null as any);
+    }));
     const inOp = state.applied.find((a: any) => a.op === 'in');
     expect(inOp.args[0]).toBe('service_type_id');
     expect(inOp.args[1]).toEqual([UUID_TYPE]);
@@ -202,7 +202,7 @@ describe('GET /api/received-services/list — criterios de filtrado y paginació
     // 5) stores → name
     // El mock genérico devuelve state.rows en 1-2; los .in() de links y el
     // stores nameSingle devuelven vacíos/sin error.
-    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-31', all: '1' }), null as any);
+    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-31', all: '1' }));
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.data).toHaveLength(2);

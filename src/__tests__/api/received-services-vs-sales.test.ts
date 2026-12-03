@@ -78,23 +78,23 @@ describe('GET /api/received-services/vs-sales — autorización y validación', 
     canViewStoreMock.value = false;
     const db = makeTableDb({});
     dbMock.client = db.client;
-    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-31' }), null as any);
+    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-31' }));
     expect(res.status).toBe(403);
   });
 
   it('rango inválido → 400; período > 400 días → 400', async () => {
     const db = makeTableDb({});
     dbMock.client = db.client;
-    const r1 = await GET(makeReq({ store_id: UUID_STORE, from: '2026-13-01', to: '2026-12-31' }), null as any);
+    const r1 = await GET(makeReq({ store_id: UUID_STORE, from: '2026-13-01', to: '2026-12-31' }));
     expect(r1.status).toBe(400);
-    const r2 = await GET(makeReq({ store_id: UUID_STORE, from: '2024-01-01', to: '2026-12-31' }), null as any);
+    const r2 = await GET(makeReq({ store_id: UUID_STORE, from: '2024-01-01', to: '2026-12-31' }));
     expect(r2.status).toBe(400);
   });
 
   it('type_ids inválido → 400', async () => {
     const db = makeTableDb({});
     dbMock.client = db.client;
-    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-31', type_ids: 'zzz' }), null as any);
+    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-31', type_ids: 'zzz' }));
     expect(res.status).toBe(400);
   });
 });
@@ -126,7 +126,7 @@ describe('GET /api/received-services/vs-sales — criterios y cálculo', () => {
       stores: { single: { name: 'Tienda Central' } },
     });
     dbMock.client = db.client;
-    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-03' }), null as any);
+    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-03' }));
     expect(res.status).toBe(200);
     const svcOps = db.state.appliedByTable['received_services'];
     expect(svcOps.some((a: any) => a.op === 'eq' && a.args[0] === 'status' && a.args[1] === 'active')).toBe(true);
@@ -150,7 +150,7 @@ describe('GET /api/received-services/vs-sales — criterios y cálculo', () => {
       stores: { single: { name: 'Tienda Central' } },
     });
     dbMock.client = db.client;
-    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-03' }), null as any);
+    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-03' }));
     const json = await res.json();
     const d1 = json.days.find((x: any) => x.date === '2026-12-01');
     expect(d1.servicesCup).toBe(12500);
@@ -176,7 +176,7 @@ describe('GET /api/received-services/vs-sales — criterios y cálculo', () => {
       stores: { single: { name: 'Tienda Central' } },
     });
     dbMock.client = db.client;
-    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-03', type_ids: UUID_TYPE_COMISION }), null as any);
+    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-03', type_ids: UUID_TYPE_COMISION }));
     const json = await res.json();
     const inOp = db.state.appliedByTable['received_services'].find((a: any) => a.op === 'in');
     expect(inOp.args).toEqual(['service_type_id', [UUID_TYPE_COMISION]]);
@@ -197,7 +197,7 @@ describe('GET /api/received-services/vs-sales — criterios y cálculo', () => {
       stores: { single: { name: 'Tienda Central' } },
     });
     dbMock.client = db.client;
-    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-31' }), null as any);
+    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-31' }));
     const json = await res.json();
     expect(json.warnings.salesWithoutRateCount).toBe(1);
     expect(json.warnings.message).toContain('sin tasa de cambio válida');
@@ -215,7 +215,7 @@ describe('GET /api/received-services/vs-sales — criterios y cálculo', () => {
       stores: { single: { name: 'T' } },
     });
     dbMock.client = db.client;
-    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-03' }), null as any);
+    const res = await GET(makeReq({ store_id: UUID_STORE, from: '2026-12-01', to: '2026-12-03' }));
     const json = await res.json();
     const d1 = json.days.find((x: any) => x.date === '2026-12-01');
     expect(d1.salesCup).toBe(999);

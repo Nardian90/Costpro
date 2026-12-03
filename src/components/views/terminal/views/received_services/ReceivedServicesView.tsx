@@ -32,7 +32,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { buildReceivedServicesPdf } from './received-services-pdf';
-import { currentMonthRange, ALLOWED_PAGE_SIZES, totalPages as totalPagesOf } from '@/lib/received-services/report-model';
+import { currentMonthRange, ALLOWED_PAGE_SIZES, totalPages as totalPagesOf, type ServiceDocLink } from '@/lib/received-services/report-model';
 import PaymentRowsEditor, {
   newPaymentRow, rowsCupTotal, rowsToPayload, rowsAreValid, payRowsFingerprint,
   type PaymentEditorRow,
@@ -96,6 +96,9 @@ export interface ReceivedService {
   supplier_tax_id?: string | null;
   supplier_phone?: string | null;
   supplier_address?: string | null;
+  // MISIÓN 2026-12-04 §1.3: documentos vinculados resueltos por el API
+  // (recepciones ENT-… / órdenes OP-…) — misma forma del modelo puro.
+  links?: ServiceDocLink[];
 }
 
 const SERVICE_ICONS: Record<string, any> = {
