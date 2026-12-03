@@ -33,6 +33,11 @@ let adminId: string;
 let clerkToken: string;
 let store: { id: string; name: string; slug: string };
 let product: { id: string; name: string; price: number; cost: number; initialStock: number };
+/** PILOT-003: piloto A de la corrida, capturado por el describe 1 — el bloque
+ * de ajustes lo REUTILIZA para NO consumir un slot de la alternancia
+ * reuse A/B de createTestStore (desplazaría la paridad de los specs
+ * posteriores, p. ej. POS: ver createTestStore «reuseAlternate++ % 2»). */
+let pilotStoreA: { id: string; name: string; slug: string } | null = null;
 
 const INITIAL_STOCK = 50;
 
@@ -76,6 +81,7 @@ test.afterAll(async ({ request }: { request: APIRequestContext }) => {
 test.describe('Inventario — ajustes e integridad de stock', () => {
   test.beforeAll(async ({ request }: { request: APIRequestContext }) => {
     store = await createTestStore(request, adminToken, 'INV');
+    pilotStoreA = store;
     product = await seedProduct(store, {
       name: 'Producto E2E Inventario',
       price: 100,
@@ -333,14 +339,18 @@ test.describe('Inventario — flujo UI', () => {
  *   - Aislamiento multi-tienda: manipular el storeId del body jamás altera
  *     el documento de la otra tienda.
  *
- * La limpieza es por tienda (deleteTestStore → e2e_hard_delete_store
- * limpia inventory_adjustments/items por store_id) — net-zero del run.
+ * La limpieza es EXPLÍCITA por artefacto creado (documentos de ajuste por id
+ * + cleanupProducts de los productos sembrados) — net-zero DENTRO del piloto
+ * A compartido, sin consumir slots de la alternancia reuse A/B.
  * ============================================================================
  */
 test.describe('Inventario — Gateway de ajustes (PILOT-003)', () => {
   let gwStore: { id: string; name: string; slug: string };
   let gwProduct: { id: string; name: string; price: number; cost: number; initialStock: number };
   let gwProduct2: { id: string; name: string; price: number; cost: number; initialStock: number };
+  /** Documentos de ajuste creados por este bloque — se eliminan en afterAll
+   * (items + cabecera) para dejar el piloto A sin residuos propios. */
+  const createdAdjustmentIds: string[] = [];
 
   async function headerCount(): Promise<number> {
     const rows = await sb.select('inventory_adjustments', `store_id=eq.${gwStore.id}&select=id`);
@@ -357,13 +367,18 @@ test.describe('Inventario — Gateway de ajustes (PILOT-003)', () => {
     return sb.select('audit_logs', `table_name=eq.inventory_adjustments&record_id=eq.${adjustmentId}&action=eq.ADJUSTMENT_CONFIRMED&select=*`);
   }
 
-  test.beforeAll(async ({ request }: { request: APIRequestContext }) => {
+  test.beforeAll(async () => {
     const admin = await signIn(ADMIN_EMAIL, ADMIN_PASS);
     adminToken = admin.token;
     adminId = admin.userId;
     const clerk = await signIn(CLERK_EMAIL, CLERK_PASS);
     clerkToken = clerk.token;
-    gwStore = await createTestStore(request, adminToken, 'INV-GW');
+    // PILOTO A de la corrida (capturado por el describe 1) — SIN createTestStore:
+    // consumir un slot de la alternancia reuse A/B desplaza la paridad de los
+    // specs posteriores (POS operaría en el piloto B y su producto «extranjero»
+    // dejaría de serlo — firma observada en las corridas 47209814830/47215346112).
+    if (!pilotStoreA) throw new Error('[PILOT-003] el piloto A de la corrida no fue capturado por el describe 1');
+    gwStore = pilotStoreA;
     gwProduct = await seedProduct(gwStore, {
       name: 'Producto E2E Gateway Ajustes',
       price: 100,
@@ -378,11 +393,18 @@ test.describe('Inventario — Gateway de ajustes (PILOT-003)', () => {
     });
   });
 
-  test.afterAll(async ({ request }: { request: APIRequestContext }) => {
-    if (gwStore?.id) {
-      await restoreActiveStore(adminId);
-      await deleteTestStore(request, adminToken, gwStore.id);
+  test.afterAll(async () => {
+    // Net-zero dentro del piloto compartido: MIS residuos, nada más.
+    if (createdAdjustmentIds.length > 0) {
+      const list = createdAdjustmentIds.map((id) => `"${id}"`).join(',');
+      await sb.delete('inventory_adjustment_items', `adjustment_id=in.(${list})`).catch(() => {});
+      await sb.delete('inventory_adjustments', `id=in.(${list})`).catch(() => {});
     }
+    const myProducts = [gwProduct?.id, gwProduct2?.id].filter(Boolean) as string[];
+    if (gwStore?.id && myProducts.length > 0) {
+      await cleanupProducts(gwStore.id, myProducts).catch(() => {});
+    }
+    if (adminId) await restoreActiveStore(adminId).catch(() => {});
   });
 
   test('401 sin sesión en las 5 rutas de la puerta de ajustes', async ({ request }) => {
@@ -473,6 +495,7 @@ test.describe('Inventario — Gateway de ajustes (PILOT-003)', () => {
     }
     expect(res.status()).toBe(201);
     const body = await res.json();
+    createdAdjustmentIds.push(body.id);
     expect(body.status).toBe('pending');
     expect(body.itemsCount).toBe(2);
 
@@ -554,6 +577,7 @@ test.describe('Inventario — Gateway de ajustes (PILOT-003)', () => {
     });
     expect(createRes.status()).toBe(201);
     const draft = await createRes.json();
+    createdAdjustmentIds.push(draft.id);
 
     // 2) Confirmación #1 → 200 + itemsApplied 1.
     const c1 = await request.post(`${base}/confirm`, {
@@ -608,6 +632,7 @@ test.describe('Inventario — Gateway de ajustes (PILOT-003)', () => {
     });
     expect(createRes.status()).toBe(201);
     const draft = await createRes.json();
+    createdAdjustmentIds.push(draft.id);
 
     const v1 = await request.post(`${base}/void`, {
       headers, data: { adjustmentId: draft.id, storeId: gwStore.id },
