@@ -116,18 +116,72 @@ verificado contra GitHub API) · **Agente:** sesión autónoma autorizada por el
 ## FASE F — PR, integración y cierre
 
 - Rama: `feat/inventario-visibility-gateway-20261204`.
-- PR: ver «Estado del PR» abajo (se completa al crear).
-- Post-merge (SHA final, checks de main, Vercel Production): se certifica y
-  registra tras el merge — ver la sección de certificación añadida al cierre.
+- **PR #1782**: https://github.com/Nardian90/Costpro/pull/1782
+- Cuerpo con sección «Reglas de negocio afectadas (CP-BRA-001)» declarando
+  **CAT-001, TEN-001, DOC-005** (preservadas; DOC-005 reforzada), clasificación
+  de pruebas, evidencias de aislamiento y métricas AST.
+
+### Cronología de integración (verificada)
+
+1. HEAD inicial `bcfb2dc56` → push + PR #1782.
+2. HEAD `4dac99c2a` (docs worklog): **fallo CP-BRA-001** — la sección de reglas
+   no declaraba IDs válidos del catálogo (el texto describía la preservación
+   pero sin IDs). Resuelto actualizando el cuerpo del PR con el formato del
+   catálogo (mismo mecanismo que la misión anterior) + re-run del workflow.
+3. HEAD `7857ceb7f` (fix TS2578: directiva `@ts-expect-error` sin uso — Zod
+   `parse` acepta `unknown`, el rechazo del flag no-booleano es runtime): CI
+   verde en TypeCheck, pero **E2E aislado falló 2/96** (los round-trips de
+   visibilidad: 404/updatedCount 0).
+4. **Causa raíz del fallo E2E (hallazgo real):** los productos piloto del run
+   se sembraban vía service-role SIN `tenant_id` → filas con tenant NULL — algo
+   imposible en el flujo real (`products_tenant_insert` exige el tenant del
+   usuario). RLS `products_tenant_update` (USING `tenant_id =
+   current_user_tenant_id()`) bloquea todo update de JWT de usuario sobre filas
+   sin tenant → 0 filas → 404 del gateway (comportamiento CORRECTO fail-closed;
+   era el fixture el irreal). Ningún test anterior lo había expuesto porque
+   ninguna suite actualizaba `products` con JWT de usuario (usaban rutas
+   service-role/RPC).
+5. HEAD final `c532435ae` (fix fixture: `ensureRunProduct` ahora siembra con
+   `tenant_id` del run — filas tan realistas como las de producción).
+
+### Certificación del HEAD exacto `c532435ae` (antes del merge)
+
+| Check | Resultado |
+|---|---|
+| TypeCheck + Lint + Unit Tests + Build (incluye CP-BRA-001) | ✓ success |
+| Unit & Integration Tests | ✓ success |
+| Security Audit | ✓ success |
+| TypeScript Security Checks | ✓ success |
+| UI Supabase Direct Access Gate | ✓ success |
+| Allowlist Review | ✓ success |
+| E2E Aislado (CostproE2E) | ✓ **96/96 passed, 0 failed, 0 flaky** (incluye los 11 tests PILOT-002: 401×4, 400×3, 403 manipulación storeId×4 rutas, 404 producto ajeno, round-trip single/bulk con restauración, lecturas FC) |
+| Vercel Preview | READY (`dpl_ARZaMsbGKC6Mm`, sha c532435ae) |
+
+(Nota: los heads intermedios 4dac99c2a/bcfb2dc56 tuvieron deploys de preview
+ERROR por el crash no determinista del evaluador PostCSS de Turbopack
+documentado en PILOT-001; el head final compiló READY sin reintento.)
+
+### Merge y certificación de main
+
+- **PR #1782 fusionado** (método merge commit): merge SHA
+  **`1daa42e5b9f54f960d6c3f0fda4a91f25c07b172`**.
+- **Nuevo HEAD de main:** `1daa42e5b`.
+- **Checks post-merge en main `1daa42e5b`: 6/6 success** (TypeCheck+Lint+Unit+Build,
+  Unit & Integration, Security Audit, TypeScript Security, UI Supabase Gate,
+  Allowlist Review).
+- **Vercel Production:** deployment `dpl_919mKGFfsFRi` del merge `1daa42e5b` →
+  **READY**.
+- Repositorio local sincronizado y limpio; servidor PM2 con el .env PRINCIPAL
+  (health 200); gate AST en main: **392 puntos / 130 archivos, PASSED**.
+- Producción NO tocada (sin migraciones SQL, sin cambios RLS, sin operaciones
+  contra datos productivos).
 
 ## Estado del PR
 
-- **PR #1782**: `feat/inventario-visibility-gateway-20261204` @ `bcfb2dc56` → `main`.
-  https://github.com/Nardian90/Costpro/pull/1782
-- Cuerpo completo con sección «Reglas de negocio afectadas (CP-BRA-001)»,
-  clasificación de pruebas, evidencias de aislamiento y métricas AST.
-- Checks al momento de este registro: en curso (se certifica el HEAD exacto
-  antes del merge; ver sección de certificación post-merge).
+- **PR #1782**: https://github.com/Nardian90/Costpro/pull/1782 —
+  **closed/merged** (merge SHA `1daa42e5b9f54f960d6c3f0fda4a91f25c07b172`).
+  Cronología de heads: `bcfb2dc56` → `4dac99c2a` (docs) → `7857ceb7f`
+  (fix TS2578) → `c532435ae` (fix fixture E2E, HEAD certificado y fusionado).
 
 ## Métricas AST comparadas
 
@@ -159,10 +213,26 @@ verificado contra GitHub API) · **Agente:** sesión autónoma autorizada por el
 
 - Evaluador PostCSS de Turbopack en Vercel (vercel/next.js #97292): previews
   pueden fallar de forma no determinista (~54 s); reintento vía API del mismo
-  SHA (mecanismo validado en PILOT-001).
-- Gate CP-BRA-001: exige la sección de reglas de negocio en el cuerpo del PR.
+  SHA (mecanismo validado en PILOT-001). Se reprodujo en los heads intermedios
+  de este PR (4dac99c2a/bcfb2dc56); el head final compiló sin reintento.
+- Gate CP-BRA-001: exige la sección de reglas con IDs VÁLIDOS del catálogo
+  (CAT/TEN/DOC/INV/…) — describir la preservación sin IDs no pasa el gate.
 - Workflows con triggers degradados (`branches: ain...]`) — no tocar (fuera de
   alcance; reparación pendiente del propietario).
-- Key E2E local rotada (ver FASE D): el E2E aislado local quedó bloqueado hasta
-  que el propietario actualice la credencial del prompt de sesión; CI no está
-  afectado (usa sus propios secrets).
+- **Key E2E local rotada**: la `E2E_SUPABASE_SERVICE_ROLE_KEY` del prompt de
+  sesión fue rechazada por el proyecto aislado (401 «Invalid API key»). El
+  E2E aislado LOCAL queda bloqueado hasta que el propietario actualice la
+  credencial; CI no está afectado (usa los secrets del environment
+  `e2e-isolated`, verificados verdes en este PR).
+
+## Deuda técnica identificada en esta misión (para siguientes incrementos)
+
+1. **Fixture E2E `session.fixture.ts` (`seedProduct`)**: siembra productos sin
+   `tenant_id` (igual que lo hacía run-env antes del fix). Ningún test actual
+   lo necesita (las suites actualizan vía service-role/RPC), pero el incremento
+   003 u otros que prueben updates de `products` con JWT de usuario deberán
+   extender el fix (plumbing del tenant por `createTestStore`/`TestStore`).
+2. `useProductFCStatus` ya sirve de la puerta, pero `CatalogView` sigue con su
+   propio acceso directo a catálogo (dominio Catálogo — piloto propio).
+3. La misión 003 (ajustes atómicos) debe leer el DIAGNOSTICO PILOT-001 §6
+   (filas de ajustes) y este WORKLOG (hallazgo del tenant en fixtures).
