@@ -46,6 +46,12 @@ import {
   setProductVisibilitySchema,
   setProductsVisibilityBulkSchema,
   getProductsFCDataSchema,
+  listAdjustmentsSchema,
+  createAdjustmentDraftSchema,
+  confirmAdjustmentSchema,
+  voidAdjustmentSchema,
+  quickAdjustStockSchema,
+  searchAdjustmentProductsSchema,
 } from './contracts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -705,4 +711,424 @@ export async function getStoreCostTemplate(
 
   if (error) throw queryError(error, 'No se pudo consultar la plantilla de costo');
   return { costTemplate: (data as Record<string, unknown> | null) ?? null };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// INCREMENTO 3 (ADNEGOCIO-ARCH-INVENTORY-PILOT-003) — ajustes de inventario.
+// Migra las escrituras del flujo de ajustes al servidor:
+//  - W1 crear borrador: era 2 INSERT independientes del navegador (cabecera +
+//    líneas SIN transacción). Aquí: UNA SOLA unidad transaccional vía la RPC
+//    create_inventory_adjustment_draft (migración 20261204150000, SECURITY
+//    INVOKER — cabecera y líneas en una transacción; si una línea falla, NADA
+//    se crea). RLS de ambas tablas aplica con el JWT del usuario; sin cliente
+//    privilegiado. Evidencia E2E: el insert anidado PostgREST NO es viable en
+//    este esquema (CI 47203315558) — el plan B del diagnóstico es la RPC.
+//  - W2/W5 confirmar, W3 anular, W4 ajuste rápido: las RPC existentes
+//    (confirm_inventory_adjustment / void_inventory_adjustment /
+//    perform_inventory_adjustment) ya son transacciones reales de la base de
+//    datos (FOR UPDATE + estados fail-closed + auditoría transaccional). La
+//    puerta las invoca con el JWT del usuario y NO las reimplementa: la
+//    barrera final sigue siendo la misma que hoy.
+//  - L1 listado y L2 búsqueda: mismas columnas/filtros/órdenes que la vista.
+//
+// Semántica preservada (ver DIAGNOSTICO PILOT-003 §3-§5):
+//  - El actor real lo fija el SERVIDOR (auth.uid() dentro de las RPC /
+//    created_by = sesión). El p_user_id del navegador ya no viaja (para la
+//    RPC de ajuste rápido, la firma exige p_user_id y lo toma de la sesión —
+//    para callers authenticated la RPC siempre usa auth.uid(), v2_12_9).
+//  - Autorización: assertStoreAccess (membresía activa) como pre-verificación
+//    + los guards internos de las RPC (has_store_role_as / has_store_access_as)
+//    como barrera final, acotados a la tienda DEL DOCUMENTO.
+//  - Transiciones de estado: trigger V2.11 + checks de las RPC intactos
+//    (pending → confirmed|voided|reversed; nada se ejecuta fuera de estado).
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Selección EXACTA del listado histórico de InventoryAdjustmentsView. */
+const ADJUSTMENTS_LIST_SELECT =
+  '*, items:inventory_adjustment_items(*, products(name, sku)), creator:profiles!fk_created_by(full_name), source_physical_inventory:physical_inventories(pi_number, cutoff_date, blind_mode)';
+
+/**
+ * Listado de ajustes documentales (100 recientes por defecto) — misma
+ * selección, mismo orden y mismo filtro de tienda que el queryFn histórico.
+ */
+export async function listAdjustments(
+  ctx: InventarioCtx,
+  input: { storeId: string; limit?: number },
+): Promise<{ adjustments: Record<string, unknown>[] }> {
+  const p = listAdjustmentsSchema.parse(input);
+  assertStoreAccess(ctx, p.storeId);
+
+  const { data, error } = await ctx.db
+    .from('inventory_adjustments')
+    .select(ADJUSTMENTS_LIST_SELECT)
+    .eq('store_id', p.storeId)
+    .order('created_at', { ascending: false })
+    .limit(p.limit);
+
+  if (error) throw queryError(error, 'No se pudieron consultar los ajustes');
+  return { adjustments: (data as Record<string, unknown>[]) || [] };
+}
+
+/** Columnas de la búsqueda de productos del modal de ajuste. */
+const ADJUSTMENT_SEARCH_COLUMNS = 'id, name, sku, stock_current, cost_average';
+
+/**
+ * Búsqueda de productos (nombre/SKU) para el modal de creación de ajustes.
+ * El término del navegador NUNCA se interpola crudo en el filtro `or()`:
+ * se le retiran los caracteres que PostgREST interpreta (`,`, `(`, `)`, `%`)
+ * — paridad con los términos normales y fail-closed ante filtros manipulados.
+ */
+export async function searchAdjustmentProducts(
+  ctx: InventarioCtx,
+  input: { storeId: string; searchTerm: string; limit?: number },
+): Promise<{ products: Record<string, unknown>[] }> {
+  const p = searchAdjustmentProductsSchema.parse(input);
+  assertStoreAccess(ctx, p.storeId);
+
+  const sanitized = p.searchTerm.replace(/[,()%]/g, ' ').trim();
+  if (!sanitized) {
+    return { products: [] };
+  }
+
+  const { data, error } = await ctx.db
+    .from('products')
+    .select(ADJUSTMENT_SEARCH_COLUMNS)
+    .eq('store_id', p.storeId)
+    .or(`name.ilike.%${sanitized}%,sku.ilike.%${sanitized}%`)
+    .limit(p.limit);
+
+  if (error) throw queryError(error, 'No se pudo buscar productos');
+  return { products: (data as Record<string, unknown>[]) || [] };
+}
+
+/**
+ * Estado mínimo que la puerta necesita de un ajuste antes de una operación
+ * de estado (fail-closed con errores limpios; la SELECT está acotada por RLS
+  * a las tiendas del usuario — un documento ajeno NO revela su existencia).
+ */
+const ADJUSTMENT_STATE_SELECT = 'id, store_id, status';
+
+/**
+ * Carga el estado de un ajuste con RLS y verifica coherencia con el storeId
+ * declarado: 404 si no es visible (inexistente o de otra tienda), 403 si el
+ * storeId del navegador apunta a otra tienda con acceso del usuario (el
+ * documento manda — un storeId del navegador nunca redefine la autorización).
+ */
+async function loadAdjustmentState(
+  ctx: InventarioCtx,
+  adjustmentId: string,
+  storeId: string,
+): Promise<{ id: string; store_id: string; status: string }> {
+  const { data, error } = await ctx.db
+    .from('inventory_adjustments')
+    .select(ADJUSTMENT_STATE_SELECT)
+    .eq('id', adjustmentId)
+    .maybeSingle();
+
+  if (error) throw queryError(error, 'No se pudo consultar el ajuste');
+  if (!data) {
+    throw new InventarioError(
+      404,
+      'ERR_NOT_FOUND',
+      'El ajuste no existe (o pertenece a otra tienda)',
+    );
+  }
+  const row = data as { id: string; store_id: string; status: string };
+  if (row.store_id !== storeId) {
+    throw new InventarioError(
+      403,
+      'ERR_UNAUTHORIZED',
+      'El ajuste no pertenece a la tienda indicada',
+    );
+  }
+  return row;
+}
+
+/**
+ * Traduce el error de una RPC de ajustes a InventarioError con código
+ * estable — el MENSAJE original se preserva íntegro porque la UI mapea
+ * marcadores conocidos (ERR_ADJUSTMENT_CONFIRMATION_NOT_ALLOWED,
+ * ERR_NOT_PENDING, ERR_BACKDATED_DOCUMENT) a textos comprensibles.
+ */
+function rpcAdjustmentError(error: { message?: string } | null | undefined, fallback: string): InventarioError {
+  const msg = error?.message || fallback;
+  if (msg.includes('ERR_ADJUSTMENT_CONFIRMATION_NOT_ALLOWED')) {
+    return new InventarioError(403, 'ERR_ADJUSTMENT_CONFIRMATION_NOT_ALLOWED', msg);
+  }
+  if (msg.includes('ERR_NOT_PENDING')) {
+    return new InventarioError(409, 'ERR_NOT_PENDING', msg);
+  }
+  if (msg.includes('ERR_UNAUTHENTICATED')) {
+    return new InventarioError(401, 'ERR_UNAUTHENTICATED', msg);
+  }
+  if (msg.includes('ERR_UNAUTHORIZED')) {
+    return new InventarioError(403, 'ERR_UNAUTHORIZED', msg);
+  }
+  if (msg.includes('ERR_ADJUSTMENT_NOT_FOUND')) {
+    return new InventarioError(404, 'ERR_ADJUSTMENT_NOT_FOUND', msg);
+  }
+  if (msg.includes('ERR_PRODUCT_NOT_FOUND_IN_STORE') || msg.includes('ERR_INSUFFICIENT_STOCK')) {
+    return new InventarioError(400, 'ERR_VALIDATION', msg);
+  }
+  if (msg.includes('ERR_BACKDATED_DOCUMENT') || msg.includes('validate_operation_date')) {
+    return new InventarioError(400, 'ERR_BACKDATED_DOCUMENT', msg);
+  }
+  return queryError(error, fallback);
+}
+
+/**
+ * Crea el borrador de ajuste como UNA SOLA unidad transaccional vía la RPC
+ * `create_inventory_adjustment_draft` (migración 20261204150000, SECURITY
+ * INVOKER): cabecera + líneas dentro de UNA transacción de PostgreSQL — un
+ * fallo en cualquier punto revierte TODO; jamás cabeceras huérfanas
+ * (garantías 1-3 y 6 de la misión). El actor real es auth.uid() dentro de la
+ * RPC; las políticas RLS de ambas tablas aplican con el JWT del usuario.
+ *
+ * Verificaciones previas en la puerta (fail-closed con errores limpios, la
+ * única mutación sigue siendo la RPC): membresía de la tienda
+ * (assertStoreAccess) y pertenencia de productos a la tienda.
+ *
+ * VENTANA DE DESPLIEGUE (degradación documentada, patrón Recepciones):
+ * mientras la migración 20261204150000 no esté aplicada en PRODUCCIÓN
+ * (pendiente de autorización explícita del propietario — misión §7), la RPC
+ * no existe allí (PostgREST PGRST202) y la puerta degrada a la secuencia con
+ * limpieza compensatoria (cabecera → líneas; si las líneas fallan, la
+ * cabecera se elimina). El mismo flujo en el proyecto E2E aislado y en
+ * cualquier entorno con la migración aplicada corre SIEMPRE la unidad
+ * transaccional. El fallback queda registrado con logger.error para su
+ * seguimiento; NO es una simulación de atomicidad aceptada como solución,
+ * sino la degradación transitoria hasta la aplicación del SQL por el
+ * propietario.
+ */
+export async function createAdjustmentDraft(
+  ctx: InventarioCtx,
+  input: {
+    storeId: string;
+    reason: 'STOCKTAKE_SHRINKAGE' | 'STOCKTAKE_SURPLUS' | 'DAMAGED_GOODS' | 'OTHER';
+    notes: string;
+    items: Array<{ product_id: string; expected_quantity: number; counted_quantity: number }>;
+  },
+): Promise<{ id: string; status: string; itemsCount: number; atomic: boolean }> {
+  const p = createAdjustmentDraftSchema.parse(input);
+  assertStoreAccess(ctx, p.storeId);
+
+  // Verificación de pertenencia de productos (SELECT acotada por RLS; una
+  // lista incompleta ⇒ producto ajeno o inexistente).
+  const productIds = p.items.map((i) => i.product_id);
+  const { data: owned, error: ownedErr } = await ctx.db
+    .from('products')
+    .select('id')
+    .eq('store_id', p.storeId)
+    .in('id', productIds);
+  if (ownedErr) throw queryError(ownedErr, 'No se pudieron validar los productos del ajuste');
+  const ownedIds = new Set(((owned as Array<{ id: string }>) || []).map((r) => r.id));
+  const missing = productIds.filter((id) => !ownedIds.has(id));
+  if (missing.length > 0) {
+    throw new InventarioError(
+      404,
+      'ERR_NOT_FOUND',
+      'Hay productos que no existen en la tienda indicada (o no tienes acceso a ellos)',
+    );
+  }
+
+  // Unidad transaccional (PILOT-003): la RPC crea cabecera + líneas en una
+  // transacción con el actor de la sesión.
+  const { data, error } = await ctx.db.rpc('create_inventory_adjustment_draft', {
+    p_store_id: p.storeId,
+    p_reason: p.reason,
+    p_notes: p.notes,
+    p_items: p.items,
+  });
+
+  if (!error && data) {
+    const row = data as { id: string; status: string; items_count: number };
+    return { id: row.id, status: row.status, itemsCount: Number(row.items_count ?? p.items.length), atomic: true };
+  }
+
+  // Ventana de despliegue: la RPC aún no existe en este entorno (PGRST202) →
+  // degradación documentada al patrón Recepciones (secuencia con limpieza
+  // compensatoria). El fallo de las líneas elimina la cabecera (sin huérfanos
+  // persistentes) y el error se propaga.
+  const code = (error as { code?: string } | null)?.code ?? '';
+  if (code === 'PGRST202' || (error?.message || '').includes('Could not find the function')) {
+    logger.error('INVENTORY', 'ADJUSTMENT_DRAFT_RPC_MISSING_FALLBACK', {
+      storeId: p.storeId,
+      items: p.items.length,
+      motivo: 'create_inventory_adjustment_draft no existe en este entorno (migración 20261204150000 pendiente de aplicación)',
+    });
+    return createAdjustmentDraftFallback(ctx, p);
+  }
+
+  throw rpcAdjustmentError(error, 'No se pudo crear el borrador del ajuste');
+}
+
+/**
+ * Degradación transitoria (patrón Recepciones, misma secuencia que la puerta
+ * de borradores de recepciones): cabecera → líneas; si las líneas fallan, la
+ * cabecera se elimina (limpieza compensatoria) y el error se propaga. Solo se
+ * alcanza mientras la RPC transaccional no esté aplicada en el entorno.
+ */
+async function createAdjustmentDraftFallback(
+  ctx: InventarioCtx,
+  p: { storeId: string; reason: string; notes: string; items: Array<{ product_id: string; expected_quantity: number; counted_quantity: number }> },
+): Promise<{ id: string; status: string; itemsCount: number; atomic: boolean }> {
+  const { data: adj, error: headerErr } = await ctx.db
+    .from('inventory_adjustments')
+    .insert({
+      store_id: p.storeId,
+      created_by: ctx.session.user.id,
+      status: 'pending',
+      reason: p.reason,
+      notes: p.notes,
+    })
+    .select('id, status')
+    .single();
+  if (headerErr || !adj) throw queryError(headerErr, 'No se pudo crear el borrador del ajuste');
+
+  const { error: itemsErr } = await ctx.db.from('inventory_adjustment_items').insert(
+    p.items.map((i) => ({
+      adjustment_id: (adj as { id: string }).id,
+      product_id: i.product_id,
+      expected_quantity: i.expected_quantity,
+      counted_quantity: i.counted_quantity,
+    })),
+  );
+  if (itemsErr) {
+    // Limpieza compensatoria: la unidad funcional no queda a medias.
+    await ctx.db.from('inventory_adjustments').delete().eq('id', (adj as { id: string }).id);
+    throw queryError(itemsErr, 'No se pudo crear el borrador del ajuste');
+  }
+  return {
+    id: (adj as { id: string }).id,
+    status: (adj as { status: string }).status,
+    itemsCount: p.items.length,
+    atomic: false,
+  };
+}
+
+/** Respuesta de la RPC confirm_inventory_adjustment (jsonb). */
+interface ConfirmAdjustmentResult {
+  status: string;
+  id: string;
+  items_applied: number;
+}
+
+/**
+ * Confirma un ajuste pendiente — la RPC `confirm_inventory_adjustment`
+ * (migración 20261126170000, INV-005) ejecuta DENTRO de su propia
+ * transacción: lock FOR UPDATE, guard de rol de gestión en la tienda del
+ * documento, aplicación de stock + kardex por línea, cambio de estado y
+ * auditoría `ADJUSTMENT_CONFIRMED` (un fallo de auditoría revierte todo).
+ * La puerta verifica membresía y estado ANTES (errores limpios) y reenvía la
+ * decisión a la RPC con el JWT del usuario (que re-verifica todo post-lock).
+ * El actor registrado es `auth.uid()` — no se reenvía p_user_id del navegador.
+ */
+export async function confirmAdjustment(
+  ctx: InventarioCtx,
+  input: { adjustmentId: string; storeId: string },
+): Promise<{ status: string; id: string; itemsApplied: number }> {
+  const p = confirmAdjustmentSchema.parse(input);
+  assertStoreAccess(ctx, p.storeId);
+
+  const adj = await loadAdjustmentState(ctx, p.adjustmentId, p.storeId);
+  if (adj.status !== 'pending') {
+    throw new InventarioError(
+      409,
+      'ERR_NOT_PENDING',
+      `El ajuste ya no está pendiente (estado actual: ${adj.status}) — refresca la lista`,
+    );
+  }
+
+  const { data, error } = await ctx.db.rpc('confirm_inventory_adjustment', {
+    p_adjustment_id: p.adjustmentId,
+  });
+  if (error) throw rpcAdjustmentError(error, 'No se pudo confirmar el ajuste');
+
+  const result = (data as ConfirmAdjustmentResult) || { status: 'success', id: p.adjustmentId, items_applied: 0 };
+  return {
+    status: result.status,
+    id: result.id ?? p.adjustmentId,
+    itemsApplied: Number(result.items_applied ?? 0),
+  };
+}
+
+/**
+ * Anula un ajuste pendiente (sin efecto en stock) — la RPC
+ * `void_inventory_adjustment` mantiene su transacción, lock y guard de
+ * acceso por tienda del documento. Paridad estricta: sin auditoría nueva
+ * (la RPC vigente no audita la anulación).
+ */
+export async function voidAdjustment(
+  ctx: InventarioCtx,
+  input: { adjustmentId: string; storeId: string },
+): Promise<{ status: string; id: string; newStatus: string }> {
+  const p = voidAdjustmentSchema.parse(input);
+  assertStoreAccess(ctx, p.storeId);
+
+  await loadAdjustmentState(ctx, p.adjustmentId, p.storeId);
+
+  const { data, error } = await ctx.db.rpc('void_inventory_adjustment', {
+    p_adjustment_id: p.adjustmentId,
+  });
+  if (error) throw rpcAdjustmentError(error, 'No se pudo anular el ajuste');
+
+  const result = (data as { status?: string; id?: string; new_status?: string }) || {};
+  return {
+    status: result.status ?? 'success',
+    id: result.id ?? p.adjustmentId,
+    newStatus: result.new_status ?? 'voided',
+  };
+}
+
+/** Respuesta de la RPC perform_inventory_adjustment (contrato vigente v2.5.5). */
+interface PerformAdjustmentResult {
+  success: boolean;
+  new_stock: number;
+  new_cost_average: number;
+}
+
+/**
+ * Ajuste rápido de un producto — MISMA RPC canónica que el flujo online
+ * histórico y que la cola offline (/api/sync/batch case `adjustment`), con
+ * los MISMOS parámetros p_* (el contrato quickAdjustStockSchema espeja
+ * performInventoryAdjustmentParamsSchema). p_user_id viaja desde la SESIÓN
+ * del servidor (la firma de la RPC lo exige para la resolución de overloads;
+ * para callers authenticated la RPC siempre usa auth.uid() desde v2_12_9 —
+ * el valor no altera el actor efectivo). La fecha de operación viaja íntegra
+ * para el forward-only locking.
+ */
+export async function quickAdjustStock(
+  ctx: InventarioCtx,
+  input: {
+    storeId: string;
+    productId: string;
+    quantityDelta: number;
+    unitCostAdjustment?: number | null;
+    reason: string;
+    operationDate?: string;
+  },
+): Promise<{ success: boolean; new_stock: number; new_cost_average: number }> {
+  const p = quickAdjustStockSchema.parse(input);
+  assertStoreAccess(ctx, p.storeId);
+
+  const { data, error } = await ctx.db.rpc('perform_inventory_adjustment', {
+    p_product_id: p.productId,
+    p_store_id: p.storeId,
+    p_user_id: ctx.session.user.id,
+    p_quantity_delta: p.quantityDelta,
+    p_unit_cost_adjustment: p.unitCostAdjustment ?? null,
+    p_reason: p.reason,
+    p_operation_date: p.operationDate ?? null,
+  });
+  if (error) throw rpcAdjustmentError(error, 'No se pudo aplicar el ajuste de inventario');
+
+  const result = (data as PerformAdjustmentResult) || null;
+  if (!result) {
+    throw new InventarioError(500, 'ERR_QUERY', 'La RPC de ajuste no devolvió resultado');
+  }
+  return {
+    success: Boolean(result.success),
+    new_stock: Number(result.new_stock),
+    new_cost_average: Number(result.new_cost_average),
+  };
 }

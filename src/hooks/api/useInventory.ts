@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient, useInfiniteQuery, useSuspenseInfiniteQuery } from '@tanstack/react-query';
+import { PostgrestError } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabaseClient';
 import { uuidRegex as isUuidRegex } from '@/validation/schemas';
 import { validateRPCArrayResponse, validateRPCResponse } from '@/lib/rpc-validator';
@@ -122,7 +123,11 @@ export function useAdjustStock() {
   return useMutation({
     mutationFn: async (rawInput: z.input<typeof adjustStockInputSchema>) => {
       const input = adjustStockInputSchema.parse(rawInput);
-      const rpcName = 'perform_inventory_adjustment';
+
+      // PILOT-003: misma validación de params p_* (paridad con la cola
+      // offline), pero el flujo ONLINE corre por la puerta de datos — la RPC
+      // perform_inventory_adjustment la ejecuta el servidor con el actor de
+      // la sesión (el p_user_id del navegador ya no viaja).
       const params = performInventoryAdjustmentParamsSchema.parse({
         p_product_id: input.productId,
         p_store_id: input.storeId,
@@ -138,8 +143,42 @@ export function useAdjustStock() {
         return await addToQueue('adjustment', 'CREATE', params);
       }
 
-      const data = await withLogging<any>(rpcName, params, () => supabase.rpc(rpcName, params));
-      return await validateRPCResponse(data, inventoryAdjustmentResponseSchema, rpcName);
+      // PUERTA DE INVENTARIO (ADNEGOCIO-ARCH-INVENTORY-PILOT-003): misma RPC
+      // canónica server-side (perform_inventory_adjustment — unidad
+      // transaccional con FOR UPDATE + validate_operation_date + WAC),
+      // mismos parámetros p_*; solo cambia la tubería. withLogging se
+      // conserva (SQL preview del inspector + serialización de errores)
+      // adaptando la respuesta del gateway a la forma {data, error}.
+      const result = await withLogging('perform_inventory_adjustment', params, async () => {
+        try {
+          const res = await apiFetch<{ success: boolean; new_stock: number; new_cost_average: number }>(
+            '/api/inventory/stock/adjustments/quick',
+            {
+              method: 'POST',
+              body: JSON.stringify({
+                storeId: input.storeId,
+                productId: input.productId,
+                quantityDelta: input.quantityDelta,
+                unitCostAdjustment: input.unitCostAdjustment,
+                reason: input.reason,
+                operationDate: input.operationDate,
+              }),
+            },
+          );
+          return { data: res, error: null };
+        } catch (e) {
+          // apiFetch lanza Error con el mensaje/código del gateway — se
+          // presenta como error de RPC (misma serialización que el flujo
+          // histórico para la UI y los logs).
+          const message = e instanceof Error ? e.message : String(e);
+          return {
+            data: null,
+            error: new PostgrestError({ message, details: '', hint: '', code: '' }),
+          };
+        }
+      });
+      // Misma validación Zod de defensa en profundidad que el flujo histórico.
+      return inventoryAdjustmentResponseSchema.parse(result);
     },
     onSuccess: async (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['products'] });

@@ -1,0 +1,29 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "next-env.d.ts",
+    "src/server/inventario/contracts.ts",
+    "src/server/inventario/service.ts",
+    "src/server/inventario/http.ts",
+    "src/app/api/inventory/stock/adjustments/route.ts",
+    "src/app/api/inventory/stock/adjustments/confirm/route.ts",
+    "src/app/api/inventory/stock/adjustments/void/route.ts",
+    "src/app/api/inventory/stock/adjustments/quick/route.ts",
+    "src/app/api/inventory/stock/adjustments/products/search/route.ts",
+    "src/app/api/inventory/stock/products/visibility/route.ts",
+    "src/components/views/terminal/views/inventory/InventoryAdjustmentsView.tsx",
+    "src/components/views/terminal/views/inventory/InventoryView.tsx",
+    "src/components/views/terminal/views/physical_inventory/PhysicalInventoryDetail.tsx",
+    "src/hooks/api/useInventory.ts",
+    "src/hooks/api/useDuplicateDocumentV2.ts",
+    "e2e/fixtures/session.fixture.ts",
+    "e2e/flows/inventory-integrity.spec.ts",
+    "e2e/fixtures/run-env.ts",
+    "e2e/fixtures/protected-resources.ts",
+    "src/__tests__/server/inventario-gateway.test.ts",
+    "src/__tests__/components/adjustments-toggle-tabla.test.tsx"
+  ]
+}

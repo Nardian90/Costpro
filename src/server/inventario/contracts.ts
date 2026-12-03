@@ -178,6 +178,109 @@ export const getProductsFCDataSchema = z.object({
   productIds: z.array(uuidLoose).min(1, 'Se requiere al menos un producto').max(200, 'Máximo 200 productos por lote'),
 });
 
+// ═══════════════════════════════════════════════════════════════════════════
+// INCREMENTO 3 (ADNEGOCIO-ARCH-INVENTORY-PILOT-003) — ajustes de inventario:
+// escrituras server-side atómicas + lecturas de la vista de ajustes.
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Enum canónico de la columna `reason` (tipo DB `inventory_adjustment_reason`,
+ * migración 20240801). La vista mapea el texto libre del usuario a este enum
+ * (mapReasonToEnum) — el contrato solo acepta los 4 valores válidos.
+ */
+export const adjustmentReasonSchema = z.enum([
+  'STOCKTAKE_SHRINKAGE',
+  'STOCKTAKE_SURPLUS',
+  'DAMAGED_GOODS',
+  'OTHER',
+]);
+
+/**
+ * Listado de ajustes documentales de la tienda — espejo del queryFn de
+ * InventoryAdjustmentsView (100 recientes, mismo orden descendente).
+ */
+export const listAdjustmentsSchema = z.object({
+  storeId: uuidLoose,
+  limit: z.coerce.number().int().min(1).max(100).default(100),
+});
+
+/** Línea de un borrador de ajuste — cantidades ENTERAS (columnas INT de la tabla). */
+export const adjustmentItemInputSchema = z.object({
+  product_id: uuidLoose,
+  expected_quantity: z
+    .number()
+    .int('La cantidad esperada debe ser un número entero')
+    .min(0)
+    .max(1_000_000),
+  counted_quantity: z
+    .number()
+    .int('La cantidad contada debe ser un número entero')
+    .min(0)
+    .max(1_000_000),
+});
+
+/**
+ * Creación de un borrador de ajuste — UNA unidad funcional (cabecera + N
+ * líneas). El gateway la ejecuta como UNA sola escritura transaccional
+ * (insert anidado PostgREST: cabecera y líneas en un statement, o no se crea
+ * nada). Los productos se verifican en el servidor (pertenencia a la tienda)
+ * y las cantidades no se aceptan fraccionarias (columnas INT).
+ */
+export const createAdjustmentDraftSchema = z
+  .object({
+    storeId: uuidLoose,
+    reason: adjustmentReasonSchema,
+    notes: z.string().trim().min(1, 'La descripción del ajuste es obligatoria').max(1000),
+    items: z
+      .array(adjustmentItemInputSchema)
+      .min(1, 'Añade al menos 1 producto')
+      .max(200, 'Máximo 200 productos por ajuste'),
+  })
+  .refine(
+    (p) => new Set(p.items.map((i) => i.product_id)).size === p.items.length,
+    { message: 'Cada producto solo puede aparecer una vez en el ajuste' },
+  );
+
+/**
+ * Confirmación de un ajuste — {adjustmentId, storeId}. El storeId sirve para
+ * la pre-autorización del gateway; la barrera FINAL es la RPC
+ * confirm_inventory_adjustment (rol de gestión INV-005 + estado pending +
+ * auditoría transaccional dentro de su propia transacción).
+ */
+export const confirmAdjustmentSchema = z.object({
+  adjustmentId: uuidLoose,
+  storeId: uuidLoose,
+});
+
+/** Anulación de un ajuste pendiente (sin efecto en stock) — mismo patrón. */
+export const voidAdjustmentSchema = confirmAdjustmentSchema;
+
+/**
+ * Ajuste rápido de UN producto — espeja EXACTAMENTE el contrato que la cola
+ * offline envía a /api/sync/batch (performInventoryAdjustmentParamsSchema):
+ * delta con signo, costo unitario opcional de re-valuación y fecha de
+ * operación forward-only. Paridad estricta con el flujo vigente.
+ */
+export const quickAdjustStockSchema = z.object({
+  storeId: uuidLoose,
+  productId: uuidLoose,
+  quantityDelta: z.number().min(-1_000_000).max(1_000_000),
+  unitCostAdjustment: z.number().nullable().default(null),
+  reason: z.string().trim().min(1, 'El motivo es obligatorio').max(500),
+  operationDate: z.string().datetime().optional(),
+});
+
+/**
+ * Búsqueda de productos para el modal de ajuste — mismo propósito y columnas
+ * que la búsqueda inline del navegador (limit histórico 5). El término se
+ * sanea en el servidor: nunca se interpola crudo dentro del filtro `or()`.
+ */
+export const searchAdjustmentProductsSchema = z.object({
+  storeId: uuidLoose,
+  searchTerm: z.string().trim().min(1, 'El término de búsqueda es obligatorio').max(120),
+  limit: z.coerce.number().int().min(1).max(10).default(5),
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Tipos inferidos
 // ─────────────────────────────────────────────────────────────────────────────
@@ -192,6 +295,12 @@ export type BuildStockExportInput = z.infer<typeof exportCostDataSchema>;
 export type SetProductVisibilityInput = z.infer<typeof setProductVisibilitySchema>;
 export type SetProductsVisibilityBulkInput = z.infer<typeof setProductsVisibilityBulkSchema>;
 export type GetProductsFCDataInput = z.infer<typeof getProductsFCDataSchema>;
+export type ListAdjustmentsInput = z.infer<typeof listAdjustmentsSchema>;
+export type CreateAdjustmentDraftInput = z.infer<typeof createAdjustmentDraftSchema>;
+export type ConfirmAdjustmentInput = z.infer<typeof confirmAdjustmentSchema>;
+export type VoidAdjustmentInput = z.infer<typeof voidAdjustmentSchema>;
+export type QuickAdjustStockInput = z.infer<typeof quickAdjustStockSchema>;
+export type SearchAdjustmentProductsInput = z.infer<typeof searchAdjustmentProductsSchema>;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Error de dominio — contrato único de fallo para toda la puerta
