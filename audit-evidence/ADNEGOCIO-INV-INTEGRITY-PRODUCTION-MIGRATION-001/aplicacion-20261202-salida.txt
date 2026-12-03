@@ -1,0 +1,5 @@
+[scripts/apply-migration.mjs] AUTORIZADO (explícito): escritura contra producción https://wthkddeleylijmonclxg.supabase.co — ALLOW_PROD_WRITE=I_UNDERSTAND presente.
+Aplicando supabase/migrations/20261202000000_recep_gw_sync_product_stock_tiebreak.sql → prod (wthkddeleylijmonclxg) …
+HTTP 201
+resultado: []
+pgrst reload: HTTP 201
