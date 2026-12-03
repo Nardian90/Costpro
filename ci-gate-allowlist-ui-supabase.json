@@ -591,49 +591,6 @@
         }
       ]
     },
-    "src/components/views/terminal/views/inventory/InventoryView.tsx": {
-      "layer": "population",
-      "reason": "Deuda técnica preexistente — línea base CP-ARCH-DATA-GATE-CI-001 (hardening R1: población UI-alcanzable + métodos extraídos + HTTP directo)",
-      "added_by": "cp-arch-data-gate-ci-001",
-      "points": [
-        {
-          "type": "call",
-          "origin": "factory:src/lib/supabase-admin.ts#getSupabaseAdminSafe",
-          "method": "from",
-          "resource": "audit_logs",
-          "fingerprint": "call:from:factory:src/lib/supabase-admin.ts#getSupabaseAdminSafe:audit_logs",
-          "count": 1
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "from",
-          "resource": "products",
-          "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:products",
-          "count": 6
-        },
-        {
-          "type": "factory-call",
-          "origin": "src/lib/supabase-admin.ts#getSupabaseAdminSafe",
-          "fingerprint": "factory-call:src/lib/supabase-admin.ts#getSupabaseAdminSafe",
-          "count": 1
-        },
-        {
-          "type": "import-dynamic",
-          "origin": "src/lib/supabase-admin.ts#getSupabaseAdminSafe",
-          "method": "getSupabaseAdminSafe",
-          "fingerprint": "import-dynamic:src/lib/supabase-admin.ts#getSupabaseAdminSafe:as:getSupabaseAdminSafe",
-          "count": 1
-        },
-        {
-          "type": "import-static",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "supabase",
-          "fingerprint": "import-static:src/lib/supabaseClient.ts#supabase:as:supabase",
-          "count": 1
-        }
-      ]
-    },
     "src/components/views/terminal/views/inventory/MaterialRequestFormModal.tsx": {
       "layer": "population",
       "reason": "Deuda técnica preexistente — línea base CP-ARCH-DATA-GATE-CI-001 (hardening R1: población UI-alcanzable + métodos extraídos + HTTP directo)",
@@ -2947,36 +2904,6 @@
           "origin": "src/lib/supabaseClient.ts#supabase",
           "method": "removeChannel",
           "fingerprint": "call:removeChannel:src/lib/supabaseClient.ts#supabase:<sin-recurso>",
-          "count": 1
-        },
-        {
-          "type": "import-static",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "supabase",
-          "fingerprint": "import-static:src/lib/supabaseClient.ts#supabase:as:supabase",
-          "count": 1
-        }
-      ]
-    },
-    "src/hooks/ui/useProductFCStatus.ts": {
-      "layer": "population",
-      "reason": "Deuda técnica preexistente — línea base CP-ARCH-DATA-GATE-CI-001 (hardening R1: población UI-alcanzable + métodos extraídos + HTTP directo)",
-      "added_by": "cp-arch-data-gate-ci-001",
-      "points": [
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "from",
-          "resource": "product_cost_sheets",
-          "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:product_cost_sheets",
-          "count": 1
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "from",
-          "resource": "store_cost_templates",
-          "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:store_cost_templates",
           "count": 1
         },
         {

@@ -266,8 +266,22 @@ async function createStoreViaApi(
   return id;
 }
 
-/** Producto de referencia determinista por SKU; lo siembra si no existe (idempotente). */
-async function ensureRunProduct(storeId: string, sku: string, label: 'A' | 'B'): Promise<string> {
+/**
+ * Producto de referencia determinista por SKU; lo siembra si no existe (idempotente).
+ *
+ * PILOT-002 (2026-12-04): el insert ahora fija `tenant_id` explícitamente.
+ * Antes las filas quedaban con tenant NULL (insert service-role sin la
+ * columna) — algo IMPOSIBLE en el flujo real (products_tenant_insert exige
+ * tenant del usuario) — y RLS products_tenant_update bloqueaba cualquier
+ * update con JWT de usuario sobre ellas (0 filas). Los productos sembrados
+ * deben ser tan realistas como los de producción: con tenant del run.
+ */
+async function ensureRunProduct(
+  storeId: string,
+  sku: string,
+  label: 'A' | 'B',
+  tenantId: string,
+): Promise<string> {
   const sel = await svc('GET', `/products?sku=eq.${encodeURIComponent(sku)}&store_id=eq.${storeId}&select=id&limit=1`);
   if (sel.ok) {
     const rows = (await sel.json()) as Array<{ id: string }>;
@@ -275,6 +289,7 @@ async function ensureRunProduct(storeId: string, sku: string, label: 'A' | 'B'):
   }
   const ins = await svc('POST', '/products', [{
     store_id: storeId,
+    tenant_id: tenantId,
     name: `Producto Piloto ${label}`,
     description: 'Producto de referencia del run E2E aislado (E2E-RUNNER-ISOLATION)',
     sku,
@@ -596,9 +611,10 @@ export async function provisionRunEnv(): Promise<RunContext> {
   await patchProfile(admin.id, { active_store_id: storeAId });
   await patchProfile(cajero.id, { active_store_id: storeAId });
 
-  // 7) Productos de referencia deterministas del run
-  const productA = await ensureRunProduct(storeAId, `E2E-PA-${slug}-001`, 'A');
-  const productB = await ensureRunProduct(storeBId, `E2E-PB-${slug}-001`, 'B');
+  // 7) Productos de referencia deterministas del run (con tenant_id del run:
+  //    filas tan realistas como las de producción — ver nota en ensureRunProduct)
+  const productA = await ensureRunProduct(storeAId, `E2E-PA-${slug}-001`, 'A', tenantId);
+  const productB = await ensureRunProduct(storeBId, `E2E-PB-${slug}-001`, 'B', tenantId);
 
   const context: RunContext = {
     runId,

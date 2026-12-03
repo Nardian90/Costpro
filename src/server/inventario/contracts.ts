@@ -116,6 +116,68 @@ export const exportCostDataSchema = z.object({
   storeId: uuidLoose,
 });
 
+// ═══════════════════════════════════════════════════════════════════════════
+// INCREMENTO 2 (ADNEGOCIO-ARCH-INVENTORY-PILOT-002) — visibilidad de productos
+// de InventoryView + lecturas FC complementarias de la vista.
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Flags de visibilidad operativa de la fila LOCAL de `products` por tienda.
+ * Son datos propios de cada tienda (NO del catálogo maestro): SKU/nombre/
+ * imagen compartidos siguen viniendo del maestro; estos toggles solo
+ * modifican la fila local. Todos opcionales, pero al menos uno requerido.
+ */
+const visibilityFlagsSchema = z
+  .object({
+    visible_en_tienda: z.boolean().optional(),
+    price_visible: z.boolean().optional(),
+    stock_visible: z.boolean().optional(),
+    on_promotion: z.boolean().optional(),
+  })
+  .strict()
+  .refine(
+    (flags) =>
+      flags.visible_en_tienda !== undefined ||
+      flags.price_visible !== undefined ||
+      flags.stock_visible !== undefined ||
+      flags.on_promotion !== undefined,
+    { message: 'Debe indicar al menos un flag de visibilidad' },
+  );
+
+/**
+ * Toggle de visibilidad de UN producto — espejo del contrato histórico de
+ * InventoryView (un flag por interacción). El producto debe pertenecer a la
+ * tienda indicada; la puerta filtra por id Y tienda en el origen.
+ */
+export const setProductVisibilitySchema = z.object({
+  productId: uuidLoose,
+  storeId: uuidLoose,
+  flags: visibilityFlagsSchema,
+});
+
+/**
+ * Toggle masivo de visibilidad — espejo de handleBulkVisibility /
+ * handleBulkField (los targets son los productos filtrados cargados en
+ * pantalla). Tope de 500 ids (mismo techo que la exportación de stock).
+ */
+export const setProductsVisibilityBulkSchema = z.object({
+  storeId: uuidLoose,
+  productIds: z.array(uuidLoose).min(1, 'Se requiere al menos un producto').max(500, 'Máximo 500 productos por lote'),
+  flags: visibilityFlagsSchema,
+});
+
+/**
+ * Datos FC (fichas de costo) de un lote de productos de la tienda — espejo
+ * de las 2 queries de useProductFCStatus (hojas activas por producto +
+ * plantilla activa de la tienda). El motor puro de resolución
+ * (resolveProductFC) permanece en la UI — la puerta solo centraliza el
+ * acceso a datos. Lote máximo 200 (10 páginas × 20); la UI trocea si excede.
+ */
+export const getProductsFCDataSchema = z.object({
+  storeId: uuidLoose,
+  productIds: z.array(uuidLoose).min(1, 'Se requiere al menos un producto').max(200, 'Máximo 200 productos por lote'),
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Tipos inferidos
 // ─────────────────────────────────────────────────────────────────────────────
@@ -127,6 +189,9 @@ export type GetProductKardexLedgerInput = z.infer<typeof getProductKardexLedgerS
 export type CountMovementsByTypeInput = z.infer<typeof countMovementsByTypeSchema>;
 export type SearchProductsInput = z.infer<typeof searchProductsSchema>;
 export type BuildStockExportInput = z.infer<typeof exportCostDataSchema>;
+export type SetProductVisibilityInput = z.infer<typeof setProductVisibilitySchema>;
+export type SetProductsVisibilityBulkInput = z.infer<typeof setProductsVisibilityBulkSchema>;
+export type GetProductsFCDataInput = z.infer<typeof getProductsFCDataSchema>;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Error de dominio — contrato único de fallo para toda la puerta

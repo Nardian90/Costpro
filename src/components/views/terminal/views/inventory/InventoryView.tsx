@@ -23,8 +23,12 @@ import { useAuthStore } from '@/store';
 import { useInventory, useAdjustStock } from '@/hooks/api/useInventory';
 import { Download, Plus, X, LayoutList, Table as TableIcon, Package, BarChart3, FileSpreadsheet, Filter, Eye, EyeOff, Store, CheckCircle2, Calculator, DollarSign, Tag, Pencil, Settings2, SlidersHorizontal, HeartPulse, FileText } from 'lucide-react';
 import { toast } from 'sonner';
-import { supabase } from '@/lib/supabaseClient';
 import { useQueryClient } from '@tanstack/react-query';
+// ADNEGOCIO-ARCH-INVENTORY-PILOT-002: los toggles de visibilidad migran a la
+// puerta de datos del dominio (/api/inventory/stock/products/visibility*).
+// La vista YA NO importa supabaseClient ni el cliente admin: la autorización
+// por tienda, el update con filtro de origen y la auditoría corren server-side.
+import { apiFetch } from '@/lib/api-fetch';
 
 import InventoryCardView from './InventoryCardView';
 import InventoryTableView from './InventoryTableView';
@@ -581,55 +585,41 @@ export default function InventoryView() {
         setVisibilityOverrides(prev => ({ ...prev, [product.id]: visible }));
         setTogglingVisibleId(product.id);
         try {
-            const { error } = await supabase
-                .from('products')
-                .update({ visible_en_tienda: visible })
-                .eq('id', product.id);
-
-            if (error) {
-                // Revert on error
-                setVisibilityOverrides(prev => {
-                    const next = { ...prev };
-                    delete next[product.id];
-                    return next;
-                });
-                throw error;
-            }
+            // PUERTA DE INVENTARIO (PILOT-002): el update directo de products y la
+            // auditoría con cliente admin desde el navegador migran a la ruta
+            // server-side. Misma semántica: update de la fila local por tienda con
+            // RLS del usuario; la auditoría (product_visibility_on/off) ahora la
+            // escribe el servidor con el actor de la sesión — antes el cliente
+            // admin era siempre null en el navegador y la auditoría se saltaba.
+            await apiFetch('/api/inventory/stock/products/visibility', {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    productId: product.id,
+                    storeId: product.store_id ?? user?.activeStoreId,
+                    flags: { visible_en_tienda: visible },
+                }),
+            });
 
             // FIX: invalidar queries para mantener coherencia al navegar
             queryClient.invalidateQueries({ queryKey: ['products'] });
             queryClient.invalidateQueries({ queryKey: ['inventory'] });
-
-            // FIX: auditoría fire-and-forget (no bloquea UI)
-            import('@/lib/supabase-admin').then(({ getSupabaseAdminSafe }) => {
-              const admin = getSupabaseAdminSafe();
-              if (!admin) {
-                console.warn('[INVENTORY] Audit skipped: SUPABASE_SERVICE_ROLE_KEY not configured');
-                return;
-              }
-              const { user } = useAuthStore.getState();
-              admin.from('audit_logs').insert({
-                user_id: user?.id || null,
-                store_id: product.store_id,
-                action: visible ? 'product_visibility_on' : 'product_visibility_off',
-                table_name: 'products',
-                record_id: product.id,
-                metadata: { product_name: product.name, visible },
-              }).then(({ error }) => {
-                if (error) console.warn('[INVENTORY] Audit insert failed:', error.message);
-              });
-            }).catch(() => {});
 
             toast.success(visible
                 ? `${product.name} ahora es visible en la tienda pública`
                 : `${product.name} ya no se muestra en la tienda pública`
             );
         } catch (err: unknown) {
+            // Revert on error
+            setVisibilityOverrides(prev => {
+                const next = { ...prev };
+                delete next[product.id];
+                return next;
+            });
             toast.error('Error al actualizar visibilidad: ' + (err instanceof Error ? err.message : String(err)));
         } finally {
             setTogglingVisibleId(null);
         }
-    }, []);
+    }, [queryClient, user?.activeStoreId]);
 
     // ── Cambio 2: Toggles de price_visible, stock_visible y on_promotion ──
     // Mismo patrón visual/UX que handleToggleVisible (loading state por fila,
@@ -639,11 +629,16 @@ export default function InventoryView() {
         const next = !product.price_visible;
         setTogglingPriceVisibleId(product.id);
         try {
-            const { error } = await supabase
-                .from('products')
-                .update({ price_visible: next })
-                .eq('id', product.id);
-            if (error) throw error;
+            // PUERTA DE INVENTARIO (PILOT-002): update con filtro id+tienda y
+            // autorización server-side (mismo flag, misma semántica local).
+            await apiFetch('/api/inventory/stock/products/visibility', {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    productId: product.id,
+                    storeId: product.store_id ?? user?.activeStoreId,
+                    flags: { price_visible: next },
+                }),
+            });
             queryClient.invalidateQueries({ queryKey: ['products'] });
             queryClient.invalidateQueries({ queryKey: ['inventory'] });
             toast.success(next
@@ -655,17 +650,22 @@ export default function InventoryView() {
         } finally {
             setTogglingPriceVisibleId(null);
         }
-    }, [queryClient]);
+    }, [queryClient, user?.activeStoreId]);
 
     const handleToggleStockVisible = useCallback(async (product: Product) => {
         const next = !product.stock_visible;
         setTogglingStockVisibleId(product.id);
         try {
-            const { error } = await supabase
-                .from('products')
-                .update({ stock_visible: next })
-                .eq('id', product.id);
-            if (error) throw error;
+            // PUERTA DE INVENTARIO (PILOT-002): update con filtro id+tienda y
+            // autorización server-side (mismo flag, misma semántica local).
+            await apiFetch('/api/inventory/stock/products/visibility', {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    productId: product.id,
+                    storeId: product.store_id ?? user?.activeStoreId,
+                    flags: { stock_visible: next },
+                }),
+            });
             queryClient.invalidateQueries({ queryKey: ['products'] });
             queryClient.invalidateQueries({ queryKey: ['inventory'] });
             toast.success(next
@@ -677,17 +677,22 @@ export default function InventoryView() {
         } finally {
             setTogglingStockVisibleId(null);
         }
-    }, [queryClient]);
+    }, [queryClient, user?.activeStoreId]);
 
     const handleTogglePromotion = useCallback(async (product: Product) => {
         const next = !product.on_promotion;
         setTogglingPromotionId(product.id);
         try {
-            const { error } = await supabase
-                .from('products')
-                .update({ on_promotion: next })
-                .eq('id', product.id);
-            if (error) throw error;
+            // PUERTA DE INVENTARIO (PILOT-002): update con filtro id+tienda y
+            // autorización server-side (mismo flag, misma semántica local).
+            await apiFetch('/api/inventory/stock/products/visibility', {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    productId: product.id,
+                    storeId: product.store_id ?? user?.activeStoreId,
+                    flags: { on_promotion: next },
+                }),
+            });
             queryClient.invalidateQueries({ queryKey: ['products'] });
             queryClient.invalidateQueries({ queryKey: ['inventory'] });
             toast.success(next
@@ -699,7 +704,7 @@ export default function InventoryView() {
         } finally {
             setTogglingPromotionId(null);
         }
-    }, [queryClient]);
+    }, [queryClient, user?.activeStoreId]);
 
     // ── Edit Product Modal handlers (shared with CatalogView) ──────────────────
     // These three handlers are intentionally an exact mirror of CatalogView's
@@ -810,20 +815,17 @@ export default function InventoryView() {
         setVisibilityOverrides(prev => ({ ...prev, ...newOverrides }));
 
         try {
-            const { error } = await supabase
-                .from('products')
-                .update({ visible_en_tienda: visible })
-                .in('id', targetIds);
-
-            if (error) {
-                // Revert all on error
-                setVisibilityOverrides(prev => {
-                    const next = { ...prev };
-                    targetIds.forEach(id => delete next[id]);
-                    return next;
-                });
-                throw error;
-            }
+            // PUERTA DE INVENTARIO (PILOT-002): un único update masivo con filtro
+            // de tienda en el origen y auditoría server-side por producto (nuevo:
+            // antes el bulk no auditaba). Tope de lote de la puerta: 500.
+            await apiFetch('/api/inventory/stock/products/visibility/bulk', {
+                method: 'POST',
+                body: JSON.stringify({
+                    storeId: user?.activeStoreId,
+                    productIds: targetIds,
+                    flags: { visible_en_tienda: visible },
+                }),
+            });
 
             // Do NOT invalidate inventory query
             queryClient.invalidateQueries({ queryKey: ['products'] });
@@ -834,11 +836,17 @@ export default function InventoryView() {
                     : `${targets.length} producto(s) ocultado(s) de la tienda pública`
             );
         } catch (err: unknown) {
+            // Revert all on error
+            setVisibilityOverrides(prev => {
+                const next = { ...prev };
+                targetIds.forEach(id => delete next[id]);
+                return next;
+            });
             toast.error('Error masivo al actualizar visibilidad: ' + (err instanceof Error ? err.message : String(err)));
         } finally {
             setBulkToggling(false);
         }
-    }, [filteredProducts]);
+    }, [filteredProducts, queryClient, user?.activeStoreId]);
 
     // FIX-BULK: Bulk toggle para price_visible, stock_visible, on_promotion
     const handleBulkField = useCallback(async (field: 'price_visible' | 'stock_visible' | 'on_promotion', value: boolean) => {
@@ -852,12 +860,16 @@ export default function InventoryView() {
         const targetIds = targets.map(p => p.id);
 
         try {
-            const { error } = await supabase
-                .from('products')
-                .update({ [field]: value })
-                .in('id', targetIds);
-
-            if (error) throw error;
+            // PUERTA DE INVENTARIO (PILOT-002): update masivo server-side con
+            // filtro de tienda en el origen (mismo flag, misma semántica).
+            await apiFetch('/api/inventory/stock/products/visibility/bulk', {
+                method: 'POST',
+                body: JSON.stringify({
+                    storeId: user?.activeStoreId,
+                    productIds: targetIds,
+                    flags: { [field]: value },
+                }),
+            });
 
             queryClient.invalidateQueries({ queryKey: ['products'] });
 
@@ -872,7 +884,7 @@ export default function InventoryView() {
         } finally {
             setBulkToggling(false);
         }
-    }, [filteredProducts]);
+    }, [filteredProducts, queryClient, user?.activeStoreId]);
 
     const handleConfirmAdjustment = async (adjustmentData: {
         quantityDelta: number;
