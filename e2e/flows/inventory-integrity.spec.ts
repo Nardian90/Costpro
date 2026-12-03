@@ -286,6 +286,14 @@ test.describe('Inventario — flujo UI', () => {
     await expect(confirmBtn).toBeEnabled({ timeout: 15_000 });
     await confirmBtn.click({ force: true });
 
+    // Diagnóstico permanente: si el modal no cierra, registrar los toasts
+    // visibles (el mensaje del gateway/UI explica el rechazo en el log del CI).
+    await page.waitForTimeout(2500);
+    const toastTexts = await page.locator('[data-sonner-toast]').allTextContents();
+    if (toastTexts.length > 0) {
+      console.log('[E2E-INV-008] toasts visibles tras confirmar:', JSON.stringify(toastTexts));
+    }
+
     // 5. Resultado observable: toast de éxito y modal cerrado
     await expect(page.locator('[aria-label="Confirmar ajuste de inventario"]')).toHaveCount(0, { timeout: 30_000 });
 
@@ -414,20 +422,26 @@ test.describe('Inventario — Gateway de ajustes (PILOT-003)', () => {
     expect(await headerCount()).toBe(before);
   });
 
-  test('403 clerk sin membresía en la tienda solicitada (manipulación de storeId)', async ({ request }) => {
+  test('403 clerk manipulando storeId hacia la tienda ajena (piloto B en aislado, como E2E-INV-007)', async ({ request }) => {
+    // CICLO 2 (ver E2E-INV-007): en run AISLADO el cajero ES miembro del
+    // piloto A (provisión §5 de run-env.ts) — la tienda AJENA del clerk es el
+    // PILOTO B. En modo legacy la tienda ajena es el propio piloto A.
+    const tiendaAjena = process.env.E2E_ISOLATION === '1' && process.env.E2E_PILOT_STORE_B
+      ? process.env.E2E_PILOT_STORE_B
+      : gwStore.id;
     const clerkHeaders = apiHeaders(clerkToken);
     const base = '/api/inventory/stock/adjustments';
     const dummy = '00000000-0000-0000-0000-000000000001';
 
-    expect((await request.get(`${base}?storeId=${gwStore.id}`, { headers: clerkHeaders })).status()).toBe(403);
+    expect((await request.get(`${base}?storeId=${tiendaAjena}`, { headers: clerkHeaders })).status()).toBe(403);
     expect((await request.post(base, {
       headers: clerkHeaders,
-      data: { storeId: gwStore.id, reason: 'OTHER', notes: 'x', items: [{ product_id: gwProduct.id, expected_quantity: 1, counted_quantity: 1 }] },
+      data: { storeId: tiendaAjena, reason: 'OTHER', notes: 'x', items: [{ product_id: gwProduct.id, expected_quantity: 1, counted_quantity: 1 }] },
     })).status()).toBe(403);
-    expect((await request.post(`${base}/confirm`, { headers: clerkHeaders, data: { adjustmentId: dummy, storeId: gwStore.id } })).status()).toBe(403);
-    expect((await request.post(`${base}/void`, { headers: clerkHeaders, data: { adjustmentId: dummy, storeId: gwStore.id } })).status()).toBe(403);
+    expect((await request.post(`${base}/confirm`, { headers: clerkHeaders, data: { adjustmentId: dummy, storeId: tiendaAjena } })).status()).toBe(403);
+    expect((await request.post(`${base}/void`, { headers: clerkHeaders, data: { adjustmentId: dummy, storeId: tiendaAjena } })).status()).toBe(403);
     expect((await request.post(`${base}/quick`, {
-      headers: clerkHeaders, data: { storeId: gwStore.id, productId: gwProduct.id, quantityDelta: 5, reason: 'x' },
+      headers: clerkHeaders, data: { storeId: tiendaAjena, productId: gwProduct.id, quantityDelta: 5, reason: 'x' },
     })).status()).toBe(403);
 
     // El stock del producto está intacto (ninguna escritura pasó).
@@ -451,6 +465,10 @@ test.describe('Inventario — Gateway de ajustes (PILOT-003)', () => {
         ],
       },
     });
+    if (res.status() !== 201) {
+      // Diagnóstico permanente: el cuerpo incluye el código ERR_* estable.
+      console.log('[PILOT-003-E2E] create no-201:', res.status(), await res.text());
+    }
     expect(res.status()).toBe(201);
     const body = await res.json();
     expect(body.status).toBe('pending');
