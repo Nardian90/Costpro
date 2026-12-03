@@ -32,6 +32,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AuthenticatedSession } from '@/lib/auth-middleware';
 import { getSupabaseForSession } from '@/lib/supabase-session';
 import { canViewStore } from '@/lib/roles';
+import { getSupabaseAdminSafe } from '@/lib/supabase-admin';
+import { logger } from '@/lib/logger';
 import {
   InventarioError,
   listPaginatedProductsSchema,
@@ -41,6 +43,9 @@ import {
   countMovementsByTypeSchema,
   searchProductsSchema,
   exportCostDataSchema,
+  setProductVisibilitySchema,
+  setProductsVisibilityBulkSchema,
+  getProductsFCDataSchema,
 } from './contracts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -467,4 +472,237 @@ export async function getExportCostData(
     costSheets: (sheetsRes.data as Record<string, unknown>[]) || [],
     costTemplate: (tplRes.data as Record<string, unknown> | null) ?? null,
   };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ESCRITURA — Visibilidad de productos (ADNEGOCIO-ARCH-INVENTORY-PILOT-002)
+// ============================================================================
+// Migra los 6 updates directos de InventoryView (toggles single ×4 + bulk ×2)
+// y la inserción de auditoría con cliente admin desde el navegador.
+//
+// Semántica preservada (ver DIAGNOSTICO PILOT-002 §4):
+//  - Los flags son operativos de la fila LOCAL por tienda (el catálogo
+//    maestro no se toca; no se crean productos locales).
+//  - Población autorizada = RLS products_tenant_update (tenant + is_admin O
+//    membresía activa de la tienda del producto) — la puerta replica esa
+//    población con canViewStore y NO la estrecha (canManageStore cambiaría
+//    reglas de negocio). RLS queda como barrera final con el JWT del usuario.
+//  - Mejora fail-closed: filtro doble id+store_id en el origen y conteo de
+//    filas afectadas — un id ajeno/inexistente hoy era un «éxito» silencioso
+//    (0 filas); la puerta lo reporta como 404 ERR_NOT_FOUND.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Auditoría de visibilidad — best-effort con registro estructurado (patrón
+ * `auditSafe` de la puerta Recepciones): si la escritura de auditoría falla,
+ * la operación de negocio NO se revierte, pero el fallo queda registrado con
+ * nivel AUDIT/error — nunca un console.warn silencioso.
+ *
+ * Corrige el defecto histórico del flujo del navegador: el insert se hacía
+ * con `getSupabaseAdminSafe()` desde un componente cliente, donde la service
+ * role key NUNCA está disponible (variable de entorno de solo servidor) → el
+ * cliente era siempre null y la auditoría se saltaba en silencio con un warn.
+ * Aquí el insert corre en el servidor con el actor de la sesión.
+ *
+ * Paridad de acciones: mismos action/table_name/record_id/store_id/metadata
+ * que el flujo histórico ('product_visibility_on'/'product_visibility_off',
+ * metadata {product_name, visible}). El toggle masivo de visible_en_tienda
+ * pasa a auditar por producto (mejora de trazabilidad documentada en el
+ * diagnóstico §4.5); price_visible/stock_visible/on_promotion siguen sin
+ * auditar — paridad estricta con el comportamiento histórico.
+ */
+async function auditVisibilitySafe(
+  userId: string | null,
+  storeId: string,
+  products: Array<{ id: string; name: string | null }>,
+  visible: boolean,
+): Promise<void> {
+  try {
+    const admin = getSupabaseAdminSafe();
+    if (!admin) {
+      logger.error('AUDIT', 'INVENTORY_VISIBILITY_AUDIT_SKIPPED', {
+        storeId,
+        productos: products.length,
+        visible,
+        reason: 'SUPABASE_SERVICE_ROLE_KEY no configurada en el servidor',
+      });
+      return;
+    }
+    const rows = products.map((p) => ({
+      user_id: userId,
+      store_id: storeId,
+      action: visible ? 'product_visibility_on' : 'product_visibility_off',
+      table_name: 'products',
+      record_id: p.id,
+      metadata: { product_name: p.name, visible },
+    }));
+    const { error } = await admin.from('audit_logs').insert(rows);
+    if (error) throw error;
+  } catch (e) {
+    logger.error('AUDIT', 'INVENTORY_VISIBILITY_AUDIT_WRITE_FAILED', {
+      storeId,
+      productos: products.length,
+      visible,
+      error: e instanceof Error ? e.message : String(e),
+    });
+  }
+}
+
+/** Filas afectadas por un update de visibilidad (columnas para auditoría). */
+const VISIBILITY_UPDATE_SELECT = 'id, name';
+
+/**
+ * Toggle de visibilidad de UN producto de la tienda indicada — espejo del
+ * contrato histórico de InventoryView (un flag por interacción). El update
+ * filtra por id Y tienda en el origen y devuelve el conteo exacto de filas
+ * afectadas (0 → 404 ERR_NOT_FOUND: id inexistente o ajeno a la tienda).
+ */
+export async function setProductVisibility(
+  ctx: InventarioCtx,
+  input: {
+    productId: string;
+    storeId: string;
+    flags: {
+      visible_en_tienda?: boolean;
+      price_visible?: boolean;
+      stock_visible?: boolean;
+      on_promotion?: boolean;
+    };
+  },
+): Promise<{ updatedCount: number }> {
+  const p = setProductVisibilitySchema.parse(input);
+  assertStoreAccess(ctx, p.storeId);
+
+  const { data, error } = await ctx.db
+    .from('products')
+    .update(p.flags)
+    .eq('id', p.productId)
+    .eq('store_id', p.storeId)
+    .select(VISIBILITY_UPDATE_SELECT);
+
+  if (error) throw queryError(error, 'No se pudo actualizar la visibilidad del producto');
+  const rows = (data as Array<{ id: string; name: string | null }>) || [];
+  if (rows.length === 0) {
+    throw new InventarioError(
+      404,
+      'ERR_NOT_FOUND',
+      'El producto no existe en la tienda indicada (o no tienes permiso para modificarlo)',
+    );
+  }
+
+  if (p.flags.visible_en_tienda !== undefined) {
+    await auditVisibilitySafe(
+      ctx.session.user?.id ?? null,
+      p.storeId,
+      rows,
+      p.flags.visible_en_tienda,
+    );
+  }
+
+  return { updatedCount: rows.length };
+}
+
+/**
+ * Toggle masivo de visibilidad — espejo de handleBulkVisibility /
+ * handleBulkField de InventoryView. Un único update con filtro de tienda en
+ * el origen; devuelve el conteo exacto de filas afectadas (los ids ajenos a
+ * la tienda simplemente no cambian — mismo comportamiento silencioso por id
+ * que el flujo histórico, pero ahora medible en `updatedCount`).
+ */
+export async function setProductsVisibilityBulk(
+  ctx: InventarioCtx,
+  input: {
+    storeId: string;
+    productIds: string[];
+    flags: {
+      visible_en_tienda?: boolean;
+      price_visible?: boolean;
+      stock_visible?: boolean;
+      on_promotion?: boolean;
+    };
+  },
+): Promise<{ updatedCount: number }> {
+  const p = setProductsVisibilityBulkSchema.parse(input);
+  assertStoreAccess(ctx, p.storeId);
+
+  // Deduplicar preservando el orden (el multiconjunto del contrato ya validó
+  // topes; un id repetido no debe duplicar filas de auditoría).
+  const uniqueIds = [...new Set(p.productIds)];
+
+  const { data, error } = await ctx.db
+    .from('products')
+    .update(p.flags)
+    .eq('store_id', p.storeId)
+    .in('id', uniqueIds)
+    .select(VISIBILITY_UPDATE_SELECT);
+
+  if (error) throw queryError(error, 'No se pudo actualizar la visibilidad de los productos');
+  const rows = (data as Array<{ id: string; name: string | null }>) || [];
+
+  if (p.flags.visible_en_tienda !== undefined && rows.length > 0) {
+    await auditVisibilitySafe(
+      ctx.session.user?.id ?? null,
+      p.storeId,
+      rows,
+      p.flags.visible_en_tienda,
+    );
+  }
+
+  return { updatedCount: rows.length };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// LECTURA — Datos FC por lote de productos + plantilla de la tienda
+// (ADNEGOCIO-ARCH-INVENTORY-PILOT-002 · migra las 2 queries de useProductFCStatus)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Columnas de las hojas de costo — idénticas a la Query 1 de useProductFCStatus. */
+const FC_COST_SHEETS_COLUMNS =
+  'id, product_id, store_id, template_id, modalidad, calculated_data, cost_price, cost_price_updated_at, sync_status, created_at, updated_at, deleted_at';
+
+/** Columnas de la plantilla — idénticas a la Query 2 de useProductFCStatus. */
+const FC_TEMPLATE_COLUMNS = 'store_id, template_id, template_data, modalidad, pdf_format, is_active';
+
+/**
+ * Hojas de costo activas de los productos indicados (misma selección, mismos
+ * filtros store+deleted_at que la Query 1 del hook). El motor puro de
+ * resolución de estados (resolveProductFC) permanece en la UI.
+ */
+export async function getProductsCostSheets(
+  ctx: InventarioCtx,
+  input: { storeId: string; productIds: string[] },
+): Promise<{ costSheets: Record<string, unknown>[] }> {
+  const p = getProductsFCDataSchema.parse(input);
+  assertStoreAccess(ctx, p.storeId);
+
+  const { data, error } = await ctx.db
+    .from('product_cost_sheets')
+    .select(FC_COST_SHEETS_COLUMNS)
+    .eq('store_id', p.storeId)
+    .in('product_id', p.productIds)
+    .is('deleted_at', null);
+
+  if (error) throw queryError(error, 'No se pudieron consultar las fichas de costo');
+  return { costSheets: (data as Record<string, unknown>[]) || [] };
+}
+
+/**
+ * Plantilla de costo activa de la tienda (misma selección y maybeSingle que
+ * la Query 2 de useProductFCStatus; null cuando la tienda no tiene plantilla).
+ */
+export async function getStoreCostTemplate(
+  ctx: InventarioCtx,
+  input: { storeId: string },
+): Promise<{ costTemplate: Record<string, unknown> | null }> {
+  const p = exportCostDataSchema.parse(input);
+  assertStoreAccess(ctx, p.storeId);
+
+  const { data, error } = await ctx.db
+    .from('store_cost_templates')
+    .select(FC_TEMPLATE_COLUMNS)
+    .eq('store_id', p.storeId)
+    .maybeSingle();
+
+  if (error) throw queryError(error, 'No se pudo consultar la plantilla de costo');
+  return { costTemplate: (data as Record<string, unknown> | null) ?? null };
 }

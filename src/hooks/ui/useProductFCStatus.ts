@@ -2,7 +2,11 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { supabase } from '@/lib/supabaseClient';
+// ADNEGOCIO-ARCH-INVENTORY-PILOT-002: las 2 queries directas de Supabase
+// migran a la puerta de datos del dominio Inventario. Mismas columnas,
+// mismos filtros, mismos queryKeys y staleTime — solo cambia la tubería
+// (apiFetch → ruta API → puerta → JWT del usuario + RLS).
+import { apiFetch } from '@/lib/api-fetch';
 import { useAuthStore } from '@/store';
 import {
   resolveProductFC,
@@ -68,9 +72,12 @@ interface StoreTemplateRow {
 /**
  * useProductFCStatus — Resuelve el estado de FC para una lista de productos.
  *
- * Realiza dos queries optimizadas a Supabase:
+ * Realiza dos queries optimizadas vía la puerta de datos de Inventario
+ * (ADNEGOCIO-ARCH-INVENTORY-PILOT-002 — antes consultas directas a Supabase):
  * 1. Busca las FC existentes (product_cost_sheets) para los productos dados
+ *    → GET /api/inventory/stock/products/fc-data (lotes de 50 ids)
  * 2. Busca la plantilla de la tienda activa (store_cost_templates)
+ *    → GET /api/inventory/stock/cost-template
  *
  * Luego resuelve el estado de FC para cada producto.
  *
@@ -89,46 +96,46 @@ export function useProductFCStatus(products: Product[]) {
     [products],
   );
 
-  // Query 1: FC existentes de los productos
+  // Query 1: FC existentes de los productos (puerta de datos, lotes de 50)
   const { data: costSheetsData = [], isLoading: isLoadingCostSheets, error: costSheetsError } = useQuery({
     queryKey: ['product-cost-sheets-batch', storeId, productIds],
     queryFn: async (): Promise<CostSheetRow[]> => {
       if (!storeId || productIds.length === 0) return [];
 
-      const { data, error } = await supabase
-        .from('product_cost_sheets')
-        .select('id, product_id, store_id, template_id, modalidad, calculated_data, cost_price, cost_price_updated_at, sync_status, created_at, updated_at, deleted_at')
-        .eq('store_id', storeId)
-        .in('product_id', productIds)
-        .is('deleted_at', null);
-
-      if (error) {
-        console.error('[useProductFCStatus] Error fetching cost sheets:', error);
-        return [];
+      // Trocear en lotes de 50 ids (URLs seguras; la puerta acepta ≤200 por
+      // llamada) y resolver en paralelo — misma selección y filtros que la
+      // query histórica (store + deleted_at IS NULL).
+      const CHUNK = 50;
+      const chunks: string[][] = [];
+      for (let i = 0; i < productIds.length; i += CHUNK) {
+        chunks.push(productIds.slice(i, i + CHUNK));
       }
-      return (data || []) as CostSheetRow[];
+
+      const results = await Promise.all(
+        chunks.map(chunk =>
+          apiFetch<{ costSheets: CostSheetRow[] }>(
+            `/api/inventory/stock/products/fc-data?storeId=${encodeURIComponent(storeId)}` +
+            `&productIds=${chunk.map(encodeURIComponent).join(',')}`
+          )
+        )
+      );
+
+      return results.flatMap(r => Array.isArray(r.costSheets) ? r.costSheets : []);
     },
     enabled: !!storeId && productIds.length > 0,
     staleTime: 60 * 1000, // 1 minuto — las FC no cambian constantemente
   });
 
-  // Query 2: Plantilla de la tienda activa
+  // Query 2: Plantilla de la tienda activa (puerta de datos)
   const { data: storeTemplateData, isLoading: isLoadingTemplate, error: templateError } = useQuery({
     queryKey: ['store-cost-template', storeId],
     queryFn: async (): Promise<StoreTemplateRow | null> => {
       if (!storeId) return null;
 
-      const { data, error } = await supabase
-        .from('store_cost_templates')
-        .select('store_id, template_id, template_data, modalidad, pdf_format, is_active')
-        .eq('store_id', storeId)
-        .maybeSingle();
-
-      if (error) {
-        console.error('[useProductFCStatus] Error fetching store template:', error);
-        return null;
-      }
-      return data as StoreTemplateRow | null;
+      const res = await apiFetch<{ costTemplate: StoreTemplateRow | null }>(
+        `/api/inventory/stock/cost-template?storeId=${encodeURIComponent(storeId)}`
+      );
+      return res.costTemplate ?? null;
     },
     enabled: !!storeId,
     staleTime: 5 * 60 * 1000, // 5 minutos — la plantilla raramente cambia

@@ -19,6 +19,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const h = vi.hoisted(() => ({
   rpcMock: vi.fn(),
   fromMock: vi.fn(),
+  adminFromMock: vi.fn(),
   session: {
     user: {
       id: '22222222-2222-2222-2222-222222222222',
@@ -35,6 +36,21 @@ vi.mock('@/lib/supabase-session', () => ({
   getSupabaseForSession: () => ({ from: h.fromMock, rpc: h.rpcMock }),
 }));
 
+// ADNEGOCIO-ARCH-INVENTORY-PILOT-002 — la auditoría de visibilidad corre en el
+// servidor con el cliente admin (patrón recepciones). Mock aparte para poder
+// verificar las filas de auditoría sin tocar la BD.
+vi.mock('@/lib/supabase-admin', () => ({
+  getSupabaseAdminSafe: () => ({ from: h.adminFromMock }),
+}));
+
+vi.mock('@/lib/logger', () => ({
+  logger: {
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+  },
+}));
+
 import {
   inventarioCtx,
   listPaginatedProducts,
@@ -44,11 +60,18 @@ import {
   countMovementsByGroup,
   searchProducts,
   getExportCostData,
+  setProductVisibility,
+  setProductsVisibilityBulk,
+  getProductsCostSheets,
+  getStoreCostTemplate,
 } from '@/server/inventario/service';
 import {
   InventarioError,
   listStockMovementsSchema,
   listPaginatedProductsSchema,
+  setProductVisibilitySchema,
+  setProductsVisibilityBulkSchema,
+  getProductsFCDataSchema,
 } from '@/server/inventario/contracts';
 import { inventarioErrorResponse } from '@/server/inventario/http';
 
@@ -107,6 +130,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   h.fromMock.mockReset();
   h.rpcMock.mockReset();
+  h.adminFromMock.mockReset();
 });
 
 // ── Contratos ───────────────────────────────────────────────────────────────
@@ -472,5 +496,353 @@ describe('ADNEGOCIO-ARCH-INVENTORY-PILOT-001 · invariante de desacoplamiento', 
     const src = fs.readFileSync('src/server/inventario/service.ts', 'utf8');
     expect(src).not.toMatch(/from ['"]@\/lib\/supabaseClient['"]/);
     expect(src).toContain('getSupabaseForSession');
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// ADNEGOCIO-ARCH-INVENTORY-PILOT-002 — visibilidad de InventoryView
+// ═══════════════════════════════════════════════════════════════════════════
+
+// ── Contratos PILOT-002 ─────────────────────────────────────────────────────
+
+describe('PILOT-002 · contratos Zod de visibilidad', () => {
+  it('setProductVisibilitySchema acepta un flag booleano y uuids estrictos', () => {
+    const p = setProductVisibilitySchema.parse({
+      productId: PRODUCT_1,
+      storeId: STORE_A,
+      flags: { visible_en_tienda: true },
+    });
+    expect(p.flags.visible_en_tienda).toBe(true);
+  });
+
+  it('setProductVisibilitySchema rechaza flags vacíos, no-booleanos, extra y uuids inválidos', () => {
+    expect(() =>
+      setProductVisibilitySchema.parse({ productId: PRODUCT_1, storeId: STORE_A, flags: {} }),
+    ).toThrow();
+    // @ts-expect-error — se prueba deliberadamente un tipo inválido desde el wire
+    expect(() =>
+      setProductVisibilitySchema.parse({ productId: PRODUCT_1, storeId: STORE_A, flags: { visible_en_tienda: 'yes' } }),
+    ).toThrow();
+    expect(() =>
+      setProductVisibilitySchema.parse({ productId: PRODUCT_1, storeId: STORE_A, flags: { otro_flag: true } }),
+    ).toThrow();
+    expect(() =>
+      setProductVisibilitySchema.parse({ productId: 'no-uuid', storeId: STORE_A, flags: { on_promotion: false } }),
+    ).toThrow();
+  });
+
+  it('setProductsVisibilityBulkSchema aplica tope 500 y mínimo 1', () => {
+    const many = Array.from({ length: 501 }, (_, i) => `aaaaaaaa-0000-0000-0000-${String(i).padStart(12, '0')}`);
+    expect(() =>
+      setProductsVisibilityBulkSchema.parse({ storeId: STORE_A, productIds: many, flags: { price_visible: true } }),
+    ).toThrow();
+    expect(() =>
+      setProductsVisibilityBulkSchema.parse({ storeId: STORE_A, productIds: [], flags: { price_visible: true } }),
+    ).toThrow();
+    const ok = setProductsVisibilityBulkSchema.parse({
+      storeId: STORE_A,
+      productIds: [PRODUCT_1, PRODUCT_2],
+      flags: { stock_visible: false },
+    });
+    expect(ok.productIds).toHaveLength(2);
+  });
+
+  it('getProductsFCDataSchema aplica tope 200 y mínimo 1', () => {
+    const many = Array.from({ length: 201 }, (_, i) => `aaaaaaaa-0000-0000-0000-${String(i).padStart(12, '0')}`);
+    expect(() => getProductsFCDataSchema.parse({ storeId: STORE_A, productIds: many })).toThrow();
+    expect(() => getProductsFCDataSchema.parse({ storeId: STORE_A, productIds: [] })).toThrow();
+    expect(() => getProductsFCDataSchema.parse({ storeId: STORE_A, productIds: [PRODUCT_1] })).toBeTruthy();
+  });
+});
+
+// ── Autorización PILOT-002 (fail-closed antes de ejecutar) ─────────────────
+
+describe('PILOT-002 · autorización por tienda (visibilidad)', () => {
+  it('setProductVisibility rechaza con 403 una tienda SIN membresía y no ejecuta update', async () => {
+    await expect(
+      setProductVisibility(inventarioCtx(h.session as any), {
+        productId: PRODUCT_1,
+        storeId: STORE_B,
+        flags: { visible_en_tienda: true },
+      }),
+    ).rejects.toMatchObject({ status: 403, code: 'ERR_UNAUTHORIZED' });
+    expect(h.fromMock).not.toHaveBeenCalled();
+  });
+
+  it('setProductsVisibilityBulk es fail-closed con tienda ajena', async () => {
+    await expect(
+      setProductsVisibilityBulk(inventarioCtx(h.session as any), {
+        storeId: STORE_B,
+        productIds: [PRODUCT_1],
+        flags: { visible_en_tienda: false },
+      }),
+    ).rejects.toMatchObject({ status: 403, code: 'ERR_UNAUTHORIZED' });
+    expect(h.fromMock).not.toHaveBeenCalled();
+  });
+
+  it('getProductsCostSheets y getStoreCostTemplate son fail-closed con tienda ajena', async () => {
+    await expect(
+      getProductsCostSheets(inventarioCtx(h.session as any), { storeId: STORE_B, productIds: [PRODUCT_1] }),
+    ).rejects.toMatchObject({ status: 403, code: 'ERR_UNAUTHORIZED' });
+    await expect(
+      getStoreCostTemplate(inventarioCtx(h.session as any), { storeId: STORE_B }),
+    ).rejects.toMatchObject({ status: 403, code: 'ERR_UNAUTHORIZED' });
+    expect(h.fromMock).not.toHaveBeenCalled();
+  });
+});
+
+// ── setProductVisibility (toggle single) ────────────────────────────────────
+
+describe('PILOT-002 · setProductVisibility (single)', () => {
+  it('actualiza con filtro DOBLE id+store_id en el origen y devuelve updatedCount', async () => {
+    installFrom('products', { data: [{ id: PRODUCT_1, name: 'Azúcar' }], error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+
+    const res = await setProductVisibility(inventarioCtx(h.session as any), {
+      productId: PRODUCT_1,
+      storeId: STORE_A,
+      flags: { price_visible: true },
+    });
+    expect(res).toEqual({ updatedCount: 1 });
+
+    const calls = installed['products'].calls;
+    expect(calls[0]).toMatchObject({ method: 'update', args: [{ price_visible: true }] });
+    const eqFields = calls.filter((c) => c.method === 'eq').map((c) => c.args[0]);
+    expect(eqFields).toEqual(expect.arrayContaining(['id', 'store_id']));
+    expect(calls.some((c) => c.method === 'select')).toBe(true);
+  });
+
+  it('0 filas afectadas (id ajeno/inexistente) → 404 ERR_NOT_FOUND (fin del éxito silencioso histórico)', async () => {
+    installFrom('products', { data: [], error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+
+    await expect(
+      setProductVisibility(inventarioCtx(h.session as any), {
+        productId: PRODUCT_2,
+        storeId: STORE_A,
+        flags: { visible_en_tienda: true },
+      }),
+    ).rejects.toMatchObject({ status: 404, code: 'ERR_NOT_FOUND' });
+  });
+
+  it('audita server-side cuando cambia visible_en_tienda (mismas acciones históricas, actor = sesión)', async () => {
+    installFrom('products', { data: [{ id: PRODUCT_1, name: 'Azúcar' }], error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    installFrom('audit_logs', { data: null, error: null });
+    h.adminFromMock.mockImplementation((t: string) => installed[t].builder);
+
+    await setProductVisibility(inventarioCtx(h.session as any), {
+      productId: PRODUCT_1,
+      storeId: STORE_A,
+      flags: { visible_en_tienda: false },
+    });
+
+    expect(h.adminFromMock).toHaveBeenCalledWith('audit_logs');
+    const insertCall = installed['audit_logs'].calls.find((c) => c.method === 'insert');
+    expect(insertCall).toBeDefined();
+    expect(insertCall?.args[0]).toEqual([
+      {
+        user_id: '22222222-2222-2222-2222-222222222222',
+        store_id: STORE_A,
+        action: 'product_visibility_off',
+        table_name: 'products',
+        record_id: PRODUCT_1,
+        metadata: { product_name: 'Azúcar', visible: false },
+      },
+    ]);
+  });
+
+  it('NO audita los otros 3 flags (paridad histórica: price/stock/promotion no auditaban)', async () => {
+    installFrom('products', { data: [{ id: PRODUCT_1, name: 'Azúcar' }], error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+
+    await setProductVisibility(inventarioCtx(h.session as any), {
+      productId: PRODUCT_1,
+      storeId: STORE_A,
+      flags: { on_promotion: true },
+    });
+
+    expect(h.adminFromMock).not.toHaveBeenCalled();
+  });
+
+  it('error del update → ERR_QUERY sin tocar auditoría', async () => {
+    installFrom('products', { data: null, error: { message: 'rls boom' } });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+
+    await expect(
+      setProductVisibility(inventarioCtx(h.session as any), {
+        productId: PRODUCT_1,
+        storeId: STORE_A,
+        flags: { visible_en_tienda: true },
+      }),
+    ).rejects.toMatchObject({ status: 500, code: 'ERR_QUERY' });
+    expect(h.adminFromMock).not.toHaveBeenCalled();
+  });
+
+  it('fallo de la auditoría NO revierte la operación (best-effort, patrón recepciones)', async () => {
+    installFrom('products', { data: [{ id: PRODUCT_1, name: 'Azúcar' }], error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    // Admin insert falla → la operación de negocio ya había triunfado.
+    installFrom('audit_logs', { data: null, error: { message: 'audit down' } });
+    h.adminFromMock.mockImplementation((t: string) => installed[t].builder);
+
+    const res = await setProductVisibility(inventarioCtx(h.session as any), {
+      productId: PRODUCT_1,
+      storeId: STORE_A,
+      flags: { visible_en_tienda: true },
+    });
+    expect(res).toEqual({ updatedCount: 1 });
+  });
+});
+
+// ── setProductsVisibilityBulk (toggles masivos) ─────────────────────────────
+
+describe('PILOT-002 · setProductsVisibilityBulk', () => {
+  it('actualiza .in(ids) con filtro de tienda y devuelve el conteo exacto', async () => {
+    installFrom('products', {
+      data: [
+        { id: PRODUCT_1, name: 'A' },
+        { id: PRODUCT_2, name: 'B' },
+      ],
+      error: null,
+    });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+
+    const res = await setProductsVisibilityBulk(inventarioCtx(h.session as any), {
+      storeId: STORE_A,
+      productIds: [PRODUCT_1, PRODUCT_2],
+      flags: { visible_en_tienda: true },
+    });
+    expect(res).toEqual({ updatedCount: 2 });
+
+    const calls = installed['products'].calls;
+    expect(calls[0]).toMatchObject({ method: 'update', args: [{ visible_en_tienda: true }] });
+    const inCall = calls.find((c) => c.method === 'in');
+    expect(inCall?.args[0]).toBe('id');
+    expect(inCall?.args[1]).toEqual([PRODUCT_1, PRODUCT_2]);
+    const eqStore = calls.find((c) => c.method === 'eq');
+    expect(eqStore?.args).toEqual(['store_id', STORE_A]);
+  });
+
+  it('deduplica ids repetidos (un id no duplica filas de auditoría ni updates)', async () => {
+    installFrom('products', { data: [{ id: PRODUCT_1, name: 'A' }], error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+
+    await setProductsVisibilityBulk(inventarioCtx(h.session as any), {
+      storeId: STORE_A,
+      productIds: [PRODUCT_1, PRODUCT_1, PRODUCT_1],
+      flags: { price_visible: false },
+    });
+    const inCall = installed['products'].calls.find((c) => c.method === 'in');
+    expect(inCall?.args[1]).toEqual([PRODUCT_1]);
+  });
+
+  it('audita una fila POR PRODUCTO cuando cambia visible_en_tienda (bulk)', async () => {
+    installFrom('products', {
+      data: [
+        { id: PRODUCT_1, name: 'A' },
+        { id: PRODUCT_2, name: 'B' },
+      ],
+      error: null,
+    });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    installFrom('audit_logs', { data: null, error: null });
+    h.adminFromMock.mockImplementation((t: string) => installed[t].builder);
+
+    await setProductsVisibilityBulk(inventarioCtx(h.session as any), {
+      storeId: STORE_A,
+      productIds: [PRODUCT_1, PRODUCT_2],
+      flags: { visible_en_tienda: false },
+    });
+
+    const insertCall = installed['audit_logs'].calls.find((c) => c.method === 'insert');
+    const rows = insertCall?.args[0] as Array<Record<string, unknown>>;
+    expect(rows).toHaveLength(2);
+    expect(rows.map((r) => r.record_id).sort()).toEqual([PRODUCT_1, PRODUCT_2].sort());
+    expect(rows.every((r) => r.action === 'product_visibility_off')).toBe(true);
+  });
+
+  it('NO audita bulk de price/stock/promotion (paridad histórica)', async () => {
+    installFrom('products', { data: [{ id: PRODUCT_1, name: 'A' }], error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+
+    await setProductsVisibilityBulk(inventarioCtx(h.session as any), {
+      storeId: STORE_A,
+      productIds: [PRODUCT_1],
+      flags: { stock_visible: true },
+    });
+    expect(h.adminFromMock).not.toHaveBeenCalled();
+  });
+});
+
+// ── Datos FC (lecturas de useProductFCStatus) ───────────────────────────────
+
+describe('PILOT-002 · getProductsCostSheets / getStoreCostTemplate', () => {
+  it('getProductsCostSheets replica la query histórica (store + in + deleted_at IS NULL)', async () => {
+    installFrom('product_cost_sheets', { data: [{ id: 'cs1', product_id: PRODUCT_1 }], error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+
+    const res = await getProductsCostSheets(inventarioCtx(h.session as any), {
+      storeId: STORE_A,
+      productIds: [PRODUCT_1, PRODUCT_2],
+    });
+    expect(res.costSheets).toHaveLength(1);
+
+    const calls = installed['product_cost_sheets'].calls;
+    const eqFields = calls.filter((c) => c.method === 'eq').map((c) => c.args[0]);
+    expect(eqFields).toEqual(expect.arrayContaining(['store_id']));
+    const inCall = calls.find((c) => c.method === 'in');
+    expect(inCall?.args).toEqual(['product_id', [PRODUCT_1, PRODUCT_2]]);
+    const isCall = calls.find((c) => c.method === 'is');
+    expect(isCall?.args).toEqual(['deleted_at', null]);
+  });
+
+  it('getStoreCostTemplate usa maybeSingle y devuelve null cuando no hay plantilla', async () => {
+    installFrom('store_cost_templates', { data: null, error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+
+    const res = await getStoreCostTemplate(inventarioCtx(h.session as any), { storeId: STORE_A });
+    expect(res).toEqual({ costTemplate: null });
+    expect(installed['store_cost_templates'].calls.some((c) => c.method === 'maybeSingle')).toBe(true);
+  });
+});
+
+// ── Invariante estructural PILOT-002 (sin clientes privilegiados en la UI) ──
+
+describe('PILOT-002 · invariantes de desacoplamiento de la interfaz', () => {
+  it('InventoryView YA NO importa supabaseClient NI supabase-admin (ni estático ni dinámico)', async () => {
+    const fs = await import('fs');
+    const src = fs.readFileSync(
+      'src/components/views/terminal/views/inventory/InventoryView.tsx',
+      'utf8',
+    );
+    expect(src).not.toMatch(/from ['"]@\/lib\/supabaseClient['"]/);
+    expect(src).not.toMatch(/supabase-admin/);
+    expect(src).not.toMatch(/getSupabaseAdminSafe/);
+    expect(src).not.toMatch(/\.from\(['"]products['"]/);
+    expect(src).not.toMatch(/\.from\(['"]audit_logs['"]/);
+    // La tubería nueva: apiFetch hacia la puerta del dominio.
+    expect(src).toContain("apiFetch('/api/inventory/stock/products/visibility'");
+    expect(src).toContain("apiFetch('/api/inventory/stock/products/visibility/bulk'");
+  });
+
+  it('useProductFCStatus YA NO importa supabaseClient — consume la puerta por apiFetch', async () => {
+    const fs = await import('fs');
+    const src = fs.readFileSync('src/hooks/ui/useProductFCStatus.ts', 'utf8');
+    expect(src).not.toMatch(/from ['"]@\/lib\/supabaseClient['"]/);
+    expect(src).not.toMatch(/\.from\(['"]product_cost_sheets['"]/);
+    expect(src).not.toMatch(/\.from\(['"]store_cost_templates['"]/);
+    expect(src).toContain('/api/inventory/stock/products/fc-data');
+    expect(src).toContain('/api/inventory/stock/cost-template');
+    // queryKeys históricos preservados (los invalida CatalogView/useStoreEdit).
+    expect(src).toContain("['product-cost-sheets-batch'");
+    expect(src).toContain("['store-cost-template'");
+  });
+
+  it('la auditoría de visibilidad vive SOLO en el servidor (nunca en la población protegida)', async () => {
+    const fs = await import('fs');
+    const src = fs.readFileSync('src/server/inventario/service.ts', 'utf8');
+    expect(src).toContain('getSupabaseAdminSafe');
+    expect(src).toContain('auditVisibilitySafe');
   });
 });
