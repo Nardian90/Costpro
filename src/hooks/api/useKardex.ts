@@ -1,5 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/lib/supabaseClient';
+// ADNEGOCIO-ARCH-INVENTORY-PILOT-001 — hook migrado a la puerta de datos del
+// dominio Inventario: la consulta vive en /api/inventory/stock/kardex (misma
+// RPC canónica get_product_stock_ledger_paginated, JWT del usuario + RLS).
+// Este archivo ya NO importa supabaseClient ni construye consultas.
+import { apiFetch } from '@/lib/api-fetch';
 import { getCleanStoreId } from './base';
 
 export interface KardexEntry {
@@ -30,21 +34,25 @@ export function useKardex(
   page = 1,
   pageSize = 25
 ) {
+  const cleanStoreId = getCleanStoreId(storeId);
+
   return useQuery({
     queryKey: ['kardex', productId, storeId, page, pageSize],
     queryFn: async (): Promise<KardexResponse> => {
       if (!productId) return { data: [], pagination: { totalItems: 0, currentPage: 1, pageSize, totalPages: 0 } };
 
-      const { data, error } = await supabase.rpc('get_product_stock_ledger_paginated', {
-        p_product_id: productId,
-        p_store_id: getCleanStoreId(storeId),
-        p_limit: pageSize,
-        p_offset: (page - 1) * pageSize,
+      const params = new URLSearchParams({
+        productId,
+        limit: String(pageSize),
+        offset: String((page - 1) * pageSize),
       });
+      if (cleanStoreId) params.set('storeId', cleanStoreId);
 
-      if (error) throw error;
+      const res = await apiFetch<{ entries: Record<string, unknown>[]; total: number }>(
+        `/api/inventory/stock/kardex?${params.toString()}`
+      );
 
-      const items: KardexEntry[] = (data || []).map((item: any) => ({
+      const items: KardexEntry[] = (res.entries || []).map((item: Record<string, any>) => ({
         id: item.movement_id || item.id || crypto.randomUUID(),
         created_at: item.created_at,
         movement_type: item.movement_type,
@@ -62,7 +70,7 @@ export function useKardex(
         reference_type: item.reference_type || null, // V2.2
       }));
 
-      const totalItems = data.length > 0 ? (data[0].total_count || 0) : 0;
+      const totalItems = res.total ?? 0;
       const totalPages = Math.ceil(totalItems / pageSize);
 
       return {

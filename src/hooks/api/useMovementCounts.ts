@@ -2,19 +2,20 @@
  * useMovementCounts — Contadores exactos por grupo de tipo de movimiento
  * (§13 RESUMEN DE MOVIMIENTOS y §24 de Trazabilidad Global).
  *
- * Cada contador es una consulta `head: true, count: 'exact'` contra la
- * MISMA fuente de verdad (`stock_movements`) con los MISMOS filtros activos
- * (almacén + período + producto). Los contadores NUNCA ignoran los filtros
- * activos (§24) y son independientes del grupo de tipo seleccionado, para
- * que el usuario vea cuántos movimientos hay de cada tipo en el período.
+ * ADNEGOCIO-ARCH-INVENTORY-PILOT-001 — hook migrado a la puerta de datos del
+ * dominio Inventario (/api/inventory/stock/movement-counts): la puerta
+ * ejecuta una consulta head/count EXACTA por grupo con los mismos filtros
+ * activos (almacén + período + producto), con el JWT del usuario desde el
+ * servidor. Los contadores NUNCA ignoran los filtros activos (§24).
  *
  * No inventa tipos: los grupos provienen de `GRUPOS_FILTRO_MOVIMIENTO`,
  * que solo contiene valores reales del enum `movement_type` en BD.
+ * Este archivo ya NO importa supabaseClient ni construye consultas.
  */
 
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/lib/supabaseClient';
-import { withTableLogging, getCleanStoreId } from './base';
+import { apiFetch } from '@/lib/api-fetch';
+import { getCleanStoreId } from './base';
 import { GRUPOS_FILTRO_MOVIMIENTO } from '@/lib/inventory/movementPresentation';
 
 export interface MovementCountsResult {
@@ -35,38 +36,23 @@ export function useMovementCounts(
   return useQuery({
     queryKey: ['movement-counts', cleanStoreId, dateFrom ?? null, dateTo ?? null, productId ?? null],
     queryFn: async (): Promise<MovementCountsResult> => {
-      const porGrupo: Record<string, number> = {};
-      let hasError = false;
+      const params = new URLSearchParams({
+        // La UI declara SUS grupos (ids de presentación + tipos internos
+        // reales); la puerta cuenta con el mismo filtro fuente por grupo.
+        groups: JSON.stringify(
+          GRUPOS_FILTRO_MOVIMIENTO
+            .filter((g) => g.tipos.length > 0)
+            .map((g) => ({ id: g.id, types: [...g.tipos] }))
+        ),
+      });
+      if (cleanStoreId) params.set('storeId', cleanStoreId);
+      if (dateFrom) params.set('dateFrom', dateFrom);
+      if (dateTo) params.set('dateTo', dateTo);
+      if (productId) params.set('productId', productId);
 
-      await Promise.all(
-        GRUPOS_FILTRO_MOVIMIENTO.filter(g => g.tipos.length > 0).map(async grupo => {
-          let q = supabase
-            .from('stock_movements')
-            .select('id', { count: 'exact', head: true })
-            .in('movement_type', grupo.tipos);
-          if (cleanStoreId) q = q.eq('store_id', cleanStoreId);
-          if (dateFrom) q = q.gte('created_at', dateFrom);
-          if (dateTo) q = q.lte('created_at', dateTo + 'T23:59:59.999');
-          if (productId) q = q.eq('product_id', productId);
-
-          try {
-            const res = await q;
-            if (res.error) throw res.error;
-            porGrupo[grupo.id] = res.count ?? 0;
-          } catch {
-            // Fallo individual: el grupo queda en 0 y se marca el error
-            // global — la UI informa; nunca se oculta el problema.
-            hasError = true;
-            porGrupo[grupo.id] = 0;
-          }
-        })
+      return await apiFetch<MovementCountsResult>(
+        `/api/inventory/stock/movement-counts?${params.toString()}`
       );
-
-      porGrupo['todos'] = Object.entries(porGrupo)
-        .filter(([id]) => id !== 'todos')
-        .reduce((sum, [, n]) => sum + n, 0);
-
-      return { porGrupo, hasError };
     },
     enabled: !!storeId,
     staleTime: 15 * 1000,

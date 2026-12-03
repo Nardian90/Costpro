@@ -1,8 +1,12 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { z } from 'zod';
-import { supabase } from '@/lib/supabaseClient';
-import { withTableLogging, getCleanStoreId } from './base';
+// ADNEGOCIO-ARCH-INVENTORY-PILOT-001 — hook migrado a la puerta de datos del
+// dominio Inventario: la consulta vive en /api/inventory/stock/movements
+// (mismos filtros EN LA FUENTE §6/§8/§16, JWT del usuario + RLS).
+// Este archivo ya NO importa supabaseClient ni construye consultas.
+import { apiFetch } from '@/lib/api-fetch';
+import { getCleanStoreId } from './base';
 import { validateRPCArrayResponse } from '@/lib/rpc-validator';
 import { stockMovementSchema } from '@/validation/schemas';
 
@@ -33,38 +37,21 @@ export function useStockMovements(
   return useInfiniteQuery({
     queryKey: ['stock-movements', cleanStoreId, isAdmin, dateFrom, dateTo, movementTypes, productId],
     queryFn: async ({ pageParam = 0 }) => {
-      // §12 — unidad del producto incluida en el join: cada cantidad se
-      // presenta con la unidad real de SU producto (nunca se elimina).
-      const columns =
-        'id, created_at, movement_type, quantity_change, balance_after, unit_cost, unit_price, reference_doc, created_by, product:products(name, sku, unit_of_measure)';
-      let query = supabase.from('stock_movements').select(columns);
+      const params = new URLSearchParams();
+      if (cleanStoreId) params.set('storeId', cleanStoreId);
+      if (dateFrom) params.set('dateFrom', dateFrom);
+      if (dateTo) params.set('dateTo', dateTo);
+      if (movementTypes) params.set('types', movementTypes.join(','));
+      if (productId) params.set('productId', productId);
+      params.set('from', String(pageParam as number));
+      params.set('to', String((pageParam as number) + PAGE_SIZE - 1));
 
-      if (cleanStoreId) {
-        query = query.eq('store_id', cleanStoreId);
-      }
-      if (dateFrom) {
-        query = query.gte('created_at', dateFrom);
-      }
-      if (dateTo) {
-        // Include the full end date (up to 23:59:59.999)
-        query = query.lte('created_at', dateTo + 'T23:59:59.999');
-      }
-      // §6/§8 — filtro por tipo(s) de movimiento aplicado en BD
-      if (movementTypes) {
-        query = query.in('movement_type', movementTypes);
-      }
-      // §15/§16 — modo híbrido: global filtrado por un producto
-      if (productId) {
-        query = query.eq('product_id', productId);
-      }
-
-      const from = pageParam as number;
-      const to = from + PAGE_SIZE - 1;
-
-      const data = await withTableLogging('select', 'stock_movements', () =>
-        query.order('created_at', { ascending: false }).range(from, to)
+      const res = await apiFetch<{ items: unknown[]; total: number }>(
+        `/api/inventory/stock/movements?${params.toString()}`
       );
 
+      // §12 — unidad del producto incluida en el join: cada cantidad se
+      // presenta con la unidad real de SU producto (nunca se elimina).
       const extendedSchema = stockMovementSchema.extend({
         product: z.object({
           id: z.string().nullable().optional(),
@@ -77,12 +64,12 @@ export function useStockMovements(
         balance_after: z.number().nullable().optional(),
       });
 
-      const validated = await validateRPCArrayResponse(data, extendedSchema, 'stock_movements');
+      const validated = await validateRPCArrayResponse(res.items, extendedSchema, 'stock_movements');
       const items = validated || [];
-      const total = (data as any).count ?? items.length;
+      const total = res.total ?? items.length;
       const hasMore = items.length === PAGE_SIZE;
 
-      return { items, total, hasMore, nextOffset: hasMore ? from + PAGE_SIZE : null };
+      return { items, total, hasMore, nextOffset: hasMore ? (pageParam as number) + PAGE_SIZE : null };
     },
     initialPageParam: 0,
     getNextPageParam: (lastPage) => lastPage.nextOffset,
