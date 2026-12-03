@@ -1,0 +1,12 @@
+# Guard CP-INFRA-019 — pruebas de comportamiento (scripts/lib/assert-not-production.mjs)
+Ejecutado: 2026-12-02 ~20:02 UTC · clon fresco main @ 35e16e614a51a6f79d7d87574e2702b455c31a19
+
+| # | Prueba | Esperado | Resultado |
+|---|---|---|---|
+| T1 | write projectRef=producción SIN flags | BLOQUEADO exit 1 | BLOQUEADO exit 1 |
+| T2 | write projectRef=producción CON ALLOW_PROD=read-only + ALLOW_PROD_WRITE=I_UNDERSTAND | exit 0 + registro AUTORIZADO (explícito) | exit 0 + AUTORIZADO |
+| T3 | read projectRef=producción sin ALLOW_PROD | BLOQUEADO exit 1 | BLOQUEADO exit 1 |
+| T4 | write url desconocida (ejemplo-falso.com) AUN con doble flag | BLOQUEADO exit 1 | BLOQUEADO exit 1 |
+| T5 | write url E2E conocida (lguovmvrozxgssupkwpf) | paso libre exit 0 | exit 0 |
+
+5/5 comportamientos correctos — el canal scripts/apply-migration.mjs invoca este guard con projectRef REAL antes de emitir el SQL (verificado en código, archivo verbatim de main).
