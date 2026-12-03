@@ -6,7 +6,6 @@ import {
   paginatedProductSchema,
   registerReceptionParamsSchema,
   performInventoryAdjustmentParamsSchema,
-  getPaginatedProductsParamsSchema,
   adjustStockInputSchema,
   inventoryAdjustmentResponseSchema
 } from '@/validation/schemas';
@@ -18,6 +17,11 @@ import { useAuthStore } from '@/store';
 import { auditService } from '@/services/audit-service';
 // F-21: validar tasa_cambio_recepcion antes de llamar a register_reception
 import { validateReceiptItemsTasa } from '@/lib/receipt-items-validation';
+// ADNEGOCIO-ARCH-INVENTORY-PILOT-001 — las LECTURAS de existencias migran a la
+// puerta de datos del dominio (/api/inventory/stock/products). Las mutaciones
+// (register_reception / perform_inventory_adjustment) permanecen en su tubería
+// actual y migran en los incrementos de Recepciones/Ajustes de la misión.
+import { apiFetch } from '@/lib/api-fetch';
 
 export function useSuspenseInventory(storeId?: string | null, searchTerm = '', category = '', limit = 20) {
   const cleanStoreId = getCleanStoreId(storeId);
@@ -26,29 +30,20 @@ export function useSuspenseInventory(storeId?: string | null, searchTerm = '', c
     queryKey: ['inventory', cleanStoreId, searchTerm, category, limit],
     queryFn: async ({ pageParam = 0 }) => {
       if (cleanStoreId && !isUuidRegex.test(cleanStoreId)) return { products: [], total: 0, nextOffset: null };
+      if (!cleanStoreId) return { products: [], total: 0, nextOffset: null };
 
-      const rpcName = 'get_paginated_products';
-      const params = getPaginatedProductsParamsSchema.parse({
-        p_limit: limit,
-        p_offset: pageParam as number,
-        p_store_id: cleanStoreId,
-        p_search_term: searchTerm,
-        p_category: category
-      });
-      const data = await withLogging(rpcName, params, () => supabase.rpc(rpcName, params));
-
-      const validatedData = await validateRPCArrayResponse(
-        data,
-        paginatedProductSchema,
-        'get_paginated_products'
+      // PUERTA DE INVENTARIO: misma RPC canónica, misma validación Zod de
+      // defensa en profundidad — solo cambia la tubería (apiFetch → ruta API
+      // → puerta → JWT del usuario + RLS).
+      const res = await apiFetch<{ products: unknown[]; total: number }>(
+        `/api/inventory/stock/products?storeId=${encodeURIComponent(cleanStoreId)}` +
+        `&searchTerm=${encodeURIComponent(searchTerm)}` +
+        `&category=${encodeURIComponent(category)}` +
+        `&limit=${limit}&offset=${pageParam as number}`
       );
 
-      const products = validatedData || [];
-      // FIX: el RPC en producción devuelve `total` (no `total_count`).
-      // Leemos ambos para compatibilidad con versiones nuevas y antiguas.
-      const total = products.length > 0
-        ? (products[0] as any).total_count || (products[0] as any).total || 0
-        : 0;
+      const products = (await validateRPCArrayResponse(res.products, paginatedProductSchema, 'get_paginated_products')) || [];
+      const total = res.total ?? 0;
       const nextOffset = (pageParam as number + products.length) < total ? pageParam as number + products.length : null;
 
       return { products, total, nextOffset };
@@ -65,29 +60,18 @@ export function useInventory(storeId?: string | null, searchTerm = '', category 
     queryKey: ['inventory', cleanStoreId, searchTerm, category, limit],
     queryFn: async ({ pageParam = 0 }) => {
       if (cleanStoreId && !isUuidRegex.test(cleanStoreId)) return { products: [], total: 0, nextOffset: null };
+      if (!cleanStoreId) return { products: [], total: 0, nextOffset: null };
 
-      const rpcName = 'get_paginated_products';
-      const params = getPaginatedProductsParamsSchema.parse({
-        p_limit: limit,
-        p_offset: pageParam as number,
-        p_store_id: cleanStoreId,
-        p_search_term: searchTerm,
-        p_category: category
-      });
-      const data = await withLogging(rpcName, params, () => supabase.rpc(rpcName, params));
-
-      const validatedData = await validateRPCArrayResponse(
-        data,
-        paginatedProductSchema,
-        'get_paginated_products'
+      // PUERTA DE INVENTARIO (ADNEGOCIO-ARCH-INVENTORY-PILOT-001).
+      const res = await apiFetch<{ products: unknown[]; total: number }>(
+        `/api/inventory/stock/products?storeId=${encodeURIComponent(cleanStoreId)}` +
+        `&searchTerm=${encodeURIComponent(searchTerm)}` +
+        `&category=${encodeURIComponent(category)}` +
+        `&limit=${limit}&offset=${pageParam as number}`
       );
 
-      const products = validatedData || [];
-      // FIX: el RPC en producción devuelve `total` (no `total_count`).
-      // Leemos ambos para compatibilidad con versiones nuevas y antiguas.
-      const total = products.length > 0
-        ? (products[0] as any).total_count || (products[0] as any).total || 0
-        : 0;
+      const products = (await validateRPCArrayResponse(res.products, paginatedProductSchema, 'get_paginated_products')) || [];
+      const total = res.total ?? 0;
       const nextOffset = (pageParam as number + products.length) < total ? pageParam as number + products.length : null;
 
       return { products, total, nextOffset };

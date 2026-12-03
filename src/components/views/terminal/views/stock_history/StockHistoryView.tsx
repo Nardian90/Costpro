@@ -58,7 +58,10 @@ import { QueryInspector } from '@/components/ui/QueryInspector';
 import { SecondaryButton } from '@/components/ui/atomic';
 import { BaseModal } from '@/components/ui/BaseModal';
 import { toast } from 'sonner';
-import { supabase } from '@/lib/supabaseClient';
+// ADNEGOCIO-ARCH-INVENTORY-PILOT-001 — las consultas directas de esta vista
+// migraron a la puerta de datos del dominio Inventario
+// (/api/inventory/stock/**). Esta vista ya NO importa supabaseClient.
+import { apiFetch } from '@/lib/api-fetch';
 import { getCleanStoreId } from '@/hooks/api/base';
 import { useDebounce } from '@/hooks/ui/useDebounce';
 import { useAuthStore } from '@/store';
@@ -205,20 +208,19 @@ export default function StockHistoryView() {
 
   // Búsqueda de productos: misma tabla `products` (fuente única), con
   // coincidencia por código / nombre / descripción y ranking inteligente (§6).
+  // PUERTA DE INVENTARIO: /api/inventory/stock/products/search (mismo
+  // predicado, mismo límite 15, JWT del usuario + RLS).
   const productMatches = useQuery({
     queryKey: ['trace-product-search', cleanStoreId, debouncedSearch],
     queryFn: async (): Promise<ProductSearchLike[]> => {
       const term = debouncedSearch.trim().replace(/[,()]/g, ' ').trim();
       if (!term) return [];
-      let q = supabase
-        .from('products')
-        .select('id, name, sku, unit_of_measure, stock_current, description')
-        .limit(15);
-      if (cleanStoreId) q = q.eq('store_id', cleanStoreId);
-      q = q.or(`sku.ilike.%${term}%,name.ilike.%${term}%,description.ilike.%${term}%`);
-      const { data, error } = await q;
-      if (error) throw error;
-      return rankearCoincidencias((data || []) as ProductSearchLike[], term);
+      const params = new URLSearchParams({ searchTerm: term, limit: '15' });
+      if (cleanStoreId) params.set('storeId', cleanStoreId);
+      const res = await apiFetch<{ matches: ProductSearchLike[] }>(
+        `/api/inventory/stock/products/search?${params.toString()}`
+      );
+      return rankearCoincidencias(res.matches || [], term);
     },
     enabled: modo === 'global' && debouncedSearch.trim().length > 0,
   });
@@ -320,26 +322,28 @@ export default function StockHistoryView() {
   }, [kardex.data, selectedProduct, rango.from, rango.to]);
 
   // ── §25 — Exportar movimientos globales respetando TODOS los filtros ─────
+  // PUERTA DE INVENTARIO: las páginas las sirve /api/inventory/stock/movements
+  // (mismos filtros EN LA FUENTE, JWT del usuario + RLS).
   const handleExportGlobalCSV = useCallback(async () => {
     const MAX = 5000;
     const LOTE = 1000;
     const todas: Record<string, unknown>[] = [];
     try {
       for (let offset = 0; offset < MAX; offset += LOTE) {
-        let q = supabase
-          .from('stock_movements')
-          .select(
-            'created_at, movement_type, quantity_change, balance_after, reference_doc, product:products(name, sku, unit_of_measure)'
-          );
-        if (cleanStoreId) q = q.eq('store_id', cleanStoreId);
-        if (rango.from) q = q.gte('created_at', rango.from);
-        if (rango.to) q = q.lte('created_at', rango.to + 'T23:59:59.999');
-        if (grupoActivo.tipos.length > 0) q = q.in('movement_type', grupoActivo.tipos);
-        if (productoFiltro?.id) q = q.eq('product_id', productoFiltro.id);
-        q = q.order('created_at', { ascending: false }).range(offset, offset + LOTE - 1);
-        const { data, error } = await q;
-        if (error) throw error;
-        const lote = data || [];
+        const params = new URLSearchParams({
+          from: String(offset),
+          to: String(offset + LOTE - 1),
+        });
+        if (cleanStoreId) params.set('storeId', cleanStoreId);
+        if (rango.from) params.set('dateFrom', rango.from);
+        if (rango.to) params.set('dateTo', rango.to);
+        if (grupoActivo.tipos.length > 0) params.set('types', grupoActivo.tipos.join(','));
+        if (productoFiltro?.id) params.set('productId', productoFiltro.id);
+
+        const res = await apiFetch<{ items: Record<string, unknown>[]; total: number }>(
+          `/api/inventory/stock/movements?${params.toString()}`
+        );
+        const lote = res.items || [];
         todas.push(...lote);
         if (lote.length < LOTE) break;
       }

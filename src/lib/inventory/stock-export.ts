@@ -16,7 +16,7 @@
  * `fetchPage` permite probar el ciclo en unit tests sin Supabase real.
  */
 
-import { supabase } from '@/lib/supabaseClient';
+import { apiFetch } from '@/lib/api-fetch';
 import { resolveProductFC, type FCResolutionResult } from '@/lib/integration/fc-automation';
 import type { Product, ProductFCStatus } from '@/types';
 
@@ -118,7 +118,12 @@ export async function fetchAllStockForExport(deps: StockFetcherDeps): Promise<St
   return out;
 }
 
-/** Descarga real vía Supabase RPC (misma fuente canónica de la vista). */
+/**
+ * Descarga real vía la PUERTA DE INVENTARIO (ADNEGOCIO-ARCH-INVENTORY-
+ * PILOT-001): misma RPC canónica de la vista, ahora servida por
+ * /api/inventory/stock/products con el JWT del usuario + RLS. Este módulo
+ * ya NO importa supabaseClient ni construye consultas.
+ */
 export async function fetchAllStockFromSupabase(
   storeId: string,
   searchTerm: string,
@@ -126,19 +131,14 @@ export async function fetchAllStockFromSupabase(
 ): Promise<StockExportProduct[]> {
   return fetchAllStockForExport({
     fetchPage: async (offset, limit) => {
-      const { data, error } = await supabase.rpc('get_paginated_products', {
-        p_limit: limit,
-        p_offset: offset,
-        p_store_id: storeId,
-        p_search_term: searchTerm,
-        p_category: category,
-      });
-      if (error) throw new Error(`get_paginated_products: ${error.message}`);
-      const rows = (data || []) as RpcRow[];
-      const total = rows.length > 0
-        ? Number((rows[0] as RpcRow).total_count ?? (rows[0] as RpcRow).total ?? 0)
-        : 0;
-      return { rows, total };
+      const res = await apiFetch<{ products: RpcRow[]; total: number }>(
+        `/api/inventory/stock/products?storeId=${encodeURIComponent(storeId)}` +
+        `&searchTerm=${encodeURIComponent(searchTerm)}` +
+        `&category=${encodeURIComponent(category)}` +
+        `&limit=${limit}&offset=${offset}`
+      );
+      const rows = res.products || [];
+      return { rows, total: res.total ?? 0 };
     },
   });
 }
@@ -163,8 +163,9 @@ export function matchesStockFilter(
 
 /**
  * Resuelve el estado FC para TODOS los productos exportados (incluidos los no
- * cargados en pantalla). Requiere traer las FC de la tienda completas +
- * plantilla activa — mismo motor `resolveProductFC` del hook de la vista.
+ * cargados en pantalla). Trae las FC de la tienda completas + plantilla
+ * activa desde la PUERTA DE INVENTARIO (/api/inventory/stock/export) — mismo
+ * motor puro `resolveProductFC` del hook de la vista.
  */
 export async function resolveExportFCStatuses(
   products: StockExportProduct[],
@@ -176,26 +177,16 @@ export async function resolveExportFCStatuses(
     cost_price: number; cost_price_updated_at: string; sync_status: string;
     created_at: string; updated_at: string; deleted_at: string | null;
   }
-  const [sheetsRes, tplRes] = await Promise.all([
-    supabase
-      .from('product_cost_sheets')
-      .select('id, product_id, store_id, template_id, modalidad, calculated_data, cost_price, cost_price_updated_at, sync_status, created_at, updated_at, deleted_at')
-      .eq('store_id', storeId)
-      .is('deleted_at', null),
-    supabase
-      .from('store_cost_templates')
-      .select('store_id, template_id, template_data, modalidad, pdf_format, is_active')
-      .eq('store_id', storeId)
-      .maybeSingle(),
-  ]);
-  if (sheetsRes.error) throw new Error(`product_cost_sheets: ${sheetsRes.error.message}`);
+  const res = await apiFetch<{ costSheets: SheetRow[] | null; costTemplate: Record<string, unknown> | null }>(
+    `/api/inventory/stock/export?storeId=${encodeURIComponent(storeId)}`
+  );
 
   const sheetsByProduct = new Map<string, SheetRow>();
-  for (const cs of (sheetsRes.data || []) as SheetRow[]) {
+  for (const cs of res.costSheets || []) {
     if (!sheetsByProduct.has(cs.product_id)) sheetsByProduct.set(cs.product_id, cs);
   }
 
-  const tpl = (tplRes.data || null) as {
+  const tpl = (res.costTemplate ?? null) as {
     template_id: string; template_data: Record<string, unknown> | null;
     modalidad: string; pdf_format: string; is_active: boolean;
   } | null;
