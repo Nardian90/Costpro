@@ -519,7 +519,8 @@ describe('PILOT-002 · contratos Zod de visibilidad', () => {
     expect(() =>
       setProductVisibilitySchema.parse({ productId: PRODUCT_1, storeId: STORE_A, flags: {} }),
     ).toThrow();
-    // @ts-expect-error — se prueba deliberadamente un tipo inválido desde el wire
+    // Nota: Zod parse acepta unknown — el rechazo del flag no-booleano es
+    // RUNTIME (safeParse/parse → issues), no de tipos.
     expect(() =>
       setProductVisibilitySchema.parse({ productId: PRODUCT_1, storeId: STORE_A, flags: { visible_en_tienda: 'yes' } }),
     ).toThrow();
