@@ -1080,46 +1080,41 @@ describe('PILOT-003 · searchAdjustmentProducts (búsqueda del modal)', () => {
   });
 });
 
-describe('PILOT-003 · createAdjustmentDraft (W1 — unidad transaccional)', () => {
-  it('verifica pertenencia de productos y crea cabecera+líneas en UNA escritura anidada', async () => {
+describe('PILOT-003 · createAdjustmentDraft (W1 — unidad transaccional vía RPC)', () => {
+  it('verifica pertenencia de productos y delega la unidad transaccional en la RPC (SECURITY INVOKER)', async () => {
     // 1ª consulta: productos de la tienda (pertenencia).
     installFrom('products', { data: [{ id: PRODUCT_1 }, { id: PRODUCT_2 }], error: null });
-    // 2ª consulta: insert anidado + select single.
-    installFrom('inventory_adjustments', { data: { id: ADJUSTMENT_1, status: 'pending' }, error: null });
     h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    h.rpcMock.mockResolvedValueOnce({
+      data: { id: ADJUSTMENT_1, status: 'pending', items_count: 2 },
+      error: null,
+    });
 
+    const items = [
+      { product_id: PRODUCT_1, expected_quantity: 10, counted_quantity: 12 },
+      { product_id: PRODUCT_2, expected_quantity: 5, counted_quantity: 3 },
+    ];
     const res = await createAdjustmentDraft(inventarioCtx(h.session as any), {
       storeId: STORE_A,
       reason: 'STOCKTAKE_SURPLUS',
       notes: 'Conteo físico — sobrante',
-      items: [
-        { product_id: PRODUCT_1, expected_quantity: 10, counted_quantity: 12 },
-        { product_id: PRODUCT_2, expected_quantity: 5, counted_quantity: 3 },
-      ],
+      items,
     });
 
-    expect(res).toEqual({ id: ADJUSTMENT_1, status: 'pending', itemsCount: 2 });
+    expect(res).toEqual({ id: ADJUSTMENT_1, status: 'pending', itemsCount: 2, atomic: true });
 
     // La pertenencia se consultó acotada por tienda.
     const prodCalls = installed['products'].calls;
     expect(prodCalls.find((c) => c.method === 'eq')).toMatchObject({ args: ['store_id', STORE_A] });
     expect(prodCalls.find((c) => c.method === 'in')).toMatchObject({ args: ['id', [PRODUCT_1, PRODUCT_2]] });
 
-    // UNA sola llamada a from('inventory_adjustments') con el payload anidado.
-    const adjCalls = installed['inventory_adjustments'].calls;
-    expect(adjCalls.filter((c) => c.method === 'insert')).toHaveLength(1);
-    const insertPayload = (adjCalls.find((c) => c.method === 'insert')?.args[0] ?? {}) as Record<string, unknown>;
-    expect(insertPayload.store_id).toBe(STORE_A);
-    expect(insertPayload.created_by).toBe(h.session.user.id); // actor = sesión del servidor
-    expect(insertPayload.status).toBe('pending');
-    expect(insertPayload.reason).toBe('STOCKTAKE_SURPLUS');
-    expect(Array.isArray(insertPayload.inventory_adjustment_items)).toBe(true);
-    expect(insertPayload.inventory_adjustment_items).toEqual([
-      { product_id: PRODUCT_1, expected_quantity: 10, counted_quantity: 12 },
-      { product_id: PRODUCT_2, expected_quantity: 5, counted_quantity: 3 },
-    ]);
-    // El resultado se lee con .single() (una fila: la cabecera creada).
-    expect(adjCalls.some((c) => c.method === 'single')).toBe(true);
+    // La unidad transaccional es la RPC (cabecera + líneas en una transacción).
+    expect(h.rpcMock).toHaveBeenCalledWith('create_inventory_adjustment_draft', {
+      p_store_id: STORE_A,
+      p_reason: 'STOCKTAKE_SURPLUS',
+      p_notes: 'Conteo físico — sobrante',
+      p_items: items,
+    });
   });
 
   it('producto ajeno a la tienda → 404 ERR_NOT_FOUND y CERO escrituras', async () => {
@@ -1137,14 +1132,14 @@ describe('PILOT-003 · createAdjustmentDraft (W1 — unidad transaccional)', () 
         ],
       }),
     ).rejects.toMatchObject({ status: 404, code: 'ERR_NOT_FOUND' });
-    // La escritura jamás se intentó (fail-closed antes del insert).
-    expect(h.fromMock).not.toHaveBeenCalledWith('inventory_adjustments');
+    // La RPC transaccional jamás se invocó (fail-closed antes de escribir).
+    expect(h.rpcMock).not.toHaveBeenCalled();
   });
 
-  it('fallo del insert anidado → ERR_QUERY sin respuesta parcial', async () => {
+  it('fallo de la RPC transaccional → ERR_QUERY sin respuesta parcial', async () => {
     installFrom('products', { data: [{ id: PRODUCT_1 }], error: null });
-    installFrom('inventory_adjustments', { data: null, error: { message: 'RLS: insert denied' } });
     h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    h.rpcMock.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'RLS: insert denied' } });
 
     await expect(
       createAdjustmentDraft(inventarioCtx(h.session as any), {
@@ -1154,6 +1149,51 @@ describe('PILOT-003 · createAdjustmentDraft (W1 — unidad transaccional)', () 
         items: [{ product_id: PRODUCT_1, expected_quantity: 1, counted_quantity: 1 }],
       }),
     ).rejects.toMatchObject({ status: 500, code: 'ERR_QUERY' });
+  });
+
+  it('VENTANA DE DESPLIEGUE: RPC ausente (PGRST202) → degradación compensatoria con limpieza de la cabecera', async () => {
+    installFrom('products', { data: [{ id: PRODUCT_1 }], error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    // 1ª llamada rpc: PGRST202 (la función aún no existe en este entorno).
+    h.rpcMock.mockResolvedValueOnce({
+      data: null,
+      error: { code: 'PGRST202', message: "Could not find the function public.create_inventory_adjustment_draft(p_store_id, p_reason, p_notes, p_items) in the schema cache" },
+    });
+    // Fallback: INSERT de cabecera → OK; INSERT de líneas → FALLO → DELETE de la cabecera.
+    installFrom('inventory_adjustments', { data: { id: ADJUSTMENT_1, status: 'pending' }, error: null });
+    installFrom('inventory_adjustment_items', { data: null, error: { code: '23503', message: 'FK violation' } });
+
+    await expect(
+      createAdjustmentDraft(inventarioCtx(h.session as any), {
+        storeId: STORE_A,
+        reason: 'OTHER',
+        notes: 'x',
+        items: [{ product_id: PRODUCT_1, expected_quantity: 1, counted_quantity: 1 }],
+      }),
+    ).rejects.toMatchObject({ status: 500, code: 'ERR_QUERY' });
+
+    // Limpieza compensatoria: la cabecera parcial se eliminó.
+    const adjCalls = installed['inventory_adjustments'].calls;
+    expect(adjCalls.some((c) => c.method === 'delete')).toBe(true);
+  });
+
+  it('VENTANA DE DESPLIEGUE: RPC ausente + fallback exitoso → resultado no atómico señalado (atomic:false)', async () => {
+    installFrom('products', { data: [{ id: PRODUCT_1 }], error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    h.rpcMock.mockResolvedValueOnce({
+      data: null,
+      error: { code: 'PGRST202', message: "Could not find the function public.create_inventory_adjustment_draft in the schema cache" },
+    });
+    installFrom('inventory_adjustments', { data: { id: ADJUSTMENT_1, status: 'pending' }, error: null });
+    installFrom('inventory_adjustment_items', { data: [{ id: 'i-1' }], error: null });
+
+    const res = await createAdjustmentDraft(inventarioCtx(h.session as any), {
+      storeId: STORE_A,
+      reason: 'OTHER',
+      notes: 'x',
+      items: [{ product_id: PRODUCT_1, expected_quantity: 1, counted_quantity: 1 }],
+    });
+    expect(res).toEqual({ id: ADJUSTMENT_1, status: 'pending', itemsCount: 1, atomic: false });
   });
 });
 
@@ -1259,7 +1299,7 @@ describe('PILOT-003 · voidAdjustment (W3)', () => {
 });
 
 describe('PILOT-003 · quickAdjustStock (W4 — misma RPC que la cola offline)', () => {
-  it('invoca perform_inventory_adjustment con los p_* del contrato y SIN p_user_id', async () => {
+  it('invoca perform_inventory_adjustment con los p_* del contrato y p_user_id de la SESIÓN', async () => {
     h.rpcMock.mockResolvedValueOnce({
       data: { success: true, new_stock: 12, new_cost_average: 25.5 },
       error: null,
@@ -1276,6 +1316,7 @@ describe('PILOT-003 · quickAdjustStock (W4 — misma RPC que la cola offline)',
     expect(h.rpcMock).toHaveBeenCalledWith('perform_inventory_adjustment', {
       p_product_id: PRODUCT_1,
       p_store_id: STORE_A,
+      p_user_id: h.session.user.id, // actor de la sesión del servidor (firma requerida)
       p_quantity_delta: -3,
       p_unit_cost_adjustment: null,
       p_reason: 'Merma por daño',
@@ -1375,5 +1416,9 @@ describe('PILOT-003 · invariante de desacoplamiento de la interfaz de ajustes',
     expect(src).toContain('confirm_inventory_adjustment');
     expect(src).toContain('void_inventory_adjustment');
     expect(src).toContain('perform_inventory_adjustment');
+    // La unidad transaccional del borrador es la RPC SECURITY INVOKER
+    // (migración 20261204150000) con degradación documentada.
+    expect(src).toContain('create_inventory_adjustment_draft');
+    expect(src).toContain('ADJUSTMENT_DRAFT_RPC_MISSING_FALLBACK');
   });
 });

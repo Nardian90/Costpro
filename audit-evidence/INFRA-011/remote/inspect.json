@@ -2,25 +2,25 @@
   "modo": "--inspect",
   "transporte": "api",
   "ref": "lguovmvrozxgssupkwpf",
-  "inicio": "2026-11-30T18:43:00.210Z",
+  "inicio": "2026-12-03T21:24:53.136Z",
   "pasos": [
     {
       "nombre": "identidad-management-api",
       "ok": true,
       "detalle": "nombre=CostproE2E ref=lguovmvrozxgssupkwpf region=us-east-1 estado=ACTIVE_HEALTHY",
-      "ts": "2026-11-30T18:43:00.391Z"
+      "ts": "2026-12-03T21:24:53.302Z"
     },
     {
       "nombre": "guard-identidad-sin-centinela",
       "ok": true,
       "detalle": "identidad validada (excepción §3.3)",
-      "ts": "2026-11-30T18:43:00.392Z"
+      "ts": "2026-12-03T21:24:53.303Z"
     },
     {
       "nombre": "inspeccion-read-only",
       "ok": true,
-      "detalle": "tablas_public=186 funciones_public=671 centinela=true",
-      "ts": "2026-11-30T18:43:14.129Z"
+      "detalle": "tablas_public=186 funciones_public=679 centinela=true",
+      "ts": "2026-12-03T21:25:06.904Z"
     }
   ],
   "identidad": {
@@ -218,7 +218,7 @@
       "workers",
       "z_reports"
     ],
-    "public_funciones": 671,
+    "public_funciones": 679,
     "extensiones": [
       "btree_gist@1.7",
       "pg_cron@1.6.4",
@@ -1164,8 +1164,338 @@
       },
       {
         "nombre": "20261116120000_cp_fin_t12_privilege_hardening.sql",
-        "estado": "fallida",
+        "estado": "aplicada",
         "sha256": "aa2e0c527046bda95bb077556ebf0a1603052fda0bfa98ff636b12576c3b8fed"
+      },
+      {
+        "nombre": "20261116140000_cp_reception_master_catalog_integrity.sql",
+        "estado": "aplicada",
+        "sha256": "094527e6f5d3c18411b164925327c616b3512413105333a4f294c98cddb6cfaf"
+      },
+      {
+        "nombre": "20261116140100_cp_reception_import_classification.sql",
+        "estado": "aplicada",
+        "sha256": "8f18d153485f6d632151432da1b9639ac913f00a23fd7c5c06f95ebb55bf7fcd"
+      },
+      {
+        "nombre": "20261117120000_cp_reception_import_name_authority.sql",
+        "estado": "aplicada",
+        "sha256": "66987de709dedf3c70152daf6f218cf11dfdff38132323204b568d1e6f61e6a4"
+      },
+      {
+        "nombre": "20261118120000_cp_fin_015_opening_cash_usd.sql",
+        "estado": "aplicada",
+        "sha256": "3214819b850418e6e0f209c3d8ec48750d158f5b80a350518e97bb42a372ec14"
+      },
+      {
+        "nombre": "20261118130000_cp_fin_fs_origin_traceability.sql",
+        "estado": "aplicada",
+        "sha256": "074ef9dd03972cf4db5e03113e05693a0a74dd9ab600e3130873b4e16810fc3e"
+      },
+      {
+        "nombre": "20261119120000_cp_fin001_rectificador_backfill.sql",
+        "estado": "aplicada",
+        "sha256": "e6056a6f5c15914da966b5ab499bd47fe55022a14e3dc7099d31af60ce3d46a5"
+      },
+      {
+        "nombre": "20261119130000_cp_fin001_rectify_item_currency.sql",
+        "estado": "aplicada",
+        "sha256": "2e9d1c86614df0c577ea4d40a93cce5cd87b0f7d900563ed27dc2cf2f99e6764"
+      },
+      {
+        "nombre": "20261119150000_cp_fin002_cash_bank_reclassification.sql",
+        "estado": "aplicada",
+        "sha256": "0593c2a3307eedc531b2082f7f7cf81d85bbd0c5e55cc1b0c8c892b37d2cb2dc"
+      },
+      {
+        "nombre": "20261120120000_cp_fin003_generations_canonical_mapping.sql",
+        "estado": "aplicada",
+        "sha256": "ece287f619af4285f183d2d8db10516b787340e1adb8072780b52c5a0878dea0"
+      },
+      {
+        "nombre": "20261120200000_cp_fin004_external_transfer_contract.sql",
+        "estado": "aplicada",
+        "sha256": "84d6ea46f34f54a0fcd04cc40ef4871bcef4c8035b3e8c9de46022332a8caeff"
+      },
+      {
+        "nombre": "20261120210000_cp_fin004_engine_rules_normalization.sql",
+        "estado": "aplicada",
+        "sha256": "cfcaafa19ba1674d05c7648ce0e62c7269212a7f2394ea1c3be47462ea476073"
+      },
+      {
+        "nombre": "20261120215000_cp_fin004_get_transactions_acl_restore.sql",
+        "estado": "aplicada",
+        "sha256": "af5cf99d85f89c9392b6a6a00c8a0048bc3534a4f598e0835263dc72c4fa3dcb"
+      },
+      {
+        "nombre": "20261120220000_cp_fin004_normalizer_headers_sin_cobros.sql",
+        "estado": "aplicada",
+        "sha256": "a36bf2f607df3e185f764f42c8fe21e92693398801b01d951e8df8829f1ebcf9"
+      },
+      {
+        "nombre": "20261121120000_adn008_sr_drafts_supplier_multipago.sql",
+        "estado": "aplicada",
+        "sha256": "bd4b12ca4250e453d7ba40f71dd75a76055cb49d4118b1b8a250da86a3924262"
+      },
+      {
+        "nombre": "20261121190000_adn009_sr_postmerge_hardening.sql",
+        "estado": "aplicada",
+        "sha256": "c39d6eea450f7978b53229c55b8bd809da75dd01e1e76ad4902afcce31b00ecc"
+      },
+      {
+        "nombre": "20261121200000_cp_log_unification_master_visibility.sql",
+        "estado": "aplicada",
+        "sha256": "45cd5d63490c743019553b1863852b8e773f04acd79c7686d9638bac6ed8ba95"
+      },
+      {
+        "nombre": "20261121200100_cp_log_unification_pos_transfer_reference.sql",
+        "estado": "aplicada",
+        "sha256": "a60ab0a036f95a65c536f07410294e4eb6356de6607ac27f7678145fb7dda444"
+      },
+      {
+        "nombre": "20261121230000_cp_fin_reconciliation_operativa_contable.sql",
+        "estado": "aplicada",
+        "sha256": "88b594b4c1eccb47a7d3234fe00f1a8ad5c8c2b8e84dba295893f07cdb46744b"
+      },
+      {
+        "nombre": "20261121230100_cp_fin_category_detail_export_fields.sql",
+        "estado": "aplicada",
+        "sha256": "945b2a0cb3e141e86c4e3690add3adc5246dccd835ff9fc8eb330e0938c46326"
+      },
+      {
+        "nombre": "20261121240000_cp_nomina_superadmin_transversal.sql",
+        "estado": "aplicada",
+        "sha256": "32e6b9e55354b59b0217ed33c87e3b039ad7acceb48b13e94ae25d4f2ae23f16"
+      },
+      {
+        "nombre": "20261122100000_adn010_sr_draft_cancel_delete.sql",
+        "estado": "aplicada",
+        "sha256": "d17da745dbcd302489826f45535ffadea8c6149ef7b496a3100c116697a69d34"
+      },
+      {
+        "nombre": "20261122120000_cp_fin110_enervida_reconciliation_fix.sql",
+        "estado": "aplicada",
+        "sha256": "182b7ecec491942adf219f7c0fb9fca551b2786f8fa53fed2b59073df1969e7b"
+      },
+      {
+        "nombre": "20261122130000_cp_fin111_postreview_hardening.sql",
+        "estado": "aplicada",
+        "sha256": "99bef0e2d35ddcf890a75acbdf9ee4d3efb0235b42669fce20895295b0a8131a"
+      },
+      {
+        "nombre": "20261124120000_adn011_gaceta_diario_publico.sql",
+        "estado": "aplicada",
+        "sha256": "80aec1a7c0ac94a9ba98dc06d71b7462326412322bc8f521a3bbc71451435d5d"
+      },
+      {
+        "nombre": "20261124120000_cp_ops_enervida_payment_reversals.sql",
+        "estado": "aplicada",
+        "sha256": "8fbf0fe7b6961c2eeaa0f363c100a0081f7a092354acb05d6fd6bb4cd8ef916d"
+      },
+      {
+        "nombre": "20261124120100_cp_ops_enervida_service_void_idempotency.sql",
+        "estado": "aplicada",
+        "sha256": "7e13569d15dd51e9cbcd2c63f9fee47a2c46174a041b20e53645f10679fe4603"
+      },
+      {
+        "nombre": "20261124120200_cp_ops_enervida_cash_report_eligibility.sql",
+        "estado": "aplicada",
+        "sha256": "f1277bc1a20a2586930b969ece2d95e3efc880f340b268550ec044cf128f3ef8"
+      },
+      {
+        "nombre": "20261124120300_cp_ops_enervida_multi_settlement.sql",
+        "estado": "aplicada",
+        "sha256": "3f07398873f85bbae8c6ece6023805e38efab517f1f31cdb2f9c90fdae21a084"
+      },
+      {
+        "nombre": "20261124120400_cp_ops_enervida_parties_consolidation.sql",
+        "estado": "aplicada",
+        "sha256": "6ddfb3a4e2dbc7914c1d222c7586e1b791fba3eb40e51511a0bab037afe3f421"
+      },
+      {
+        "nombre": "20261125120000_cp_pos_per_item_payments.sql",
+        "estado": "aplicada",
+        "sha256": "4fba2cda50c29ceaba3af667573c6998fe8099993444bf4fd6849f80ee6e4e8d"
+      },
+      {
+        "nombre": "20261125120000_cp_recep001_confirm_notes_link.sql",
+        "estado": "aplicada",
+        "sha256": "c180f11217a5cabae4f09c26e2378f496c861cab75a9d04d34feeef25c7318d5"
+      },
+      {
+        "nombre": "20261125120100_cp_recep001_master_sku_consecutivo.sql",
+        "estado": "aplicada",
+        "sha256": "5b3ef59988e5aecdc4df644d88e87113aa8bc9c697058ef86855545127f8409d"
+      },
+      {
+        "nombre": "20261125130000_cp_catmaestro001_renumber_enervida_auto.sql",
+        "estado": "aplicada",
+        "sha256": "f79c30a6b8f051f4bd4c18f13febe9666f5b7e1b327e0cae2f7ba882df070cd8"
+      },
+      {
+        "nombre": "20261125131000_cp_catmaestro001_add_reception_items.sql",
+        "estado": "aplicada",
+        "sha256": "fb3692bc163b3737a14beccf88ce59eee047bded8dbd8fada38fe39285e04208"
+      },
+      {
+        "nombre": "20261125132000_cp_catmaestro001_reception_rpc_acl.sql",
+        "estado": "aplicada",
+        "sha256": "bfe1bc9587ba9b481312a6d0ade6996b2e66275ae80114414a0cc7a8a77f8146"
+      },
+      {
+        "nombre": "20261125133000_cp_catmaestro001_drop_renumber_tool.sql",
+        "estado": "aplicada",
+        "sha256": "44015d2781b52f2f56969d9bb9a4c26106073cba30558b3aaa191f7878f60715"
+      },
+      {
+        "nombre": "20261125153000_cxap_revoke_legacy_reception_fns.sql",
+        "estado": "aplicada",
+        "sha256": "cc960246fa67e385daa554686da39b361f3cf1544bfc223de96dc447d11680ac"
+      },
+      {
+        "nombre": "20261126120000_cp_apai_payment_lifecycle_guards.sql",
+        "estado": "aplicada",
+        "sha256": "f20fc03ce23de48821365c2062e586954b2f1507d1346f2ae6409549364b8fba"
+      },
+      {
+        "nombre": "20261126120100_cp_apai_tiendapueblo_supplier_link.sql",
+        "estado": "aplicada",
+        "sha256": "9d2984b312a2195179238188efdda818d0ae37a1f9453b1a1d5ef34dd084ca7b"
+      },
+      {
+        "nombre": "20261126120200_cp_apai_void_service_payment_engine_fix.sql",
+        "estado": "aplicada",
+        "sha256": "c36cfa7a0cac0acbeb09fa1cad8e856871dffcc2be5927869dfa57c3fb8c5f90"
+      },
+      {
+        "nombre": "20261126140000_cpbra_r01_r14_payment_engine.sql",
+        "estado": "aplicada",
+        "sha256": "15efb4e4a8fd7a4b8da1734cd5ed117aa65bb88e4c20b2055f914e0fa3f7ffeb"
+      },
+      {
+        "nombre": "20261126150000_cpbra_r11_pos_incidents_validation.sql",
+        "estado": "aplicada",
+        "sha256": "3152b4ce7a0623a1cb9920d2f633001c4a05a4d92f044ae2390cdda33982022c"
+      },
+      {
+        "nombre": "20261126160000_cpbra_r15_supplier_dedup_guard.sql",
+        "estado": "aplicada",
+        "sha256": "fc97d85e4ea56c216d97633485e752b43006bb4e2499c19b75dbcc81d55d494c"
+      },
+      {
+        "nombre": "20261126170000_cpbra_r05_adjustment_confirmation_role_guard.sql",
+        "estado": "aplicada",
+        "sha256": "5f5fe8a87ab0ea7e9e46b99dc093e3c44b7b31dd5fe127ea71664b0bef56e37a"
+      },
+      {
+        "nombre": "20261127120000_cpbra_r26_batch_reversal_netting.sql",
+        "estado": "aplicada",
+        "sha256": "e6a1fc8b36ace1e7451b673150d800b72816a181cf4f4857209283887c57d9a8"
+      },
+      {
+        "nombre": "20261127130000_cpop_fix_v2_global_service_type.sql",
+        "estado": "aplicada",
+        "sha256": "59909ae43081db2729d1f5d9fd2701b32c026ec08f4ba38cec8575cb6bd2595b"
+      },
+      {
+        "nombre": "20261127140000_cpbra_r03_ot_payment_batch.sql",
+        "estado": "aplicada",
+        "sha256": "2ac21b5e34b7613d8f6106ba8a05b1b57d123df0c8c6f8068e27474262008358"
+      },
+      {
+        "nombre": "20261127150000_cpbra_pay_commission_encargado.sql",
+        "estado": "aplicada",
+        "sha256": "b906b5de4bfdb40ddd450df1fcdef696676ccebdd7e9e5b535b7aa18f05ae032"
+      },
+      {
+        "nombre": "20261127160000_cpbra_tienda_pueblo_receipts.sql",
+        "estado": "aplicada",
+        "sha256": "765c41bf4c788f9410bc04a1dd68bfcf46bd2987ae5741d28fa1c495ce8699c8"
+      },
+      {
+        "nombre": "20261128120000_cp_fx_recovery_traceability.sql",
+        "estado": "aplicada",
+        "sha256": "f70eb119ff679c84315edd627b3d4f2eab31ca15cd87ab9d31fe256abb83ed0f"
+      },
+      {
+        "nombre": "20261128120000_cp_pos_transfer_identity_validation.sql",
+        "estado": "aplicada",
+        "sha256": "a5fcfb5d15bed6913696ee07ec955c8280dd5842db50ba31241e723e110ce87a"
+      },
+      {
+        "nombre": "20261128120000_cpbra_r06_reception_authorization.sql",
+        "estado": "aplicada",
+        "sha256": "be4a4c8d77bfbfa5442e6bc31f8d1ef42071c35ec816abeac70bab301476d575"
+      },
+      {
+        "nombre": "20261128153000_cp_fin_f2_book_read_management.sql",
+        "estado": "aplicada",
+        "sha256": "8d3d7824ed6016c2f6c03f25b720fa57f864d2d47384a2a17341441dd2b9bfcd"
+      },
+      {
+        "nombre": "20261128153100_cp_fin_f2_rpc_management_gate.sql",
+        "estado": "aplicada",
+        "sha256": "936ce2d466ff38f42ee83b936b0862f7956a47cfbe10c0c2fc7cec1cb525292c"
+      },
+      {
+        "nombre": "20261128153200_cp_fin_f3_rule_scope_guard.sql",
+        "estado": "aplicada",
+        "sha256": "1b16883109cc0e97eb11b6d0f9a39940ce31266b2e01b15391c796c718d174a0"
+      },
+      {
+        "nombre": "20261128153300_cp_fin_f4_ledger_append_only.sql",
+        "estado": "aplicada",
+        "sha256": "4fe552458f56be7014a4423ed869ea8492a890afb169d8ef997f03c707632c7c"
+      },
+      {
+        "nombre": "20261128153400_cp_fin_f5_reversal_fixes.sql",
+        "estado": "aplicada",
+        "sha256": "81d53fa0fadff6fe2955fb53505e00d95011314fa9d5a83a99c850b7523310a3"
+      },
+      {
+        "nombre": "20261128153500_cp_infra_021_truncate_fin_payroll.sql",
+        "estado": "aplicada",
+        "sha256": "4cd9346276250e1774fdd9de5ff281ea35f97468d5b7503fb3b631bebbc82a81"
+      },
+      {
+        "nombre": "20261128153600_cp_fin_f2_snapshots_generations_management.sql",
+        "estado": "aplicada",
+        "sha256": "02d1239a608a409db83afe7ed120b4f7624d0c036b012e79242ed63a56c42a8d"
+      },
+      {
+        "nombre": "20261128173000_cpsec_fx_backup_private.sql",
+        "estado": "aplicada",
+        "sha256": "989c788bf566ae3d2b422f407bccc9ccad7a2cdff10c7f0fec42812004c22576"
+      },
+      {
+        "nombre": "20261129120000_cp_fin_fix_vale_posting.sql",
+        "estado": "aplicada",
+        "sha256": "acad9e49fa6c462d6a3c01af7fafbb21828f00f35d9f82acdde833f75e78d082"
+      },
+      {
+        "nombre": "20261129130000_cp_master_acl_convergence.sql",
+        "estado": "aplicada",
+        "sha256": "7d792154c28cea2ddae0670beb6bbf06385d81b411ae4ef963c1cc3a0638f689"
+      },
+      {
+        "nombre": "20261129140000_cp_master_ensure_fin_init.sql",
+        "estado": "aplicada",
+        "sha256": "1630a72650696c86f3a78b5d26636dfd6363d7fe6a9e9e630e05d9759593f85f"
+      },
+      {
+        "nombre": "20261129150000_cp_master_fin_coverage_report.sql",
+        "estado": "aplicada",
+        "sha256": "3c606964add41869bf74b61e8e7b222fd9ce674f1cc2498ae57727a40b6e04aa"
+      },
+      {
+        "nombre": "20261130120000_cp_fin_submayor.sql",
+        "estado": "aplicada",
+        "sha256": "5aed3f4126ec680349b12239259316f1b6dc0ec0c43a677c5179c8d2a232ad0d"
+      },
+      {
+        "nombre": "20261130120000_cp_master_s11g_ledger_registration.sql",
+        "estado": "aplicada",
+        "sha256": "67091aa95dbb679a08ff0f8fc8a56ca8c7e612bec56df484932f8c15f2d434bc"
       },
       {
         "nombre": "BASELINE:production-schema-snapshot-20260828.sql",

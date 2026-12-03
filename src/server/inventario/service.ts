@@ -717,10 +717,12 @@ export async function getStoreCostTemplate(
 // INCREMENTO 3 (ADNEGOCIO-ARCH-INVENTORY-PILOT-003) — ajustes de inventario.
 // Migra las escrituras del flujo de ajustes al servidor:
 //  - W1 crear borrador: era 2 INSERT independientes del navegador (cabecera +
-//    líneas SIN transacción). Aquí: UNA sola escritura transaccional (insert
-//    anidado PostgREST — cabecera y líneas en un statement; si una línea
-//    falla, NADA se crea). Sin DDL nuevo, sin cliente privilegiado: el insert
-//    corre con el JWT del usuario y las políticas RLS de ambas tablas aplican.
+//    líneas SIN transacción). Aquí: UNA SOLA unidad transaccional vía la RPC
+//    create_inventory_adjustment_draft (migración 20261204150000, SECURITY
+//    INVOKER — cabecera y líneas en una transacción; si una línea falla, NADA
+//    se crea). RLS de ambas tablas aplica con el JWT del usuario; sin cliente
+//    privilegiado. Evidencia E2E: el insert anidado PostgREST NO es viable en
+//    este esquema (CI 47203315558) — el plan B del diagnóstico es la RPC.
 //  - W2/W5 confirmar, W3 anular, W4 ajuste rápido: las RPC existentes
 //    (confirm_inventory_adjustment / void_inventory_adjustment /
 //    perform_inventory_adjustment) ya son transacciones reales de la base de
@@ -731,8 +733,9 @@ export async function getStoreCostTemplate(
 //
 // Semántica preservada (ver DIAGNOSTICO PILOT-003 §3-§5):
 //  - El actor real lo fija el SERVIDOR (auth.uid() dentro de las RPC /
-//    created_by = sesión). El p_user_id del navegador no se reenvía (v2_12_9
-//    ya lo neutralizaba para callers authenticated).
+//    created_by = sesión). El p_user_id del navegador ya no viaja (para la
+//    RPC de ajuste rápido, la firma exige p_user_id y lo toma de la sesión —
+//    para callers authenticated la RPC siempre usa auth.uid(), v2_12_9).
 //  - Autorización: assertStoreAccess (membresía activa) como pre-verificación
 //    + los guards internos de las RPC (has_store_role_as / has_store_access_as)
 //    como barrera final, acotados a la tienda DEL DOCUMENTO.
@@ -874,16 +877,28 @@ function rpcAdjustmentError(error: { message?: string } | null | undefined, fall
 }
 
 /**
- * Crea el borrador de ajuste como UNA SOLA unidad transaccional: cabecera y
- * líneas viajan en UNA petición (insert anidado PostgREST — la relación
- * 1→N por adjustment_id es única, condición que PostgREST exige). Si
- * cualquier línea falla (RLS/FK/cantidad), el statement completo revierte:
- * jamás quedan cabeceras huérfanas (garantías 1-3 y 6 de la misión).
+ * Crea el borrador de ajuste como UNA SOLA unidad transaccional vía la RPC
+ * `create_inventory_adjustment_draft` (migración 20261204150000, SECURITY
+ * INVOKER): cabecera + líneas dentro de UNA transacción de PostgreSQL — un
+ * fallo en cualquier punto revierte TODO; jamás cabeceras huérfanas
+ * (garantías 1-3 y 6 de la misión). El actor real es auth.uid() dentro de la
+ * RPC; las políticas RLS de ambas tablas aplican con el JWT del usuario.
  *
- * Verificaciones previas (fail-closed con errores limpios, la escritura sigue
- * siendo la única mutación):
- *  - membresía de la tienda (assertStoreAccess);
- *  - los productos existen y pertenecen a la tienda (RLS-scope).
+ * Verificaciones previas en la puerta (fail-closed con errores limpios, la
+ * única mutación sigue siendo la RPC): membresía de la tienda
+ * (assertStoreAccess) y pertenencia de productos a la tienda.
+ *
+ * VENTANA DE DESPLIEGUE (degradación documentada, patrón Recepciones):
+ * mientras la migración 20261204150000 no esté aplicada en PRODUCCIÓN
+ * (pendiente de autorización explícita del propietario — misión §7), la RPC
+ * no existe allí (PostgREST PGRST202) y la puerta degrada a la secuencia con
+ * limpieza compensatoria (cabecera → líneas; si las líneas fallan, la
+ * cabecera se elimina). El mismo flujo en el proyecto E2E aislado y en
+ * cualquier entorno con la migración aplicada corre SIEMPRE la unidad
+ * transaccional. El fallback queda registrado con logger.error para su
+ * seguimiento; NO es una simulación de atomicidad aceptada como solución,
+ * sino la degradación transitoria hasta la aplicación del SQL por el
+ * propietario.
  */
 export async function createAdjustmentDraft(
   ctx: InventarioCtx,
@@ -893,7 +908,7 @@ export async function createAdjustmentDraft(
     notes: string;
     items: Array<{ product_id: string; expected_quantity: number; counted_quantity: number }>;
   },
-): Promise<{ id: string; status: string; itemsCount: number }> {
+): Promise<{ id: string; status: string; itemsCount: number; atomic: boolean }> {
   const p = createAdjustmentDraftSchema.parse(input);
   assertStoreAccess(ctx, p.storeId);
 
@@ -916,32 +931,79 @@ export async function createAdjustmentDraft(
     );
   }
 
-  // UNA escritura: cabecera + líneas en el mismo statement/CTE (PostgREST
-  // insert anidado). El actor real es la sesión del servidor.
-  const payload = {
-    store_id: p.storeId,
-    created_by: ctx.session.user.id,
-    status: 'pending' as const,
-    reason: p.reason,
-    notes: p.notes,
-    inventory_adjustment_items: p.items.map((i) => ({
+  // Unidad transaccional (PILOT-003): la RPC crea cabecera + líneas en una
+  // transacción con el actor de la sesión.
+  const { data, error } = await ctx.db.rpc('create_inventory_adjustment_draft', {
+    p_store_id: p.storeId,
+    p_reason: p.reason,
+    p_notes: p.notes,
+    p_items: p.items,
+  });
+
+  if (!error && data) {
+    const row = data as { id: string; status: string; items_count: number };
+    return { id: row.id, status: row.status, itemsCount: Number(row.items_count ?? p.items.length), atomic: true };
+  }
+
+  // Ventana de despliegue: la RPC aún no existe en este entorno (PGRST202) →
+  // degradación documentada al patrón Recepciones (secuencia con limpieza
+  // compensatoria). El fallo de las líneas elimina la cabecera (sin huérfanos
+  // persistentes) y el error se propaga.
+  const code = (error as { code?: string } | null)?.code ?? '';
+  if (code === 'PGRST202' || (error?.message || '').includes('Could not find the function')) {
+    logger.error('INVENTORY', 'ADJUSTMENT_DRAFT_RPC_MISSING_FALLBACK', {
+      storeId: p.storeId,
+      items: p.items.length,
+      motivo: 'create_inventory_adjustment_draft no existe en este entorno (migración 20261204150000 pendiente de aplicación)',
+    });
+    return createAdjustmentDraftFallback(ctx, p);
+  }
+
+  throw rpcAdjustmentError(error, 'No se pudo crear el borrador del ajuste');
+}
+
+/**
+ * Degradación transitoria (patrón Recepciones, misma secuencia que la puerta
+ * de borradores de recepciones): cabecera → líneas; si las líneas fallan, la
+ * cabecera se elimina (limpieza compensatoria) y el error se propaga. Solo se
+ * alcanza mientras la RPC transaccional no esté aplicada en el entorno.
+ */
+async function createAdjustmentDraftFallback(
+  ctx: InventarioCtx,
+  p: { storeId: string; reason: string; notes: string; items: Array<{ product_id: string; expected_quantity: number; counted_quantity: number }> },
+): Promise<{ id: string; status: string; itemsCount: number; atomic: boolean }> {
+  const { data: adj, error: headerErr } = await ctx.db
+    .from('inventory_adjustments')
+    .insert({
+      store_id: p.storeId,
+      created_by: ctx.session.user.id,
+      status: 'pending',
+      reason: p.reason,
+      notes: p.notes,
+    })
+    .select('id, status')
+    .single();
+  if (headerErr || !adj) throw queryError(headerErr, 'No se pudo crear el borrador del ajuste');
+
+  const { error: itemsErr } = await ctx.db.from('inventory_adjustment_items').insert(
+    p.items.map((i) => ({
+      adjustment_id: (adj as { id: string }).id,
       product_id: i.product_id,
       expected_quantity: i.expected_quantity,
       counted_quantity: i.counted_quantity,
     })),
-  };
-
-  const { data, error } = await ctx.db
-    .from('inventory_adjustments')
-    .insert(payload)
-    .select('id, status')
-    .single();
-
-  if (error || !data) {
-    throw queryError(error, 'No se pudo crear el borrador del ajuste');
+  );
+  if (itemsErr) {
+    // Limpieza compensatoria: la unidad funcional no queda a medias.
+    await ctx.db.from('inventory_adjustments').delete().eq('id', (adj as { id: string }).id);
+    throw queryError(itemsErr, 'No se pudo crear el borrador del ajuste');
   }
-  const row = data as { id: string; status: string };
-  return { id: row.id, status: row.status, itemsCount: p.items.length };
+  return {
+    id: (adj as { id: string }).id,
+    status: (adj as { status: string }).status,
+    itemsCount: p.items.length,
+    atomic: false,
+  };
 }
 
 /** Respuesta de la RPC confirm_inventory_adjustment (jsonb). */
@@ -1029,9 +1091,11 @@ interface PerformAdjustmentResult {
  * Ajuste rápido de un producto — MISMA RPC canónica que el flujo online
  * histórico y que la cola offline (/api/sync/batch case `adjustment`), con
  * los MISMOS parámetros p_* (el contrato quickAdjustStockSchema espeja
- * performInventoryAdjustmentParamsSchema). El actor es `auth.uid()` (la RPC
- * ignora p_user_id para callers authenticated desde v2_12_9 — no se reenvía).
- * La fecha de operación viaja íntegra para el forward-only locking.
+ * performInventoryAdjustmentParamsSchema). p_user_id viaja desde la SESIÓN
+ * del servidor (la firma de la RPC lo exige para la resolución de overloads;
+ * para callers authenticated la RPC siempre usa auth.uid() desde v2_12_9 —
+ * el valor no altera el actor efectivo). La fecha de operación viaja íntegra
+ * para el forward-only locking.
  */
 export async function quickAdjustStock(
   ctx: InventarioCtx,
@@ -1050,6 +1114,7 @@ export async function quickAdjustStock(
   const { data, error } = await ctx.db.rpc('perform_inventory_adjustment', {
     p_product_id: p.productId,
     p_store_id: p.storeId,
+    p_user_id: ctx.session.user.id,
     p_quantity_delta: p.quantityDelta,
     p_unit_cost_adjustment: p.unitCostAdjustment ?? null,
     p_reason: p.reason,
