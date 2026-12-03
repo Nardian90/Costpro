@@ -88,7 +88,21 @@ test.describe('POS Checkout V2 — API + integridad de datos', () => {
     // de referencia de PILOT STORE B (dedicado), no un producto real de una
     // tienda operativa. E2E_TEST_PRODUCT_ID (A) queda reservado para la
     // tienda activa de los specs legacy.
-    foreignProductId = process.env.E2E_TEST_FOREIGN_PRODUCT_ID || '';
+    // PILOT-003 (corrección CI 1785): createTestStore alterna A/B por orden de
+    // invocación (reuseAlternate) — este spec puede recibir la piloto A O la B.
+    // Si recibía B, el "producto ajeno" (productB) era LOCAL → la venta
+    // cross-store era una venta normal (200) y POS-007 fallaba. Ahora el
+    // producto ajeno es el de la piloto CONTRARIA a la asignada: ajeno real
+    // con independencia del turno del round-robin.
+    const pilotAId = process.env.E2E_PILOT_STORE_A || '';
+    const pilotBId = process.env.E2E_PILOT_STORE_B || '';
+    const foreignId = process.env.E2E_TEST_FOREIGN_PRODUCT_ID || '';
+    const ownId = process.env.E2E_TEST_PRODUCT_ID || '';
+    if (store.id && pilotAId && pilotBId && foreignId && ownId) {
+      foreignProductId = store.id === pilotAId ? foreignId : ownId;
+    } else {
+      foreignProductId = foreignId;
+    }
   });
 
   test('E2E-POS-001 (P0) venta cash exitosa registra transacción, items y descuenta stock', async ({ request }) => {
