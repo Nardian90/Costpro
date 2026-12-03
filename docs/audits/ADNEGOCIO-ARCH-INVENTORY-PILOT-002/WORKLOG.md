@@ -122,7 +122,12 @@ verificado contra GitHub API) · **Agente:** sesión autónoma autorizada por el
 
 ## Estado del PR
 
-_(completar tras crear el PR)_
+- **PR #1782**: `feat/inventario-visibility-gateway-20261204` @ `bcfb2dc56` → `main`.
+  https://github.com/Nardian90/Costpro/pull/1782
+- Cuerpo completo con sección «Reglas de negocio afectadas (CP-BRA-001)»,
+  clasificación de pruebas, evidencias de aislamiento y métricas AST.
+- Checks al momento de este registro: en curso (se certifica el HEAD exacto
+  antes del merge; ver sección de certificación post-merge).
 
 ## Métricas AST comparadas
 
