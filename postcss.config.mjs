@@ -19,6 +19,11 @@
 // El contenido añadido por #1779 (evidencia JSON de auditoría) es ajeno a la
 // build; solo desplazó el margen del deadline del evaluador frágil.
 //
+// Nota de integración (2026-12-03): main recibió este mismo cambio como commit
+// espejo (b110b75e9, vía PR #1779) para recuperar el Preview de esa rama; este
+// PR de infraestructura conserva la documentación canónica completa. Semántica
+// idéntica en ambas ramas: mismo plugin, sin opciones.
+//
 // Forma equivalente a la anterior: plugins sin opciones. Array ["@tailwindcss/postcss"]
 // y mapa { "@tailwindcss/postcss": {} } son intercambiables para este plugin.
 export default {

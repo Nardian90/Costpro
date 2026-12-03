@@ -1,0 +1,88 @@
+{
+  "identidad": {
+    "db": "postgres",
+    "usr": "postgres",
+    "version": "PostgreSQL 17.6 on aarch64-unknown-linux-gnu, compiled by gcc (GCC) 13.2.0, 64-bit",
+    "server_utc": "2026-12-02 19:58:55.752138"
+  },
+  "schema_migrations": {
+    "total": 12,
+    "max_version": "20260615000003",
+    "filas_20261202000000": 0
+  },
+  "ledger": {
+    "total": 87,
+    "ultima_fila": {
+      "version": "20261130120000",
+      "status": "applied",
+      "applied_at": "2026-12-01 20:22:17.673803+00"
+    },
+    "filas_20261202000000": 0
+  },
+  "sync_product_stock": {
+    "sha256_prosrc": "9ec798325153aebc9dedb220f38fba9b4643c9cb2a99761c386dd9fe55a76595",
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "proconfig": [
+      "search_path=public, pg_temp"
+    ],
+    "prosecdef": true,
+    "owner": "postgres",
+    "comment": null,
+    "md5_functiondef": "709a9f12e20d7b2ea1db7876a144a730",
+    "tiene_NEW_balance_after": false,
+    "tiene_reconsulta_antigua": true,
+    "functiondef": "CREATE OR REPLACE FUNCTION public.sync_product_stock()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\nBEGIN\n    -- Bypass durante restauración\n    IF current_setting('app.restore_mode', true) = 'true' THEN\n        RETURN NEW;\n    END IF;\n\n    UPDATE public.products\n    SET stock_current = COALESCE(\n        (SELECT sm.balance_after\n         FROM public.stock_movements sm\n         WHERE sm.product_id = NEW.product_id\n         ORDER BY sm.movement_date DESC, sm.created_at DESC\n         LIMIT 1),\n        0\n    )\n    WHERE id = NEW.product_id;\n\n    RETURN NEW;\nEND;\n$function$\n"
+  },
+  "fn_sync_inventory_on_movement": {
+    "sha256_prosrc": "13b6572e5ab60799f9a3e0ec3ab498576b7ec52e67ff18489f14536ac5aea6af",
+    "acl": "{postgres=X/postgres,service_role=X/postgres}",
+    "proconfig": [
+      "search_path=public, pg_temp"
+    ],
+    "prosecdef": true,
+    "owner": "postgres",
+    "comment": "FIX H-01 (20260820000007): Valida store_id coincide con products.store_id.\n   Rechaza movimientos cross-store con ERR_STORE_MISMATCH."
+  },
+  "triggers_stock_movements": [
+    {
+      "tgname": "tr_sync_inventory_after_movement",
+      "def": "CREATE TRIGGER tr_sync_inventory_after_movement BEFORE INSERT ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION fn_sync_inventory_on_movement()",
+      "tgenabled": "O"
+    },
+    {
+      "tgname": "trg_auto_kardex",
+      "def": "CREATE TRIGGER trg_auto_kardex AFTER INSERT ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION auto_kardex_on_stock_movement()",
+      "tgenabled": "O"
+    },
+    {
+      "tgname": "trg_cp_infra_020_block_truncate",
+      "def": "CREATE TRIGGER trg_cp_infra_020_block_truncate BEFORE TRUNCATE ON public.stock_movements FOR EACH STATEMENT EXECUTE FUNCTION block_truncate()",
+      "tgenabled": "A"
+    },
+    {
+      "tgname": "trg_sync_product_stock",
+      "def": "CREATE TRIGGER trg_sync_product_stock AFTER INSERT ON public.stock_movements FOR EACH ROW EXECUTE FUNCTION sync_product_stock()",
+      "tgenabled": "O"
+    }
+  ],
+  "conteos": {
+    "products": 452,
+    "inventory": 350,
+    "stock_movements": 2002,
+    "stores": 5,
+    "transactions": 1055
+  },
+  "desfases_stock": 0,
+  "empates_24h": 0,
+  "balance_after_null": 0,
+  "duplicados_inventory": 0,
+  "alcance_excluido": {
+    "update_vale_salida_pending_existe": false,
+    "columna_payment_status_existe": 0
+  },
+  "meta": {
+    "generado_utc": "2026-12-02T19:59:26.416Z",
+    "ref_objetivo": "wthkddeleylijmonclxg",
+    "guard": "solo SELECT/WITH; ALLOW_PROD=read-only exigido"
+  }
+}
