@@ -348,7 +348,9 @@ test.describe('Inventario — Gateway de ajustes (PILOT-003)', () => {
   }
 
   async function itemsOf(adjustmentId: string) {
-    return sb.select('inventory_adjustment_items', `adjustment_id=eq.${adjustmentId}&select=*&order=created_at.asc`);
+    // inventory_adjustment_items no tiene created_at (tabla: id, adjustment_id,
+    // product_id, expected/counted, difference GENERATED) — orden por id.
+    return sb.select('inventory_adjustment_items', `adjustment_id=eq.${adjustmentId}&select=*&order=id.asc`);
   }
 
   async function confirmedAudits(adjustmentId: string) {
@@ -647,10 +649,11 @@ test.describe('Inventario — Gateway de ajustes (PILOT-003)', () => {
 
   test('aislamiento multi-tienda: el storeId del body jamás mueve datos de otra tienda', async ({ request }) => {
     const headers = apiHeaders(adminToken);
-    // gwProduct vive en gwStore; con storeId de la tienda PILOTO A (si existe
-    // en el run) o de un uuid arbitrario, la puerta debe rechazar (404 por
-    // pertenencia de productos) sin escribir nada.
-    const otherStore = process.env.E2E_TEST_STORE_ID || '00000000-0000-0000-0000-00000000000a';
+    // Tienda arbitraria distinta de gwStore (determinista en ambos modos:
+    // el admin global pasa assertStoreAccess — canViewStore incluye
+    // admin/superadmin — pero el pre-check de pertenencia de productos
+    // rechaza con 404: ninguno de los productos vive en esa tienda).
+    const otherStore = '00000000-0000-0000-0000-0000000000ab';
     const res = await request.post('/api/inventory/stock/adjustments', {
       headers,
       data: {
@@ -660,9 +663,9 @@ test.describe('Inventario — Gateway de ajustes (PILOT-003)', () => {
         items: [{ product_id: gwProduct.id, expected_quantity: 1, counted_quantity: 1 }],
       },
     });
-    // El admin SÍ es miembro de la tienda piloto A (si existe) — el rechazo
-    // viene de la pertenencia del producto (404), nunca una escritura cruzada.
     expect([403, 404]).toContain(res.status());
+    const body = await res.json().catch(() => ({}));
+    if (res.status() === 404) expect(body.code).toBe('ERR_NOT_FOUND');
 
     // El producto NO cambió de tienda ni recibió ajuste.
     const prod = await sb.select('products', `id=eq.${gwProduct.id}&select=store_id,stock_current`);
