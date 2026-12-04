@@ -14,13 +14,11 @@ import { inventarioErrorResponse } from '@/server/inventario/http';
  * ValeSalidaCreateModal Y la de pos/ValeSalidaPanel. Fail-closed: la OT debe
  * pertenecer a la tienda indicada (404/403 si es ajena o inexistente).
  */
-async function getHandler(
-  request: NextRequest,
-  session: AuthenticatedSession,
-  { params }: { params: Promise<{ id: string }> },
-) {
+async function getHandler(request: NextRequest, session: AuthenticatedSession) {
   try {
-    const { id } = await params;
+    // withStoreAccess invoca el handler con (req, session): el segmento dinámico
+    // se extrae de la URL real (mismo patrón de las rutas [id] de la casa).
+    const id = request.nextUrl.pathname.split('/').filter(Boolean).at(-2) ?? '';
     const sp = request.nextUrl.searchParams;
     const raw = {
       orderId: id || '',

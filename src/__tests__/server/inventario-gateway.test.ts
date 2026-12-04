@@ -64,6 +64,13 @@ import {
   setProductsVisibilityBulk,
   getProductsCostSheets,
   getStoreCostTemplate,
+  listValeSalidas,
+  confirmValeSalida,
+  voidValeSalida,
+  listValeMovements,
+  listValeProductionOrders,
+  listValeProductionOrderItems,
+  getValeStock,
 } from '@/server/inventario/service';
 import {
   InventarioError,
@@ -72,6 +79,10 @@ import {
   setProductVisibilitySchema,
   setProductsVisibilityBulkSchema,
   getProductsFCDataSchema,
+  listValeSalidasSchema,
+  confirmValeSalidaSchema,
+  voidValeSalidaSchema,
+  getValeStockSchema,
 } from '@/server/inventario/contracts';
 import { inventarioErrorResponse } from '@/server/inventario/http';
 
@@ -1420,5 +1431,329 @@ describe('PILOT-003 · invariante de desacoplamiento de la interfaz de ajustes',
     // (migración 20261204150000) con degradación documentada.
     expect(src).toContain('create_inventory_adjustment_draft');
     expect(src).toContain('ADJUSTMENT_DRAFT_RPC_MISSING_FALLBACK');
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PILOT-004 (ADNEGOCIO-ARCH-INVENTORY-PILOT-004) — Vales de Salida.
+// Contratos, autorización, pre-verificaciones de estado, invocación de las
+// RPC existentes (confirm_vale_salida / void_vale_salida con su transacción
+// y locks intactos) y lecturas espejo de los flujos históricos.
+// ═══════════════════════════════════════════════════════════════════════════
+
+const SLIP_1 = 'cccccccc-1111-2222-3333-444444444444';
+const ORDER_1 = 'dddddddd-1111-2222-3333-444444444444';
+
+describe('PILOT-004 · contratos Zod (vales)', () => {
+  it('listValeSalidasSchema: defaults de rango, status válido y uuid', () => {
+    const p = listValeSalidasSchema.parse({ storeId: STORE_A });
+    expect(p.from).toBe(0);
+    expect(p.to).toBe(49);
+    expect(p.status).toBeUndefined();
+    expect(() => listValeSalidasSchema.parse({ storeId: STORE_A, status: 'ghost' })).toThrow();
+    expect(() => listValeSalidasSchema.parse({ storeId: 'no-uuid' })).toThrow();
+    expect(listValeSalidasSchema.parse({ storeId: STORE_A, status: 'pending' }).status).toBe('pending');
+  });
+
+  it('confirmValeSalidaSchema: uuids estrictos', () => {
+    expect(() => confirmValeSalidaSchema.parse({ slipId: SLIP_1, storeId: STORE_A })).not.toThrow();
+    expect(() => confirmValeSalidaSchema.parse({ slipId: 'x', storeId: STORE_A })).toThrow();
+  });
+
+  it('voidValeSalidaSchema: motivo obligatorio (ERR_REASON_REQUIRED de la RPC → fail-fast 400)', () => {
+    expect(() => voidValeSalidaSchema.parse({ slipId: SLIP_1, storeId: STORE_A, reason: 'motivo' })).not.toThrow();
+    expect(() => voidValeSalidaSchema.parse({ slipId: SLIP_1, storeId: STORE_A, reason: '   ' })).toThrow();
+    expect(() => voidValeSalidaSchema.parse({ slipId: SLIP_1, storeId: STORE_A })).toThrow();
+  });
+
+  it('getValeStockSchema: lote no vacío y tope 500', () => {
+    expect(() => getValeStockSchema.parse({ storeId: STORE_A, productIds: [PRODUCT_1] })).not.toThrow();
+    expect(() => getValeStockSchema.parse({ storeId: STORE_A, productIds: [] })).toThrow();
+    expect(() => getValeStockSchema.parse({ storeId: STORE_A, productIds: Array(501).fill(PRODUCT_1) })).toThrow();
+  });
+});
+
+describe('PILOT-004 · listValeSalidas (L1 — listado documental)', () => {
+  it('misma consulta espejo: tienda + rango; hasMore = página llena', async () => {
+    const rows = Array.from({ length: 50 }, (_, i) => ({ id: `slip-${i}`, store_id: STORE_A }));
+    installFrom('issue_slips', { data: rows, error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+
+    const res = await listValeSalidas(inventarioCtx(h.session as any), { storeId: STORE_A });
+    expect(res.vales).toHaveLength(50);
+    expect(res.hasMore).toBe(true);
+
+    const calls = installed['issue_slips'].calls;
+    const range = calls.find((c: Call) => c.method === 'range');
+    expect(range?.args).toEqual([0, 49]);
+    const order = calls.find((c: Call) => c.method === 'order');
+    expect(order?.args[0]).toBe('created_at');
+    expect((order?.args[1] as { ascending: boolean }).ascending).toBe(false);
+    const eq = calls.find((c: Call) => c.method === 'eq' && String(c.args[0]) === 'store_id');
+    expect(eq?.args[1]).toBe(STORE_A);
+  });
+
+  it('filtro de estado opcional se resuelve EN LA FUENTE (server-side)', async () => {
+    installFrom('issue_slips', { data: [], error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    await listValeSalidas(inventarioCtx(h.session as any), { storeId: STORE_A, status: 'pending' });
+    const calls = installed['issue_slips'].calls;
+    const statusEq = calls.find((c: Call) => c.method === 'eq' && String(c.args[0]) === 'status');
+    expect(statusEq?.args[1]).toBe('pending');
+  });
+
+  it('tienda ajena → 403 SIN consultar (fail-closed antes de ejecutar)', async () => {
+    await expect(
+      listValeSalidas(inventarioCtx(h.session as any), { storeId: STORE_B }),
+    ).rejects.toMatchObject({ status: 403, code: 'ERR_UNAUTHORIZED' });
+    expect(h.fromMock).not.toHaveBeenCalled();
+  });
+
+  it('página parcial → hasMore false (fin del «Cargar más»)', async () => {
+    installFrom('issue_slips', { data: [{ id: 'slip-1' }], error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    const res = await listValeSalidas(inventarioCtx(h.session as any), { storeId: STORE_A, from: 50, to: 99 });
+    expect(res.hasMore).toBe(false);
+    expect(installed['issue_slips'].calls.find((c: Call) => c.method === 'range')?.args).toEqual([50, 99]);
+  });
+});
+
+describe('PILOT-004 · confirmValeSalida (E2 — RPC transaccional intacta)', () => {
+  function installPendingSlip() {
+    installFrom('issue_slips', {
+      data: { id: SLIP_1, store_id: STORE_A, status: 'pending' },
+      error: null,
+    });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+  }
+
+  it('invoca la RPC canónica con p_user_id null (actor = auth.uid(), paridad con la UI histórica)', async () => {
+    installPendingSlip();
+    h.rpcMock.mockResolvedValueOnce({
+      data: { status: 'success', slip_id: SLIP_1, slip_number: 'VS-000123-2026', total_cost: 250, items_count: 3 },
+      error: null,
+    });
+    const res = await confirmValeSalida(inventarioCtx(h.session as any), { slipId: SLIP_1, storeId: STORE_A });
+    expect(res).toEqual({ status: 'success', id: SLIP_1, slipNumber: 'VS-000123-2026', totalCost: 250, itemsCount: 3 });
+    expect(h.rpcMock).toHaveBeenCalledWith('confirm_vale_salida', { p_slip_id: SLIP_1, p_user_id: null });
+  });
+
+  it('vale no-pendiente → 409 ERR_NOT_PENDING SIN invocar la RPC (idempotencia de confirmación)', async () => {
+    installFrom('issue_slips', { data: { id: SLIP_1, store_id: STORE_A, status: 'completed' }, error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    await expect(
+      confirmValeSalida(inventarioCtx(h.session as any), { slipId: SLIP_1, storeId: STORE_A }),
+    ).rejects.toMatchObject({ status: 409, code: 'ERR_NOT_PENDING' });
+    expect(h.rpcMock).not.toHaveBeenCalled();
+  });
+
+  it('vale invisible (ajeno/inexistente bajo RLS) → 404 ERR_NOT_FOUND', async () => {
+    installFrom('issue_slips', { data: null, error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    await expect(
+      confirmValeSalida(inventarioCtx(h.session as any), { slipId: SLIP_1, storeId: STORE_A }),
+    ).rejects.toMatchObject({ status: 404, code: 'ERR_NOT_FOUND' });
+  });
+
+  it('storeId del navegador ≠ tienda del documento → 403 (el documento manda)', async () => {
+    installFrom('issue_slips', { data: { id: SLIP_1, store_id: STORE_B, status: 'pending' }, error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    await expect(
+      confirmValeSalida(inventarioCtx(h.session as any), { slipId: SLIP_1, storeId: STORE_A }),
+    ).rejects.toMatchObject({ status: 403, code: 'ERR_UNAUTHORIZED' });
+    expect(h.rpcMock).not.toHaveBeenCalled();
+  });
+
+  it('ERR_NOT_PENDING post-lock (carrera confirmar/confirmar) → 409 con código estable', async () => {
+    installPendingSlip();
+    h.rpcMock.mockResolvedValueOnce({ data: null, error: { message: 'ERR_NOT_PENDING: solo se pueden confirmar vales en revisión (estado actual: completed)' } });
+    await expect(
+      confirmValeSalida(inventarioCtx(h.session as any), { slipId: SLIP_1, storeId: STORE_A }),
+    ).rejects.toMatchObject({ status: 409, code: 'ERR_NOT_PENDING' });
+  });
+
+  it('ERR_UNAUTHORIZED de la RPC (guard de acceso del documento) → 403', async () => {
+    installPendingSlip();
+    h.rpcMock.mockResolvedValueOnce({ data: null, error: { message: 'ERR_UNAUTHORIZED' } });
+    await expect(
+      confirmValeSalida(inventarioCtx(h.session as any), { slipId: SLIP_1, storeId: STORE_A }),
+    ).rejects.toMatchObject({ status: 403, code: 'ERR_UNAUTHORIZED' });
+  });
+});
+
+describe('PILOT-004 · voidValeSalida (E3 — anulación sin stock)', () => {
+  function installPendingSlip() {
+    installFrom('issue_slips', {
+      data: { id: SLIP_1, store_id: STORE_A, status: 'pending' },
+      error: null,
+    });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+  }
+
+  it('invoca la RPC canónica con motivo íntegro y p_user_id null', async () => {
+    installPendingSlip();
+    h.rpcMock.mockResolvedValueOnce({
+      data: { status: 'success', slip_id: SLIP_1, slip_number: 'VS-000123-2026', to: 'voided' },
+      error: null,
+    });
+    const res = await voidValeSalida(inventarioCtx(h.session as any), {
+      slipId: SLIP_1, storeId: STORE_A, reason: 'motivo de anulación',
+    });
+    expect(res.newStatus).toBe('voided');
+    expect(h.rpcMock).toHaveBeenCalledWith('void_vale_salida', {
+      p_slip_id: SLIP_1, p_reason: 'motivo de anulación', p_user_id: null,
+    });
+    // La anulación jamás escribe stock: solo la RPC de estado.
+    expect(h.fromMock).not.toHaveBeenCalledWith('inventory');
+    expect(h.fromMock).not.toHaveBeenCalledWith('stock_movements');
+  });
+
+  it('vale completado → 409 SIN invocar la RPC (los completed se corrigen con Devolver)', async () => {
+    installFrom('issue_slips', { data: { id: SLIP_1, store_id: STORE_A, status: 'completed' }, error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    await expect(
+      voidValeSalida(inventarioCtx(h.session as any), { slipId: SLIP_1, storeId: STORE_A, reason: 'x' }),
+    ).rejects.toMatchObject({ status: 409, code: 'ERR_NOT_PENDING' });
+    expect(h.rpcMock).not.toHaveBeenCalled();
+  });
+
+  it('ERR_REASON_REQUIRED de la RPC → 400 con código estable', async () => {
+    installPendingSlip();
+    h.rpcMock.mockResolvedValueOnce({ data: null, error: { message: 'ERR_REASON_REQUIRED' } });
+    await expect(
+      voidValeSalida(inventarioCtx(h.session as any), { slipId: SLIP_1, storeId: STORE_A, reason: 'motivo' }),
+    ).rejects.toMatchObject({ status: 400, code: 'ERR_REASON_REQUIRED' });
+  });
+
+  it('ERR_SLIP_HAS_MOVEMENTS (defense-in-depth) → 409 con código estable', async () => {
+    installPendingSlip();
+    h.rpcMock.mockResolvedValueOnce({ data: null, error: { message: 'ERR_SLIP_HAS_MOVEMENTS: el vale tiene movimientos de inventario; usa Devolver (reversión)' } });
+    await expect(
+      voidValeSalida(inventarioCtx(h.session as any), { slipId: SLIP_1, storeId: STORE_A, reason: 'motivo' }),
+    ).rejects.toMatchObject({ status: 409, code: 'ERR_SLIP_HAS_MOVEMENTS' });
+  });
+});
+
+describe('PILOT-004 · listValeMovements (L4 — trazabilidad del detalle)', () => {
+  it('misma consulta espejo: reference_id = slipId, orden ascendente; coherencia de tienda', async () => {
+    installFrom('issue_slips', { data: { id: SLIP_1, store_id: STORE_A, status: 'completed' }, error: null });
+    installFrom('stock_movements', { data: [{ id: 'mov-1' }], error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+
+    const res = await listValeMovements(inventarioCtx(h.session as any), { slipId: SLIP_1, storeId: STORE_A });
+    expect(res.movements).toEqual([{ id: 'mov-1' }]);
+    const calls = installed['stock_movements'].calls;
+    expect(calls.find((c: Call) => c.method === 'eq' && String(c.args[0]) === 'reference_id')?.args[1]).toBe(SLIP_1);
+    expect(calls.find((c: Call) => c.method === 'order')?.args[1]).toEqual({ ascending: true });
+  });
+
+  it('vale ajeno → 404 antes de consultar movimientos', async () => {
+    installFrom('issue_slips', { data: null, error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    await expect(
+      listValeMovements(inventarioCtx(h.session as any), { slipId: SLIP_1, storeId: STORE_A }),
+    ).rejects.toMatchObject({ status: 404, code: 'ERR_NOT_FOUND' });
+  });
+});
+
+describe('PILOT-004 · listValeProductionOrders / items (L5/L6 — modal y panel POS)', () => {
+  it('OTs activas: mismos filtros approved/in_progress/paused y tope 50', async () => {
+    installFrom('production_orders', { data: [{ id: ORDER_1 }], error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    const res = await listValeProductionOrders(inventarioCtx(h.session as any), { storeId: STORE_A });
+    expect(res.orders).toEqual([{ id: ORDER_1 }]);
+    const calls = installed['production_orders'].calls;
+    expect(calls.find((c: Call) => c.method === 'in')?.args).toEqual(['status', ['approved', 'in_progress', 'paused']]);
+    expect(calls.find((c: Call) => c.method === 'limit')?.args[0]).toBe(50);
+  });
+
+  it('items de OT: fail-closed — la OT debe pertenecer a la tienda indicada', async () => {
+    installFrom('production_orders', { data: { id: ORDER_1, store_id: STORE_A }, error: null });
+    installFrom('production_order_items', { data: [{ id: 'poi-1' }], error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    const res = await listValeProductionOrderItems(inventarioCtx(h.session as any), { orderId: ORDER_1, storeId: STORE_A });
+    expect(res.items).toEqual([{ id: 'poi-1' }]);
+    expect(installed['production_order_items'].calls.find((c: Call) => c.method === 'eq')?.args[1]).toBe(ORDER_1);
+  });
+
+  it('OT ajena a la tienda declarada → 403 (aislamiento entre tiendas)', async () => {
+    installFrom('production_orders', { data: { id: ORDER_1, store_id: STORE_B }, error: null });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    await expect(
+      listValeProductionOrderItems(inventarioCtx(h.session as any), { orderId: ORDER_1, storeId: STORE_A }),
+    ).rejects.toMatchObject({ status: 403, code: 'ERR_UNAUTHORIZED' });
+  });
+});
+
+describe('PILOT-004 · getValeStock (L7 — hidratación de líneas en edición)', () => {
+  it('consulta inventory por tienda+lote y agrega por producto', async () => {
+    installFrom('inventory', {
+      data: [
+        { product_id: PRODUCT_1, quantity: '7' },
+        { product_id: PRODUCT_1, quantity: 3 },
+        { product_id: PRODUCT_2, quantity: 12 },
+      ],
+      error: null,
+    });
+    h.fromMock.mockImplementation((t: string) => installed[t].builder);
+    const res = await getValeStock(inventarioCtx(h.session as any), {
+      storeId: STORE_A, productIds: [PRODUCT_1, PRODUCT_2],
+    });
+    expect(res.stock).toEqual([
+      { product_id: PRODUCT_1, quantity: 10 },
+      { product_id: PRODUCT_2, quantity: 12 },
+    ]);
+    const calls = installed['inventory'].calls;
+    expect(calls.find((c: Call) => c.method === 'in')?.args[0]).toBe('product_id');
+  });
+});
+
+describe('PILOT-004 · invariante de desacoplamiento de la interfaz de vales', () => {
+  it('la UI de vales ya no construye consultas Supabase (cero acceso directo)', async () => {
+    const fs = await import('fs');
+    for (const f of [
+      'src/components/views/terminal/views/inventory/ValesSalidaView.tsx',
+      'src/components/views/terminal/views/inventory/ValeSalidaCreateModal.tsx',
+      'src/components/views/terminal/views/inventory/ValeSalidaDetalleModal.tsx',
+      'src/components/views/terminal/views/pos/ValeSalidaPanel.tsx',
+    ]) {
+      const src = fs.readFileSync(f, 'utf8');
+      expect(src).not.toContain('@/lib/supabaseClient');
+      expect(src).not.toContain('supabase.rpc(');
+      expect(src).not.toContain("supabase\n        .from(");
+    }
+  });
+
+  it('la puerta de vales vive en el Gateway del dominio y NO reimplementa las RPC', async () => {
+    const fs = await import('fs');
+    const src = fs.readFileSync('src/server/inventario/service.ts', 'utf8');
+    expect(src).toContain('listValeSalidas');
+    expect(src).toContain('confirmValeSalida');
+    expect(src).toContain('voidValeSalida');
+    expect(src).toContain('getValeStock');
+    // Las RPC existentes siguen siendo la barrera transaccional final.
+    expect(src).toContain("'confirm_vale_salida'");
+    expect(src).toContain("'void_vale_salida'");
+    // El mecanismo de creación/edición/reversión NO se duplica en la puerta.
+    expect(src).not.toContain('create_vale_salida(');
+    expect(src).not.toContain('update_vale_salida_pending(');
+  });
+
+  it('las rutas de vales son adaptadores delgados con los wrappers de la casa', async () => {
+    const fs = await import('fs');
+    for (const r of [
+      'src/app/api/inventory/stock/vales/route.ts',
+      'src/app/api/inventory/stock/vales/confirm/route.ts',
+      'src/app/api/inventory/stock/vales/void/route.ts',
+    ]) {
+      const src = fs.readFileSync(r, 'utf8');
+      expect(src).toContain('withStoreAccess');
+      expect(src).toContain('inventarioCtx');
+    }
+    // Rate limit en las escrituras de alto riesgo.
+    const confirmRoute = fs.readFileSync('src/app/api/inventory/stock/vales/confirm/route.ts', 'utf8');
+    const voidRoute = fs.readFileSync('src/app/api/inventory/stock/vales/void/route.ts', 'utf8');
+    expect(confirmRoute).toContain('rateLimit');
+    expect(voidRoute).toContain('rateLimit');
   });
 });
