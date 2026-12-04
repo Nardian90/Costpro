@@ -125,7 +125,8 @@ export function ValeSalidaPanel({
 
   // Cargar items de la OT seleccionada
   useEffect(() => {
-    if (!productionOrderId) {
+    const activeStoreId = user?.activeStoreId ?? null;
+    if (!productionOrderId || !activeStoreId) {
       setPoItems([]);
       return;
     }
@@ -135,7 +136,7 @@ export function ValeSalidaPanel({
         // ADNEGOCIO-ARCH-INVENTORY-PILOT-004: items de la OT server-side por
         // la puerta del dominio (fail-closed: OT de la tienda activa).
         const res = await apiFetch<{ items: ProductionOrderItem[] }>(
-          `/api/inventory/stock/vales/production-orders/${productionOrderId}/items?storeId=${user.activeStoreId}`,
+          `/api/inventory/stock/vales/production-orders/${productionOrderId}/items?storeId=${activeStoreId}`,
         );
         if (!cancelled) setPoItems(res.items ?? []);
       } catch {
