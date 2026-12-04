@@ -84,7 +84,7 @@ export default function LandingHeader({
     { label: 'Ayuda', href: '#faq' },
   ];
 
-  /* CP-AUTH-RESILIENCE-003: el CTA «Acceder» JAMÁS recarga ni navega —
+  /* CP-AUTH-RESILIENCE-003: el CTA «Iniciar» JAMÁS recarga ni navega —
      recuperación real vía Supabase Auth y, en último caso, el modal. */
   const handleEntrar = () => {
     void entrarACostpro({
@@ -101,7 +101,7 @@ export default function LandingHeader({
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, ease: 'easeOut' }}
-      className={`fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-6 sm:px-10 lg:px-16 xl:px-20 py-4 transition-all duration-300 ${
+      className={`fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-6 sm:px-10 lg:px-16 xl:px-20 py-3 transition-all duration-300 ${
         navScrolled
           ? 'bg-[#05070A]/85 backdrop-blur-md border-b border-white/[0.06] shadow-[0_1px_0_rgba(255,255,255,0.02)]'
           : 'bg-transparent border-b border-transparent'
@@ -172,14 +172,16 @@ export default function LandingHeader({
       </div>
 
       <div className="flex items-center gap-2">
-        {/* Acceder — CTA del header (solo ≥ sm; en móvil vive en el drawer). */}
+        {/* Iniciar — ÚNICA acción de autenticación del landing (misión
+            FINAL-POLISH-004 §4/§7: una denominación coherente con el hero —
+            el header ya no compite con «Acceder»/«Entrar»). */}
         <button
           type="button"
           onClick={handleEntrar}
-          className="hidden sm:inline-flex items-center min-h-[40px] px-5 rounded-lg bg-[#22c55e] text-[#05070A] text-[13px] font-bold transition-all hover:bg-[#4ade80] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070A]"
-          aria-label="Acceder a ADNegocio"
+          className="hidden sm:inline-flex items-center min-h-[38px] px-5 rounded-full bg-[#22c55e] text-[#05070A] text-[13px] font-bold tracking-tight transition-all hover:bg-[#4ade80] hover:-translate-y-px motion-reduce:transform-none active:bg-[#16a34a] shadow-[0_6px_20px_rgba(34,197,94,0.22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070A]"
+          aria-label="Iniciar en ADNegocio"
         >
-          Acceder
+          Iniciar
         </button>
         {/* Mobile hamburger (abre el drawer de navegación único) */}
         <button

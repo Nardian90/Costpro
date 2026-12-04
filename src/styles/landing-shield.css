@@ -391,3 +391,16 @@ html:has(#landing-root)::-webkit-scrollbar {
   pointer-events: none;
 }
 
+
+/* ── MISIÓN FINAL-POLISH-004 · órbita lenta de la escena TODO CONECTADO ──
+   Rotación muy lenta de la órbita punteada (SceneConectado): vida sutil sin
+   ruido — se desactiva con prefers-reduced-motion vía motion-reduce:animate-none
+   en el componente. Alcance acotado a #landing-root. */
+@keyframes adn-orbit-slow-kf {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+#landing-root .adn-orbit-slow {
+  animation: adn-orbit-slow-kf 70s linear infinite;
+  will-change: transform;
+}

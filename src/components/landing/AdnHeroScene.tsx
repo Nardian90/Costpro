@@ -133,7 +133,7 @@ export default function AdnHeroScene({ exitProgress }: AdnHeroSceneProps) {
               /* Reduced-motion: presencia estática — el scroll natural la retira
                  de la vista sin coreografía añadida. */
               <div className="h-full w-full" style={{ transform: HERO_PLACEMENT }}>
-                <AdnCoreIdentity mode="ambient" className="h-full w-full" />
+                <AdnCoreIdentity mode="ambient" stage className="h-full w-full" />
               </div>
             ) : (
               <motion.div
@@ -142,7 +142,10 @@ export default function AdnHeroScene({ exitProgress }: AdnHeroSceneProps) {
                 className="h-full w-full"
               >
                 <div className="h-full w-full" style={{ transform: HERO_PLACEMENT }}>
-                  <AdnCoreIdentity mode="ambient" className="h-full w-full" />
+                  {/* MISIÓN FINAL-POLISH-004 (§3.1): el núcleo se apoya en su
+                      plataforma metálica con aros esmeralda — integración
+                      modelo↔escenario, no pieza aislada flotando. */}
+                  <AdnCoreIdentity mode="ambient" stage className="h-full w-full" />
                 </div>
               </motion.div>
             )}

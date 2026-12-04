@@ -215,15 +215,16 @@ describe('ADN-LANDING-HERO-AND-PAGER-FIX-004 — contrato de identidad del hero'
   });
 
   it('ADN-LANDING-LOCK-002 — el eslogan abre la SEGUNDA presentación y el hero es minimalista', () => {
-    // El mensaje aprobado vive ahora en PathsSection (segunda presentación,
-    // misión §4) y está PROHIBIDO en la primera presentación (misión §3.1).
+    // El mensaje aprobado vive ahora en ProblemSection (escena 01 de la
+    // segunda presentación, misión FINAL-POLISH-004 §4) y está PROHIBIDO en la
+    // primera presentación (misión §3.1).
     expect(hero).not.toContain('MENOS MALABARES. MÁS NEGOCIO.');
     expect(hero).not.toContain('MALABARES_LETTERS');
     expect(hero).toContain('Menos malabares'); // apertura de la 2ª presentación
-    const paths = read('src/components/landing/PathsSection.tsx');
-    expect(paths).toContain('Menos malabares');
-    expect(paths).toContain('más negocio');
-    expect(paths).toContain('segunda-presentacion'); // destino exacto de «Conocer»
+    const problem = read('src/components/landing/ProblemSection.tsx');
+    expect(problem).toContain('Menos malabares');
+    expect(problem).toContain('más negocio');
+    expect(problem).toContain('segunda-presentacion'); // destino exacto de «Conocer»
   });
 
   it('reduced-motion: la firma es visible sin animación — estática por construcción', () => {
@@ -235,19 +236,19 @@ describe('ADN-LANDING-HERO-AND-PAGER-FIX-004 — contrato de identidad del hero'
     expect(sign).not.toContain('initial=');
   });
 
-  it('ADN-006/ENHANCED-AMBIENT — la recesión del hero sigue conectada al escenario; la pieza editorial es estática en su segunda presentación', () => {
+  it('ADN-006/ENHANCED-AMBIENT — la recesión del hero sigue conectada al escenario; la pieza editorial es de la segunda presentación', () => {
     // ADN-ENHANCED-AMBIENT-001 (PARTE 1): el hero conserva el puente del
-    // progreso de salida (AlimentA AdnHeroScene — recesión 3D al scroll).
+    // progreso de salida (Alimenta AdnHeroScene — recesión 3D al scroll).
     expect(hero).toContain('exitProgress');
     expect(hero).toContain('<AdnHeroScene exitProgress={exitProgress} />');
     // La coreografía DriftFragment desapareció al reubicar la pieza
-    // N.01–N.04 en PathsSection (segunda presentación, ESTÁTICA por diseño
-    // de la misión ADN-LANDING-FINAL-POLISH-003 §5).
+    // N.01–N.04 en ProblemSection (escena 01 de la segunda presentación —
+    // FINAL-POLISH-004; el hilo converge con el scroll en flujo).
     expect(hero).not.toContain('DriftFragment');
-    const paths = read('src/components/landing/PathsSection.tsx');
-    expect(paths).toContain('ProblemsEditorialScene');
-    expect(paths).not.toContain('DriftFragment');
-    expect(paths).not.toContain('exitProgress');
+    const problem = read('src/components/landing/ProblemSection.tsx');
+    expect(problem).toContain('ProblemsEditorialScene');
+    expect(problem).not.toContain('DriftFragment');
+    expect(problem).not.toContain('exitProgress');
     // El puente lo alimenta CinemaStage (MotionValue estable en LandingPage)
     expect(read('src/app/LandingPage.tsx')).toContain('heroExitMv={heroExitMv}');
   });

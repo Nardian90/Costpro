@@ -41,18 +41,17 @@
  *
  * SIMPLIFICACIÓN DE LA PRIMERA PRESENTACIÓN (ADN-ENHANCED-AMBIENT-001 · PARTE 1):
  *   El primer pantallazo se concentra en: identidad (wordmark), NÚCLEO ADN 3D
- *   como protagonista, mensaje principal y buscador ⌘K + acceso por la
- *   navegación («Acceder»). La pieza editorial N.01–N.04 («los cuatro
- *   malabares») y el selector «¿Qué quieres hacer?» (3 caminos) se
- *   TRASLADAN a PathsSection — segunda presentación tras el hero (flujo) o
- *   escena siguiente del capítulo INICIO (cine). Contenido, rutas y
- *   funcionalidades intactos: nada se elimina, solo se reubica.
+ *   como protagonista y DOS acciones (Iniciar / Conocer). La pieza editorial
+ *   N.01–N.04 («los cuatro malabares») vive en ProblemSection — escena 01 de
+ *   la segunda presentación (FINAL-POLISH-004); el selector «¿Qué quieres
+ *   hacer?» (3 caminos) vive en PathsAccessSection — escena 05, en el
+ *   capítulo de acceso. Contenido, rutas y funcionalidades intactos.
  * ============================================================================
  */
 
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, useReducedMotion, type MotionValue } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
+import { ArrowDown, ArrowRight } from 'lucide-react';
 import { entrarACostpro } from '@/lib/auth-recovery';
 import { BrandWordmark } from '@/components/landing/BrandWordmark';
 // ADN-UX-3D-INTEGRATION-001: el NÚCLEO ADN como firma de fondo del hero —
@@ -95,9 +94,9 @@ export interface HeroSectionProps {
   setLoginDefaultTab?: (tab: 'login' | 'register') => void;
   /* ADN-005 — progreso de salida del Acto 1 (0→1 durante el pasillo fijado).
      Solo presente en escritorio con movimiento permitido; la firma 3D se
-     recede con este valor. Los fragmentos del caos ya no viven aquí: su
-     pieza editorial y el selector de caminos pasaron a PathsSection
-     (segunda presentación, ADN-ENHANCED-AMBIENT-001). */
+     recede con este valor. La pieza editorial del problema y los caminos
+     viven en sus propias escenas (ProblemSection escena 01 y
+     PathsAccessSection escena 05 — FINAL-POLISH-004). */
   exitProgress?: MotionValue<number> | null;
   /* ADN-LANDING-LOCK-002 (§3.2/§3.3): «Conocer» — desplazamiento a la segunda
      presentación vía el mecanismo canónico del orquestador (gotoChapter por
@@ -121,9 +120,9 @@ export default function HeroSection({
      La primera vista contiene ÚNICAMENTE: el NÚCLEO ADN como protagonista
      visual, la firma de marca y DOS acciones («Iniciar» abre el login real
      existente; «Conocer» lleva a la segunda presentación). El mensaje
-     «Menos malabares, más negocio», la propuesta, el buscador, la cinta y la
-     navegación viven A PARTIR de la segunda presentación (PathsSection y
-     LandingHeader con aparición por scroll) — misión §3.1/§5. */
+     «Menos malabares, más negocio» y la navegación viven A PARTIR de la
+     segunda presentación (ProblemSection y LandingHeader con aparición por
+     scroll) — misión §3.1/§5. */
   return (
     <div ref={leftPanelRef} className="relative w-full min-h-[100svh] bg-[#05070A]">
       <div className="relative w-full min-h-[100svh] overflow-hidden">
@@ -141,6 +140,39 @@ export default function HeroSection({
             }}
           />
         </div>
+
+        {/* ── Layer 2.2: PROFUNDIDAD ATMOSFÉRICA (misión §3.1 — referencia de
+             acabado): horizonte esmeralda en la base del escenario — el suelo
+             del modelo se ancla a un resplandor lejano, no flota sobre un
+             fondo vacío. Estático, solo gradiente. ── */}
+        <div className="absolute inset-x-0 bottom-0 h-[38vh] pointer-events-none overflow-hidden" aria-hidden="true">
+          <div
+            className="absolute bottom-[-30%] left-1/2 -translate-x-1/2 w-[110vw] h-[46vh] rounded-full"
+            style={{
+              background: 'radial-gradient(ellipse at center, rgba(34,197,94,0.10) 0%, rgba(34,197,94,0.035) 42%, transparent 70%)',
+              filter: 'blur(80px)',
+            }}
+          />
+          {/* Línea de horizonte — hairline esmeralda que ancla la plataforma */}
+          <div
+            className="absolute bottom-[26%] left-1/2 -translate-x-1/2 w-[72vw] h-px"
+            style={{
+              background: 'linear-gradient(to right, transparent 0%, rgba(34,197,94,0.22) 30%, rgba(34,197,94,0.30) 50%, rgba(34,197,94,0.22) 70%, transparent 100%)',
+              filter: 'blur(0.5px)',
+            }}
+          />
+        </div>
+
+        {/* ── Layer 2.4: viñeta cinematográfica — foco en el protagonista,
+             bordes que respiran hacia el negro (sin sombras que oculten
+             detalles del modelo: el centro queda intacto). ── */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          aria-hidden="true"
+          style={{
+            background: 'radial-gradient(ellipse 92% 86% at 50% 46%, transparent 58%, rgba(5,7,10,0.55) 88%, rgba(5,7,10,0.82) 100%)',
+          }}
+        />
 
         {/* ── Layer 2.5: NÚCLEO ADN — PROTAGONISTA de la primera presentación.
              Composición centrada y protagonista (ver AdnHeroScene). Sin WebGL
@@ -166,7 +198,10 @@ export default function HeroSection({
               <HeroBrandSignOff />
             </div>
 
-            {/* Dos acciones — Iniciar (login real) · Conocer (2ª presentación) */}
+            {/* Dos acciones — Iniciar (login real) · Conocer (2ª presentación).
+                MISIÓN §3.3: jerarquía clara, sin aspecto de plantilla —
+                Iniciar: pastilla esmeralda con flecha; Conocer: acción
+                secundaria con indicador de descenso. */}
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
@@ -185,7 +220,7 @@ export default function HeroSection({
                     setLoginDefaultTab,
                   });
                 }}
-                className="group inline-flex items-center justify-center gap-2.5 min-h-[54px] px-10 rounded-xl bg-[#22c55e] text-[#05070A] text-sm font-bold transition-all hover:bg-[#4ade80] hover:-translate-y-0.5 motion-reduce:transform-none shadow-[0_10px_36px_rgba(34,197,94,0.25)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070A]"
+                className="group inline-flex items-center justify-center gap-2.5 min-h-[54px] px-10 rounded-full bg-[#22c55e] text-[#05070A] text-sm font-bold tracking-tight transition-all hover:bg-[#4ade80] hover:-translate-y-0.5 motion-reduce:transform-none active:translate-y-0 active:bg-[#16a34a] shadow-[0_10px_36px_rgba(34,197,94,0.25)] hover:shadow-[0_14px_44px_rgba(34,197,94,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070A]"
               >
                 Iniciar
                 <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transform-none" aria-hidden="true" />
@@ -194,13 +229,57 @@ export default function HeroSection({
                 type="button"
                 data-testid="hero-conocer"
                 onClick={onConocer}
-                className="inline-flex items-center justify-center gap-2 min-h-[54px] px-10 rounded-xl border border-white/[0.14] text-white/85 text-sm font-semibold transition-all hover:bg-white/[0.05] hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070A]"
+                className="group inline-flex items-center justify-center gap-2.5 min-h-[54px] px-10 rounded-full border border-white/[0.14] text-white/85 text-sm font-semibold tracking-tight transition-all hover:bg-white/[0.05] hover:border-white/25 hover:text-white motion-reduce:transform-none active:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070A]"
               >
                 Conocer
+                <motion.span
+                  aria-hidden="true"
+                  animate={reduceMotion ? undefined : { y: [0, 4, 0] }}
+                  transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+                  className="inline-flex motion-reduce:hidden"
+                >
+                  <ArrowDown className="w-4 h-4 text-[#22c55e] transition-colors group-hover:text-[#4ade80]" />
+                </motion.span>
               </button>
             </motion.div>
           </div>
         </div>
+
+        {/* ── Indicador de scroll — la invitación al recorrido (misión §6/§8:
+             la navegación debe invitar a seguir descubriendo). Un solo
+             elemento, discreto, que comparte destino con «Conocer». ── */}
+        {onConocer && (
+          <motion.button
+            type="button"
+            onClick={onConocer}
+            initial={reduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 2.1, duration: 0.9 }}
+            className="absolute bottom-[clamp(14px,3svh,34px)] left-1/2 -translate-x-1/2 z-10 group flex flex-col items-center gap-1.5 rounded-md px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+            aria-label="Bajar a la segunda presentación"
+            data-testid="hero-scroll-cue"
+          >
+            {/* Silueta de ratón con rueda — el gesto que sigue */}
+            <span
+              aria-hidden="true"
+              className="flex h-[30px] w-[19px] items-start justify-center rounded-full border border-white/25 pt-[6px] transition-colors duration-300 group-hover:border-white/45"
+            >
+              <motion.span
+                animate={reduceMotion ? undefined : { y: [0, 7, 0], opacity: [1, 0.35, 1] }}
+                transition={{ duration: 2.1, repeat: Infinity, ease: 'easeInOut' }}
+                className="h-[7px] w-[2.5px] rounded-full bg-[#22c55e] motion-reduce:hidden"
+              />
+            </span>
+            <motion.span
+              animate={reduceMotion ? undefined : { y: [0, 4, 0] }}
+              transition={{ duration: 2.1, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
+              className="text-white/35 transition-colors duration-300 group-hover:text-white/60 motion-reduce:hidden"
+              aria-hidden="true"
+            >
+              <ArrowDown className="h-3.5 w-3.5" />
+            </motion.span>
+          </motion.button>
+        )}
 
         {/* ── Bottom gradient fade — transición a la segunda presentación ── */}
         <div

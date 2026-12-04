@@ -26,12 +26,15 @@ import LandingHeader from '@/components/landing/LandingHeader';
 
 // ── Extracted components ──
 import HeroSection from '@/components/landing/HeroSection';
-// ADN-ENHANCED-AMBIENT-001 (PARTE 1): segunda presentación — fragmentos
-// editoriales N.01–N.04 + selector de caminos (trasladados del hero).
-import PathsSection from '@/components/landing/PathsSection';
+// ADN-ENHANCED-AMBIENT-001 (PARTE 1) → FINAL-POLISH-004: la segunda
+// presentación se divide en dos escenas editoriales — el PROBLEMA (escena
+// 01, tras el hero) y los CAMINOS DE ACCESO (escena 05, en el capítulo
+// PRECIOS, después de explicar qué hace ADNegocio).
+import ProblemSection from '@/components/landing/ProblemSection';
+import PathsAccessSection from '@/components/landing/PathsAccessSection';
 import { MultiStoreVisualSection } from '@/components/landing/MultiStoreVisualSection';
-import ServicesStorySection from '@/components/landing/ServicesStorySection';
 import FeaturesSection from '@/components/landing/FeaturesSection';
+import ServicesStorySection from '@/components/landing/ServicesStorySection';
 import PricingSection from '@/components/landing/PricingSection';
 import FAQSection from '@/components/landing/FAQSection';
 import FinalCTASection from '@/components/landing/FinalCTASection';
@@ -61,8 +64,6 @@ export default function LandingPage() {
   const { showPromo, handleDismissPromo } = usePromoBanner();
   const [scrollProgress, setScrollProgress] = useState(0);
   const [activeSection, setActiveSection] = useState(0);
-  const [showChat, setShowChat] = useState(false);
-  const [chatInput, setChatInput] = useState('');
 
   const [showShortcutsModal, setShowShortcutsModal] = useState(false);
   const [showContactModal, setShowContactModal] = useState(false);
@@ -117,7 +118,6 @@ export default function LandingPage() {
     }
   }, []);
   const [showMobileNav, setShowMobileNav] = useState(false);
-  const [showFab, setShowFab] = useState(false);
   const [faqFeedback, setFaqFeedback] = useState<Record<number, 'up' | 'down' | null>>({});
   const [showConfetti, setShowConfetti] = useState(false);
   const [shortcutsSearch, setShortcutsSearch] = useState('');
@@ -239,47 +239,74 @@ export default function LandingPage() {
      PRIMERAS escenas de cada capítulo dentro del escenario fijado — el
      scrollIntoView no aplica sobre el escenario pineado, así que la
      navegación la ejecuta el controlador del escenario (gotoChapter, por
-     posición de scroll del timeline). El fallback por ID (flujo) se conserva. */
+     posición de scroll del timeline). El fallback por ID (flujo) se conserva.
+     FINAL-POLISH-004: en cine, si los controles aún no están registrados
+     (carrera arranque↔navegación), se REINTENTA con presupuesto acotado
+     antes de caer al flujo — nunca un clic perdido ni un destino erróneo. */
   const scrollToSectionById = useCallback((idx: number) => {
-    const controls = cinemaControlsRef.current;
     const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const behavior: ScrollBehavior = reduce ? 'auto' : 'smooth';
-    if (controls && cinemaModeRef.current) {
-      controls.gotoChapter(idx);
-      // ADN-LANDING-LOCK-002 (§5): hash coherente con el destino real.
+    const attempt = (tries: number) => {
+      const controls = cinemaControlsRef.current;
+      if (controls && cinemaModeRef.current) {
+        controls.gotoChapter(idx);
+        // ADN-LANDING-LOCK-002 (§5): hash coherente con el destino real.
+        history.pushState(null, '', `#${sectionIds[idx]}`);
+        return;
+      }
+      if (cinemaModeRef.current && !controls && tries < 16) {
+        window.setTimeout(() => attempt(tries + 1), 250);
+        return;
+      }
+      const el = document.getElementById(sectionIds[idx]);
+      if (!el) return;
+      el.scrollIntoView({ behavior, block: 'start' });
       history.pushState(null, '', `#${sectionIds[idx]}`);
-      return;
-    }
-    const el = document.getElementById(sectionIds[idx]);
-    if (!el) return;
-    el.scrollIntoView({ behavior, block: 'start' });
-    history.pushState(null, '', `#${sectionIds[idx]}`);
+    };
+    attempt(0);
   }, []);
 
   /* ── ADN-LANDING-LOCK-002 (§3.3) — «Conocer» → segunda presentación ──
      En cine, la segunda presentación es la ESCENA índice 1 del corredor
-     (hero=0, paths=1): el destino exacto es el reposo de esa escena
+     (hero=0, problema=1): el destino exacto es el reposo de esa escena
      (controls.sceneScrollY(1)) — un gotoChapter(0) NO alcanza (el capítulo
-     INICIO tiene dos escenas). En flujo, scrollIntoView del id real. */
+     INICIO tiene dos escenas). En flujo, scrollIntoView del id real.
+     Mismo reintento determinista que scrollToSectionById (FINAL-POLISH-004). */
   const scrollToSecondPresentation = useCallback(() => {
-    const controls = cinemaControlsRef.current;
     const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const behavior: ScrollBehavior = reduce ? 'auto' : 'smooth';
-    if (controls && cinemaModeRef.current) {
-      window.scrollTo({ top: controls.sceneScrollY(1), behavior });
+    const attempt = (tries: number) => {
+      const controls = cinemaControlsRef.current;
+      if (controls && cinemaModeRef.current) {
+        window.scrollTo({ top: controls.sceneScrollY(1), behavior });
+        history.pushState(null, '', '#segunda-presentacion');
+        return;
+      }
+      if (cinemaModeRef.current && !controls && tries < 16) {
+        window.setTimeout(() => attempt(tries + 1), 250);
+        return;
+      }
+      const el = document.getElementById('segunda-presentacion');
+      if (!el) return;
+      el.scrollIntoView({ behavior, block: 'start' });
       history.pushState(null, '', '#segunda-presentacion');
-      return;
-    }
-    const el = document.getElementById('segunda-presentacion');
-    if (!el) return;
-    el.scrollIntoView({ behavior, block: 'start' });
-    history.pushState(null, '', '#segunda-presentacion');
+    };
+    attempt(0);
   }, []);
 
   /* ── ADN-LANDING-LOCK-002 (§5) — carga directa con hash (/​#funcionalidades) ──
      Aliases legibles + ids canónicos; en cine se reintenta hasta que el
      escenario registra sus controles (el stage pineado no acepta
-     scrollIntoView directo). */
+     scrollIntoView directo).
+     FINAL-POLISH-004: el efecto se RE-EJECUTA cuando `cinemaMode` se asienta
+     (matchMedia + sonda de ajuste pueden decidir el modo DESPUÉS del primer
+     tick). Además se registra un LISTENER de `hashchange`: navegaciones
+     same-document (editar la URL, atrás/adelante del navegador, enlaces
+     ancla) no recargan la página y hoy quedaban sordas — el deep-link debe
+     funcionar también sin recarga (misión §6: llegar directamente a las
+     secciones). `scrollRestoration = manual`: la restauración automática del
+     navegador pelea con el corredor pineado del escenario — el landing
+     gestiona su propia posición (gotoChapter/scrollIntoView por hash). */
   useEffect(() => {
     const HASH_ALIASES: Record<string, number> = {
       hero: 0, inicio: 0,
@@ -288,6 +315,9 @@ export default function LandingPage() {
       pricing: 3, precios: 3,
       faq: 4, ayuda: 4,
     };
+    if ('scrollRestoration' in history) {
+      try { history.scrollRestoration = 'manual'; } catch { /* noop */ }
+    }
     let tries = 0;
     const go = () => {
       const raw = (window.location.hash || '').replace('#', '').toLowerCase();
@@ -296,7 +326,7 @@ export default function LandingPage() {
       if (idx === undefined) return;
       if (raw === 'segunda-presentacion') { scrollToSecondPresentation(); return; }
       const controls = cinemaControlsRef.current;
-      if (cinemaModeRef.current && !controls && tries < 8) {
+      if (cinemaModeRef.current && !controls && tries < 16) {
         tries += 1;
         setTimeout(go, 250); // el escenario aún no registró controles
         return;
@@ -304,8 +334,13 @@ export default function LandingPage() {
       scrollToSectionById(idx);
     };
     const t = setTimeout(go, 650); // fuentes + montaje del escenario
-    return () => clearTimeout(t);
-  }, [scrollToSectionById, scrollToSecondPresentation]);
+    const onHashChange = () => { tries = 0; go(); };
+    window.addEventListener('hashchange', onHashChange);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener('hashchange', onHashChange);
+    };
+  }, [scrollToSectionById, scrollToSecondPresentation, cinemaMode]);
 
   useEffect(() => {
     queueMicrotask(() => setMounted(true));
@@ -352,6 +387,14 @@ export default function LandingPage() {
     };
     window.addEventListener('open-login', handler);
     return () => window.removeEventListener('open-login', handler);
+  }, []);
+
+  // FINAL-POLISH-004: «open-demo» — puente para la demostración desde CTAs
+  // que no reciben props (cierre de la historia de la plataforma).
+  useEffect(() => {
+    const handler = () => setShowDemoModal(true);
+    window.addEventListener('open-demo', handler);
+    return () => window.removeEventListener('open-demo', handler);
   }, []);
 
   // Smooth scroll to top helper
@@ -498,13 +541,6 @@ export default function LandingPage() {
     setContactForm({ name: '', email: '', company: '', phone: '', message: '' });
   }, [contactForm]);
 
-  const handleChatSend = useCallback(() => {
-    if (!chatInput.trim()) return;
-    // FIX #003: Chat no simulado — informa al usuario
-    toast.info('Escríbenos directamente', { description: 'WhatsApp: +53 53183215 o adrianpompasantana@gmail.com' });
-    setChatInput('');
-  }, [chatInput]);
-
   // ADN-LANDING-HERO-AND-PAGER-FIX-004 §5.2: pager, atajos y drawer comparten
   // la navegación por ID real (scrollToSectionById). `scrollToSection` se
   // conserva como alias estable para el drawer móvil y usos existentes.
@@ -543,21 +579,37 @@ export default function LandingPage() {
         />
       ),
     };
-    /* ADN-ENHANCED-AMBIENT-001 (PARTE 1) — segunda presentación del INICIO:
-       los cuatro malabares + los tres caminos, como escena propia del
-       capítulo 0 (tras el hero). La variante 'scene' entra asentada — la
-       coreografía de entrada la aporta el escenario (inKind 'sweep'). */
-    const caminosIdx = heroIdx + 1;
-    scenes[caminosIdx] = {
-      ...scenes[caminosIdx],
+    /* FINAL-POLISH-004 — ESCENA 01 del INICIO: la segunda presentación es el
+       PROBLEMA («Menos malabares, más negocio» + los cuatro malabares → un
+       solo sistema). Contenido vivo: ProblemSection variant="scene" — la
+       coreografía de entrada la aporta el escenario (inKind 'sweep').
+       onContinue pasa al capítulo TODO CONECTADO por navegación canónica. */
+    const problemaIdx = heroIdx + 1;
+    scenes[problemaIdx] = {
+      ...scenes[problemaIdx],
       content: (
         <SceneFrame className="items-center">
-          <PathsSection
+          <ProblemSection
+            variant="scene"
+            onContinue={() => scrollToSectionById(1)}
+          />
+        </SceneFrame>
+      ),
+    };
+    /* FINAL-POLISH-004 — ESCENA 05 del ACCESO: los tres caminos de entrada
+       viven en el capítulo PRECIOS (id 'pricing'), DESPUÉS de que el relato
+       explicó el problema, la conexión, las herramientas y la plataforma.
+       Contenido vivo: PathsAccessSection variant="scene". */
+    const accesoIdx = scenes.findIndex((s) => s.id === 'pricing');
+    scenes[accesoIdx] = {
+      ...scenes[accesoIdx],
+      content: (
+        <SceneFrame className="items-center">
+          <PathsAccessSection
             variant="scene"
             setShowLoginModal={setShowLoginModal}
             setLoginDefaultTab={setLoginDefaultTab}
             onOpenDemo={() => setShowDemoModal(true)}
-            onExploreFeatures={() => scrollToSectionById(2)}
           />
         </SceneFrame>
       ),
@@ -608,20 +660,20 @@ export default function LandingPage() {
       /* ADN-005 §10 — teclado de capítulos: PageDown/PageUp/Home/End avanzan
          o retroceden POR ACTO (el teclado no debe quedar a mitad de una
          transición). Se ignora si hay un modal abierto (sin trampas de foco). */
-      const modalOpen = showShortcutsModal || showContactModal || showChat || showCommandPalette || showLoginModal || showDemoModal || showMobileNav || activeFooterModal !== null;
+      const modalOpen = showShortcutsModal || showContactModal || showCommandPalette || showLoginModal || showDemoModal || showMobileNav || activeFooterModal !== null;
       if (modalOpen) {
-        if (e.key === 'Escape') { setShowShortcutsModal(false); setShowContactModal(false); setShowChat(false); setShowCommandPalette(false); }
+        if (e.key === 'Escape') { setShowShortcutsModal(false); setShowContactModal(false); setShowCommandPalette(false); }
         return;
       }
       if (e.key === 'PageDown') { e.preventDefault(); scrollToSectionById(Math.min(activeSection + 1, sectionIds.length - 1)); }
       else if (e.key === 'PageUp') { e.preventDefault(); scrollToSectionById(Math.max(activeSection - 1, 0)); }
       else if (e.key === 'Home') { e.preventDefault(); scrollToSectionById(0); }
       else if (e.key === 'End') { e.preventDefault(); scrollToSectionById(sectionIds.length - 1); }
-      if (e.key === 'Escape') { setShowShortcutsModal(false); setShowContactModal(false); setShowChat(false); setShowCommandPalette(false); }
+      if (e.key === 'Escape') { setShowShortcutsModal(false); setShowContactModal(false); setShowCommandPalette(false); }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [activeSection, showShortcutsModal, showContactModal, showChat, showCommandPalette, showLoginModal, showDemoModal, showMobileNav, activeFooterModal, scrollToSectionById]);
+  }, [activeSection, showShortcutsModal, showContactModal, showCommandPalette, showLoginModal, showDemoModal, showMobileNav, activeFooterModal, scrollToSectionById]);
 
   return (
     <div id="landing-root" className="landing-tokens min-h-screen flex flex-col bg-[#05070A] pb-[env(safe-area-inset-bottom)]">
@@ -752,43 +804,48 @@ export default function LandingPage() {
             onConocer={scrollToSecondPresentation}
           />
 
-          {/* ── SEGUNDA PRESENTACIÓN (ADN-ENHANCED-AMBIENT-001 · PARTE 1) ──
-              Los cuatro malabares + «¿Qué quieres hacer?» viven aquí: bloque
-              natural en flujo tras el hero, MISMO capítulo INICIO — sin pin,
-              sin pasillos, sin bloquear el scroll. En modo cine esta pieza
-              es una escena del escenario (ver cinemaScenes). */}
-          <PathsSection
-            variant="flow"
-            setShowLoginModal={setShowLoginModal}
-            setLoginDefaultTab={setLoginDefaultTab}
-            onOpenDemo={() => setShowDemoModal(true)}
-            onExploreFeatures={() => scrollToSectionById(2)}
-          />
+          {/* ── SEGUNDA PRESENTACIÓN (FINAL-POLISH-004 · escena 01) ──
+              El problema de la dispersión y la transformación hacia un solo
+              sistema. Sin selector de caminos: los tres accesos viven en la
+              escena 05 (capítulo PRECIOS). En modo cine esta pieza es una
+              escena del escenario (ver cinemaScenes). */}
+          <ProblemSection variant="flow" />
         </ActStage>
 
-        {/* ── CAPÍTULO 2 · PLATAFORMA (flujo nativo) ── */}
+        {/* ── CAPÍTULO 2 · TODO CONECTADO (flujo nativo) ── */}
         <ActStage id="como-funciona" act={2} className="relative bg-[#020617]">
-          {/* ── MULTI-STORE VISUAL — Demostración visual del ecosistema ── */}
+          {/* ── MULTI-STORE VISUAL — el ecosistema conectado (escena 02) ── */}
           <MultiStoreVisualSection />
-
-          <SectionDivider />
-
-          {/* ── SERVICES STORY — Narrativa del producto ── */}
-          <ServicesStorySection />
         </ActStage>
 
-        {/* ── CAPÍTULO 3 · FUNCIONALIDADES ── */}
+        {/* ── CAPÍTULO 3 · FUNCIONALIDADES + PLATAFORMA (escenas 03-04) ── */}
         <ActStage id="features" act={3} className="relative bg-[#05070A]">
           <FeaturesSection
             featuresInView={featuresInView}
             featuresRef={featuresRef}
           />
+
+          <SectionDivider />
+
+          {/* ── SERVICES STORY — UNA SOLA PLATAFORMA (escena 04): la interfaz
+              real y la experiencia de operación como protagonistas ── */}
+          <ServicesStorySection />
         </ActStage>
 
         <SectionDivider />
 
-        {/* ── CAPÍTULO 4 · PRECIOS ── */}
+        {/* ── CAPÍTULO 4 · ACCESO + PRECIOS (escena 05) ── */}
         <ActStage id="pricing" act={4} className="relative bg-[#05070A]">
+          {/* ── CAMINOS DE ENTRADA (escena 05 — jerarquía inferior) ── */}
+          <PathsAccessSection
+            variant="flow"
+            setShowLoginModal={setShowLoginModal}
+            setLoginDefaultTab={setLoginDefaultTab}
+            onOpenDemo={() => setShowDemoModal(true)}
+          />
+
+          <SectionDivider />
+
           <PricingSection
             pricingInView={pricingInView}
             pricingRef={pricingRef}
@@ -849,19 +906,11 @@ export default function LandingPage() {
       <FloatingElements
         showScrollTop={showScrollTop}
         scrollProgress={scrollProgress}
-        showChat={showChat}
-        chatInput={chatInput}
-        setChatInput={setChatInput}
         showBackToFeatures={showBackToFeatures}
-        showFab={showFab}
         showConfetti={showConfetti}
         mounted={mounted}
         smoothScrollToTop={smoothScrollToTop}
-        setShowChat={setShowChat}
         setShowShortcutsModal={setShowShortcutsModal}
-        setShowContactModal={setShowContactModal}
-        setShowFab={setShowFab}
-        handleChatSend={handleChatSend}
         scrollToSection={scrollToSection}
         featuresRef={featuresRef}
       />

@@ -3,6 +3,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { fadeUp } from './animations';
+import { enterFichaDeCosto } from '@/lib/fcEntry';
 
 /**
  * FeaturesSection (ADN-BRAND-REBUILD-001) — índice editorial de áreas
@@ -109,8 +110,11 @@ export default function FeaturesSection({
           className="mb-12 sm:mb-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end"
         >
           <div className="lg:col-span-7">
-            <p className="text-[11px] font-bold uppercase tracking-[0.24em] text-[#22c55e] mb-4">
-              Funcionalidades
+            {/* FINAL-POLISH-004 — identificador editorial de la escena 03 */}
+            <p className="mb-4 flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.24em]">
+              <span className="inline-block h-px w-8 bg-gradient-to-r from-[#22c55e] to-transparent" aria-hidden="true" />
+              <span className="font-mono tabular-nums text-[#22c55e]">03</span>
+              <span className="text-white/45">/ Herramientas para operar</span>
             </p>
             <h2 className="text-2xl sm:text-4xl font-bold text-white tracking-tight leading-tight max-w-2xl font-[family-name:var(--font-space-grotesk)]">
               Un universo completo de operaciones empresariales
@@ -158,6 +162,40 @@ export default function FeaturesSection({
             </motion.div>
           ))}
         </div>
+
+        {/* FINAL-POLISH-004 §4.4 — el recurso independiente de valor: la Ficha
+            de Costo gratuita como fila de cierre del índice (misma acción real
+            enterFichaDeCosto; no una tarjeta dominante). */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-60px' }}
+          transition={{ duration: 0.5 }}
+          className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#22c55e]/25 bg-[#22c55e]/[0.05] px-5 py-4"
+          data-testid="fc-resource-strip"
+        >
+          <div className="min-w-0">
+            <p className="text-sm sm:text-base font-bold text-white">
+              Ficha de Costo gratis{' '}
+              <span className="font-mono text-[10px] font-normal uppercase tracking-[0.2em] text-[#22c55e]">Res. 148/2023</span>
+            </p>
+            <p className="mt-1 text-[13px] sm:text-sm text-white/55 leading-relaxed max-w-xl">
+              Pruébala sin instalar nada: crea y calcula fichas conforme a la
+              resolución oficial con tu cuenta de Google o como invitado.
+            </p>
+          </div>
+          <a
+            href="/fc/"
+            onClick={(e) => {
+              e.preventDefault();
+              enterFichaDeCosto(() => window.dispatchEvent(new CustomEvent('open-login')));
+            }}
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full bg-[#22c55e] px-6 text-sm font-bold text-[#05070A] transition-all hover:bg-[#4ade80] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070A]"
+            aria-label="Crear una ficha de costo gratis"
+          >
+            Crear ficha gratis
+          </a>
+        </motion.div>
 
       </div>
     </div>

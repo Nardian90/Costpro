@@ -105,7 +105,8 @@ export function MultiStoreVisualSection() {
   return (
     <section id="plataforma" className="relative py-20 sm:py-28 px-4 sm:px-6 overflow-hidden">
       <div className="max-w-5xl mx-auto">
-        {/* Section title */}
+        {/* Section title — FINAL-POLISH-004 escena 02: identificador editorial
+            + mismo mensaje aprobado */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -113,6 +114,13 @@ export function MultiStoreVisualSection() {
           transition={{ duration: 0.6 }}
           className="text-center mb-12"
         >
+          <p className="mb-4 flex items-center justify-center gap-3 font-mono text-[10px] uppercase tracking-[0.32em] text-white/45 sm:text-[11px]">
+            <span className="inline-block h-px w-8 bg-gradient-to-r from-transparent to-[#22c55e]" aria-hidden="true" />
+            <span className="text-[#22c55e]">02</span>
+            <span>/</span>
+            <span>Todo conectado</span>
+            <span className="inline-block h-px w-8 bg-gradient-to-l from-transparent to-[#22c55e]" aria-hidden="true" />
+          </p>
           <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight mb-3">
             Una plataforma, todas tus tiendas
           </h2>
