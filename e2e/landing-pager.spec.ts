@@ -28,8 +28,15 @@ const LANDING_TOLERANCE = 60;
 
 async function openLanding(page: Page): Promise<void> {
   await page.goto('/');
-  // Espera el splash → titular del hero (patrón de landing-page.spec.ts)
-  await expect(page.getByRole('heading', { name: /menos malabares/i })).toBeVisible({ timeout: 20000 });
+  /* CONSISTENCIA-005 — FIX de fallo latente (pre-existente en main, verificado
+     con stash): el helper esperaba el heading «Menos malabares» tras el splash,
+     lo cual solo era cierto ANTES de FINAL-POLISH-004 (la apertura de la segunda
+     presentación vivía en el primer viewport). Hoy ese heading vive en la
+     ESCENA 01 del escenario cinematográfico (visibility:hidden en reposo) —
+     el helper solo pasaba en modo flujo y tumbaría toda la suite en escritorio
+     con cine activo. Se espera por las acciones del hero (testids canónicos,
+     presentes en cine y flujo). */
+  await expect(page.getByTestId('hero-iniciar')).toBeVisible({ timeout: 30000 });
   await page.evaluate(() => {
     try {
       localStorage.setItem('cookie-consent', JSON.stringify({ essential: true }));
@@ -174,13 +181,22 @@ test.describe('ADN-LANDING-HERO-AND-PAGER-FIX-004 — identidad del hero', () =>
     // La firma del hero reutiliza el BrandWordmark: ADN verde + egocio blanco
     const brandSignatures = page.locator('span.text-white', { hasText: 'egocio' });
     await expect(brandSignatures.first()).toBeVisible();
-    // La firma está dentro del primer viewport
+    // La firma está dentro del primer viewport. CONSISTENCIA-005 — FIX de
+    // fallo latente (fallaba en main, verificado con stash): el test buscaba
+    // span.overflow-hidden (la máscara de revelación del wordmark ANTIGUO,
+    // retirada en ADN-BRAND-REBUILD-001 — hoy BrandWordmark son spans planos
+    // «ADN»+«egocio»). Se busca la firma tipográfica real: el span contenedor
+    // de texto exacto «ADNegocio» ≥40px de alto en el primer viewport — la del
+    // header (text-lg, ≈22px) queda excluida por tamaño; la del hero (clamp
+    // 2.7rem+) la cumple. Intención intacta: la marca íntegra en pantalla 1.
     const inFirstScreen = await page.evaluate(() => {
-      const masks = [...document.querySelectorAll('span.overflow-hidden')];
-      const sign = masks.find((m) => m.textContent?.includes('ADNegocio'));
-      if (!sign) return false;
-      const r = sign.getBoundingClientRect();
-      return r.top >= 0 && r.bottom <= window.innerHeight && r.height > 40;
+      const wordmarks = [...document.querySelectorAll('span')].filter(
+        (s) => (s.textContent || '').trim() === 'ADNegocio' && s.querySelector('.text-white'),
+      );
+      return wordmarks.some((s) => {
+        const r = s.getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= window.innerHeight && r.height > 40;
+      });
     });
     expect(inFirstScreen, 'la firma ADNegocio debe estar íntegra en el primer pantallazo').toBe(true);
   });
@@ -261,8 +277,12 @@ test.describe('ADN-LANDING-TRUE-FULLPAGE-EXPERIENCE-006 — escenario persistent
         stageRect: { w: stage.offsetWidth, h: stage.offsetHeight },
       };
     });
-    expect(probe.sceneCount, '15 escenas (5 capítulos con subescenas)').toBe(15);
-    expect(probe.dataScenes).toBe('15');
+    /* CONSISTENCIA-005 — FIX de aserción obsoleta (fallaba en main, verificado
+       con stash): FINAL-POLISH-004 reorganizó el registro a 17 escenas
+       (narrativa 00–06 en 5 capítulos — ver sceneRegistry.tsx) y este test
+       quedó en 15. El contrato real lo publica data-scenes del escenario. */
+    expect(probe.sceneCount, '17 escenas (narrativa 00-06 en 5 capítulos)').toBe(17);
+    expect(probe.dataScenes).toBe('17');
     expect(probe.stageRect.h, 'el escenario ocupa el viewport completo').toBe(900);
 
     // Recorrer DOS transiciones con rueda: el stage permanece pegado al tope

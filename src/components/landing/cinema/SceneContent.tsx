@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { BrandWordmark } from '../BrandWordmark';
 import FeatureVisual from '../FeatureVisual';
+import LandingCta from '../LandingCta';
 import { pricingPlans, comparisonRows } from '../data';
 import { enterFichaDeCosto } from '@/lib/fcEntry';
 
@@ -300,23 +301,27 @@ export function SceneSecurityCta({
             {data.description}
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <a
+            {/* CONSISTENCIA-005: fuera el teal #004d40 (fuera de paleta) y los
+                radios xl sueltos — el sistema compartido del landing (md). */}
+            <LandingCta
+              variant="primary"
+              size="md"
               href="/fc/"
+              ariaLabel="Crear una ficha de costo gratis"
               onClick={(e) => {
                 e.preventDefault();
                 enterFichaDeCosto(() => window.dispatchEvent(new CustomEvent('open-login')));
               }}
-              className="inline-flex min-h-[46px] items-center justify-center rounded-xl bg-[#004d40] px-7 text-sm font-bold text-white shadow-lg shadow-[#004d40]/25 transition-all hover:bg-[#00695c]"
             >
               Crear ficha de costo gratis
-            </a>
-            <button
-              type="button"
+            </LandingCta>
+            <LandingCta
+              variant="secondary"
+              size="md"
               onClick={onSeeFeatures}
-              className="inline-flex min-h-[46px] items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03] px-7 text-sm font-bold text-white transition-all hover:bg-white/[0.06]"
             >
               Ver funcionalidades
-            </button>
+            </LandingCta>
           </div>
         </div>
       </div>
@@ -399,7 +404,7 @@ export function SceneFeatures({
             e.preventDefault();
             enterFichaDeCosto(() => window.dispatchEvent(new CustomEvent('open-login')));
           }}
-          className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-full bg-[#22c55e] px-5 text-xs font-bold text-[#05070A] transition-all hover:bg-[#4ade80] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/70"
+          className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-full bg-[#22c55e] px-5 text-xs font-bold text-[#05070A] shadow-[0_2px_14px_rgba(34,197,94,0.20)] transition-all hover:bg-[#4ade80] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070A]"
           aria-label="Crear una ficha de costo gratis"
         >
           Crear ficha gratis
@@ -638,20 +643,14 @@ export function SceneCierre({
           <BrandWordmark className="font-[family-name:var(--font-space-grotesk)] text-2xl font-bold tracking-tight sm:text-3xl" />
         </div>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <button
-            type="button"
-            onClick={onSignup}
-            className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[#22c55e] px-9 text-sm font-bold text-[#05070A] shadow-[0_10px_36px_rgba(34,197,94,0.22)] transition-all hover:bg-[#4ade80] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/70"
-          >
+          {/* CONSISTENCIA-005: par de CTA del cierre con el sistema compartido
+              (antes 50px con glow pesado, estilos sueltos). */}
+          <LandingCta variant="primary" size="md" onClick={onSignup}>
             Iniciar
-          </button>
-          <button
-            type="button"
-            onClick={onOpenDemo}
-            className="inline-flex min-h-[50px] items-center justify-center rounded-full border border-white/[0.14] px-9 text-sm font-semibold text-white/85 transition-all hover:border-white/25 hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
-          >
+          </LandingCta>
+          <LandingCta variant="secondary" size="md" onClick={onOpenDemo}>
             Ver demostración
-          </button>
+          </LandingCta>
         </div>
         <p className="mt-6 text-xs text-white/35">
           WhatsApp +53 53183215 · adrianpompasantana@gmail.com

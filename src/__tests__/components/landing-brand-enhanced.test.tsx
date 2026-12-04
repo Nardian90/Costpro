@@ -237,8 +237,12 @@ describe('ADN-BRAND-REBUILD-001 — BrandWordmark', () => {
     // ⌘K en la primera presentación minimalista (moverlo sería reintroducirlo).
     const hero = read('src/components/landing/HeroSection.tsx');
     expect(hero).toContain('entrarACostpro');
-    expect(hero).toContain('data-testid="hero-iniciar"');
-    expect(hero).toContain('data-testid="hero-conocer"');
+    // CONSISTENCIA-005: los CTA del hero usan el sistema compartido
+    // LandingCta — el testid va por la prop `testId` (el DOM mantiene
+    // data-testid="hero-*"; contrato E2E intacto — ver
+    // landing-consistencia-005.test.tsx para la aserción en runtime).
+    expect(hero).toContain('testId="hero-iniciar"');
+    expect(hero).toContain('testId="hero-conocer"');
     expect(hero).not.toContain('data-testid="hero-search"');
   });
 
