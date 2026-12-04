@@ -263,7 +263,8 @@ test.describe('Inventario — flujo UI', () => {
     // El día canónico D se obtiene del CONTRATO (`/api/business-date`, fuente
     // = RPC de la BD sobre la tabla de reglas): la prueba también certifica
     // la coherencia pantalla ↔ contrato ↔ BD.
-    const bdRes = await request.get('/api/business-date');
+    // El contrato exige sesión activa (withAuth) — el test ya firmó sesión.
+    const bdRes = await request.get('/api/business-date', { headers: apiHeaders(adminToken) });
     expect(bdRes.status(), 'el contrato del día de negocio debe responder 200').toBe(200);
     const bdInfo = (await bdRes.json()) as {
       businessDate: string;

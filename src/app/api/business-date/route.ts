@@ -17,7 +17,9 @@
  *
  * Fail-closed: si ninguna fuente puede determinar el día (p. ej. horizonte de
  * reglas agotado sin actualización), responde 503 con ERR_TIME_RULES_UNCOVERED
- * — no se sirve una fecha no validada.
+ * — no se sirve una fecha no validada. La ruta exige sesión activa (wrapper
+ * canónico withAuth — gate SEC-003 «sin wrapper = no merge»): el contrato se
+ * consume desde formularios operativos autenticados; apiFetch ya envía el JWT.
  *
  * Caché: no-store. La caché REAL vive en el cliente (useBusinessDate) con
  * staleTime dinámico que expira ANTES de la próxima transición de zona
@@ -26,6 +28,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { withAuth } from '@/lib/auth-middleware';
 import { withTracing } from '@/lib/observability';
 import { createServerClient } from '@/lib/supabaseClient';
 import {
@@ -132,4 +135,7 @@ async function businessDateHandler(): Promise<NextResponse> {
   }
 }
 
-export const GET = withTracing(businessDateHandler, 'GET /api/business-date');
+export const GET = withTracing(
+  withAuth(businessDateHandler) as any,
+  'GET /api/business-date',
+);

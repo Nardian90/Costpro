@@ -16,20 +16,18 @@ import {
   type RhythmTotals,
 } from '@/lib/sales-dashboard/rhythm';
 import type { DashboardSeriesPoint } from '@/lib/sales-dashboard/schema';
+import { havanaOffsetMinutesAt } from '@/lib/time/havana-rules';
 
 // ── Helpers de referencia independiente ─────────────────────────────────────
 
-/** Medianoche Havana marcada como UTC-5 (invierno) / UTC-4 (verano). */
+/** Medianoche Habana vía la AUTORIDAD VERSIONADA (PILOT-005) — misma fuente
+ *  que producción. (El helper anterior sondeaba con Intl, cuyo tzdata está
+ *  atrasado hasta 2027-11-07 — corregido.) */
 function havanaMid(y: number, m: number, d: number): Date {
   for (const off of [4, 5]) {
     const c = new Date(Date.UTC(y, m - 1, d, off, 0, 0));
-    const parts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'America/Havana', year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', hour12: false,
-    }).formatToParts(c);
-    const g = (t: string) => parts.find(p => p.type === t)?.value;
-    if (g('year') === String(y) && g('month') === String(m).padStart(2, '0')
-        && g('day') === String(d).padStart(2, '0') && g('hour') === '00' && g('minute') === '00') {
+    const p = new Date(c.getTime() + havanaOffsetMinutesAt(c.getTime()) * 60_000);
+    if (p.getUTCHours() === 0 && p.getUTCMinutes() === 0 && p.getUTCDate() === d) {
       return c;
     }
   }
@@ -40,11 +38,9 @@ const dayDiff = (a: Date, b: Date): number =>
   Math.round((havanaMidOf(a).getTime() - havanaMidOf(b).getTime()) / (24 * 3600 * 1000));
 
 function havanaMidOf(d: Date): Date {
-  const p = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Havana', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(d);
-  const g = (t: string) => Number(p.find(x => x.type === t)?.value ?? 0);
-  return havanaMid(g('year'), g('month'), g('day'));
+  const off = havanaOffsetMinutesAt(d.getTime());
+  const p = new Date(d.getTime() + off * 60_000);
+  return havanaMid(p.getUTCFullYear(), p.getUTCMonth() + 1, p.getUTCDate());
 }
 
 const totals = (net: number, devoCup = 0, ops = 1, devoUsd = 0): RhythmTotals =>

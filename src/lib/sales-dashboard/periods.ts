@@ -9,7 +9,14 @@
  * Zona horaria: America/Havana (timezone operativo del negocio — constante
  * en todo el sistema). Los boundaries de período se computan en hora local
  * de La Habana y se transmiten al servidor como timestamptz.
+ *
+ * PILOT-005 (autoridad temporal): el offset de America/Havana se resuelve con
+ * la tabla de reglas versionada (IANA 2026f) — NO con el ICU del runtime
+ * (atrasado hasta 2027-11-07). Los partes wall-clock y las medianoches
+ * conservan el comportamiento exacto previo (incluidos los días de
+ * transición, donde se prueban ambas fronteras 04:00Z/05:00Z).
  */
+import { havanaOffsetMinutesAt } from '@/lib/time/havana-rules';
 
 export type PeriodPreset =
   | 'today'
@@ -48,45 +55,50 @@ export const PERIOD_OPTIONS: PeriodOption[] = [
   { value: 'custom', label: 'Personalizado' },
 ];
 
+/** Partes wall-clock de La Habana de un instante (autoridad versionada). */
+function havanaParts(d: Date): {
+  y: number; m: number; d: number; hh: number; mi: number; ss: number; dow: number;
+} {
+  const offset = havanaOffsetMinutesAt(d.getTime());
+  const shifted = new Date(d.getTime() + offset * 60_000);
+  return {
+    y: shifted.getUTCFullYear(),
+    m: shifted.getUTCMonth() + 1,
+    d: shifted.getUTCDate(),
+    hh: shifted.getUTCHours(),
+    mi: shifted.getUTCMinutes(),
+    ss: shifted.getUTCSeconds(),
+    dow: shifted.getUTCDay(),
+  };
+}
+
 /** Fecha en hora local de La Habana (sin depender del TZ del navegador). */
 export function havanaNow(): Date {
   const now = new Date();
   // "Ahora" en hora local de La Habana, marcado como UTC para que los
-  // YMD derivados coincidan con los del negocio (offset real vía Intl).
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Havana',
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
-  }).formatToParts(now);
-  const get = (t: string) => Number(parts.find(p => p.type === t)?.value ?? 0);
-  return new Date(Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second')));
+  // YMD derivados coincidan con los del negocio (offset real vía reglas).
+  const p = havanaParts(now);
+  return new Date(Date.UTC(p.y, p.m - 1, p.d, p.hh, p.mi, p.ss));
 }
 
 function havanaYMD(d: Date): { y: number; m: number; d: number } {
-  const p = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Havana', year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(d);
-  const get = (t: string) => Number(p.find(x => x.type === t)?.value ?? 0);
-  return { y: get('year'), m: get('month'), d: get('day') };
+  const p = havanaParts(d);
+  return { y: p.y, m: p.m, d: p.d };
 }
 
 /**
  * 00:00 hora Havana del Y-M-D dado, como instante UTC.
- * Cuba TIENE horario de verano (UTC-4 en verano, UTC-5 en invierno): el
- * offset se computa con Intl para el día concreto — jamás se asume fijo.
+ * Cuba TIENE horario de verano (UTC-4 en verano, UTC-5 en invierno, con la
+ * excepción 2026f): el offset se valida con la autoridad versionada para el
+ * instante candidato — jamás se asume fijo. Se prueban ambas fronteras
+ * (04:00Z/05:00Z) porque la transición ocurre a medianoche/1 AM local y en
+ * el día de la transición la medianoche local usa el offset PREVIO.
  */
 function havanaMidnight(y: number, m: number, d: number): Date {
-  // Prueba ambas fronteras (DST cambia a las 00:00 local): la medianoche
-  // local es el instante UTC cuyo formateo Havana da 00:00 de ese día.
   for (const offsetHours of [4, 5]) {
     const candidate = new Date(Date.UTC(y, m - 1, d, offsetHours, 0, 0));
-    const fmt = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'America/Havana', year: 'numeric', month: '2-digit', day: '2-digit',
-      hour: '2-digit', minute: '2-digit', hour12: false,
-    }).formatToParts(candidate);
-    const g = (t: string) => fmt.find(x => x.type === t)?.value;
-    if (g('year') === String(y) && g('month') === String(m).padStart(2, '0')
-        && g('day') === String(d).padStart(2, '0') && g('hour') === '00' && g('minute') === '00') {
+    const p = havanaParts(candidate);
+    if (p.y === y && p.m === m && p.d === d && p.hh === 0 && p.mi === 0) {
       return candidate;
     }
   }
@@ -109,8 +121,8 @@ function addLocalDays(mid: Date, n: number): Date {
 function startOfWeek(d: Date): Date {
   const { y, m, d: dd } = havanaYMD(d);
   const mid = havanaMidnight(y, m, dd);
-  const dow = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Havana', weekday: 'short' }).format(d);
-  const map: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+  const dow = havanaParts(d).dow;
+  const map: Record<number, number> = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 };
   return addLocalDays(mid, -map[dow]);
 }
 
