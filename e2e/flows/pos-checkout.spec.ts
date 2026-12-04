@@ -747,6 +747,22 @@ test.describe('POS Checkout V2 — API + integridad de datos', () => {
 });
 
 test.describe('POS Checkout V2 — flujo UI de usuario real', () => {
+  // MISIÓN CAJERO-EXPRESS-COBRAR (2026-12-04): setup de respaldo. Los tests UI
+  // reutilizan la tienda/producto del primer describe; si la corrida está
+  // filtrada con -g (solo tests UI), el beforeAll de aquel describe no corre
+  // y este respaldo crea los datos (el afterAll del archivo limpia igualmente).
+  test.beforeAll(async ({ request }: { request: APIRequestContext }) => {
+    if (!store) {
+      store = await createTestStore(request, adminToken, 'POSUI');
+      product = await seedProduct(store, {
+        name: 'Producto E2E POS',
+        price: SALE_PRICE,
+        cost: SALE_COST,
+        quantity: INITIAL_STOCK,
+      });
+    }
+  });
+
   test('E2E-POS-009 (P0) flujo completo: agregar al carrito → Cobrar → Venta Completada', async ({ page, request }) => {
     test.setTimeout(120_000);
 
@@ -867,6 +883,88 @@ test.describe('POS Checkout V2 — flujo UI de usuario real', () => {
     const stockAfter = num((await getInventory(store.id, product.id))!.quantity);
     expect(stockAfter).toBe(stockBefore - 1);
 
+    const txs = await sb.select('transactions', `store_id=eq.${store.id}&select=id,status,total_amount&order=created_at.desc&limit=1`);
+    expect(txs[0].status).toBe('completed');
+    expect(num(txs[0].total_amount)).toBe(SALE_PRICE);
+  });
+
+  // MISIÓN CAJERO-EXPRESS-COBRAR (2026-12-04) — prueba específica del fallo
+  // «el botón Cobrar de Cajero Express no ejecuta ninguna acción al hacer clic».
+  // Causa raíz (dos capas, reparadas y cubiertas aquí):
+  //  1. STACKING: ADN-LANDING-LOCK-002 porta POSPortalModal y los wrappers Radix
+  //     a #adn-portal-host (DENTRO del shell con `isolation: isolate`); Express
+  //     portaba su overlay a document.body (z-45, nivel raíz) → el modal
+  //     «Confirmar Venta» abría INVISIBLE bajo el overlay (elementFromPoint del
+  //     centro devolvía la grid del catálogo — reproducido en diagnóstico local).
+  //     Fix: el overlay de Express porta al MISMO host canónico.
+  //  2. CHECKOUT APLAZADO: startCheckout pausa (precio 0 / descuadre de tasa)
+  //     mostrando modales que Express no renderizaba (pausa silenciosa).
+  // El test exige el flujo REAL: clic Cobrar (sin force) → modal ACCESIBLE
+  // (el clic auto-verifica hit-target: si un overlay lo intercepta, falla) →
+  // venta completada en UI → persistencia verificada en DB (stock y transacción).
+  test('E2E-POS-020 (P0) Cajero Express: Cobrar abre el modal accesible y registra una venta real persistida', async ({ page }) => {
+    test.setTimeout(120_000);
+
+    const admin = await signIn(ADMIN_EMAIL, ADMIN_PASS);
+    await sb.update('profiles', `id=eq.${admin.userId}`, { active_store_id: store.id });
+    await injectSession(page, admin);
+
+    const stockBefore = num((await getInventory(store.id, product.id))!.quantity);
+
+    // 1. Abrir POS y descartar banner de cookies (arnés canónico)
+    await page.goto('/?view=pos');
+    await expect(page.locator('[aria-label="Cerrar sesión"]').first()).toBeVisible({ timeout: 45_000 });
+    await dismissCookieConsent(page);
+
+    // 2. Entrar a Cajero Express
+    const expressBtn = page.locator('[aria-label="Activar modo Cajero Express"]');
+    await expect(expressBtn).toBeVisible({ timeout: 20_000 });
+    await expressBtn.click();
+    await expect(page.locator('h1', { hasText: 'Cajero Express' })).toBeVisible({ timeout: 10_000 });
+
+    // 3. Agregar el producto sembrado desde el catálogo inicial (clic = agregar)
+    const card = page.locator(`[aria-label="Agregar ${product.name}"]`).first();
+    await expect(card, 'el producto sembrado debe verse en el catálogo Express').toBeVisible({ timeout: 30_000 });
+    await card.click();
+
+    // 3.b «Configurar pago» (el MISMO editor de filas del carrito) debe abrir
+    //     ACCESIBLE — un clic normal (sin force): si el overlay lo tapara,
+    //     el hit-target check de Playwright agotaría el timeout (el bug exacto).
+    const payConfig = page.locator('[data-testid^="express-pay-config-"]').first();
+    await expect(payConfig).toBeVisible({ timeout: 10_000 });
+    await payConfig.click();
+    const payModal = page.getByRole('dialog').filter({ hasText: 'Configurar pago' }).first();
+    await expect(payModal).toBeVisible({ timeout: 10_000 });
+    await page.getByRole('button', { name: 'Listo, cerrar configuración de pago' }).click();
+    await expect(payModal).toBeHidden({ timeout: 5_000 });
+
+    // 4. Cobrar desde el panel del carrito Express (clic normal, sin force)
+    const cartDesktop = page.locator('[data-testid="express-cart-desktop"]');
+    const cobrar = cartDesktop.getByRole('button', { name: 'Cobrar venta' });
+    await expect(cobrar).toBeVisible({ timeout: 10_000 });
+    await cobrar.click();
+
+    // 5. El modal «Confirmar Venta» monta Y es el elemento superior en su punto
+    //    central (prueba objetiva de accesibilidad visual; con el bug era falso).
+    const confirmDialog = page.getByRole('dialog', { name: 'Confirmar Venta' });
+    await expect(confirmDialog).toBeVisible({ timeout: 10_000 });
+    const probe = await confirmDialog.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!top && (top === el || el.contains(top));
+    });
+    expect(probe, 'el punto central del diálogo debe caer DENTRO del diálogo (visible/inclicable para el usuario)').toBe(true);
+
+    // 6. Confirmar la venta (clic normal)
+    await confirmDialog.getByRole('button', { name: 'Confirmar' }).click();
+
+    // 7. Resultado observable: la MISMA vista de éxito del carrito
+    await expect(page.locator('#sale-success-content')).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText('¡Venta Completada!')).toBeVisible();
+
+    // 8. Persistencia REAL: stock −1 y transacción completada por el importe
+    const stockAfter = num((await getInventory(store.id, product.id))!.quantity);
+    expect(stockAfter).toBe(stockBefore - 1);
     const txs = await sb.select('transactions', `store_id=eq.${store.id}&select=id,status,total_amount&order=created_at.desc&limit=1`);
     expect(txs[0].status).toBe('completed');
     expect(num(txs[0].total_amount)).toBe(SALE_PRICE);

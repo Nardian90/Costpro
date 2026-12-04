@@ -107,6 +107,14 @@ import { getPaymentLabel } from "./PaymentMethodSelector";
 // distribuciones reales por línea (mismo contrato que el panel clásico).
 import { deriveCartPaymentMethod } from "@/lib/pos/derive-payment-method";
 import { isExteriorMethod } from "@/lib/payments/methods";
+// FIX CAJERO-EXPRESS-COBRAR (2026-12-04): host canónico de portales — el
+// overlay de Express DEBE vivir en el MISMO contexto de apilamiento que los
+// modales que abre (POSPortalModal z-[10000] y wrappers Radix z-50, todos en
+// #adn-portal-host desde ADN-LANDING-LOCK-002). Portando a document.body
+// (z-[45] a nivel raíz) el overlay tapaba TODO el shell (que tiene
+// `isolation: isolate`): el modal «Confirmar Venta» abría por debajo y era
+// invisible/inclicable — CAUSA RAÍZ del «botón Cobrar no hace nada».
+import { portalContainer } from "@/lib/portal-container";
 // CP-UX-NAVIGATION-POS-REPAIR-001: POSAutocomplete retirado de Express —
 // la superficie de resultados es única, en línea debajo del buscador.
 import PriceSelectorModal from "./PriceSelectorModal";
@@ -116,6 +124,12 @@ import { POSCartSuccessView } from "./POSCartSuccessView";
 import { usePOSCartExports } from "./usePOSCartExports";
 import type { LastSale } from "./POSCart.types";
 import { POSExpressPaymentModal } from "./POSExpressPaymentModal";
+// FIX CAJERO-EXPRESS-COBRAR: modales del checkout aplazado — POSModals es el
+// MISMO componente de advertencia de precio que monta el Modo Carrito;
+// POSRateWarningModal es el modal «Descuadre de tasa» extraído de POSView
+// (un solo markup compartido por ambos modos de venta).
+import { POSModals } from "./POSModals";
+import { POSRateWarningModal } from "./POSRateWarningModal";
 // MEJORA 3.1 (ADN-OPS-SALES-IMPROVEMENTS-001): accesos rápidos en Cajero
 // Express — (a) la MISMA calculadora del sistema (FloatingCalculator en modo
 // embedded, estado propio: NO toca precios/cantidades del carrito) y (b) el
@@ -325,6 +339,22 @@ export function POSExpressMode({
     // null): el effectiveLastSale unifica ambas vías sin cambiar el hook.
     lastSale: expressOwnLastSale,
     setLastSale: setExpressOwnLastSale,
+    // FIX CAJERO-EXPRESS-COBRAR (2026-12-04): startCheckout puede PAUSAR el
+    // cobro en dos validaciones del carrito (producto sin precio → modal de
+    // advertencia; pago multimoneda con descuadre de tasa >2% → modal de
+    // tasa). Express no renderizaba NINGUNO: la pausa era silenciosa y el
+    // usuario veía «el botón no hace nada» tras cerrarse la confirmación.
+    // Se renderizan los MISMOS modales del carrito (POSModals +
+    // POSRateWarningModal) con el estado de esta instancia — sin reglas
+    // nuevas, mismo comportamiento (confirmUnpriced/confirmRateWarning).
+    showPriceWarning,
+    setShowPriceWarning,
+    confirmUnpricedCheckout,
+    showRateWarning,
+    rateWarningData,
+    confirmRateWarning,
+    cancelRateWarning,
+    updateRateFromModal,
   } = usePOSCheckout();
   // MISIÓN FECHA OPERATIVA: mismo estado del carrito que el flujo normal;
   // el modal de confirmación muestra el selector y gatea el cobro.
@@ -748,6 +778,8 @@ export function POSExpressMode({
   // exportaciones (PDF/WhatsApp/imagen/térmico). Sin reglas nuevas.
   if (effectiveLastSale) {
     if (typeof window === "undefined") return null; // SSR guard
+    // FIX CAJERO-EXPRESS-COBRAR: portal al host canónico (no document.body) —
+    // ver comentario del import portalContainer.
     return createPortal(
       <div className="fixed inset-0 z-[45] bg-background flex flex-col overflow-hidden">
         <header className="flex items-center justify-between p-4 border-b border-border bg-card shrink-0">
@@ -777,7 +809,7 @@ export function POSExpressMode({
           lastSale={effectiveLastSale}
         />
       </div>,
-      document.body,
+      portalContainer() ?? document.body,
     );
   }
 
@@ -822,6 +854,19 @@ export function POSExpressMode({
   // (z-40) pero deja VISIBLES los diálogos Radix reutilizados del carrito
   // (POSCartItemEditModal / PriceSelectorModal — z-50) y a POSPortalModal
   // (z-[10000]). El z-[9999] anterior tapaba los modales Radix.
+  //
+  // FIX CAJERO-EXPRESS-COBRAR (2026-12-04) — CAUSA RAÍZ del «Cobrar no hace
+  // nada»: ADN-LANDING-LOCK-002 movió POSPortalModal y los 11 wrappers Radix
+  // al host #adn-portal-host, DENTRO del div raíz del shell (relative isolate
+  // → contexto de apilamiento propio). Portando Express a document.body, su
+  // overlay z-[45] a nivel raíz pintaba POR ENCIMA de todo el shell (incluidos
+  // los modales z-[10000]): «Confirmar Venta», «Configurar pago», edición de
+  // línea y selector de variantes abrían INVISIBLES bajo el overlay. El fix
+  // porta Express AL MISMO HOST: overlay (z-45) y modales comparten contexto
+  // → modales por encima; sidebar (z-40) sigue bajo Express. Bonus de bloqueo:
+  // dentro del host, Express hereda `inert` durante el bloqueo de sesión
+  // (antes, a nivel body, escapaba de él). Fallback document.body = hosts
+  // ausentes (tests/SSR), comportamiento idéntico al previo.
   if (typeof window === 'undefined') return null; // SSR guard
 
   /**
@@ -1960,13 +2005,31 @@ export function POSExpressMode({
         onClose={() => setShowRatesQuery(false)}
       />
 
+      {/* FIX CAJERO-EXPRESS-COBRAR (2026-12-04): modales del checkout APLAZADO —
+          startCheckout pausa (y aquí se informan) exactamente como en el
+          carrito clásico. Sin ellos, una pausa era «botón que no hace nada».
+          1) Producto sin precio → POSModals (advertencia, misma del carrito).
+          2) Descuadre de tasa multimoneda >2% → POSRateWarningModal (componente
+             compartido extraído de POSView — un solo markup, una sola regla). */}
+      <POSModals
+        showPriceWarning={showPriceWarning}
+        onPriceWarningChange={setShowPriceWarning}
+        onConfirmUnpriced={confirmUnpricedCheckout}
+      />
+      <POSRateWarningModal
+        data={rateWarningData}
+        onCancel={cancelRateWarning}
+        onConfirm={confirmRateWarning}
+        onUpdateRate={updateRateFromModal}
+      />
+
       {/* CP-UX-POLISH-002 (§2.1): el botón flotante fixed top-4 right-4 se RETIRA.
           Era la causa raíz de la superposición con el método de pago (misma
           coordenada right-16px que el grupo de controles del header, en TODAS
           las resoluciones). El cierre vive ahora DENTRO del header — zona
           exclusiva, sin posicionamiento absoluto (misión §2.1). */}
     </div>,
-    document.body
+    portalContainer() ?? document.body
   );
 }
 
