@@ -9,8 +9,9 @@
  *  · Caso C: cantidades (± en Express; decimales vía POSCartItemEditModal).
  *  · Caso E: existencias (guard del store + badge «Sin stock»).
  *  · Caso G: confirmación delega en startCheckout (mismo flujo del carrito).
- *  · Caso H: catálogo maestro — el fallback server-side usa el MISMO RPC
- *    autorizado (get_products_for_pos) que resuelve el barcode canónico.
+ *  · Caso H: catálogo maestro — el fallback server-side usa la PUERTA
+ *    server-side del catálogo POS (PILOT-005 Parte B: /api/pos/products →
+ *    get_products_for_pos con JWT) que resuelve el barcode canónico.
  *  · Delegación: Express NUNCA agrega por su cuenta — usa las rutas del
  *    carrito (onAddToCart / handleAddItem); sin props, el fallback mantiene
  *    los guards del store.
@@ -69,6 +70,11 @@ vi.mock('@/hooks/api/useFrequentProducts', () => ({
 }));
 vi.mock('@/lib/supabaseClient', () => ({
   supabase: { rpc: vi.fn() },
+}));
+// PILOT-005 (Parte B): Express ya NO llama supabase.rpc directamente —
+// consulta la puerta /api/pos/products vía apiFetch (mismo contrato).
+vi.mock('@/lib/api-fetch', () => ({
+  apiFetch: vi.fn(),
 }));
 vi.mock('@/components/views/terminal/views/pos/usePOSCheckout', () => ({
   usePOSCheckout: usePOSCheckoutMock,
@@ -139,6 +145,7 @@ vi.mock('@/components/ui/ProductImage', () => ({
 import { useAuthStore } from '@/store';
 import { useCartStore } from '@/store/cart';
 import { supabase } from '@/lib/supabaseClient';
+import { apiFetch } from '@/lib/api-fetch';
 import { POSExpressMode } from '@/components/views/terminal/views/pos/POSExpressMode';
 
 function renderExpress(props: Partial<Parameters<typeof POSExpressMode>[0]> = {}) {
@@ -369,7 +376,7 @@ describe('MISIÓN VENDER-EXPRESS — Caso G: confirmación de venta', () => {
 
 describe('MISIÓN VENDER-EXPRESS — Caso H: catálogo maestro / fallback server-side', () => {
   it('sin coincidencias locales consulta el MISMO RPC autorizado y muestra el producto del servidor', async () => {
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: [P_SERVER], error: null } as never);
+    vi.mocked(apiFetch).mockResolvedValueOnce({ products: [P_SERVER] } as never);
     const { input, submit, onAddToCart } = renderExpress();
     fireEvent.change(input, { target: { value: '7509999900000' } }); // barcode solo en el servidor
     submit();
@@ -377,10 +384,9 @@ describe('MISIÓN VENDER-EXPRESS — Caso H: catálogo maestro / fallback server
       const manualList = screen.getByRole('listbox', { name: /resultados de búsqueda express/i });
       expect(within(manualList).getByText('Producto Remoto Maestro')).toBeInTheDocument();
     });
-    expect(supabase.rpc).toHaveBeenCalledWith('get_products_for_pos', {
-      p_store_id: STORE,
-      p_search_term: '7509999900000',
-    });
+    expect(vi.mocked(apiFetch)).toHaveBeenCalledWith(
+      `/api/pos/products?storeId=${STORE}&searchTerm=7509999900000&category=`,
+    );
     const manualList2 = screen.getByRole('listbox', { name: /resultados de búsqueda express/i });
     fireEvent.click(within(manualList2).getByText('Producto Remoto Maestro'));
     expect(onAddToCart).toHaveBeenCalledTimes(1);
@@ -389,15 +395,15 @@ describe('MISIÓN VENDER-EXPRESS — Caso H: catálogo maestro / fallback server
 
   it('los resultados obsoletos se descartan: cambiar el texto invalida la búsqueda en vuelo', async () => {
     let resolveRpc: (v: unknown) => void = () => {};
-    vi.mocked(supabase.rpc).mockImplementationOnce(
-      () => new Promise((res) => { resolveRpc = res; }) as never,
+    vi.mocked(apiFetch).mockImplementationOnce(
+      () => new Promise((res) => { resolveRpc(res as never); }) as never,
     );
     const { input, submit } = renderExpress();
     fireEvent.change(input, { target: { value: '7509999900000' } });
     submit();
     // El usuario sigue escribiendo antes de que responda el servidor
     fireEvent.change(input, { target: { value: '75099999000000' } });
-    resolveRpc({ data: [P_SERVER], error: null });
+    resolveRpc({ products: [P_SERVER] });
     await waitFor(() =>
       expect(screen.queryByRole('listbox', { name: /resultados de búsqueda express/i })).not.toBeInTheDocument(),
     );
