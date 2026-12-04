@@ -1,0 +1,106 @@
+# WORKLOG 04122026 — Arquitectura · Inventario Incremento 5 (ADNEGOCIO-ARCH-INVENTORY-PILOT-005)
+
+> **Propósito de esta carpeta (`worklog/`):** continuidad entre sesiones del agente. Si el
+> entorno se reinicia, leer este archivo PRIMERO para recuperar contexto sin repetir
+> investigaciones. El documento canónico de la misión vive en
+> `docs/audits/ADNEGOCIO-ARCH-INVENTORY-PILOT-005/` (DIAGNOSTICO.md + WORKLOG.md).
+> Convención de nombres: `DDMMAAAA-<tema>.md` (cuarto del día — sufijo `-004`).
+
+## Estado de la misión: EN EJECUCIÓN (PR A — autoridad temporal)
+
+| Campo | Valor |
+|---|---|
+| Misión | ADNEGOCIO-ARCH-INVENTORY-PILOT-005 — Business-Day Authority + POS Products Read Gateway |
+| SHA inicial de `main` | `ee004a17d0c0530fe047692581b8a440d8233aa2` (incluye #1789 Cajero Express y #1790 landing polish — el snapshot del encargo `39d18b573` quedó superado; verificado contra GitHub API) |
+| Rama PR A | `feat/autoridad-temporal-negocio-20261205` |
+| Rama PR B | `feat/pos-products-gateway-20261205` (tras fusionar A) |
+| PRs | (pendiente: abrir PR A y PR B) |
+| PR ajeno NO tocar | #1791 (docs landing, abierto) · #1789 ya fusionado (no revertir su código) |
+
+## Dos objetivos, dos PRs separados
+
+- **OBJETIVO A (prioritario)** — Autoridad temporal del día de negocio: eliminar la
+  divergencia tzdata navegador/Node/Bun/PostgreSQL con una fuente única versionada.
+- **OBJETIVO B** — POS Products Read Gateway: `useProducts` / `get_products_for_pos`.
+
+## HALLAZGO DEMOSTRADO (Fase A1, 2026-12-05) — tzdata real por runtime
+
+La regla oficial es **IANA tzdata 2026f** (publicada 2026-10-27): Cuba NO retrocede el
+01/11/2026; mantiene UTC−4 continuo desde 2026-03-08T05:00Z hasta 2027-11-07T05:00Z
+(retrocede ese día). Fuentes: iana.org/time-zones/releases · timeanddate.com
+(«Cuba keeps DST until Nov 2027»).
+
+Matriz medida con sondas reales (vectores de la misión + transiciones):
+
+| Runtime | Versión | Regla America/Havana nov-2026→ | Habana @ 2026-12-04T04:36:52Z | Veredicto |
+|---|---|---|---|---|
+| Chromium 159 (headless-shell del CI/local) | tzdata 2026f | **sin retroceso 01/11/2026** (04:59:59Z→−4; 05:00:00Z→−4) | **2026-12-04 00:36:52 (UTC−4)** | **CORRECTA** (coincide con la tabla de límites de la misión al segundo) |
+| Node | v24.23.0 | retrocede 01/11/2026 (05:00:00Z→−5) | 2026-12-03 23:36:52 (UTC−5) | ATRASADA |
+| Bun | 1.3.14 | ídem Node | ídem | ATRASADA |
+| PostgreSQL CostproE2E | 17.11 | ídem | ídem | ATRASADA |
+| PostgreSQL CostproBD (producción) | **17.6** | ídem | ídem | ATRASADA (idéntica a E2E — misma divergencia en producción) |
+
+Evidencia exacta: `docs/audits/ADNEGOCIO-ARCH-INVENTORY-PILOT-005/DIAGNOSTICO.md` §2
+(sondas `scripts/phase-a1-probe-js.ts`, `-probe-db.mjs`, `-probe-chromium.ts` — el
+instante del fallo CI de PILOT-004 reproduce la divergencia: Chromium dice 04/12,
+Postgres dice 03/12).
+
+**Corolario**: la ventana diaria de divergencia 04:00–05:00 UTC existe CADA DÍA desde
+el 01/11/2026 hasta el 07/11/2027 (y afecta a usuarios reales de producción, no solo
+al CI: el ICU de Node/Vercel y el tzdata de PG son viejos también).
+
+**Importante**: la interpretación previa «Chromium tenía una regla nueva incorrecta»
+queda REFUTADA — Chromium 159 lleva la normativa vigente correcta (2026f); los
+atrasados son Node, Bun y ambos PostgreSQL.
+
+## DECISIÓN ARQUITECTÓNICA (Fase A2) — Autoridad versionada, no `AT TIME ZONE`
+
+1. **Supabase NO permite actualizar el tzdata del Postgres gestionado** por el
+   proyecto (sin mecanismo soportado para el usuario; incluso actualizar 17.6→17.11
+   no sirve: 17.11 medido ATRASADO). Una RPC basada en
+   `AT TIME ZONE 'America/Havana'` seguiría equivocada.
+2. **Tabla de reglas versionada (fuente única de la regla temporal)**:
+   - SQL: `app_time.havana_transitions(starts_at_utc, offset_minutes, rule_version)`
+     + funciones `app_time.current_havana_offset()`, `app_time.current_business_date()`
+     (fail-closed `ERR_TIME_RULES_UNCOVERED` fuera del horizonte cubierto 2024→2041) +
+     RPC pública `get_business_date_info()` → `{businessDate, timezone, serverInstant,
+     rulesVersion, nextTransitionUtc}`.
+   - TS: `src/lib/time/havana-rules.ts` con LA MISMA tabla (generada de Chromium 159
+     = 2026f, 32 transiciones verificadas 2024→2040, todas a 05:00Z) + paridad
+     probada contra los vectores de la misión.
+   - `validate_operation_date` se reescribe para calcular «hoy» y el día del documento
+     con la tabla de reglas (misma firma, mismos ERR_*, piso 6 meses intacto, gate
+     estricto máx=HOY intacto). El resto de RPCs que la invocan no cambia.
+3. **Contrato servido**: `GET /api/business-date` (servidor; prefiere la RPC de la BD
+   `source=db`; si la RPC no existe aún en producción, calcula con el módulo TS
+   `source=server-rules` — misma data versionada; degradación EXPLÍCITA y
+   documentada, jamás la fecha del navegador) + hook `useBusinessDate()` (React
+   Query, staleTime dinámico hasta la próxima transición − margen, refetch al
+   reconectar/enfocar). El frontend no vuelve a calcular la fecha con su tzdata.
+4. **Núcleo cliente/servidor**: `todayBusinessDay()`/`businessDayOf()`/
+   `tzOffsetMinutes()` (period-attribution) dejan de usar `Intl` para
+   `America/Havana` y usan el módulo de reglas → los 34 consumidores se corrigen de
+   una vez, sin tocar cada formulario. `Intl` queda solo para formateo de pantalla y
+   zonas NO-business.
+5. **E2E-INV-008**: el fix `page.clock.install(now − 65 min)` se REVISA — con la
+   autoridad canónica navegador y BD ya no discrepan; se sustituye por pruebas de
+   límite (ventana 04:00–05:00 UTC con reloj controlado + coherencia pantalla↔BD).
+
+## Notas de entorno
+
+- bun 1.3.14 exacto; sandbox fresco (repo re-clonado; `bun install` OK).
+- `.env` + `.env.e2e-run` restaurados localmente (jamás versionados; `.env*` en
+  .gitignore verificado). Claves E2E del prompt VIGENTES (centinela OK).
+- `bun run build` local: OOM preexistente del sandbox — CI autoritativo.
+
+## Bitácora de sesiones
+
+### 2026-12-05 (sesión 1 — misión en curso)
+- Recuperación: worklogs raíz 001/002/003 + cajero-express leídos; expedientes
+  PILOT-003/004; POLITICA_TEMPORAL; PULL_REQUEST_TEST_POLICY; waiz PILOT-004.
+- GitHub verificado: main `ee004a17d` (#1789/#1790 fusionados, #1791 abierto ajeno).
+- Fase A1 COMPLETA: matriz tzdata de 5 runtimes medida (tabla arriba); regla oficial
+  confirmada con las fuentes de la misión; tabla de transiciones 2026f extraída de
+  Chromium y verificada (32 transiciones 2024→2040 @ 05:00Z).
+- Fase A2 decidida (arquitectura arriba); expediente PILOT-005 creado.
+- (sigue: implementación PR A → PR B)
