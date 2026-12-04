@@ -9,3 +9,8 @@ export function makeAdjustPayload(overrides = {}) {
     ...overrides,
   };
 }
+
+/** Clave de idempotencia para vales E2E (misma forma que la UI: vale_<ms>_<rand>). */
+export function makeValeIdempotencyKey(): string {
+  return `vale_e2e_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}

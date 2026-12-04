@@ -218,7 +218,21 @@ beforeEach(() => {
     }
     return chain();
   });
-  apiFetchMock.mockReset();
+  apiFetchMock.mockReset().mockImplementation(async (url: string) => {
+    // ADNEGOCIO-ARCH-INVENTORY-PILOT-004: el listado corre por la puerta
+    // /api/inventory/stock/vales — el contrato {vales, hasMore} sustituye al
+    // chain directo de issue_slips (mismo dataset VALES de esta suite).
+    if (String(url).startsWith('/api/inventory/stock/vales') && !String(url).includes('/movements')) {
+      return { vales: VALES, hasMore: false };
+    }
+    if (String(url).includes('/movements')) {
+      return { movements: MOVIMIENTOS };
+    }
+    if (String(url).includes('/reverse')) {
+      return { success: true, slip_id: 'x', new_status: 'reversed' };
+    }
+    return { vales: [], hasMore: false };
+  });
   mockSetCurrentView.mockReset();
 });
 
@@ -240,15 +254,14 @@ describe('ValesSalidaView — render y listado', () => {
     expect(screen.getByText(/3 vale\(s\)/)).toBeTruthy();
   });
 
-  it('2 · consulta RLS-scoped a issue_slips de la tienda activa (range paginado, desc)', async () => {
+  it('2 · listado por la puerta del dominio (RLS server-side, rango paginado)', async () => {
     renderView();
-    await waitFor(() => expect(fromMock).toHaveBeenCalledWith('issue_slips'));
-    const c = fromMock.mock.results[0]?.value;
-    expect(c.select).toHaveBeenCalled();
-    expect(c.eq).toHaveBeenCalledWith('store_id', 'store-1');
-    expect(c.order).toHaveBeenCalledWith('created_at', { ascending: false });
-    // Paginación real «Cargar más» — ya no limit(100) silencioso
-    expect(c.range).toHaveBeenCalledWith(0, 49);
+    // PILOT-004: la UI consume /api/inventory/stock/vales — la consulta
+    // RLS de issue_slips vive ahora server-side en la puerta.
+    await waitFor(() => expect(apiFetchMock).toHaveBeenCalledWith(
+      '/api/inventory/stock/vales?storeId=store-1&from=0&to=49',
+    ));
+    expect(fromMock).not.toHaveBeenCalledWith('issue_slips');
   });
 
   it('3 · badge por estado: Completado / Devuelto / Anulado', async () => {
@@ -318,8 +331,8 @@ describe('ValesSalidaView — VER muestra el DOCUMENTO REAL', () => {
 
     // Movimientos del vale (Documento ↔ Movimiento vía reference_id)
     await waitFor(() => expect(screen.getByText('Movimientos de inventario')).toBeTruthy());
-    expect(screen.getByText('Vale de salida')).toBeTruthy();   // etiqueta dict central
-    expect(screen.getByText('Reverso de vale')).toBeTruthy();  // issue_slip_reverse
+    await waitFor(() => expect(screen.getByText('Vale de salida')).toBeTruthy());   // etiqueta dict central
+    await waitFor(() => expect(screen.getByText('Reverso de vale')).toBeTruthy());  // issue_slip_reverse
   });
 
   it('8 · Ver funciona incluso con vale sin items (antes quedaba sin detalle)', async () => {
@@ -358,8 +371,13 @@ describe('ValesSalidaView — Devolver usa el endpoint EXISTENTE', () => {
         expect.objectContaining({ method: 'POST' }),
       );
     });
-    const [, opts] = apiFetchMock.mock.calls[0];
-    expect(JSON.parse(String(opts.body))).toEqual({ reason: 'Emitido por error en el pedido' });
+    // PILOT-004: el mock de apiFetch recibe TAMBIÉN las llamadas de la puerta
+    // (listado/movimientos); la llamada de reversión se resuelve por URL.
+    const reverseCall = apiFetchMock.mock.calls.find(
+      ([u]: unknown[]) => String(u).includes('/reverse'),
+    ) as [string, { body?: string }];
+    expect(reverseCall).toBeTruthy();
+    expect(JSON.parse(String(reverseCall[1]?.body))).toEqual({ reason: 'Emitido por error en el pedido' });
     // Modal cierra tras éxito
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });

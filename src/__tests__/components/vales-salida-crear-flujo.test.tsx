@@ -102,7 +102,12 @@ function renderModal(onEmitido = vi.fn()) {
 beforeEach(() => {
   cleanup();
   fromMock.mockReset().mockImplementation(() => chain());
-  apiFetchMock.mockReset();
+  apiFetchMock.mockReset().mockImplementation(async (url: string) => {
+    // PILOT-004: lecturas del modal por la puerta del dominio.
+    if (String(url).startsWith('/api/inventory/stock/vales/production-orders')) return { orders: [], items: [] };
+    if (String(url).endsWith('/stock')) return { stock: [] };
+    return {};
+  });
 });
 
 describe('ValeSalidaCreateModal — paso 1 EDITANDO', () => {
@@ -240,7 +245,11 @@ describe('ValeSalidaCreateModal — paso 2 CONFIRMANDO (validación pre-emisión
     // Anular = descartar: cierra el modal y NO llama al endpoint (cero
     // efectos en inventario/numeración — nada se persiste hasta Emitir).
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
-    expect(apiFetchMock).not.toHaveBeenCalled();
+    // Anular = descartar: cero POST de creación (las lecturas de la puerta
+    // al abrir el modal no son escrituras y quedan fuera de la negación).
+    const writeCalls = apiFetchMock.mock.calls.filter(([u, opts]: unknown[]) =>
+      String(u).startsWith('/api/vale-salida') && String((opts as { method?: string })?.method).toUpperCase() === 'POST');
+    expect(writeCalls).toHaveLength(0);
   });
 });
 
@@ -274,8 +283,13 @@ describe('ValeSalidaCreateModal — paso 3 REGISTRADO (emisión real)', () => {
         expect.objectContaining({ method: 'POST' }),
       );
     });
-    const [, opts] = apiFetchMock.mock.calls[0];
-    const body = JSON.parse(String(opts.body));
+    // PILOT-004: el mock recibe también las lecturas de la puerta (OTs al
+    // abrir el modal); la llamada de creación se resuelve por URL+método.
+    const createCall = apiFetchMock.mock.calls.find(
+      ([u, opts]: unknown[]) => String(u) === '/api/vale-salida' && String((opts as { method?: string })?.method).toUpperCase() === 'POST',
+    ) as [string, { body?: string }];
+    expect(createCall).toBeTruthy();
+    const body = JSON.parse(String(createCall[1]?.body));
     expect(body.notes).toBe('Consumo interno de mantenimiento');
     expect(body.items).toEqual([
       {
@@ -353,8 +367,11 @@ describe('ValeSalidaCreateModal — paso 3 REGISTRADO (emisión real)', () => {
         expect.objectContaining({ method: 'POST' }),
       );
     });
-    const [, opts] = apiFetchMock.mock.calls[0];
-    const body = JSON.parse(String(opts.body));
+    const createCall = apiFetchMock.mock.calls.find(
+      ([u, opts]: unknown[]) => String(u) === '/api/vale-salida/pending' && String((opts as { method?: string })?.method).toUpperCase() === 'POST',
+    ) as [string, { body?: string }];
+    expect(createCall).toBeTruthy();
+    const body = JSON.parse(String(createCall[1]?.body));
     expect(body.items).toEqual([
       {
         product_id: 'aaaaaaaa-1111-1111-1111-111111111111',

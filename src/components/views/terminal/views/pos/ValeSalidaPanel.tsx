@@ -30,7 +30,7 @@ import {
 import { cn, formatCurrency } from "@/lib/utils";
 import { useCartStore, type CartItem } from "@/store/cart";
 import { useAuthStore } from "@/store";
-import { supabase } from "@/lib/supabaseClient";
+import { apiFetch } from "@/lib/api-fetch";
 import { useValeSalidaCheckout } from "./useValeSalidaCheckout";
 // MISIÓN FECHA OPERATIVA (2026-10-17): fecha económica compartida con la venta.
 import { POSOperationDateSection, usePosSaleDate } from "./POSOperationDateSection";
@@ -108,14 +108,13 @@ export function ValeSalidaPanel({
     if (!user?.activeStoreId) return;
     setLoadingOrders(true);
     try {
-      const { data, error } = await supabase
-        .from('production_orders')
-        .select('id, order_number, order_type, status, customer_name')
-        .eq('store_id', user.activeStoreId)
-        .in('status', ['approved', 'in_progress', 'paused'])
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      setProductionOrders(data || []);
+      // ADNEGOCIO-ARCH-INVENTORY-PILOT-004: OTs activas server-side por la
+      // puerta del dominio (misma operación que ValeSalidaCreateModal — una
+      // sola fuente para ambos consumidores; mismo filtro y orden).
+      const res = await apiFetch<{ orders: ProductionOrder[] }>(
+        `/api/inventory/stock/vales/production-orders?storeId=${user.activeStoreId}`,
+      );
+      setProductionOrders(res.orders ?? []);
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'Error desconocido';
       toast.error(`Error al cargar órdenes: ${msg}`);
@@ -126,19 +125,20 @@ export function ValeSalidaPanel({
 
   // Cargar items de la OT seleccionada
   useEffect(() => {
-    if (!productionOrderId) {
+    const activeStoreId = user?.activeStoreId ?? null;
+    if (!productionOrderId || !activeStoreId) {
       setPoItems([]);
       return;
     }
     let cancelled = false;
     (async () => {
       try {
-        const { data, error } = await supabase
-          .from('production_order_items')
-          .select('id, order_id, product_id, variant_id, budgeted_qty, actual_qty')
-          .eq('order_id', productionOrderId);
-        if (error) throw error;
-        if (!cancelled) setPoItems(data || []);
+        // ADNEGOCIO-ARCH-INVENTORY-PILOT-004: items de la OT server-side por
+        // la puerta del dominio (fail-closed: OT de la tienda activa).
+        const res = await apiFetch<{ items: ProductionOrderItem[] }>(
+          `/api/inventory/stock/vales/production-orders/${productionOrderId}/items?storeId=${activeStoreId}`,
+        );
+        if (!cancelled) setPoItems(res.items ?? []);
       } catch {
         if (!cancelled) setPoItems([]);
       }

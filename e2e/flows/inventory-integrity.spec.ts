@@ -25,8 +25,9 @@ import {
   ADMIN_EMAIL, ADMIN_PASS, CLERK_EMAIL, CLERK_PASS, signIn, apiHeaders, sb, rpcAsUser, createTestStore, deleteTestStore,
   seedProduct, getInventory, getStockMovements, cleanupProducts, num,
   restoreActiveStore,
-  injectSession, dismissCookieConsent,
+  injectSession, dismissCookieConsent, rpcAsService,
 } from '../fixtures/session.fixture';
+import { makeAdjustPayload, makeValeIdempotencyKey } from '../fixtures/inventory.fixture';
 
 let adminToken: string;
 let adminId: string;
@@ -245,6 +246,26 @@ test.describe('Inventario — flujo UI', () => {
     product = await seedProduct(store, { name: 'Producto E2E InvUI', price: 100, cost: 60, quantity: 30 });
 
     await sb.update('profiles', `id=eq.${adminId}`, { active_store_id: store.id });
+    // FIX-E2E-INV008-TZDATA (2026-12-04, recuperación PR #1787): reloj
+    // controlado (mecanismo sancionado por la política de pruebas para fechas
+    // de prueba) que hace el test determinista en CUALQUIER franja horaria del
+    // CI. Causa raíz demostrada de los fallos 04:11/04:36 UTC del 04/12/2026
+    // (runs 47264235621/47266140899): divergencia de tzdata entre Chromium 159
+    // (America/Havana = UTC-4 desde nov-2026, regla nueva) y el Postgres 17.11
+    // de Supabase (UTC-5 estacional, regla vieja) — reproducida clavando el
+    // reloj del navegador en el instante exacto del fallo: el modal defaultea
+    // todayBusinessDay() = 04/12 (día Habana del NAVEGADOR) y la BD impone
+    // 03/12 (día Habana de la BD en validate_operation_date) →
+    // ERR_FUTURE_DATED_DOCUMENT y el modal no cierra. La divergencia solo
+    // produce días distintos en la ventana 04:00–05:00 UTC diarios (ambos
+    // fallos cayeron dentro). La política temporal vive en la BD y NO se
+    // debilita: con el reloj desplazado −65 min (> 60 min de ventana) el día
+    // de negocio calculado por el navegador es SIEMPRE ≤ el día de negocio de
+    // la BD (y ≥ el piso de 6 meses), con lo que el default legítimo del modal
+    // es aceptado en cualquier hora de ejecución — también cuando UTC y Habana
+    // están en días distintos. El flujo bajo prueba (default del modal →
+    // validación → puerta → RPC → BD) se conserva íntegro.
+    await page.clock.install({ time: new Date(Date.now() - 65 * 60_000) });
     // FIX-E2E-INV008-FLAKE (2026-12-02): inyección de sesión por el helper
     // canónico SEC-TS-10 (injectSession) en lugar del bloque addInitScript
     // heredado. El helper pre-siembra `costpro_cookie_consent` para que el
@@ -373,12 +394,15 @@ test.describe('Inventario — Gateway de ajustes (PILOT-003)', () => {
     adminId = admin.userId;
     const clerk = await signIn(CLERK_EMAIL, CLERK_PASS);
     clerkToken = clerk.token;
-    // PILOTO A de la corrida (capturado por el describe 1) — SIN createTestStore:
-    // consumir un slot de la alternancia reuse A/B desplaza la paridad de los
-    // specs posteriores (POS operaría en el piloto B y su producto «extranjero»
-    // dejaría de serlo — firma observada en las corridas 47209814830/47215346112).
-    if (!pilotStoreA) throw new Error('[PILOT-003] el piloto A de la corrida no fue capturado por el describe 1');
-    gwStore = pilotStoreA;
+    // PILOTO A de la corrida — SIN createTestStore: consumir un slot de la
+    // alternancia reuse A/B desplaza la paridad de los specs posteriores (POS
+    // operaría en el piloto B y su producto «extranjero» dejaría de serlo —
+    // firma observada en las corridas 47209814830/47215346112). Resolución
+    // robusta entre workers: primero la captura del describe 1 (workers=1) y
+    // fallback a E2E_PILOT_STORE_A del run-env (viaja a TODOS los workers).
+    const envA = process.env.E2E_PILOT_STORE_A;
+    if (!pilotStoreA && !envA) throw new Error('[PILOT-003] el piloto A de la corrida no fue capturado (describe 1 ni env)');
+    gwStore = pilotStoreA ?? (envA ? { id: envA, name: '', slug: '' } : null);
     gwProduct = await seedProduct(gwStore, {
       name: 'Producto E2E Gateway Ajustes',
       price: 100,
@@ -697,5 +721,367 @@ test.describe('Inventario — Gateway de ajustes (PILOT-003)', () => {
     expect(prod[0]?.store_id).toBe(gwStore.id);
     const inv = await getInventory(gwStore.id, gwProduct.id);
     expect(num(inv?.quantity)).toBe(INITIAL_STOCK + 2);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// PILOT-004 (ADNEGOCIO-ARCH-INVENTORY-PILOT-004) — Gateway de Vales de Salida.
+// Migración server-side del subdominio: listado, confirmación y anulación de
+// vales «En Revisión» + lecturas (movimientos, OTs, stock por lote).
+// Patrón del bloque PILOT-003: piloto A REUTILIZADO (0 slots de createTestStore
+// — no desplazar la paridad reuse A/B de los specs posteriores).
+// ═══════════════════════════════════════════════════════════════════════════
+test.describe('Inventario — Gateway de Vales de Salida (PILOT-004)', () => {
+  /** Vales pendientes creados por este bloque — se limpian en afterAll. */
+  const createdSlipIds: string[] = [];
+
+  /** Siembra un vale «En Revisión» (pending) vía la RPC oficial con
+   *  service_role — MISMO canal que POST /api/vale-salida/pending (la UI
+   *  histórica de creación ya es server-side y NO se duplica aquí). */
+  async function seedPendingVale(items: Array<{ product_id: string; variant_id: string | null; quantity: number; production_order_item_id: string | null }>) {
+    const res = await rpcAsService('create_vale_salida_pending', {
+      p_store_id: vStore!.id,
+      p_items: items,
+      p_production_order_id: null,
+      p_notes: 'PILOT-004 — vale E2E en revisión',
+      p_idempotency_key: makeValeIdempotencyKey(),
+      p_user_id: adminId,
+      p_operation_date: null,
+    });
+    if (!res.ok || !res.data) throw new Error(`seedPendingVale falló: ${res.error}`);
+    const data = res.data as { slip_id?: string; slip_number?: string };
+    createdSlipIds.push(String(data.slip_id));
+    return data;
+  }
+
+  async function slipStatus(slipId: string) {
+    const rows = await sb.select('issue_slips', `id=eq.${slipId}&select=status`);
+    return rows[0]?.status;
+  }
+
+  async function slipCount(): Promise<number> {
+    const rows = await sb.select('issue_slips', `store_id=eq.${vStore!.id}&select=id`);
+    return rows.length;
+  }
+
+  async function valeMovements(slipId: string) {
+    return sb.select('stock_movements', `reference_id=eq.${slipId}&select=*&movement_type=eq.issue_slip_out`);
+  }
+
+  /** Piloto A compartido con el describe PILOT-003 (variables propias del
+   *  describe: los tests corren en workers independientes y NO comparten el
+   *  scope de otro describe — cada beforeAll resuelve su referencia). */
+  let vStore: { id: string; name: string; slug: string } | null = null;
+  let vProduct: { id: string; name: string; price: number; cost: number; initialStock: number } | null = null;
+  let vProduct2: { id: string; name: string; price: number; cost: number; initialStock: number } | null = null;
+
+  test.beforeAll(async () => {
+    // El piloto A del RUN: variable de entorno del run-env (viaja a TODOS los
+    // workers) con fallback a la captura del describe 1 (workers=1 en CI).
+    const envA = process.env.E2E_PILOT_STORE_A;
+    if (!pilotStoreA && !envA) throw new Error('[PILOT-004] el piloto A de la corrida no fue capturado (describe 1 ni env)');
+    vStore = pilotStoreA ?? (envA ? { id: envA, name: '', slug: '' } : null);
+    // Producto propio del bloque (los productos del PILOT-003 viven en el
+    // scope de SU describe; este bloque siembra los suyos — el afterAll del
+    // PILOT-003 limpia los suyos, este limpia los de aquí).
+    vProduct = await seedProduct(vStore, {
+      name: 'Producto E2E Gateway Vales',
+      price: 100, cost: 60, quantity: 25,
+    });
+    vProduct2 = await seedProduct(vStore, {
+      name: 'Producto E2E Gateway Vales B',
+      price: 50, cost: 30, quantity: 15,
+    });
+  });
+
+  test.afterAll(async () => {
+    // Net-zero del bloque: los vales pendientes NO confirmados se anulan vía
+    // la puerta (canal oficial) y los items/cabecera se eliminan por id; los
+    // productos sembrados los limpia el bloque PILOT-003.
+    for (const slipId of createdSlipIds) {
+      const status = await slipStatus(slipId).catch(() => null);
+      if (status === 'pending') {
+        await rpcAsService('void_vale_salida', {
+          p_slip_id: slipId,
+          p_reason: 'PILOT-004 cleanup E2E',
+          p_user_id: adminId,
+        }).catch(() => {});
+      }
+      await sb.delete('issue_slip_items', `slip_id=eq.${slipId}`).catch(() => {});
+      await sb.delete('issue_slips', `id=eq.${slipId}`).catch(() => {});
+    }
+    const myProducts = [vProduct?.id, vProduct2?.id].filter(Boolean) as string[];
+    if (vStore?.id && myProducts.length > 0) {
+      await cleanupProducts(vStore.id, myProducts).catch(() => {});
+    }
+    await restoreActiveStore(adminId).catch(() => {});
+  });
+
+  test('401 sin sesión en las 7 rutas de la puerta de vales', async ({ request }) => {
+    const base = '/api/inventory/stock/vales';
+    const dummy = '00000000-0000-0000-0000-000000000001';
+    expect((await request.get(`${base}?storeId=${dummy}`)).status()).toBe(401);
+    expect((await request.post(`${base}/confirm`, { data: { slipId: dummy, storeId: dummy } })).status()).toBe(401);
+    expect((await request.post(`${base}/void`, { data: { slipId: dummy, storeId: dummy, reason: 'x' } })).status()).toBe(401);
+    expect((await request.get(`${base}/movements?slipId=${dummy}&storeId=${dummy}`)).status()).toBe(401);
+    expect((await request.get(`${base}/production-orders?storeId=${dummy}`)).status()).toBe(401);
+    expect((await request.get(`${base}/production-orders/${dummy}/items?storeId=${dummy}`)).status()).toBe(401);
+    expect((await request.post(`${base}/stock`, { data: { storeId: dummy, productIds: [dummy] } })).status()).toBe(401);
+  });
+
+  test('400 contratos: slipId no-uuid, motivo vacío, lote vacío, status inventado', async ({ request }) => {
+    const headers = apiHeaders(adminToken);
+    const base = '/api/inventory/stock/vales';
+
+    const r1 = await request.post(`${base}/confirm`, {
+      headers, data: { slipId: 'not-a-uuid', storeId: vStore!.id },
+    });
+    expect(r1.status()).toBe(400);
+
+    const r2 = await request.post(`${base}/void`, {
+      headers, data: { slipId: '00000000-0000-0000-0000-00000000000c', storeId: vStore!.id, reason: '   ' },
+    });
+    expect(r2.status()).toBe(400);
+
+    const r3 = await request.post(`${base}/stock`, {
+      headers, data: { storeId: vStore!.id, productIds: [] },
+    });
+    expect(r3.status()).toBe(400);
+
+    const r4 = await request.get(`${base}?storeId=${vStore!.id}&status=ghost`, { headers });
+    expect(r4.status()).toBe(400);
+  });
+
+  test('403 clerk manipulando storeId hacia la tienda del vale (aislamiento)', async ({ request }) => {
+    // CICLO 2 (ver E2E-INV-007/PILOT-003): en run AISLADO el cajero ES
+    // miembro del piloto A (provisión §5 de run-env.ts) — por eso el caso de
+    // aislamiento del clerk usa el PILOTO B como tienda ajena, NO el piloto A.
+    // En modo legacy la tienda ajena es el propio piloto A.
+    const tiendaAjena = process.env.E2E_ISOLATION === '1' && process.env.E2E_PILOT_STORE_B
+      ? process.env.E2E_PILOT_STORE_B
+      : vStore!.id;
+    const headers = apiHeaders(clerkToken);
+    const vale = await seedPendingVale([
+      { product_id: vProduct!.id, variant_id: null, quantity: 2, production_order_item_id: null },
+    ]);
+
+    // El clerk sin membresía en la tienda declarada: la puerta rechaza 403
+    // ANTES de tocar el documento (storeId del navegador ≠ autorización).
+    const r = await request.post('/api/inventory/stock/vales/confirm', {
+      headers, data: { slipId: vale.slip_id, storeId: tiendaAjena },
+    });
+    expect(r.status()).toBe(403);
+    // El 403 de withStoreAccess (barrera 1 del repo) no lleva campo code:
+    // se verifica el mensaje canónico «No tienes acceso a esta tienda».
+    const body = await r.json();
+    expect(String(body.message || body.error)).toContain('No tienes acceso');
+
+    // El vale permanece pending y sin movimientos (cero escrituras).
+    expect(await slipStatus(String(vale.slip_id))).toBe('pending');
+    expect(await valeMovements(String(vale.slip_id))).toHaveLength(0);
+  });
+
+  test('confirmación correcta: 200 una vez, stock descontado, movimiento exacto, doc completed', async ({ request }) => {
+    test.setTimeout(120_000);
+    const headers = apiHeaders(adminToken);
+    const qty = 3;
+    const before = await getInventory(vStore!.id, vProduct!.id);
+    const beforeQty = num(before?.quantity);
+
+    const vale = await seedPendingVale([
+      { product_id: vProduct!.id, variant_id: null, quantity: qty, production_order_item_id: null },
+    ]);
+
+    const r1 = await request.post('/api/inventory/stock/vales/confirm', {
+      headers, data: { slipId: vale.slip_id, storeId: vStore!.id },
+    });
+    expect(r1.status()).toBe(200);
+    const body = await r1.json();
+    expect(body.status).toBe('success');
+    expect(body.itemsCount).toBe(1);
+
+    // Efectos EXACTOS: stock −3, UN movimiento issue_slip_out, doc completed.
+    const after = await getInventory(vStore!.id, vProduct!.id);
+    expect(num(after?.quantity)).toBe(beforeQty - qty);
+    const movs = await valeMovements(String(vale.slip_id));
+    expect(movs).toHaveLength(1);
+    expect(num(movs[0]?.quantity_change)).toBe(-qty);
+    expect(await slipStatus(String(vale.slip_id))).toBe('completed');
+  });
+
+  test('confirmación duplicada: 409 ERR_NOT_PENDING y NINGÚN efecto duplicado', async ({ request }) => {
+    const headers = apiHeaders(adminToken);
+    const vale = await seedPendingVale([
+      { product_id: vProduct2!.id, variant_id: null, quantity: 1, production_order_item_id: null },
+    ]);
+    const before = await getInventory(vStore!.id, vProduct2!.id);
+    const beforeQty = num(before?.quantity);
+
+    // Confirmación #1 → 200.
+    const c1 = await request.post('/api/inventory/stock/vales/confirm', {
+      headers, data: { slipId: vale.slip_id, storeId: vStore!.id },
+    });
+    expect(c1.status()).toBe(200);
+
+    // Confirmación #2 (doble clic / reintento) → 409 con código estable.
+    const c2 = await request.post('/api/inventory/stock/vales/confirm', {
+      headers, data: { slipId: vale.slip_id, storeId: vStore!.id },
+    });
+    expect(c2.status()).toBe(409);
+    const c2Body = await c2.json();
+    expect(c2Body.code).toBe('ERR_NOT_PENDING');
+
+    // Los efectos NO se duplican: stock, movimientos y auditoría UNA vez.
+    const after = await getInventory(vStore!.id, vProduct2!.id);
+    expect(num(after?.quantity)).toBe(beforeQty - 1);
+    expect(await valeMovements(String(vale.slip_id))).toHaveLength(1);
+    const audits = await sb.select('audit_logs', `table_name=eq.issue_slips&record_id=eq.${vale.slip_id}&action=eq.CONFIRM_VALE_SALIDA&select=*`);
+    expect(audits).toHaveLength(1);
+  });
+
+  test('anulación de vale En Revisión: sin movimientos y SIN efecto en existencias', async ({ request }) => {
+    const headers = apiHeaders(adminToken);
+    const before = await getInventory(vStore!.id, vProduct!.id);
+    const beforeQty = num(before?.quantity);
+
+    const vale = await seedPendingVale([
+      { product_id: vProduct!.id, variant_id: null, quantity: 5, production_order_item_id: null },
+    ]);
+
+    const v1 = await request.post('/api/inventory/stock/vales/void', {
+      headers, data: { slipId: vale.slip_id, storeId: vStore!.id, reason: 'PILOT-004 — anulación E2E' },
+    });
+    expect(v1.status()).toBe(200);
+    const v1Body = await v1.json();
+    expect(v1Body.newStatus).toBe('voided');
+
+    // Un vale pending JAMÁS movió stock: cero movimientos de salida y la
+    // existencia quedó intacta.
+    expect(await valeMovements(String(vale.slip_id))).toHaveLength(0);
+    const after = await getInventory(vStore!.id, vProduct!.id);
+    expect(num(after?.quantity)).toBe(beforeQty);
+    expect(await slipStatus(String(vale.slip_id))).toBe('voided');
+    // Auditoría de la anulación registrada (VOID_VALE_SALIDA).
+    const audits = await sb.select('audit_logs', `table_name=eq.issue_slips&record_id=eq.${vale.slip_id}&action=eq.VOID_VALE_SALIDA&select=*`);
+    expect(audits).toHaveLength(1);
+
+    // Reintento de anulación → 409 (ya no pending).
+    const v2 = await request.post('/api/inventory/stock/vales/void', {
+      headers, data: { slipId: vale.slip_id, storeId: vStore!.id, reason: 'reintento' },
+    });
+    expect(v2.status()).toBe(409);
+  });
+
+  test('listado por la puerta: paginación real, filtro de estado y embeds documentales', async ({ request }) => {
+    const headers = apiHeaders(adminToken);
+
+    // Sembrar 2 vales pending para el filtro.
+    await seedPendingVale([{ product_id: vProduct!.id, variant_id: null, quantity: 1, production_order_item_id: null }]);
+    await seedPendingVale([{ product_id: vProduct2!.id, variant_id: null, quantity: 1, production_order_item_id: null }]);
+    const total = await slipCount();
+
+    // Página 1 (rango 0..4) — orden cronológico descendente.
+    const r1 = await request.get(`/api/inventory/stock/vales?storeId=${vStore!.id}&from=0&to=4`, { headers });
+    expect(r1.status()).toBe(200);
+    const b1 = await r1.json();
+    expect(Array.isArray(b1.vales)).toBe(true);
+    expect(b1.vales.length).toBeLessThanOrEqual(5);
+    expect(typeof b1.hasMore).toBe('boolean');
+    // Los embeds documentales llegan íntegros por la puerta.
+    const withItems = b1.vales.find((v: { items?: unknown[] }) => Array.isArray(v.items));
+    expect(withItems, 'embeds de items presentes').toBeTruthy();
+    expect(b1.vales[0]).toHaveProperty('slip_number');
+    expect(b1.vales[0]).toHaveProperty('production_orders');
+
+    // Filtro server-side por estado pending.
+    const r2 = await request.get(`/api/inventory/stock/vales?storeId=${vStore!.id}&status=pending`, { headers });
+    expect(r2.status()).toBe(200);
+    const b2 = await r2.json();
+    expect(b2.vales.length).toBeGreaterThanOrEqual(2);
+    expect(b2.vales.every((v: { status: string }) => v.status === 'pending')).toBe(true);
+    void total;
+  });
+
+  test('movimientos del vale por la puerta: trazabilidad exacta del documento confirmado', async ({ request }) => {
+    const headers = apiHeaders(adminToken);
+    // Buscar un vale completed del bloque (el de la confirmación correcta).
+    const res = await request.get(`/api/inventory/stock/vales?storeId=${vStore!.id}&status=completed&from=0&to=9`, { headers });
+    expect(res.status()).toBe(200);
+    const body = await res.json();
+    const completed = body.vales.find((v: { items?: Array<{ product_id?: string }> }) =>
+      (v.items ?? []).some((i) => i.product_id === vProduct!.id));
+    expect(completed, 'hay un vale completado del bloque').toBeTruthy();
+
+    const movs = await request.get(
+      `/api/inventory/stock/vales/movements?slipId=${completed.id}&storeId=${vStore!.id}`,
+      { headers },
+    );
+    expect(movs.status()).toBe(200);
+    const movsBody = await movs.json();
+    expect(Array.isArray(movsBody.movements)).toBe(true);
+    expect(movsBody.movements.length).toBeGreaterThanOrEqual(1);
+    const mov = movsBody.movements[0];
+    expect(mov.movement_type).toBe('issue_slip_out');
+    expect(mov.product).toHaveProperty('name');
+
+    // Vale inexistente → 404 ERR_NOT_FOUND (RLS no revela existencia).
+    const ghost = 'eeeeeeee-0000-0000-0000-00000000000e';
+    const r404 = await request.get(`/api/inventory/stock/vales/movements?slipId=${ghost}&storeId=${vStore!.id}`, { headers });
+    expect(r404.status()).toBe(404);
+    const b404 = await r404.json();
+    expect(b404.code).toBe('ERR_NOT_FOUND');
+  });
+
+  test('OTs activas y stock por lote: lecturas espejo sin acceso directo', async ({ request }) => {
+    const headers = apiHeaders(adminToken);
+
+    const ordersRes = await request.get(`/api/inventory/stock/vales/production-orders?storeId=${vStore!.id}`, { headers });
+    expect(ordersRes.status()).toBe(200);
+    const ordersBody = await ordersRes.json();
+    expect(Array.isArray(ordersBody.orders)).toBe(true);
+    // Los E2E no siembran OTs: la lista puede estar vacía, pero el contrato
+    // es estable (columnas exactas cuando hay filas).
+    if (ordersBody.orders.length > 0) {
+      expect(ordersBody.orders[0]).toHaveProperty('order_number');
+      expect(ordersBody.orders[0]).toHaveProperty('status');
+    }
+
+    const stockRes = await request.post('/api/inventory/stock/vales/stock', {
+      headers, data: { storeId: vStore!.id, productIds: [vProduct!.id, vProduct2!.id] },
+    });
+    expect(stockRes.status()).toBe(200);
+    const stockBody = await stockRes.json();
+    expect(Array.isArray(stockBody.stock)).toBe(true);
+    const prod1 = stockBody.stock.find((s: { product_id: string }) => s.product_id === vProduct!.id);
+    const inv = await getInventory(vStore!.id, vProduct!.id);
+    expect(prod1, 'stock del producto sembrado presente').toBeTruthy();
+    expect(num(prod1?.quantity)).toBe(num(inv?.quantity));
+
+    // OT fantasma → 404 (fail-closed).
+    const ghostOrder = 'eeeeeeee-0000-0000-0000-00000000000f';
+    const items404 = await request.get(
+      `/api/inventory/stock/vales/production-orders/${ghostOrder}/items?storeId=${vStore!.id}`,
+      { headers },
+    );
+    expect(items404.status()).toBe(404);
+  });
+
+  test('aislamiento multi-tienda: el storeId del body jamás confirma el vale de otra tienda', async ({ request }) => {
+    test.skip(!vStore, 'worker sin piloto A: depende del beforeAll del archivo (workers=1 en CI)');
+    const headers = apiHeaders(adminToken);
+    const vale = await seedPendingVale([
+      { product_id: vProduct!.id, variant_id: null, quantity: 2, production_order_item_id: null },
+    ]);
+    // Tienda arbitraria distinta: el admin global pasa assertStoreAccess, pero
+    // el vale NO pertenece a esa tienda → 403 (el documento manda).
+    const otherStore = '00000000-0000-0000-0000-0000000000ab';
+    const r = await request.post('/api/inventory/stock/vales/confirm', {
+      headers, data: { slipId: vale.slip_id, storeId: otherStore },
+    });
+    expect(r.status()).toBe(403);
+
+    // El vale sigue pending y sin movimientos (cero efectos).
+    expect(await slipStatus(String(vale.slip_id))).toBe('pending');
+    expect(await valeMovements(String(vale.slip_id))).toHaveLength(0);
   });
 });
