@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   ShoppingCart,
@@ -84,6 +84,19 @@ export const POSCart = ({
   const [isEasyReading, setIsEasyReading] = useState(false);
   const [activeTab, setActiveTab] = useState<"items" | "checkout">("items");
   const [viewingImage, setViewingImage] = useState<{ url: string; name: string } | null>(null);
+
+  // MISIÓN CARRITO-DISTRIBUCIÓN-NATURAL (2026-12-04): el cuerpo del carrito es
+  // UN solo contenedor con scroll (header fijo arriba, contenido + CTA Cobrar
+  // fluyen debajo). Al cambiar de tab, el contenido sustituto arranca desde su
+  // inicio (Total a cobrar en Pago / primera línea en Items) en vez de heredar
+  // la posición de scroll de la lista.
+  const bodyScrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Guard de método: jsdom (tests) no implementa scrollTo; en navegador
+    // siempre existe — el guard no altera el comportamiento real.
+    const el = bodyScrollRef.current;
+    if (el && typeof el.scrollTo === 'function') el.scrollTo({ top: 0 });
+  }, [activeTab, operationType]);
 
   const isMobileHook = useIsMobile();
   const isMobile = isMobileProp ?? isMobileHook;
@@ -273,11 +286,20 @@ export const POSCart = ({
               <SecondaryButton label="Ir al Catálogo" onClick={onClose} className="mt-4" />
             </div>
           ) : (
-            <>
+            /* ── MISIÓN CARRITO-DISTRIBUCIÓN-NATURAL (2026-12-04) ──
+               UN SOLO contenedor con scroll para TODO el contenido: tabs,
+               líneas, resumen y CTA Cobrar fluyen en orden natural. El botón
+               Cobrar vive DESPUÉS del contenido real: con 1-2 productos queda
+               junto al resumen (sin espacio muerto que lo empuje al fondo);
+               con muchos, se alcanza con el scroll normal del contenido.
+               PROHIBIDO reintroducir justify-between/flex-1/fixed/sticky para
+               el CTA — la distribución sigue al contenido (misión PARTE 2).
+               Solo el header del carrito permanece fijo (shrink-0 arriba). */
+            <div ref={bodyScrollRef} className="flex-1 overflow-y-auto min-h-0">
               {/* ── Operation Type Toggle [Venta] [Vale de Salida] ──
                   Visible solo si hay items. Cambiar de modo limpia el estado
                   incompatible (pagos → vale, OT → venta) via setOperationType. */}
-              <div className="flex border-b border-border bg-muted/30 shrink-0">
+              <div className="flex border-b border-border bg-muted/30">
                 <button
                   type="button"
                   onClick={() => setOperationType('sale')}
@@ -308,7 +330,7 @@ export const POSCart = ({
 
               {/* ── CustomerSelector (solo en modo sale) ── */}
               {operationType === 'sale' && (
-                <div className="px-3 sm:px-4 pt-3 pb-2 border-b border-border/50 bg-muted/20 shrink-0">
+                <div className="px-3 sm:px-4 pt-3 pb-2 border-b border-border/50 bg-muted/20">
                   <CustomerSelector />
                 </div>
               )}
@@ -320,7 +342,7 @@ export const POSCart = ({
                   En modo issue_slip, los tabs se ocultan (el ValeSalidaPanel se
                   muestra directamente sin intercambio items/pago). */}
               {operationType === 'sale' && (
-              <div className="flex border-b border-border bg-card shrink-0" role="tablist">
+              <div className="sticky top-0 z-10 flex border-b border-border bg-card" role="tablist">
                 <button
                   type="button"
                   role="tab"
@@ -370,13 +392,14 @@ export const POSCart = ({
               </div>
               )}
 
-              {/* ── ZONA 1: ITEMS (scroll independiente, solo visible cuando tab=items) ──
+              {/* ── ZONA 1: ITEMS (altura natural — el scroll lo da el cuerpo;
+                  visible solo cuando tab=items) ──
                   En modo issue_slip, los items siempre están visibles (no hay tab Pago). */}
               <div
                 id="pos-cart-items-zone"
                 role="tabpanel"
                 className={cn(
-                  "flex-1 overflow-y-auto min-h-0 p-3 sm:p-4",
+                  "p-3 sm:p-4",
                   operationType === 'sale' && activeTab !== "items" && "hidden",
                 )}
               >
@@ -398,14 +421,13 @@ export const POSCart = ({
                 </div>
               </div>
 
-              {/* ── ZONA 2: CHECKOUT PANEL ──
+              {/* ── ZONA 2: CHECKOUT PANEL (altura natural, tras las líneas) ──
                   En modo 'sale': tab Pago con POSCartCheckoutPanel
                   En modo 'issue_slip': siempre visible, renderiza ValeSalidaPanel */}
               <div
                 id="pos-cart-checkout-zone"
                 role="tabpanel"
                 className={cn(
-                  "flex-1 overflow-y-auto min-h-0",
                   operationType === 'sale' && activeTab !== "checkout" && "hidden",
                 )}
               >
@@ -437,15 +459,15 @@ export const POSCart = ({
                 )}
               </div>
 
-              {/* ── CTA FIJO ABAJO ──
-                  POS-3a-v3: El botón COBRAR nunca debe quedar oculto por scroll.
-                  FIX DUPLICATE BUTTON: En modo issue_slip, ValeSalidaPanel ya tiene
-                  su propio botón "EMITIR VALE" con validación de notes. Renderizar
-                  aquí un segundo CTA "Emitir Vale" creaba un duplicado con estados
-                  inconsistentes (el del panel validaba notes, este no). Solución:
-                  en modo Vale solo se muestra el botón "Anular carrito" (el submit
-                  principal vive dentro del panel). */}
-              <div className="shrink-0 border-t border-border bg-card p-3 sm:p-4">
+              {/* ── CTA Cobrar — ÚLTIMO elemento del flujo (tras el contenido) ──
+                  MISIÓN CARRITO-DISTRIBUCIÓN-NATURAL: sin posición fija ni
+                  sticky ni espacios reservados — el botón sigue al contenido.
+                  pb con env(safe-area-inset-bottom): en móvil no queda cortado
+                  por la barra de gestos (Escenario C de la misión).
+                  POS-3a-v3 / FIX DUPLICATE BUTTON: en modo issue_slip solo se
+                  muestra "Anular carrito" (el submit "Emitir Vale" vive dentro
+                  del panel, con su validación de notes). */}
+              <div className="border-t border-border bg-card p-3 sm:p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
                 <div className="flex gap-2">
                   {operationType === 'sale' && (
                     <button
@@ -492,7 +514,7 @@ export const POSCart = ({
                   </button>
                 </div>
               </div>
-            </>
+            </div>
           )}
         </div>
 
