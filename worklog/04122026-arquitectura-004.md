@@ -103,4 +103,26 @@ atrasados son Node, Bun y ambos PostgreSQL.
   confirmada con las fuentes de la misión; tabla de transiciones 2026f extraída de
   Chromium y verificada (32 transiciones 2024→2040 @ 05:00Z).
 - Fase A2 decidida (arquitectura arriba); expediente PILOT-005 creado.
-- (sigue: implementación PR A → PR B)
+- Implementación PR A (commit `84010978f` en `feat/autoridad-temporal-negocio-20261205`):
+  - `src/lib/time/havana-rules.ts` (autoridad versionada, fail-closed).
+  - Núcleo rewired: period-attribution / operative-date / report-model /
+    sales-dashboard/periods (34+ consumidores corregidos de una vez; audited:
+    anti-ban WhatsApp [horas 9–21 fuera de la ventana afectada — sin cambio],
+    ipv-ventas/format [partes, sin TZ], gaceta [display], diviza-scraper
+    [aproximación técnica preexistente — deuda documentada]).
+  - Migración `20261205000000` (app_time + gate sobre reglas + RPC contrato).
+  - Endpoint `/api/business-date` + hook `useBusinessDate` + picker integrado.
+  - E2E-INV-008: reloj −65 min SUSTITUIDO por prueba directa en la ventana de
+    divergencia (04:30Z del día canónico) + aserción pantalla↔contrato.
+- Validación local: TypeScript 0 errores · ESLint 0 · suites vitest completas por
+  directorios VERDES (lib/work-dates/hooks 1983 · components 1372 · server+integ
+  1514 · api/mig/valid 1591 · contracts/services/store/unit/ci/ui 414 · misc 653)
+  · AST gate PASSED (sin nuevos accesos) · CP-BRA-001 PASS · Writers Gate OK
+  (script pilot005 declarado isolationProtected con guard real).
+- Migración APLICADA a CostproE2E (Management API + NOTIFY pgrst) — POST-VERIFY:
+  33 filas, version 2026f, gate sin AT TIME ZONE, **10/10 vectores de paridad PASS**,
+  RPC `get_business_date_info` visible por PostgREST (200 anon). PRODUCCIÓN SIN TOCAR.
+- Contrato verificado EN VIVO contra la BD aislada: `/api/business-date` →
+  `{"businessDate":"2026-12-04","source":"db","rulesVersion":"2026f",...}`.
+- E2E local (filtro CI, BD aislada): EN CURSO al escribir esta entrada (resultado
+  se registra al cerrar).
