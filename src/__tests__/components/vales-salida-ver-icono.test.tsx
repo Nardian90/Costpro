@@ -71,6 +71,18 @@ vi.mock('@/lib/supabaseClient', () => ({
   supabase: { from: (...args: unknown[]) => fromMock(...args) },
 }));
 
+// ADNEGOCIO-ARCH-INVENTORY-PILOT-004: el listado corre por la puerta del
+// dominio — apiFetch sirve el contrato {vales, hasMore} (mismo dataset).
+const apiFetchValesMock = vi.fn(async (url: string) => {
+  if (String(url).startsWith('/api/inventory/stock/vales') && !String(url).includes('/movements')) {
+    return { vales: VALES, hasMore: false };
+  }
+  return { vales: [], hasMore: false };
+});
+vi.mock('@/lib/api-fetch', () => ({
+  apiFetch: (...args: unknown[]) => apiFetchValesMock(...(args as [string])),
+}));
+
 const authState = vi.hoisted(() => ({
   user: {
     id: 'u-1',

@@ -5,6 +5,9 @@
  * Uso: node scripts/check-pilot003-rpc.mjs [prod|e2e]
  */
 import { createClient } from '@supabase/supabase-js';
+// GUARD CP-INFRA-019: el script toca un endpoint Supabase — el destino REAL
+// se verifica ANTES de cualquier operación (lectura read-only).
+import { assertNotProduction } from './lib/assert-not-production.mjs';
 
 const target = process.argv[2] || 'prod';
 const env = (k) => {
@@ -17,7 +20,8 @@ const pick = (k) => (target === 'prod' ? env(k) : k);
 const url = target === 'prod' ? env('NEXT_PUBLIC_SUPABASE_URL') : env('E2E_SUPABASE_URL');
 const key = target === 'prod' ? env('SUPABASE_SERVICE_ROLE_KEY') : env('E2E_SUPABASE_SERVICE_ROLE_KEY');
 void pick;
-const db = createClient(url, key, { auth: { persistSession: false } });
+const verifiedUrl = assertNotProduction({ mode: 'read-only', url, context: 'scripts/check-pilot003-rpc.mjs' });
+const db = createClient(verifiedUrl, key, { auth: { persistSession: false } });
 
 // La función devuelve jsonb; una llamada de solo verificación de EXISTENCIA
 // no es necesaria: usamos un RPC inexistente-comparación? No. Mejor: PostgREST

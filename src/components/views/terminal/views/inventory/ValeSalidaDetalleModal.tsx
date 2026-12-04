@@ -101,7 +101,7 @@ interface MovimientoVale {
   product?: { name?: string | null; sku?: string | null; unit_of_measure?: string | null } | null;
 }
 
-function useMovimientosVale(slipId: string | null, enabled: boolean) {
+function useMovimientosVale(slipId: string | null, enabled: boolean, storeId: string | null) {
   return useQuery({
     queryKey: ['vale-salida-movimientos', slipId],
     // ADNEGOCIO-ARCH-INVENTORY-PILOT-004: los movimientos del vale se sirven

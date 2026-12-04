@@ -10,6 +10,9 @@
  * verificación fail-closed incluidos en el propio SQL.
  */
 import { readFileSync } from 'node:fs';
+// GUARD CP-INFRA-019: toda operación contra producción pasa por
+// assertNotProduction con el projectRef REAL resuelto (fail-closed).
+import { assertNotProduction } from './lib/assert-not-production.mjs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -35,6 +38,7 @@ if (wantsApply && !confirmProd) {
 }
 
 async function runSql(query) {
+  assertNotProduction({ mode: 'read-only', projectRef: PROD_REF, context: 'scripts/pilot003-apply-prod.mjs' });
   const res = await fetch(`https://api.supabase.com/v1/projects/${PROD_REF}/database/query`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
@@ -84,6 +88,7 @@ if (state.tablesFound.length < 3 || !state.enumExists) {
 // ── APLICACIÓN (UNA SOLA VEZ, documentada) ───────────────────────────────────
 const sql = readFileSync(join(ROOT, MIGRATION), 'utf8');
 console.log(`Aplicando ${MIGRATION} → producción (${PROD_REF}) …`);
+assertNotProduction({ mode: 'write', projectRef: PROD_REF, context: 'scripts/pilot003-apply-prod.mjs' });
 const applyRes = await fetch(`https://api.supabase.com/v1/projects/${PROD_REF}/database/query`, {
   method: 'POST',
   headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
