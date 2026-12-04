@@ -374,12 +374,15 @@ test.describe('Inventario — Gateway de ajustes (PILOT-003)', () => {
     adminId = admin.userId;
     const clerk = await signIn(CLERK_EMAIL, CLERK_PASS);
     clerkToken = clerk.token;
-    // PILOTO A de la corrida (capturado por el describe 1) — SIN createTestStore:
-    // consumir un slot de la alternancia reuse A/B desplaza la paridad de los
-    // specs posteriores (POS operaría en el piloto B y su producto «extranjero»
-    // dejaría de serlo — firma observada en las corridas 47209814830/47215346112).
-    if (!pilotStoreA) throw new Error('[PILOT-003] el piloto A de la corrida no fue capturado por el describe 1');
-    gwStore = pilotStoreA;
+    // PILOTO A de la corrida — SIN createTestStore: consumir un slot de la
+    // alternancia reuse A/B desplaza la paridad de los specs posteriores (POS
+    // operaría en el piloto B y su producto «extranjero» dejaría de serlo —
+    // firma observada en las corridas 47209814830/47215346112). Resolución
+    // robusta entre workers: primero la captura del describe 1 (workers=1) y
+    // fallback a E2E_PILOT_STORE_A del run-env (viaja a TODOS los workers).
+    const envA = process.env.E2E_PILOT_STORE_A;
+    if (!pilotStoreA && !envA) throw new Error('[PILOT-003] el piloto A de la corrida no fue capturado (describe 1 ni env)');
+    gwStore = pilotStoreA ?? (envA ? { id: envA, name: '', slug: '' } : null);
     gwProduct = await seedProduct(gwStore, {
       name: 'Producto E2E Gateway Ajustes',
       price: 100,
