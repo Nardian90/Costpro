@@ -1,15 +1,15 @@
 import { useQuery, useMutation, useQueryClient, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabaseClient';
 import { uuidRegex as isUuidRegex } from '@/validation/schemas';
-import { validateRPCArrayResponse, validateRPCResponse } from '@/lib/rpc-validator';
+import { validateRPCArrayResponse } from '@/lib/rpc-validator';
 import {
   getProductsForPosResponseSchema,
-  getProductsForPosParamsSchema,
   bulkUpdateProductsInputSchema,
   createProductInputSchema,
   updateProductInputSchema,
   createProductVariantInputSchema,
 } from '@/validation/schemas';
+import { apiFetch } from '@/lib/api-fetch';
 import { getSupabaseUrl } from '@/lib/utils';
 import { withLogging, withTableLogging, getCleanStoreId } from './base';
 import { resolveStoreTenantId } from '@/lib/store-tenant';
@@ -19,6 +19,40 @@ import { useAuthStore } from '@/store';
 import { auditService } from '@/services/audit-service';
 import { offlineStorage } from '@/lib/sync/offline-storage';
 
+/**
+ * PILOT-005 (Parte B — POS Products Read Gateway): las lecturas del catálogo
+ * POS pasan por la puerta server-side `GET /api/pos/products` — ya NO llaman
+ * a la RPC `get_products_for_pos` desde el navegador. La RPC sigue siendo la
+ * fuente canónica de DATOS (la puerta la invoca con el JWT del usuario: RLS y
+ * su guard has_store_access intactos); el navegador solo habla con la puerta.
+ *
+ * PRESERVADO EXACTO:
+ *  · queryKeys `['products', storeId, searchTerm, category]` e invalidaciones.
+ *  · Snapshot offline (`products_<storeId>`) + fallback sin conexión.
+ *  · Mapeo `public_image_url` (imagen master-first resuelta por la RPC).
+ *  · Validación con `getProductsForPosResponseSchema` (ahora doble: puerta + cliente).
+ *  · staleTime/enabled.
+ */
+async function fetchPosProducts(storeId: string | null, searchTerm: string, category: string) {
+  if (!storeId) {
+    // Sin tienda activa la puerta responde ERR_VALIDATION (400) — mismo
+    // comportamiento que la llamada histórica con p_store_id null (la RPC
+    // lo rechaza para no-admin). Fail-closed, el llamador cae al snapshot
+    // offline si corresponde.
+    throw new Error('ERR_VALIDATION: storeId es requerido para el catálogo POS');
+  }
+  const params = new URLSearchParams({
+    storeId,
+    searchTerm: searchTerm || '',
+    category: category || '',
+  });
+  const { products } = await apiFetch<{ products: unknown[] }>(
+    `/api/pos/products?${params.toString()}`,
+  );
+  // Doble validación (puerta + cliente): mismo contrato que la RPC.
+  return validateRPCArrayResponse(products, getProductsForPosResponseSchema, 'get_products_for_pos');
+}
+
 export function useSuspenseProducts(storeId?: string | null, searchTerm = '', category = '') {
   const cleanStoreId = getCleanStoreId(storeId);
 
@@ -27,16 +61,8 @@ export function useSuspenseProducts(storeId?: string | null, searchTerm = '', ca
     queryFn: async () => {
       if (cleanStoreId && !isUuidRegex.test(cleanStoreId)) return [];
 
-      const rpcName = 'get_products_for_pos';
-      const params = getProductsForPosParamsSchema.parse({
-        p_store_id: cleanStoreId,
-        p_search_term: searchTerm,
-        p_category: category
-      });
-
       try {
-        const data = await withLogging(rpcName, params, () => supabase.rpc(rpcName, params));
-        const validatedData = await validateRPCArrayResponse(data, getProductsForPosResponseSchema, rpcName);
+        const validatedData = await fetchPosProducts(cleanStoreId, searchTerm, category);
         const mappedData = (validatedData || []).map((item) => ({
             ...item,
             public_image_url: getSupabaseUrl('product-images', item.image_url),
@@ -65,16 +91,8 @@ export function useProducts(storeId?: string | null, searchTerm = '', category =
     queryFn: async () => {
       if (cleanStoreId && !isUuidRegex.test(cleanStoreId)) return [];
 
-      const rpcName = 'get_products_for_pos';
-      const params = getProductsForPosParamsSchema.parse({
-        p_store_id: cleanStoreId,
-        p_search_term: searchTerm,
-        p_category: category
-      });
-
       try {
-        const data = await withLogging(rpcName, params, () => supabase.rpc(rpcName, params));
-        const validatedData = await validateRPCArrayResponse(data, getProductsForPosResponseSchema, rpcName);
+        const validatedData = await fetchPosProducts(cleanStoreId, searchTerm, category);
         const mappedData = (validatedData || []).map((item) => ({
             ...item,
             public_image_url: getSupabaseUrl('product-images', item.image_url),
@@ -107,15 +125,7 @@ export async function prefetchProducts(queryClient: QueryClient, storeId: string
   return queryClient.prefetchQuery({
     queryKey: ['products', cleanStoreId, searchTerm, category],
     queryFn: async () => {
-      const rpcName = 'get_products_for_pos';
-      const params = getProductsForPosParamsSchema.parse({
-        p_store_id: cleanStoreId,
-        p_search_term: searchTerm,
-        p_category: category
-      });
-
-      const data = await withLogging(rpcName, params, () => supabase.rpc(rpcName, params));
-      const validatedData = await validateRPCArrayResponse(data, getProductsForPosResponseSchema, rpcName);
+      const validatedData = await fetchPosProducts(cleanStoreId, searchTerm, category);
       const mappedData = (validatedData || []).map((item) => ({
         ...item,
         public_image_url: getSupabaseUrl('product-images', item.image_url),

@@ -124,5 +124,33 @@ atrasados son Node, Bun y ambos PostgreSQL.
   RPC `get_business_date_info` visible por PostgREST (200 anon). PRODUCCIÓN SIN TOCAR.
 - Contrato verificado EN VIVO contra la BD aislada: `/api/business-date` →
   `{"businessDate":"2026-12-04","source":"db","rulesVersion":"2026f",...}`.
-- E2E local (filtro CI, BD aislada): EN CURSO al escribir esta entrada (resultado
-  se registra al cerrar).
+- E2E local (filtro CI, BD aislada): **90/91** (1 fallo = ECONNREFUSED del
+  servidor dev local — pm2 ↺1 — sin relación con el código) + net-zero PASS;
+  re-run `inventory-integrity` **28/28** + net-zero. INV-008 PASADO con la
+  prueba frontera nueva.
+- CI PR A 1ª tanda: 8 SUCCESS + 1 FAIL (gate SEC-003: /api/business-date sin
+  wrapper) → CORREGIDO con `withAuth` + apiHeaders en el E2E; Security Audit
+  re-ejecutado → SUCCESS. Gate CP-BRA-001 del PR → cuerpo actualizado con la
+  sección del template (NINGUNA regla modificada — se preservan) + rerun
+  FAIL→SUCCESS. **PR A #1792 FUSIONADO** con 10/10 checks SUCCESS en el HEAD
+  exacto `7b3b892f2` (E2E Aislado incluido) → **merge SHA `ed4147eeb`** en main.
+
+### Parte B — POS Products Read Gateway (rama `feat/pos-products-gateway-20261205`, rebasada sobre `ed4147eeb`)
+- Fase D (matriz en DIAGNOSTICO §6): RPC canónica `get_products_for_pos`
+  (SECURITY DEFINER, guard has_store_access, imagen master-first, stock por
+  tienda, búsqueda nombre/SKU/código/maestro, limit≤5000) invocada desde el
+  navegador en: `useProducts` (10 consumidores), `prefetchProducts`
+  (TerminalShell), `useSuspenseProducts` (0 consumidores) y DIRECTO en
+  `POSExpressMode.tsx` (búsqueda de respaldo de Cajero Express). Mutaciones
+  del hook = dominio Catálogo (CRUD), FUERA del alcance de lecturas POS.
+- Fase E: dominio propio `src/server/productos/` (contracts/http/service) +
+  ruta `GET /api/pos/products` (withAuth + withStoreAccess + Zod, búsqueda
+  ≤100 y página ≤500). La puerta llama a la RPC con el JWT del usuario (RLS
+  intacta); SIN clientes privilegiados; doble validación (puerta + cliente).
+- Consumidores migrados: useProducts/useSuspenseProducts/prefetchProducts →
+  apiFetch (queryKeys/invalidaciones/staleTime/snapshot offline PRESERVADOS);
+  POSExpressMode.runServerSearch → apiFetch (cero acceso Supabase directo en
+  las lecturas POS). Checkout/cobro intacto (create_sale_v2 sin cambios).
+- Fase F: 13 unit del gateway + E2E local rama B **52/52** (pos-checkout
+  completo + inventory-integrity, incluida E2E-POS-020 venta real Express) +
+  net-zero PASS. Producción SIN tocar. PR B **#1793**.
