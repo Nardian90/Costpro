@@ -13,7 +13,7 @@
 | Misión | ADNEGOCIO-ARCH-INVENTORY-PILOT-004 — Vales de Salida Server-Side Atomic Data Gateway (+ sesión 3: recuperación y cierre del PR #1787) |
 | SHA inicial de `main` | `8c75ca80bfc0405730bf365e70a11118f14009e5` (merge PR #1786) |
 | Rama | `feat/inventario-vales-salida-gateway-20261204` |
-| **HEAD del PR** | corregido en la sesión 3: `1b99b5952` → commit `test(e2e)` del reloj controlado (ver §Sesión 3) |
+| **HEAD corregido del PR** | `a2c1067ae` (fix `4b94fccd6` + docs `a2c1067ae`) · **merge en `main`: `bff1626eb`** (13:32 UTC, PR #1787 fusionado) |
 | PR | **#1787 — fusionado** (autorización explícita del propietario en el encargo de la sesión 3, controles verdes en el HEAD exacto) |
 | Métricas AST | 384→**371** puntos · 129→**125** archivos · allowlist 540→**526** (prune oficial) |
 | Gateway | 7 operaciones nuevas en `src/server/inventario/` + 7 rutas API delgadas `/api/inventory/stock/vales/**` |
@@ -131,3 +131,16 @@ código de producción; sin migraciones).
   migración restante del dominio (`useProducts`/`get_products_for_pos`).
 - La certificación post-merge (SHA final de main, checks, Vercel Production) se
   registra en este worklog tras la fusión (§Estado final de la fusión).
+
+### Estado final de la fusión (certificación post-merge, 2026-12-04)
+
+| Campo | Valor |
+|---|---|
+| PR | **#1787 FUSIONADO** a las 13:32:42 UTC (método merge) |
+| Merge SHA en `main` | **`bff1626eb55db04274ab1198cd21075027acf427`** |
+| HEAD corregido del PR | `a2c1067ae` (4b94fccd6 fix E2E-INV-008 + a2c1067ae docs) |
+| Checks del HEAD exacto (previos a la fusión) | CI SUCCESS · Test Coverage SUCCESS · Security CI Gate SUCCESS · **E2E Aislado SUCCESS 116/116 (E2E-INV-008 aprobado, 0 flaky, 0 skipped)** · Vercel Preview READY (dpl_AF4ehiWo) · Allowlist/AST/Security/UI-gate/TS-security/Unit&Integration SUCCESS |
+| Checks post-merge en `main` @ `bff1626eb` | 6/6 SUCCESS (TypeCheck+Lint+Unit+Build, Security Audit, TypeScript Security, Allowlist, UI Supabase Direct Access Gate, Unit & Integration) |
+| Vercel Production | **READY** — dpl_44AMENnT para `bff1626eb` (costpro-lfkkk8qoo-nardian90s-projects.vercel.app; protección de deployment idéntica a la producción anterior) |
+| Repositorio local | limpio, sincronizado a `main` @ `bff1626eb` |
+| Producción (datos) | **SIN ESCRITURAS** — cero operaciones de datos productivas en toda la sesión 3 (la BD aislada CostproE2E fue el único destino de pruebas; producción solo lectura para verificaciones) |
