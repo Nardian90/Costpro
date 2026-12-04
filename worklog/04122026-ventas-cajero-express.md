@@ -5,14 +5,15 @@
 > investigaciones. Convención de nombres: `DDMMAAAA-<tema>.md` (tercero del día — sin
 > sufijo por ser tema distinto de los PILOT de inventario).
 
-## Estado de la misión: IMPLEMENTACIÓN COMPLETA — PR ABIERTO (CI en curso)
+## Estado de la misión: CERRADA (implementación + CI verde) — merge reservado al propietario
 
 | Campo | Valor |
 |---|---|
 | Misión | Reparar el botón Cobrar de Cajero Express + distribución natural del carrito |
 | SHA base de `main` | `8c75ca80b` (merge PR #1786) |
 | Rama | `fix/cajero-express-cobrar-carrito-20261204` |
-| PR | abierto contra `main` (ver bitácora al final para SHA/estado CI) |
+| PR creado | **#1789** (https://github.com/Nardian90/Costpro/pull/1789) — NO se fusiona (decisión del propietario) |
+| Commit funcional | `53b49553b` — **CI 8/8 success + mergeable_state: clean** (E2E Aislado con E2E-POS-020 incluido) |
 | Tests | +9 unit (2 archivos nuevos) +1 E2E permanente (E2E-POS-020) · componentes 1368 ✓ · lib 1614 ✓ · hooks 299 ✓ · tsc 0 · eslint 0 errores |
 | E2E local (BD aislada) | E2E-POS-020 PASSED (venta real UI Express: stock −1 + transacción completed, importe exacto) · guard higiene net-zero PASS |
 | Migraciones SQL | NINGUNA (misión de consulta/presentación: cero DDL, cero cambios de reglas) |
@@ -114,5 +115,11 @@ el footer quedaba pegado al fondo con un vacío artificial entre contenido y CTA
   hooks 299 ✓ · diff sin secretos (0 coincidencias). Specs de diagnóstico eliminados
   antes del commit (nunca se fusionan).
 - Fase 6 (entrega): worklog raíz + este archivo; rama `fix/cajero-express-cobrar-carrito-20261204`;
-  PR con declaración CP-BRA-001 (reglas PRESERVADAS, sin cambios de reglas).
-- Pendiente para el propietario: revisar el PR y fusionar cuando CI esté verde.
+  **PR #1789** con declaración CP-BRA-001 (reglas PRESERVADAS, sin cambios de reglas).
+- Fase 7 (certificación CI sobre `53b49553b`): **8/8 checks success** — Vercel Preview
+  Comments · Allowlist Review · **E2E Aislado (project)** (incluye E2E-POS-020) · UI
+  Supabase Direct Access Gate · Security Audit · TypeScript Security Checks · Unit &
+  Integration Tests · TypeCheck+Lint+Unit+Build. `mergeable_state: clean`. Escaneo de
+  secretos en el diff: 0 coincidencias (github_pat_/sb_secret_/sbp_/sb_publishable_/eyJ).
+- Pendiente para el propietario: revisar el PR #1789 y fusionar cuando lo decida
+  (despliegue Vercel automático post-merge).
