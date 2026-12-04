@@ -246,6 +246,26 @@ test.describe('Inventario — flujo UI', () => {
     product = await seedProduct(store, { name: 'Producto E2E InvUI', price: 100, cost: 60, quantity: 30 });
 
     await sb.update('profiles', `id=eq.${adminId}`, { active_store_id: store.id });
+    // FIX-E2E-INV008-TZDATA (2026-12-04, recuperación PR #1787): reloj
+    // controlado (mecanismo sancionado por la política de pruebas para fechas
+    // de prueba) que hace el test determinista en CUALQUIER franja horaria del
+    // CI. Causa raíz demostrada de los fallos 04:11/04:36 UTC del 04/12/2026
+    // (runs 47264235621/47266140899): divergencia de tzdata entre Chromium 159
+    // (America/Havana = UTC-4 desde nov-2026, regla nueva) y el Postgres 17.11
+    // de Supabase (UTC-5 estacional, regla vieja) — reproducida clavando el
+    // reloj del navegador en el instante exacto del fallo: el modal defaultea
+    // todayBusinessDay() = 04/12 (día Habana del NAVEGADOR) y la BD impone
+    // 03/12 (día Habana de la BD en validate_operation_date) →
+    // ERR_FUTURE_DATED_DOCUMENT y el modal no cierra. La divergencia solo
+    // produce días distintos en la ventana 04:00–05:00 UTC diarios (ambos
+    // fallos cayeron dentro). La política temporal vive en la BD y NO se
+    // debilita: con el reloj desplazado −65 min (> 60 min de ventana) el día
+    // de negocio calculado por el navegador es SIEMPRE ≤ el día de negocio de
+    // la BD (y ≥ el piso de 6 meses), con lo que el default legítimo del modal
+    // es aceptado en cualquier hora de ejecución — también cuando UTC y Habana
+    // están en días distintos. El flujo bajo prueba (default del modal →
+    // validación → puerta → RPC → BD) se conserva íntegro.
+    await page.clock.install({ time: new Date(Date.now() - 65 * 60_000) });
     // FIX-E2E-INV008-FLAKE (2026-12-02): inyección de sesión por el helper
     // canónico SEC-TS-10 (injectSession) en lugar del bloque addInitScript
     // heredado. El helper pre-siembra `costpro_cookie_consent` para que el
