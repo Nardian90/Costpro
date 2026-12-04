@@ -196,7 +196,9 @@ describe('productos-gateway — http.ts (códigos estables)', () => {
   });
 
   it('ZodError → 400 ERR_VALIDATION con detalles', async () => {
-    const res = productosErrorResponse(listPosProductsSchema.safeParse({ storeId: 'x' }).error);
+    const parsed = listPosProductsSchema.safeParse({ storeId: 'x' });
+    expect(parsed.success).toBe(false);
+    const res = productosErrorResponse(parsed.success ? undefined : parsed.error);
     expect(res.status).toBe(400);
     const body = await res.json();
     expect(body.code).toBe('ERR_VALIDATION');

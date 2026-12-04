@@ -45,7 +45,7 @@ export const listPosProductsSchema = z.object({
   offset: z.coerce.number().int().min(0).max(100_000).optional(),
 });
 
-export type ListPosProductsInput = z.infer<typeof listPosProductsSchema>;
+export type ListPosProductsInput = z.input<typeof listPosProductsSchema>;
 
 /** Fila tal como la devuelve la RPC canónica (schema compartido de validación). */
 export type PosProductRow = Record<string, unknown>;
