@@ -29,7 +29,10 @@
  * migran (misión §3: sin justificación probada no se tocan).
  */
 
-/** Zona horaria de negocio para fechar tasas cubanas (misión §3). */
+import { havanaBusinessDayAt } from '@/lib/time/havana-rules';
+
+/** Zona horaria de negocio para fechar tasas cubanas (misión §3).
+ *  PILOT-005: la definición canónica vive en `src/lib/time/havana-rules.ts`. */
 export const BUSINESS_TIMEZONE = 'America/Havana';
 
 /**
@@ -40,13 +43,11 @@ export const BUSINESS_TIMEZONE = 'America/Havana';
  *   - 2026-10-26T05:30:00Z (01:30 del 26 en Cuba) → '2026-10-26'
  */
 export function getOperativeDate(now: Date | number = new Date()): string {
-  const formatter = new Intl.DateTimeFormat('en-CA', {
-    timeZone: BUSINESS_TIMEZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
-  return formatter.format(now instanceof Date ? now : new Date(now));
+  // PILOT-005 (autoridad temporal): el día civil de Cuba se calcula con la
+  // tabla de transiciones versionada (IANA 2026f) — NO con el ICU del runtime,
+  // atrasado respecto a la normativa vigente hasta 2027-11-07.
+  const ms = now instanceof Date ? now.getTime() : now;
+  return havanaBusinessDayAt(ms);
 }
 
 /**

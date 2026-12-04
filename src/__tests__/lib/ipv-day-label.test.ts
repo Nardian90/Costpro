@@ -68,11 +68,14 @@ describe('businessDayWindow — ventana canónica del día de negocio (America/H
     expect(w.endIso.endsWith('Z')).toBe(true);
   });
 
-  it('el día 2026-11-06 (Habana) comienza a medianoche local (UTC−5 → 05:00Z)', () => {
+  it('el día 2026-11-06 (Habana) comienza a medianoche local (UTC−4 → 04:00Z)', () => {
     const w = businessDayWindow('2026-11-06');
-    // Cuba abandona el DST (2025+): Habana permanente UTC−5 → 00:00 local = 05:00Z
-    expect(w.startIso).toBe('2026-11-06T05:00:00.000Z');
-    expect(w.endIso).toBe('2026-11-07T04:59:59.999Z');
+    // PILOT-005 (regla oficial IANA 2026f): Cuba NO retrocede el 2026-11-01;
+    // mantiene UTC−4 continuo hasta 2027-11-07 → 00:00 local = 04:00Z.
+    // (La expectativa anterior «UTC−5 → 05:00Z» codificaba el tzdata atrasado
+    // del runtime — corregida por la autoridad temporal versionada.)
+    expect(w.startIso).toBe('2026-11-06T04:00:00.000Z');
+    expect(w.endIso).toBe('2026-11-07T03:59:59.999Z');
   });
 
   it('determinista: produce la misma ventana desde TZ UTC', () => {
@@ -80,7 +83,7 @@ describe('businessDayWindow — ventana canónica del día de negocio (America/H
     try {
       process.env.TZ = 'UTC';
       const w = businessDayWindow('2026-11-06');
-      expect(w.startIso).toBe('2026-11-06T05:00:00.000Z');
+      expect(w.startIso).toBe('2026-11-06T04:00:00.000Z');
     } finally {
       if (originalTZ === undefined) delete process.env.TZ; else process.env.TZ = originalTZ;
     }

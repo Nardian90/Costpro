@@ -17,6 +17,25 @@ import { useCartStore } from '@/store/cart';
 
 const MIN_ISO = '2026-10-14T16:00:00+00:00'; // 12:00 Habana 10-14 (venta previa)
 
+
+// PILOT-005: el OperationDatePicker consume el contrato central del día de
+// negocio (useBusinessDate → /api/business-date). En estos tests se mockea
+// con la MISMA autoridad versionada (hoy Habana) para no montar un
+// QueryClientProvider — la semántica bajo prueba no cambia.
+vi.mock('@/hooks/api/useBusinessDate', () => ({
+  useBusinessDate: () => {
+    const bd = todayBusinessDay();
+    return {
+      data: { businessDate: bd, timezone: 'America/Havana', serverInstant: new Date().toISOString(), rulesVersion: '2026f', nextTransitionUtc: null, source: 'server-rules' },
+      businessDate: bd,
+      isLoading: false,
+      isUnavailable: false,
+      error: null,
+      refetch: () => {},
+    };
+  },
+}));
+
 vi.mock('@/hooks/api/useGlobalOperationDate', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/hooks/api/useGlobalOperationDate')>();
   return {

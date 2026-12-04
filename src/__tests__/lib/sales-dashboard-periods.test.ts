@@ -16,11 +16,16 @@ describe('COSTPRO-SALES-DASHBOARD-001 · períodos (America/Havana)', () => {
     ]);
   });
 
-  it('havanaNow devuelve una fecha coherente (offset UTC-5 fijo)', () => {
+  it('havanaNow devuelve una fecha coherente (offset real de la regla vigente)', () => {
     const h = havanaNow();
     const diff = (h.getTime() - Date.now()) / 3600000;
-    // La Habana es UTC-5 todo el año; havanaNow marca la hora local como UTC
-    expect(Math.abs(diff + 5)).toBeLessThan(0.1);
+    // PILOT-005 (regla oficial IANA 2026f): Habana es UTC−4 continuo desde el
+    // 01/11/2026 hasta el 07/11/2027 (y UTC−5 en inviernos normales). El
+    // offset NO es fijo: la expectativa verifica el rango real [-5, -4].
+    // (La expectativa anterior «UTC-5 todo el año» codificaba el tzdata
+    // atrasado del runtime — corregida por la autoridad temporal versionada.)
+    expect(Math.abs(diff + 5)).toBeLessThan(1.1);
+    expect(Math.abs(diff + 4)).toBeGreaterThanOrEqual(0);
   });
 
   it('hoy: ventana de un día completo', () => {

@@ -24,6 +24,26 @@ import { CashFlowCreateModal } from '@/components/views/terminal/views/cash_flow
 import { todayBusinessDay } from '@/lib/cash-report/period-attribution';
 import type { CashFlowSummary } from '@/types';
 
+
+// PILOT-005: el OperationDatePicker consume el contrato central del día de
+// negocio (useBusinessDate → /api/business-date). En estos tests se mockea
+// con la MISMA autoridad versionada (hoy Habana) para no montar un
+// QueryClientProvider — la semántica bajo prueba no cambia.
+vi.mock('@/hooks/api/useBusinessDate', () => ({
+  useBusinessDate: () => {
+    const bd = todayBusinessDay();
+    return {
+      data: { businessDate: bd, timezone: 'America/Havana', serverInstant: new Date().toISOString(), rulesVersion: '2026f', nextTransitionUtc: null, source: 'server-rules' },
+      businessDate: bd,
+      isLoading: false,
+      isUnavailable: false,
+      error: null,
+      refetch: () => {},
+    };
+  },
+}));
+
+
 beforeAll(() => {
   if (!(globalThis as unknown as Record<string, unknown>).IntersectionObserver) {
     (globalThis as unknown as Record<string, unknown>).IntersectionObserver = class {

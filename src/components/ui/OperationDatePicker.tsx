@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { CalendarClock, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useGlobalOperationDate, validateOperationDate } from '@/hooks/api/useGlobalOperationDate';
+import { useBusinessDate } from '@/hooks/api/useBusinessDate';
 import { format } from 'date-fns';
 
 interface OperationDatePickerProps {
@@ -46,6 +47,13 @@ export function OperationDatePicker({
   inputId,
 }: OperationDatePickerProps) {
   const { data: globalDateInfo, isLoading } = useGlobalOperationDate(storeId);
+  // PILOT-005 (contrato central del día de negocio): el valor servido por
+  // /api/business-date es el tope AUTORITATIVO cuando está disponible (la
+  // fuente del servidor puede refrescar a medianoche Habana en sesiones
+  // longevas; el prop `max` local queda como fallback optimista mientras
+  // carga). Ambos derivan de la MISMA tabla de reglas versionada.
+  const { data: businessDateInfo, isUnavailable: businessDateUnavailable } = useBusinessDate();
+  const effectiveMax = businessDateInfo?.businessDate || max;
   const [touched, setTouched] = useState(false);
 
   const minAllowedDate = globalDateInfo?.minAllowedDate
@@ -53,8 +61,8 @@ export function OperationDatePicker({
     : undefined;
 
   const validation = useMemo(
-    () => validateOperationDate(value, globalDateInfo?.minAllowedDate || null, max || null),
-    [value, globalDateInfo?.minAllowedDate, max],
+    () => validateOperationDate(value, globalDateInfo?.minAllowedDate || null, effectiveMax || null),
+    [value, globalDateInfo?.minAllowedDate, effectiveMax],
   );
 
   const showValidationError = touched && !validation.valid && showErrorInline;
@@ -74,7 +82,7 @@ export function OperationDatePicker({
         type="date"
         value={value}
         min={minAllowedDate}
-        max={max}
+        max={effectiveMax}
         onChange={(e) => {
           setTouched(true);
           onChange(e.target.value);
@@ -86,6 +94,16 @@ export function OperationDatePicker({
             : 'border-border focus:ring-2 focus:ring-primary/20 focus:border-primary/30',
         )}
       />
+      {/* PILOT-005: señal accionable si la fuente temporal canónica falló
+          (fail-closed — no se recurre a la fecha del navegador). */}
+      {businessDateUnavailable && showErrorInline && (
+        <div className="flex items-start gap-1.5 text-[10px] text-destructive bg-destructive/5 border border-destructive/20 rounded-lg p-2">
+          <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" />
+          <span className="font-medium leading-relaxed">
+            No se pudo verificar la fecha de negocio con el servidor. Reintenta antes de registrar la operación.
+          </span>
+        </div>
+      )}
       {isLoading && (
         <p className="text-[10px] text-muted-foreground">Cargando fecha mínima...</p>
       )}

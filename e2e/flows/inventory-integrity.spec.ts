@@ -246,26 +246,40 @@ test.describe('Inventario — flujo UI', () => {
     product = await seedProduct(store, { name: 'Producto E2E InvUI', price: 100, cost: 60, quantity: 30 });
 
     await sb.update('profiles', `id=eq.${adminId}`, { active_store_id: store.id });
-    // FIX-E2E-INV008-TZDATA (2026-12-04, recuperación PR #1787): reloj
-    // controlado (mecanismo sancionado por la política de pruebas para fechas
-    // de prueba) que hace el test determinista en CUALQUIER franja horaria del
-    // CI. Causa raíz demostrada de los fallos 04:11/04:36 UTC del 04/12/2026
-    // (runs 47264235621/47266140899): divergencia de tzdata entre Chromium 159
-    // (America/Havana = UTC-4 desde nov-2026, regla nueva) y el Postgres 17.11
-    // de Supabase (UTC-5 estacional, regla vieja) — reproducida clavando el
-    // reloj del navegador en el instante exacto del fallo: el modal defaultea
-    // todayBusinessDay() = 04/12 (día Habana del NAVEGADOR) y la BD impone
-    // 03/12 (día Habana de la BD en validate_operation_date) →
-    // ERR_FUTURE_DATED_DOCUMENT y el modal no cierra. La divergencia solo
-    // produce días distintos en la ventana 04:00–05:00 UTC diarios (ambos
-    // fallos cayeron dentro). La política temporal vive en la BD y NO se
-    // debilita: con el reloj desplazado −65 min (> 60 min de ventana) el día
-    // de negocio calculado por el navegador es SIEMPRE ≤ el día de negocio de
-    // la BD (y ≥ el piso de 6 meses), con lo que el default legítimo del modal
-    // es aceptado en cualquier hora de ejecución — también cuando UTC y Habana
-    // están en días distintos. El flujo bajo prueba (default del modal →
-    // validación → puerta → RPC → BD) se conserva íntegro.
-    await page.clock.install({ time: new Date(Date.now() - 65 * 60_000) });
+    // PILOT-005 (2026-12-05) — AUTORIDAD TEMPORAL CANÓNICA: sustituye el fix
+    // PILOT-004 (reloj −65 min). Causa raíz demostrada (expediente PILOT-005
+    // §2-3): Chromium 159 lleva tzdata CORRECTA (IANA 2026f — Cuba sin
+    // retroceso 2026-11-01) mientras Node/Bun/PostgreSQL llevan tzdata
+    // ATRASADA (aplican el retroceso anulado) → días distintos en la ventana
+    // diaria 04:00–05:00 UTC hasta 2027-11-07. La autoridad única (tabla de
+    // reglas versionada 2026f en BD `app_time.havana_transitions` + módulo TS
+    // `havana-rules.ts`, paridad probada) alinea navegador/endpoint/BD en
+    // TODA franja horaria: el reloj compensatorio −65 min ya NO es necesario.
+    // Prueba DIRECTA y fiel (sancionada por la política de pruebas para fechas
+    // de prueba): el reloj del navegador se clava en 04:30Z DEL DÍA DE NEGOCIO
+    // canónico — dentro de la antigua ventana de divergencia, la firma exacta
+    // del fallo CI de PILOT-004. Si la autoridad se rompe (default del
+    // navegador ≠ día de la BD), este test vuelve a fallar igual que antes.
+    // El día canónico D se obtiene del CONTRATO (`/api/business-date`, fuente
+    // = RPC de la BD sobre la tabla de reglas): la prueba también certifica
+    // la coherencia pantalla ↔ contrato ↔ BD.
+    // El contrato exige sesión activa (withAuth) — el test ya firmó sesión.
+    const bdRes = await request.get('/api/business-date', { headers: apiHeaders(adminToken) });
+    expect(bdRes.status(), 'el contrato del día de negocio debe responder 200').toBe(200);
+    const bdInfo = (await bdRes.json()) as {
+      businessDate: string;
+      timezone: string;
+      rulesVersion: string;
+      nextTransitionUtc: string | null;
+      source: 'db' | 'server-rules';
+    };
+    expect(bdInfo.businessDate, 'businessDate ISO YYYY-MM-DD').toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(bdInfo.timezone).toBe('America/Havana');
+    // La fuente preferente es la RPC de la BD (misma autoridad que el gate);
+    // 'server-rules' es compatibilidad transicional con la MISMA data versionada.
+    expect(['db', 'server-rules']).toContain(bdInfo.source);
+    const D = bdInfo.businessDate;
+    await page.clock.install({ time: new Date(`${D}T04:30:00Z`) }); // 00:30 Habana del día D — antigua ventana de divergencia
     // FIX-E2E-INV008-FLAKE (2026-12-02): inyección de sesión por el helper
     // canónico SEC-TS-10 (injectSession) en lugar del bloque addInitScript
     // heredado. El helper pre-siembra `costpro_cookie_consent` para que el
@@ -297,6 +311,11 @@ test.describe('Inventario — flujo UI', () => {
     await page.getByRole('menuitem', { name: /Ajustar stock/ }).first().click();
     const unitsInput = page.locator('#ajusteUnidades');
     await expect(unitsInput).toBeVisible({ timeout: 15_000 });
+
+    // Coherencia pantalla ↔ contrato: el default del modal ES el día canónico D
+    // (autoridad versionada 2026f, idéntica en navegador y BD).
+    const dateInput = page.locator('#operation-date-input');
+    await expect(dateInput).toHaveValue(D, { timeout: 10_000 });
 
     // 4. Ajustar +7 unidades, motivo obligatorio y confirmar
     await unitsInput.fill('7');
