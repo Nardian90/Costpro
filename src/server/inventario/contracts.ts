@@ -281,6 +281,77 @@ export const searchAdjustmentProductsSchema = z.object({
   limit: z.coerce.number().int().min(1).max(10).default(5),
 });
 
+// ═══════════════════════════════════════════════════════════════════════════
+// INCREMENTO 4 (ADNEGOCIO-ARCH-INVENTORY-PILOT-004) — Vales de Salida:
+// listado documental + confirmación/anulación server-side + lecturas de los
+// modales (stock de líneas, OTs activas y sus items).
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * Estados documentales reales de issue_slips (CHECK 20261031120100:44,
+ * máquina de estados con 'pending' — verificado en migraciones, no en la
+ * descripción histórica de documentos).
+ */
+export const valeStatusSchema = z.enum(['pending', 'completed', 'voided', 'reversed']);
+
+/**
+ * Listado de vales de salida — espejo del queryFn de ValesSalidaView:
+ * tienda + filtro opcional de estado, orden cronológico descendente y
+ * paginación real por rango (página de 50, misma que la vista).
+ */
+export const listValeSalidasSchema = z.object({
+  storeId: uuidLoose,
+  status: valeStatusSchema.optional().nullable(),
+  from: z.coerce.number().int().min(0).default(0),
+  to: z.coerce.number().int().min(0).default(49),
+});
+
+/**
+ * Confirmación de un vale «En Revisión» — {slipId, storeId}. El storeId sirve
+ * para la pre-autorización y coherencia de la puerta; la barrera FINAL es la
+ * RPC confirm_vale_salida (lock FOR UPDATE + guard de acceso de la tienda del
+ * documento + costo re-leído + auditoría transaccional CONFIRM_VALE_SALIDA).
+ */
+export const confirmValeSalidaSchema = z.object({
+  slipId: uuidLoose,
+  storeId: uuidLoose,
+});
+
+/**
+ * Anulación de un vale «En Revisión» — exige motivo (la RPC lo rechaza con
+ * ERR_REASON_REQUIRED; fail-fast 400 en la puerta para un error limpio).
+ * Un vale pending jamás movió stock: la anulación no toca inventario.
+ */
+export const voidValeSalidaSchema = z.object({
+  slipId: uuidLoose,
+  storeId: uuidLoose,
+  reason: z.string().trim().min(1, 'El motivo de la anulación es obligatorio').max(500),
+});
+
+/** Movimientos de inventario del vale (trazabilidad del detalle). */
+export const listValeMovementsSchema = z.object({
+  slipId: uuidLoose,
+  storeId: uuidLoose,
+});
+
+/** OTs activas de la tienda — espejo del flujo histórico (approved/in_progress/paused). */
+export const listValeProductionOrdersSchema = z.object({
+  storeId: uuidLoose,
+  limit: z.coerce.number().int().min(1).max(50).default(50),
+});
+
+/** Items de la OT seleccionada — espejo de la consulta del modal/panel. */
+export const listValeProductionOrderItemsSchema = z.object({
+  orderId: uuidLoose,
+  storeId: uuidLoose,
+});
+
+/** Stock vigente de un lote de productos (hidratación de líneas en modo edición). */
+export const getValeStockSchema = z.object({
+  storeId: uuidLoose,
+  productIds: z.array(uuidLoose).min(1, 'Se requiere al menos un producto').max(500, 'Máximo 500 productos por lote'),
+});
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Tipos inferidos
 // ─────────────────────────────────────────────────────────────────────────────
@@ -301,6 +372,13 @@ export type ConfirmAdjustmentInput = z.infer<typeof confirmAdjustmentSchema>;
 export type VoidAdjustmentInput = z.infer<typeof voidAdjustmentSchema>;
 export type QuickAdjustStockInput = z.infer<typeof quickAdjustStockSchema>;
 export type SearchAdjustmentProductsInput = z.infer<typeof searchAdjustmentProductsSchema>;
+export type ListValeSalidasInput = z.infer<typeof listValeSalidasSchema>;
+export type ConfirmValeSalidaInput = z.infer<typeof confirmValeSalidaSchema>;
+export type VoidValeSalidaInput = z.infer<typeof voidValeSalidaSchema>;
+export type ListValeMovementsInput = z.infer<typeof listValeMovementsSchema>;
+export type ListValeProductionOrdersInput = z.infer<typeof listValeProductionOrdersSchema>;
+export type ListValeProductionOrderItemsInput = z.infer<typeof listValeProductionOrderItemsSchema>;
+export type GetValeStockInput = z.infer<typeof getValeStockSchema>;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Error de dominio — contrato único de fallo para toda la puerta

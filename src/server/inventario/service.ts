@@ -52,6 +52,13 @@ import {
   voidAdjustmentSchema,
   quickAdjustStockSchema,
   searchAdjustmentProductsSchema,
+  listValeSalidasSchema,
+  confirmValeSalidaSchema,
+  voidValeSalidaSchema,
+  listValeMovementsSchema,
+  listValeProductionOrdersSchema,
+  listValeProductionOrderItemsSchema,
+  getValeStockSchema,
 } from './contracts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1131,4 +1138,351 @@ export async function quickAdjustStock(
     new_stock: Number(result.new_stock),
     new_cost_average: Number(result.new_cost_average),
   };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// INCREMENTO 4 (ADNEGOCIO-ARCH-INVENTORY-PILOT-004) — Vales de Salida.
+// Migra el subdominio Vales de Salida a esta puerta:
+//  - L1 listado documental (issue_slips con embeds exactos de la vista).
+//  - E2 confirmación de vale «En Revisión»: la RPC confirm_vale_salida
+//    (20261031120100 §3) ES la unidad transaccional — lock FOR UPDATE del
+//    slip (confirmar/anular concurrentes → exactamente uno gana; la segunda
+//    confirmación ve estado avanzado → ERR_NOT_PENDING, jamás doble
+//    descuento), guard has_store_access_as sobre la tienda DEL documento,
+//    validate_operation_date forward-only, costo re-leído con FOR UPDATE,
+//    descuento de OT vía withdraw_production_item_v3 (exactamente una vez —
+//    dentro de la misma transacción), movimientos issue_slip_out, transición
+//    pending→completed y auditoría CONFIRM_VALE_SALIDA. La puerta la invoca
+//    con el JWT del usuario y NO la reimplementa.
+//  - E3 anulación de vale «En Revisión»: la RPC void_vale_salida (§4) —
+//    jamás toca stock (un vale pending nunca movió), defense-in-depth contra
+//    movimientos ligados, transición pending→voided con motivo y auditoría.
+//  - L4 movimientos del vale (detalle), L5/L6 OTs activas y sus items
+//    (modal de creación + panel de Vender), L7 stock vigente por lote
+//    (hidratación de líneas en modo edición).
+// El p_user_id de las RPC solo es relevante para service_role: con el JWT del
+// usuario el actor SIEMPRE es auth.uid() (paridad con la UI histórica).
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Selección EXACTA del listado histórico de ValesSalidaView (FK hints por
+ *  constraint — 3 FKs hacia profiles desambiguadas; PGRST201 intacto). */
+const VALES_LIST_SELECT =
+  '*, items:issue_slip_items(*, products(name, sku, unit_of_measure)), creator:profiles!issue_slips_created_by_fkey(full_name), voider:profiles!issue_slips_voided_by_fkey(full_name), confirmer:profiles!issue_slips_confirmed_by_fkey(full_name), production_orders(order_number, order_type)';
+
+/**
+ * Página de vales de la tienda — misma selección, mismo orden cronológico
+ * descendente y misma paginación por rango que el queryFn de la vista. El
+ * filtro opcional de estado se resuelve EN LA FUENTE (server-side); sin él,
+ * todos los estados (comportamiento histórico «all»).
+ */
+export async function listValeSalidas(
+  ctx: InventarioCtx,
+  input: { storeId: string; status?: 'pending' | 'completed' | 'voided' | 'reversed' | null; from?: number; to?: number },
+): Promise<{ vales: Record<string, unknown>[]; hasMore: boolean }> {
+  const p = listValeSalidasSchema.parse(input);
+  assertStoreAccess(ctx, p.storeId);
+
+  let query = ctx.db
+    .from('issue_slips')
+    .select(VALES_LIST_SELECT)
+    .eq('store_id', p.storeId)
+    .order('created_at', { ascending: false })
+    .range(p.from, p.to);
+  if (p.status) query = query.eq('status', p.status);
+
+  const { data, error } = await query;
+  if (error) throw queryError(error, 'No se pudieron consultar los vales de salida');
+  const vales = (data as Record<string, unknown>[]) || [];
+  // Contrato de la vista: hasMore = la página llegó llena (paginación «Cargar
+  // más» idéntica a la del queryFn histórico).
+  const pageSize = p.to - p.from + 1;
+  return { vales, hasMore: vales.length === pageSize };
+}
+
+/** Estado mínimo del vale para pre-verificaciones fail-closed de la puerta. */
+const VALE_STATE_SELECT = 'id, store_id, status';
+
+/**
+ * Carga el estado de un vale con RLS y verifica coherencia con el storeId
+ * declarado: 404 si no es visible (inexistente o ajeno — RLS no revela su
+ * existencia), 403 si el storeId del navegador apunta a otra tienda del
+ * usuario (el documento manda).
+ */
+async function loadValeState(
+  ctx: InventarioCtx,
+  slipId: string,
+  storeId: string,
+): Promise<{ id: string; store_id: string; status: string }> {
+  const { data, error } = await ctx.db
+    .from('issue_slips')
+    .select(VALE_STATE_SELECT)
+    .eq('id', slipId)
+    .maybeSingle();
+
+  if (error) throw queryError(error, 'No se pudo consultar el vale');
+  if (!data) {
+    throw new InventarioError(
+      404,
+      'ERR_NOT_FOUND',
+      'El vale no existe (o pertenece a otra tienda)',
+    );
+  }
+  const row = data as { id: string; store_id: string; status: string };
+  if (row.store_id !== storeId) {
+    throw new InventarioError(
+      403,
+      'ERR_UNAUTHORIZED',
+      'El vale no pertenece a la tienda indicada',
+    );
+  }
+  return row;
+}
+
+/**
+ * Traduce el error de una RPC de vales a InventarioError con código estable —
+ * el MENSAJE original se preserva íntegro porque la UI mapea marcadores
+ * conocidos (ERR_NOT_PENDING, ERR_SLIP_NOT_FOUND, ERR_REASON_REQUIRED…).
+ */
+function rpcValeError(error: { message?: string } | null | undefined, fallback: string): InventarioError {
+  const msg = error?.message || fallback;
+  if (msg.includes('ERR_NOT_PENDING')) {
+    return new InventarioError(409, 'ERR_NOT_PENDING', msg);
+  }
+  if (msg.includes('ERR_SLIP_NOT_FOUND')) {
+    return new InventarioError(404, 'ERR_SLIP_NOT_FOUND', msg);
+  }
+  if (msg.includes('ERR_REASON_REQUIRED')) {
+    return new InventarioError(400, 'ERR_REASON_REQUIRED', msg);
+  }
+  if (msg.includes('ERR_UNAUTHENTICATED')) {
+    return new InventarioError(401, 'ERR_UNAUTHENTICATED', msg);
+  }
+  if (msg.includes('ERR_UNAUTHORIZED')) {
+    return new InventarioError(403, 'ERR_UNAUTHORIZED', msg);
+  }
+  if (msg.includes('ERR_SLIP_HAS_MOVEMENTS')) {
+    return new InventarioError(409, 'ERR_SLIP_HAS_MOVEMENTS', msg);
+  }
+  return queryError(error, fallback);
+}
+
+/** Respuesta de la RPC confirm_vale_salida (jsonb). */
+interface ConfirmValeSalidaResult {
+  status: string;
+  slip_id: string;
+  slip_number: string;
+  total_cost: number;
+  items_count: number;
+}
+
+/**
+ * Confirma un vale «En Revisión» — la RPC confirm_vale_salida ejecuta
+ * DENTRO de su propia transacción: lock FOR UPDATE del slip, guard de acceso
+ * de la tienda del documento, descuento de stock/kardex por línea (costo
+ * re-leído con lock), consumo de OT exactamente una vez (líneas con
+ * production_order_item_id → withdraw_production_item_v3), transición
+ * pending→completed y auditoría CONFIRM_VALE_SALIDA (un fallo revierte
+ * TODO). La puerta verifica membresía, coherencia tienda y estado ANTES
+ * (errores limpios) y reenvía la decisión a la RPC con el JWT del usuario
+ * (que re-verifica todo post-lock). Actor: auth.uid() — p_user_id null,
+ * como la UI histórica.
+ */
+export async function confirmValeSalida(
+  ctx: InventarioCtx,
+  input: { slipId: string; storeId: string },
+): Promise<{ status: string; id: string; slipNumber: string; totalCost: number; itemsCount: number }> {
+  const p = confirmValeSalidaSchema.parse(input);
+  assertStoreAccess(ctx, p.storeId);
+
+  const vale = await loadValeState(ctx, p.slipId, p.storeId);
+  if (vale.status !== 'pending') {
+    throw new InventarioError(
+      409,
+      'ERR_NOT_PENDING',
+      `El vale ya no está en revisión (estado actual: ${vale.status}) — refresca la lista`,
+    );
+  }
+
+  const { data, error } = await ctx.db.rpc('confirm_vale_salida', {
+    p_slip_id: p.slipId,
+    p_user_id: null,
+  });
+  if (error) throw rpcValeError(error, 'No se pudo confirmar el vale');
+
+  const result = (data as ConfirmValeSalidaResult) || null;
+  if (!result) {
+    throw new InventarioError(500, 'ERR_QUERY', 'La RPC de confirmación no devolvió resultado');
+  }
+  return {
+    status: result.status ?? 'success',
+    id: result.slip_id ?? p.slipId,
+    slipNumber: result.slip_number ?? '',
+    totalCost: Number(result.total_cost ?? 0),
+    itemsCount: Number(result.items_count ?? 0),
+  };
+}
+
+/**
+ * Anula un vale «En Revisión» — la RPC void_vale_salida mantiene su
+ * transacción y lock. Un vale pending NUNCA movió stock: la anulación no
+ * toca inventario (defense-in-depth: si existieran movimientos ligados, la
+ * RPC rechaza con ERR_SLIP_HAS_MOVEMENTS). Motivo obligatorio.
+ */
+export async function voidValeSalida(
+  ctx: InventarioCtx,
+  input: { slipId: string; storeId: string; reason: string },
+): Promise<{ status: string; id: string; slipNumber: string; newStatus: string }> {
+  const p = voidValeSalidaSchema.parse(input);
+  assertStoreAccess(ctx, p.storeId);
+
+  const vale = await loadValeState(ctx, p.slipId, p.storeId);
+  if (vale.status !== 'pending') {
+    throw new InventarioError(
+      409,
+      'ERR_NOT_PENDING',
+      `Solo se pueden anular vales en revisión (estado actual: ${vale.status})`,
+    );
+  }
+
+  const { data, error } = await ctx.db.rpc('void_vale_salida', {
+    p_slip_id: p.slipId,
+    p_reason: p.reason,
+    p_user_id: null,
+  });
+  if (error) throw rpcValeError(error, 'No se pudo anular el vale');
+
+  const result = (data as { status?: string; slip_id?: string; slip_number?: string }) || {};
+  return {
+    status: result.status ?? 'success',
+    id: result.slip_id ?? p.slipId,
+    slipNumber: result.slip_number ?? '',
+    newStatus: 'voided',
+  };
+}
+
+/** Movimientos de inventario ligados al vale (trazabilidad del detalle). */
+const VALE_MOVEMENTS_SELECT =
+  'id, created_at, movement_type, quantity_change, reference_doc, product:products(name, sku, unit_of_measure)';
+
+/**
+ * Movimientos del vale — espejo EXACTO de useMovimientosVale del detalle
+ * (mismo filtro reference_id = slipId, mismo orden ascendente cronológico).
+ */
+export async function listValeMovements(
+  ctx: InventarioCtx,
+  input: { slipId: string; storeId: string },
+): Promise<{ movements: Record<string, unknown>[] }> {
+  const p = listValeMovementsSchema.parse(input);
+  assertStoreAccess(ctx, p.storeId);
+
+  // Coherencia fail-closed: el vale debe existir y pertenecer a la tienda.
+  await loadValeState(ctx, p.slipId, p.storeId);
+
+  const { data, error } = await ctx.db
+    .from('stock_movements')
+    .select(VALE_MOVEMENTS_SELECT)
+    .eq('reference_id', p.slipId)
+    .order('created_at', { ascending: true });
+
+  if (error) throw queryError(error, 'No se pudieron consultar los movimientos del vale');
+  return { movements: (data as Record<string, unknown>[]) || [] };
+}
+
+/** Columnas de las OTs — idénticas a la consulta histórica del modal/panel. */
+const VALE_PRODUCTION_ORDERS_COLUMNS = 'id, order_number, order_type, status, customer_name';
+
+/**
+ * OTs activas de la tienda (approved/in_progress/paused, 50 recientes) —
+ * misma selección, filtro y orden que fetchProductionOrders del modal de
+ * creación y del panel de Vender (ambos consumidores usan esta operación).
+ */
+export async function listValeProductionOrders(
+  ctx: InventarioCtx,
+  input: { storeId: string; limit?: number },
+): Promise<{ orders: Record<string, unknown>[] }> {
+  const p = listValeProductionOrdersSchema.parse(input);
+  assertStoreAccess(ctx, p.storeId);
+
+  const { data, error } = await ctx.db
+    .from('production_orders')
+    .select(VALE_PRODUCTION_ORDERS_COLUMNS)
+    .eq('store_id', p.storeId)
+    .in('status', ['approved', 'in_progress', 'paused'])
+    .order('created_at', { ascending: false })
+    .limit(p.limit);
+
+  if (error) throw queryError(error, 'No se pudieron consultar las órdenes de producción');
+  return { orders: (data as Record<string, unknown>[]) || [] };
+}
+
+/** Columnas de los items de OT — idénticas a la consulta histórica. */
+const VALE_PRODUCTION_ORDER_ITEMS_COLUMNS = 'id, order_id, product_id, variant_id, budgeted_qty, actual_qty';
+
+/**
+ * Items de una OT — espejo de la consulta del modal/panel (mismo filtro por
+ * order_id). La OT debe pertenecer a la tienda indicada (fail-closed).
+ */
+export async function listValeProductionOrderItems(
+  ctx: InventarioCtx,
+  input: { orderId: string; storeId: string },
+): Promise<{ items: Record<string, unknown>[] }> {
+  const p = listValeProductionOrderItemsSchema.parse(input);
+  assertStoreAccess(ctx, p.storeId);
+
+  const { data: order, error: orderErr } = await ctx.db
+    .from('production_orders')
+    .select('id, store_id')
+    .eq('id', p.orderId)
+    .maybeSingle();
+  if (orderErr) throw queryError(orderErr, 'No se pudo consultar la orden de producción');
+  if (!order) {
+    throw new InventarioError(
+      404,
+      'ERR_NOT_FOUND',
+      'La orden de producción no existe (o no tienes acceso a ella)',
+    );
+  }
+  if ((order as { store_id: string }).store_id !== p.storeId) {
+    throw new InventarioError(
+      403,
+      'ERR_UNAUTHORIZED',
+      'La orden de producción no pertenece a la tienda indicada',
+    );
+  }
+
+  const { data, error } = await ctx.db
+    .from('production_order_items')
+    .select(VALE_PRODUCTION_ORDER_ITEMS_COLUMNS)
+    .eq('order_id', p.orderId);
+
+  if (error) throw queryError(error, 'No se pudieron consultar los items de la orden');
+  return { items: (data as Record<string, unknown>[]) || [] };
+}
+
+/**
+ * Stock vigente por lote de productos (hidratación de líneas en modo
+ * edición) — espejo de la consulta de inventory del modal: mismas columnas
+ * (product_id, quantity) y misma agregación por producto (SUM por tienda,
+ * que la vista acumulaba en un Map).
+ */
+export async function getValeStock(
+  ctx: InventarioCtx,
+  input: { storeId: string; productIds: string[] },
+): Promise<{ stock: Array<{ product_id: string; quantity: number }> }> {
+  const p = getValeStockSchema.parse(input);
+  assertStoreAccess(ctx, p.storeId);
+
+  const { data, error } = await ctx.db
+    .from('inventory')
+    .select('product_id, quantity')
+    .eq('store_id', p.storeId)
+    .in('product_id', p.productIds);
+
+  if (error) throw queryError(error, 'No se pudo consultar el stock de los productos');
+  const rows = (data as Array<{ product_id: string; quantity: number | string }>) || [];
+  const stockMap = new Map<string, number>();
+  for (const row of rows) {
+    stockMap.set(row.product_id, (stockMap.get(row.product_id) ?? 0) + Number(row.quantity ?? 0));
+  }
+  return { stock: Array.from(stockMap, ([product_id, quantity]) => ({ product_id, quantity })) };
 }

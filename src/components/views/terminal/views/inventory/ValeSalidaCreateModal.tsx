@@ -48,7 +48,7 @@ import {
   Ban,
 } from 'lucide-react';
 import { cn, formatCurrency } from '@/lib/utils';
-import { supabase } from '@/lib/supabaseClient';
+import { apiFetch } from '@/lib/api-fetch';
 import { Button } from '@/components/ui/button';
 import { BaseModal } from '@/components/ui/BaseModal';
 import { Input } from '@/components/ui/input';
@@ -225,14 +225,19 @@ export function ValeSalidaCreateModal({
           let cancelled = false;
           (async () => {
             try {
-              const { data: invRows } = await supabase
-                .from('inventory')
-                .select('product_id, quantity')
-                .eq('store_id', storeId)
-                .in('product_id', ids);
-              if (cancelled || !invRows) return;
+              // ADNEGOCIO-ARCH-INVENTORY-PILOT-004: el stock vigente se sirve
+              // server-side por la puerta del dominio (misma fuente inventory
+              // por tienda, misma agregación por producto).
+              const res = await apiFetch<{ stock: Array<{ product_id: string; quantity: number }> }>(
+                '/api/inventory/stock/vales/stock',
+                {
+                  method: 'POST',
+                  body: JSON.stringify({ storeId, productIds: ids }),
+                },
+              );
+              if (cancelled) return;
               const stockPorProducto = new Map<string, number>();
-              for (const row of invRows as Array<{ product_id: string; quantity: number | string }>) {
+              for (const row of (res.stock ?? [])) {
                 stockPorProducto.set(row.product_id, (stockPorProducto.get(row.product_id) ?? 0) + Number(row.quantity ?? 0));
               }
               setLineas(prev => prev.map(l => ({ ...l, stock: stockPorProducto.get(l.product_id) ?? 0 })));
@@ -266,15 +271,12 @@ export function ValeSalidaCreateModal({
     if (!storeId) return;
     setLoadingOrders(true);
     try {
-      const { data, error } = await supabase
-        .from('production_orders')
-        .select('id, order_number, order_type, status, customer_name')
-        .eq('store_id', storeId)
-        .in('status', ['approved', 'in_progress', 'paused'])
-        .order('created_at', { ascending: false })
-        .limit(50);
-      if (error) throw error;
-      setProductionOrders(data || []);
+      // ADNEGOCIO-ARCH-INVENTORY-PILOT-004: OTs activas server-side por la
+      // puerta del dominio — misma selección/filtro/orden/límite.
+      const res = await apiFetch<{ orders: ProductionOrder[] }>(
+        `/api/inventory/stock/vales/production-orders?storeId=${storeId}`,
+      );
+      setProductionOrders(res.orders ?? []);
     } catch {
       setProductionOrders([]);
     } finally {
@@ -295,12 +297,12 @@ export function ValeSalidaCreateModal({
     let cancelled = false;
     (async () => {
       try {
-        const { data, error } = await supabase
-          .from('production_order_items')
-          .select('id, order_id, product_id, variant_id, budgeted_qty, actual_qty')
-          .eq('order_id', productionOrderId);
-        if (error) throw error;
-        if (!cancelled) setPoItems(data || []);
+        // ADNEGOCIO-ARCH-INVENTORY-PILOT-004: items de la OT server-side por
+        // la puerta del dominio (fail-closed: la OT debe ser de la tienda).
+        const res = await apiFetch<{ items: ProductionOrderItem[] }>(
+          `/api/inventory/stock/vales/production-orders/${productionOrderId}/items?storeId=${storeId}`,
+        );
+        if (!cancelled) setPoItems(res.items ?? []);
       } catch {
         if (!cancelled) setPoItems([]);
       }

@@ -35,7 +35,7 @@ import {
   PencilLine,
 } from 'lucide-react';
 import { cn, formatCurrency, formatDate } from '@/lib/utils';
-import { supabase } from '@/lib/supabaseClient';
+import { apiFetch } from '@/lib/api-fetch';
 import { useAuthStore } from '@/store';
 import { exportSc208ForVale, type Sc208ExportOptions } from '@/lib/legal/sc208';
 import { toast } from 'sonner';
@@ -104,17 +104,15 @@ interface MovimientoVale {
 function useMovimientosVale(slipId: string | null, enabled: boolean) {
   return useQuery({
     queryKey: ['vale-salida-movimientos', slipId],
+    // ADNEGOCIO-ARCH-INVENTORY-PILOT-004: los movimientos del vale se sirven
+    // server-side por la puerta del dominio — misma selección, mismo filtro
+    // reference_id y mismo orden cronológico ascendente.
     queryFn: async () => {
-      if (!slipId) return [] as MovimientoVale[];
-      const { data, error } = await supabase
-        .from('stock_movements')
-        .select(
-          'id, created_at, movement_type, quantity_change, reference_doc, product:products(name, sku, unit_of_measure)'
-        )
-        .eq('reference_id', slipId)
-        .order('created_at', { ascending: true });
-      if (error) throw error;
-      return (data || []) as unknown as MovimientoVale[];
+      if (!slipId || !storeId) return [] as MovimientoVale[];
+      const res = await apiFetch<{ movements: MovimientoVale[] }>(
+        `/api/inventory/stock/vales/movements?slipId=${slipId}&storeId=${storeId}`,
+      );
+      return res.movements;
     },
     enabled: enabled && !!slipId,
     staleTime: 30_000,
@@ -129,6 +127,8 @@ interface ValeSalidaDetalleModalProps {
   open: boolean;
   onClose: () => void;
   vale: ValeSalidaDoc | null;
+  /** Tienda activa: la puerta de inventario exige storeId para las lecturas. */
+  storeId?: string | null;
   /** Nombre del almacén (tienda activa) para el encabezado documental. */
   storeName?: string | null;
   /** El vale completado puede devolverse (espejo de la matriz de acciones). */
@@ -142,6 +142,7 @@ export function ValeSalidaDetalleModal({
   open,
   onClose,
   vale,
+  storeId,
   storeName,
   canReverse,
   onReverse,
@@ -151,7 +152,8 @@ export function ValeSalidaDetalleModal({
   // de render (loadingMovs / errorMovs) no reducen el tipo y `next build` falla con TS18048.
   const { data: movimientos = [], isLoading: loadingMovs, error: errorMovs } = useMovimientosVale(
     vale?.id ?? null,
-    open
+    open,
+    storeId ?? null
   );
 
   // MISIÓN RESOLUCIÓN 11 — exportación SC-2-08 «Vale de Entrega o Devolución».

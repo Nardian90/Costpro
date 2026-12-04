@@ -53,7 +53,7 @@ import {
   FileSearch, FileDown,
 } from 'lucide-react';
 import { cn, formatCurrency, formatDate, touch } from '@/lib/utils';
-import { supabase } from '@/lib/supabaseClient';
+import { apiFetch } from '@/lib/api-fetch';
 import { useAuthStore } from '@/store';
 import { canViewStore } from '@/lib/roles';
 import { DocumentStatusBadge } from '@/components/ui/DocumentStatusBadge';
@@ -87,16 +87,6 @@ const STATUS_FILTER_LABELS: Record<StatusFilter, string> = {
 
 const VIEW_MODE_KEY = 'vales_salida_view_mode';
 const PAGE_SIZE = 50;
-
-/** Embeds con FK hints (dos FKs hacia profiles → desambiguación por constraint). */
-const VALE_SELECT = [
-  '*',
-  'items:issue_slip_items(*, products(name, sku, unit_of_measure))',
-  'creator:profiles!issue_slips_created_by_fkey(full_name)',
-  'voider:profiles!issue_slips_voided_by_fkey(full_name)',
-  'confirmer:profiles!issue_slips_confirmed_by_fkey(full_name)',
-  'production_orders(order_number, order_type)',
-].join(', ');
 
 // ──────────────────────────────────────────────────────────────────────────
 // Componente principal
@@ -163,18 +153,18 @@ export default function ValesSalidaView() {
   // ── Consulta RLS paginada (misma fuente de verdad, «Cargar más» real) ──
   const query = useInfiniteQuery({
     queryKey: ['vales-salida', storeId],
+    // ADNEGOCIO-ARCH-INVENTORY-PILOT-004: el listado corre server-side por la
+    // puerta del dominio (/api/inventory/stock/vales) — misma selección de
+    // embeds (VALE_SELECT vive ahora en el servidor), mismo orden cronológico
+    // descendente y misma paginación por rango. La UI ya no construye
+    // consultas Supabase.
     queryFn: async ({ pageParam }) => {
       if (!storeId) return { docs: [] as ValeSalidaDoc[], hasMore: false };
       const from = pageParam * PAGE_SIZE;
-      const { data, error } = await supabase
-        .from('issue_slips')
-        .select(VALE_SELECT)
-        .eq('store_id', storeId)
-        .order('created_at', { ascending: false })
-        .range(from, from + PAGE_SIZE - 1);
-      if (error) throw error;
-      const docs = (data || []) as unknown as ValeSalidaDoc[];
-      return { docs, hasMore: docs.length === PAGE_SIZE };
+      const res = await apiFetch<{ vales: ValeSalidaDoc[]; hasMore: boolean }>(
+        `/api/inventory/stock/vales?storeId=${storeId}&from=${from}&to=${from + PAGE_SIZE - 1}`,
+      );
+      return { docs: res.vales, hasMore: res.hasMore };
     },
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => (lastPage.hasMore ? allPages.length : undefined),
@@ -320,11 +310,13 @@ export default function ValesSalidaView() {
   const handleConfirmPending = useCallback(async (d: ValeSalidaDoc) => {
     setActionPending('confirm');
     try {
-      const { error } = await supabase.rpc('confirm_vale_salida', {
-        p_slip_id: d.id,
-        p_user_id: null,
+      // ADNEGOCIO-ARCH-INVENTORY-PILOT-004: confirmación server-side por la
+      // puerta del dominio (la RPC confirm_vale_salida conserva su transacción
+      // y locks — el navegador ya no la invoca directamente).
+      await apiFetch('/api/inventory/stock/vales/confirm', {
+        method: 'POST',
+        body: JSON.stringify({ slipId: d.id, storeId }),
       });
-      if (error) throw error;
       toast.success(`Vale ${d.slip_number} confirmado`, {
         description: 'El stock fue descontado y los movimientos quedaron registrados en el kardex.',
       });
@@ -341,17 +333,18 @@ export default function ValesSalidaView() {
       setActionPending(null);
       setConfirmTarget(null);
     }
-  }, [queryClient, detalleDoc]);
+  }, [queryClient, detalleDoc, storeId]);
 
   const handleVoidPending = useCallback(async (d: ValeSalidaDoc, motivo: string) => {
     setActionPending('void');
     try {
-      const { error } = await supabase.rpc('void_vale_salida', {
-        p_slip_id: d.id,
-        p_reason: motivo,
-        p_user_id: null,
+      // ADNEGOCIO-ARCH-INVENTORY-PILOT-004: anulación server-side por la puerta
+      // del dominio (la RPC void_vale_salida conserva su transacción — sin
+      // efecto en stock: un vale En Revisión jamás movió).
+      await apiFetch('/api/inventory/stock/vales/void', {
+        method: 'POST',
+        body: JSON.stringify({ slipId: d.id, storeId, reason: motivo }),
       });
-      if (error) throw error;
       toast.success(`Vale ${d.slip_number} anulado`, {
         description: 'El vale estaba en revisión: ningún efecto en inventario. La anulación queda en la auditoría.',
       });
@@ -364,7 +357,7 @@ export default function ValesSalidaView() {
       setActionPending(null);
       setVoidTarget(null);
     }
-  }, [queryClient, detalleDoc]);
+  }, [queryClient, detalleDoc, storeId]);
 
   const isLoading = query.isLoading;
   const queryError = query.error;
@@ -575,6 +568,7 @@ export default function ValesSalidaView() {
         open={!!detalleDoc}
         onClose={() => setDetalleDoc(null)}
         vale={detalleDoc}
+        storeId={storeId ?? null}
         storeName={storeName}
         canReverse={canActInStore}
         onReverse={v => { setDetalleDoc(null); setReverseTarget(v); }}
