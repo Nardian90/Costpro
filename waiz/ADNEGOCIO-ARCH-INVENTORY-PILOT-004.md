@@ -1,7 +1,10 @@
 # ADNEGOCIO-ARCH-INVENTORY-PILOT-004 — Vales de Salida Server-Side Gateway
 
 > Documento de continuidad en `waiz/` (copia de lectura rápida; el expediente canónico
-> vive en `docs/audits/ADNEGOCIO-ARCH-INVENTORY-PILOT-004/`). Actualizado: 2026-12-04.
+> vive en `docs/audits/ADNEGOCIO-ARCH-INVENTORY-PILOT-004/`). Actualizado: 2026-12-04 (sesión 3 —
+> recuperación y cierre del PR #1787: causa raíz E2E-INV-008 = divergencia tzdata
+> Chromium 159/Postgres 17.11 sobre America/Havana, ventana 04:00–05:00 UTC; fix =
+> reloj controlado −65 min; 116/116 + net-zero; fusión autorizada del propietario).
 
 ## Qué se hizo
 

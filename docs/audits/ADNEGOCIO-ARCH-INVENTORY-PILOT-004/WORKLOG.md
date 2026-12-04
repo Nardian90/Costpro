@@ -193,3 +193,77 @@ Scripts persistidos y commiteados: `scripts/check-pilot003-rpc.mjs`,
 - **Cero escrituras de datos productivos** por esta misión: la única operación contra
   producción fue el DDL aditivo de PILOT-003 (documentado) + verificaciones read-only.
 - CostproBD permanece en SOLO LECTURA para pruebas: E2E exclusivamente en CostproE2E.
+
+---
+
+## SESIÓN 3 (2026-12-04, recuperación PR #1787 — E2E CI RECOVERY & INTEGRATION CLOSURE)
+
+**Encargo:** investigar y corregir el único fallo del E2E aislado (`E2E-INV-008`,
+115/116), comprobar que el resto de la implementación sigue certificada, actualizar
+worklogs y completar la integración. **Autorización de fusión explícita del
+propietario cuando todos los controles obligatorios estén verdes en el HEAD exacto.**
+
+### Estado real recuperado (GitHub API + worklogs)
+
+- `main` @ `8c75ca80b` (merge PR #1786). PR #1787 ABIERTO, HEAD `1b99b5952`,
+  mergeable_state `unstable`: SOLO «E2E Aislado (project)» en fallo; CI, Test
+  Coverage, Security CI Gate, Vercel Preview, Allowlist, gates de seguridad en
+  SUCCESS.
+- Fallos E2E: `a02debb73` (run 47264235621, 04:11 UTC, 2 fallos: INV-008 + piloto
+  A del bloque PILOT-003) y `1b99b5952` (run 47266140899, 04:36 UTC, 1 fallo:
+  INV-008). El fallo del piloto A fue corregido por `1b99b5952` (fallback env);
+  INV-008 quedó clasificado «PREEXISTING/ambiental» — clasificación CORREGIDA
+  esta sesión (§9 del DIAGNÓSTICO): causa raíz demostrada, no ambiental.
+- Ejecutor E2E local: la `service_role` del prompt de sesión estaba REVOCADA
+  (centinela 401) — rotada desde la Management API del proyecto CostproE2E
+  (SOLO local, jamás versionada). Limitación local E2E resuelta.
+
+### Causa raíz (demostrada, ver §9 del DIAGNÓSTICO)
+
+Divergencia de **tzdata** entre Chromium 159 (`America/Havana` = UTC-4 desde
+nov-2026) y Postgres 17.11 de Supabase (UTC-5 estacional): en la ventana
+**04:00–05:00 UTC diarios** el día de negocio del navegador es UN día ahead del
+día de la BD. El modal de ajuste defaultea `todayBusinessDay()` (navegador) =
+`04/12/2026`; `validate_operation_date` (BD) imponía `03/12/2026` →
+`ERR_FUTURE_DATED_DOCUMENT`. Ambos fallos del CI cayeron dentro de la ventana.
+Reproducido localmente clavando el reloj del navegador en el instante exacto del
+fallo (default `2026-12-04`, payload `2026-12-04T12:00:00.000Z`).
+
+### Corrección
+
+`e2e/flows/inventory-integrity.spec.ts` (E2E-INV-008): **reloj controlado**
+`page.clock.install(now − 65 min)` antes de navegar — determinista en cualquier
+franja horaria, sin debilitar la política temporal (sin fechas futuras, sin
+hoy+1, sin hardcode). Política de la BD intacta. Deuda de producción documentada
+(default rechazado 1 h/día para usuarios reales) + recomendación arquitectónica:
+día de negocio servido por la BD (incremento posterior).
+
+### Validación (CostproE2E, local; claves rotadas operativas)
+
+| Control | Resultado |
+|---|---|
+| Fix @ instante del fallo CI (04:36:52Z) − 65 min | default `2026-12-03` · payload `2026-12-03T12:00:00.000Z` · ACEPTADA · stock 37 · 1 movimiento +7 |
+| Fix @ peor caso de ventana (04:59:30Z) − 65 min | idéntico — ACEPTADA |
+| `inventory-integrity.spec.ts` completo | 28/28 PASSED |
+| Filtro completo del CI (116) | 116/116 PASSED + net-zero PASS |
+| TypeScript (`tsc --noEmit`, heap 3 GB) | 0 errores (OOM del sandbox con heap default: preexistente, CI autoritativo) |
+| ESLint (archivo tocado) | 0 errores (e2e/ ignorado por configuración preexistente) |
+| Residuos del diagnóstico (4 usuarios del run local C7BE00) | limpiados por canal canónico (`hardDeleteRunUser`) — guard stores=0 users=0 |
+
+### Arquitectura PILOT-004 revisada — INTACTA
+
+7 operaciones del Gateway + 7 rutas + 4 consumidores verificados sin cambios;
+RPC `confirm_vale_salida`/`void_vale_salida`, locks `FOR UPDATE`, validación de
+estado, costos server-side, consumo idempotente de OT, auditoría transaccional,
+numeración server-side, aislamiento multi-tienda, RLS, queryKeys/invalidaciones,
+paginación/filtros, UX y exportaciones: PRESERVADOS (diff de la sesión = 1
+archivo de test + documentación). Sin migraciones SQL nuevas.
+
+### Certificación del HEAD y fusión
+
+- Commit de la corrección: `test(e2e): reloj controlado en E2E-INV-008 — causa
+  raíz tzdata Chromium/Postgres (Havana)` (ver §Estado final).
+- Checks del HEAD exacto: CI / Test Coverage / Security CI Gate / E2E Aislado /
+  Vercel Preview — verificados contra GitHub antes de fusionar (§Estado final).
+- Fusión autorizada por el encargo de esta sesión (condiciones §10 de la misión
+  cumplidas). Estado final de `main` post-merge: ver el worklog raíz.

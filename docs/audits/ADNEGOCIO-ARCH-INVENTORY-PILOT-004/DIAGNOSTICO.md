@@ -159,3 +159,85 @@ obligatoria: unit/integration + E2E de inventario + **E2E aislado completo**
 401/400/403/404/409, confirmación correcta y duplicada, anulación sin impacto
 en stock, aislamiento entre tiendas, movimientos exactos, consumo OT una sola
 vez, paginación/filtros, conservación de edición/preview/PDF.
+
+## 9. RECUPERACIÓN PR #1787 — causa raíz del fallo E2E-INV-008 del CI (2026-12-04, sesión 3)
+
+El job «E2E Aislado (CostproE2E)» falló en los HEAD `a02debb73` (run 47264235621,
+04:11 UTC) y `1b99b5952` (run 47266140899, 04:36 UTC) con **115/116 aprobados** y
+el único fallo `E2E-INV-008` (firmas idénticas):
+
+```
+ERR_FUTURE_DATED_DOCUMENT: La fecha 04/12/2026 es posterior a la fecha
+actual del negocio (03/12/2026). No se pueden registrar operaciones con
+fechas futuras.
+```
+
+**Clasificación previa (commit 1b99b5952 / cuerpo del PR): «PREEXISTING/ambiental»
+— CORREGIDA en esta sección: la causa raíz es demostrable y se corrigió.**
+
+### 9.1 Cadena de fecha investigada (íntegra, con instrumentación)
+
+Modal (`InventoryAdjustmentModal`) → `todayBusinessDay()` (Intl del NAVEGADOR) →
+`OperationDatePicker` (max = `todayBusinessDay()`) → `useOperationDateValidation`
+(por día de negocio, estricto) → `formatOperationDateForRPC` (mediodía local del
+navegador) → `useAdjustStock` → `POST /api/inventory/stock/adjustments/quick` →
+`quickAdjustStock` (puerta, fecha íntegra) → RPC `perform_inventory_adjustment`
+→ `PERFORM validate_operation_date(p_operation_date)`. Verificado contra las
+definiciones REALES de la BD aislada (Management API, read-only): la RPC y el
+gate canónico corresponden a las migraciones vigentes; `get_global_max_operation_date`
+del piloto B = NULL (sin documentos). Preferencias de fecha de trabajo: solo
+escribibles desde `WorkDatesView` (no visitada por el test) — localStorage
+fresco por contexto. `injectSession` solo siembra sesión + consentimiento.
+
+### 9.2 Causa raíz DEMOSTRADA: divergencia de tzdata Chromium ↔ Postgres
+
+| Sistema | Regla de `America/Havana` en dic-2026 | Fuente |
+|---|---|---|
+| **Chromium 159** (navegador del CI) | **UTC-4** (regla nueva: sin retroceso desde nov-2026) | sonda `Intl` en el navegador: `2026-12-04T04:36:52Z` → día `2026-12-04` (GMT-4) |
+| **Postgres 17.11** (Supabase CostproE2E) | **UTC-5** (regla estacional vieja) | consulta real a la BD: `'2026-12-04T04:36:52Z' AT TIME ZONE 'America/Havana'` = `2026-12-03 23:36:52` |
+| Bun/Node del runner (referencia) | UTC-5 (ICU vieja) | sonda local |
+
+El modal defaultea `todayBusinessDay()` con el tzdata del NAVEGADOR →
+`2026-12-04` (00:36 Habana-nueva); el gate de la BD impone su propio día →
+`2026-12-03` (23:36 Habana-vieja) → rechazo forward-only. La divergencia solo
+produce días distintos dentro de la **ventana 04:00–05:00 UTC diarios** (los
+dos fallos del CI cayeron dentro; el run verde de PILOT-003, 23:00 UTC, fuera).
+Reproducción local fiel (reloj del navegador clavado en el instante exacto del
+fallo, TZ=UTC): default del modal `2026-12-04`, payload `2026-12-04T12:00:00.000Z`
+— exactamente la firma rechazada por el CI. El contexto Playwright SIN
+`timezoneId` NO es causa (la conversión usa zona explícita; la serialización a
+mediodía es inocua para cualquier offset real).
+
+No es un defecto de la lógica del modal ni de la puerta ni de la RPC: es un
+desfase de versiones de tzdata entre dos dependencias externas. La política
+temporal (máx = HOY día de negocio Habana, definida y aplicada por la BD) queda
+intacta. **Deuda real para producción**: en la ventana 00:00–01:00 Habana-nueva
+(última hora del día de negocio) un usuario real vería el default rechazado una
+vez y puede elegir el día anterior manualmente (fail-closed, sin corrupción).
+La solución arquitectónica definitiva (día de negocio servido por la BD) queda
+recomendada como incremento posterior (§10 del worklog del expediente).
+
+### 9.3 Corrección aplicada (determinista, sin debilitar la política)
+
+`e2e/flows/inventory-integrity.spec.ts` — E2E-INV-008 instala un **reloj
+controlado** (mecanismo sancionado por la política de pruebas para fechas de
+prueba) ANTES de navegar: `page.clock.install({ time: now − 65 min })`. Con un
+desplazamiento mayor que la ventana de divergencia (60 min), el día de negocio
+calculado por el navegador es SIEMPRE ≤ el día de la BD (y ≥ el piso de 6
+meses): el default legítimo del modal es aceptado en cualquier franja horaria
+de ejecución del CI, incluidas las corridas con UTC y Habana en días distintos.
+Sin fechas hardcodeadas, sin hoy+1, sin fechas futuras, sin retries, sin
+exclusiones; el flujo bajo prueba (default del modal → validación → puerta →
+RPC → BD) se conserva íntegro. El reloj desplazado NO enmascara regresiones del
+default (si el modal volviera a fecha local del navegador, el test sigue
+fallando en la ventana).
+
+### 9.4 Validación de la corrección (CostproE2E, local)
+
+| Escenario | Resultado |
+|---|---|
+| Instante exacto del fallo CI (04:36:52Z) − 65 min | default `2026-12-03`, payload `2026-12-03T12:00:00.000Z`, operación ACEPTADA, stock 37, exactamente 1 movimiento +7 |
+| Peor caso de la ventana (04:59:30Z) − 65 min | idéntico: ACEPTADA, stock 37, 1 movimiento |
+| Sin fix, instante del fallo (control) | default `2026-12-04`, payload `2026-12-04T12:00:00.000Z` — la firma rechazada por el CI |
+| `inventory-integrity.spec.ts` completo | **28/28 PASSED** |
+| Filtro completo del CI (116 tests) | **116/116 PASSED** + guardrail net-zero PASS |

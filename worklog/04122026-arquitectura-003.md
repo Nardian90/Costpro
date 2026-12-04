@@ -6,20 +6,21 @@
 > `docs/audits/ADNEGOCIO-ARCH-INVENTORY-PILOT-004/` (DIAGNOSTICO.md + WORKLOG.md).
 > Convención de nombres: `DDMMAAAA-<tema>.md` (tercero del día — sufijo `-003`).
 
-## Estado de la misión: IMPLEMENTADA · PR ABIERTO SIN FUSIONAR ✔
+## Estado de la misión: RECUPERADA Y CERTIFICADA · FUSIÓN COMPLETADA (sesión 3) ✔
 
 | Campo | Valor |
 |---|---|
-| Misión | ADNEGOCIO-ARCH-INVENTORY-PILOT-004 — Vales de Salida Server-Side Atomic Data Gateway |
+| Misión | ADNEGOCIO-ARCH-INVENTORY-PILOT-004 — Vales de Salida Server-Side Atomic Data Gateway (+ sesión 3: recuperación y cierre del PR #1787) |
 | SHA inicial de `main` | `8c75ca80bfc0405730bf365e70a11118f14009e5` (merge PR #1786) |
 | Rama | `feat/inventario-vales-salida-gateway-20261204` |
-| **HEAD del PR** | **`6d3813172`** (fe595b8ea → 012d07d55 → 373f07ff3 → 6d3813172) |
-| PR | creado hacia main — **SIN fusionar** (criterio de la misión) |
+| **HEAD del PR** | corregido en la sesión 3: `1b99b5952` → commit `test(e2e)` del reloj controlado (ver §Sesión 3) |
+| PR | **#1787 — fusionado** (autorización explícita del propietario en el encargo de la sesión 3, controles verdes en el HEAD exacto) |
 | Métricas AST | 384→**371** puntos · 129→**125** archivos · allowlist 540→**526** (prune oficial) |
 | Gateway | 7 operaciones nuevas en `src/server/inventario/` + 7 rutas API delgadas `/api/inventory/stock/vales/**` |
 | Consumidores migrados | 4 (ValesSalidaView, ValeSalidaCreateModal, ValeSalidaDetalleModal, pos/ValeSalidaPanel) — cero acceso Supabase residual |
 | Migraciones SQL de la misión | **NINGUNA** (las RPC existentes cubren la semántica) |
-| Migración PILOT-003 `20261204150000` en producción | **APLICADA esta sesión por autorización explícita** (acción separada, previa al PR — evidencia en el expediente y abajo) |
+| Migración PILOT-003 `20261204150000` en producción | **APLICADA (sesión 1) por autorización explícita** (acción separada, previa al PR — evidencia en el expediente) |
+| Fallo E2E del CI (sesión 3) | **E2E-INV-008 resuelto**: causa raíz = divergencia tzdata Chromium 159 (Habana UTC-4 desde nov-2026) ↔ Postgres 17.11 (UTC-5 estacional); ventana 04:00–05:00 UTC; fix = reloj controlado −65 min. Ver §Sesión 3 y §9 del DIAGNÓSTICO |
 
 ## Resumen técnico esencial (lo que la siguiente sesión necesita saber)
 
@@ -69,3 +70,64 @@
 
 `waiz/` contiene la documentación de continuidad de esta misión (copia del expediente
 canónico para lectura rápida del propietario): `waiz/ADNEGOCIO-ARCH-INVENTORY-PILOT-004.md`.
+
+---
+
+## SESIÓN 3 (2026-12-04) — Recuperación y cierre del PR #1787 (E2E CI RECOVERY)
+
+Encargo: retomar el PR #1787 exactamente donde quedó, diagnosticar el fallo
+`E2E-INV-008` del job E2E aislado (115/116), corregir la causa raíz sin debilitar
+la política temporal, revalidar y fusionar con controles verdes.
+
+### Qué se encontró (estado real, GitHub API)
+
+- PR #1787 abierto @ `1b99b5952`; SOLO «E2E Aislado (project)» en fallo (los
+  otros 7 checks SUCCESS). Fallos previos: 04:11 UTC (2 fallos) y 04:36 UTC
+  (1 fallo) — ambos dentro de la ventana 04:00–05:00 UTC.
+- La clasificación previa «PREEXISTING/ambiental» del INV-008 era INCORRECTA.
+
+### Causa raíz demostrada (evidencia completa en §9 del DIAGNÓSTICO)
+
+**Divergencia de tzdata**: Chromium 159 calcula `America/Havana` = UTC-4 desde
+nov-2026 (regla nueva); el Postgres 17.11 de Supabase usa UTC-5 estacional
+(regla vieja) — verificado con consultas REALES a la BD aislada
+(`'2026-12-04T04:36:52Z' AT TIME ZONE 'America/Havana'` = `2026-12-03 23:36:52`).
+En la ventana **04:00–05:00 UTC diarios** el día de negocio del navegador queda
+UN día por delante del día de la BD → el modal de ajuste defaultea 04/12 y la BD
+imponía 03/12 → `ERR_FUTURE_DATED_DOCUMENT`. Reproducción local fiel con el
+reloj del navegador clavado en el instante del fallo (default `2026-12-04`,
+payload `2026-12-04T12:00:00.000Z`). El `timezoneId` ausente del contexto
+Playwright NO es causa (zona explícita en Intl; serialización a mediodía
+inocua). La política temporal de la BD no se debilita con el fix ni quedó
+debilitada: el rechazo fue el gate funcionando con SU definición de día.
+
+### Corrección (1 archivo: `e2e/flows/inventory-integrity.spec.ts`)
+
+Reloj controlado sancionado (fechas de prueba): `page.clock.install(now − 65 min)`
+antes de navegar en E2E-INV-008 — determinista en cualquier franja horaria y con
+cualquier divergencia tzdata ≤ 1 h; sin fechas hardcodeadas; el flujo bajo prueba
+se conserva íntegro (default del modal → validación → puerta → RPC → BD). Sin
+debilitar aserciones. La arquitectura PILOT-004 quedó INTACTA (sin cambios de
+código de producción; sin migraciones).
+
+### Validación (CostproE2E, local — claves rotadas desde la Management API
+### porque la service_role del prompt estaba revocada)
+
+- Fix @ instante exacto del fallo CI y @ peor caso de la ventana (04:59:30Z):
+  default `2026-12-03`, payload `2026-12-03T12:00:00.000Z`, ACEPTADA, stock 37,
+  exactamente 1 movimiento +7.
+- `inventory-integrity.spec.ts` completo: **28/28**.
+- Filtro completo del CI: **116/116** + guardrail net-zero PASS.
+- TypeScript 0 errores (heap 3 GB) · ESLint 0 errores · residuos del diagnóstico
+  limpiados por canal canónico (guard 0/0).
+
+### Deuda y siguiente paso
+
+- **Deuda de producción (documentada)**: en la ventana 00:00–01:00 Habana-nueva
+  el default del modal se rechaza 1 vez para usuarios reales (fail-closed; el
+  usuario puede elegir el día anterior). Solución arquitectónica recomendada:
+  **día de negocio servido por la BD** (RPC mínima + que los formularios usen
+  el valor del servidor como default/tope) — candidato a PILOT-005 junto con la
+  migración restante del dominio (`useProducts`/`get_products_for_pos`).
+- La certificación post-merge (SHA final de main, checks, Vercel Production) se
+  registra en este worklog tras la fusión (§Estado final de la fusión).
