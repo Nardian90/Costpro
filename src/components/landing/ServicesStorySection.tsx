@@ -263,16 +263,19 @@ export default function ServicesStorySection() {
         />
       </div>
 
-      {/* Header */}
+      {/* Header — FINAL-POLISH-004 escena 04: UNA SOLA PLATAFORMA */}
       <div className="max-w-5xl mx-auto px-6 pt-24 pb-8 text-center">
         <motion.p
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="text-xs sm:text-sm font-bold uppercase tracking-[0.25em] text-emerald-400/60 mb-4"
+          className="mb-4 flex items-center justify-center gap-3 text-xs font-bold uppercase tracking-[0.25em] sm:text-sm"
         >
-          ADNegocio · Plataforma integral
+          <span className="inline-block h-px w-8 bg-gradient-to-r from-transparent to-[#22c55e]" aria-hidden="true" />
+          <span className="font-mono tabular-nums text-[#22c55e]">04</span>
+          <span className="text-white/45">/ Una sola plataforma</span>
+          <span className="inline-block h-px w-8 bg-gradient-to-l from-transparent to-[#22c55e]" aria-hidden="true" />
         </motion.p>
         <motion.h2
           initial={{ opacity: 0, y: 30 }}
@@ -281,9 +284,9 @@ export default function ServicesStorySection() {
           transition={{ duration: 0.7, delay: 0.1 }}
           className="text-4xl sm:text-6xl font-black text-white tracking-tight mb-4"
         >
-          Todo lo que tu negocio necesita.
+          No es un POS, ni una ficha de costo,
           <br />
-          <span className="text-white/40">Nada que no necesite.</span>
+          <span className="text-white/40">ni una herramienta de inventario.</span>
         </motion.h2>
         <motion.p
           initial={{ opacity: 0, y: 20 }}
@@ -292,8 +295,7 @@ export default function ServicesStorySection() {
           transition={{ duration: 0.6, delay: 0.2 }}
           className="text-base sm:text-lg text-white/50 max-w-2xl mx-auto"
         >
-          Desde la gestión multi-tienda hasta la vitrina digital. Desde el inventario hasta el punto de venta.
-          Una sola plataforma para gestionar todo tu negocio y darle presencia online a cada tienda.
+          Es una plataforma de gestión integrada: cada área de trabajo se conecta con las demás y la operación completa queda documentada. Esto es ADNegocio funcionando — interfaz real, datos de demostración.
         </motion.p>
       </div>
 
@@ -320,8 +322,10 @@ export default function ServicesStorySection() {
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             {/* FIX-ENTRY (2026-09-20): CTA intermedio alineado al camino B (Ficha de
-                Costo) — única conversión intermedia; «Entrar a ADNegocio» vive solo en
-                el selector del hero (cada CTA con una función distinta). */}
+                Costo) — única conversión intermedia. FINAL-POLISH-004: junto a la
+                presentación de la plataforma se añade la DEMOSTRACIÓN (escena 05
+                del mandato: la demo vive después de explicar qué hace ADNegocio)
+                vía el evento 'open-demo' del orquestador. */}
             <a
               href="/fc/"
               onClick={(e) => {
@@ -332,12 +336,14 @@ export default function ServicesStorySection() {
             >
               Crear ficha de costo gratis
             </a>
-            <a
-              href="#features"
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('open-demo'))}
               className="px-8 py-3.5 rounded-xl border border-white/[0.08] bg-white/[0.03] text-white text-sm font-bold hover:bg-white/[0.06] transition-all"
+              aria-label="Ver la demostración de ADNegocio"
             >
-              Ver funciones
-            </a>
+              Ver la demostración
+            </button>
           </div>
         </motion.div>
       </div>

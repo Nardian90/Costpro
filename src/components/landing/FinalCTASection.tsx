@@ -7,11 +7,10 @@ import { MessageCircle } from "lucide-react";
 import { BrandWordmark } from "./BrandWordmark";
 
 /**
- * FinalCTASection (ADN-BRAND-REBUILD-001) — cierre visual del landing.
- * Composición de la misión §5:
- *   «Tu negocio merece una visión completa.»
- *   ADNegocio.
- *   Acceso a la plataforma.
+ * FinalCTASection (ADN-BRAND-REBUILD-001 → FINAL-POLISH-004) — cierre del
+ * landing (ESCENA 06 · SIEMPRE EN CONTROL):
+ *   «Empieza a gestionar tu negocio con ADNegocio.»
+ *   Botón para iniciar — única denominación de acceso (Iniciar).
  */
 
 interface FinalCTASectionProps {
@@ -31,7 +30,20 @@ export default function FinalCTASection({ onOpenDemo, onSignup, compact = false 
   return (
     <section className={`${compact ? 'py-12 sm:py-14' : 'py-28'} px-4`}>
       <div className={`max-w-2xl mx-auto text-center ${compact ? 'space-y-3' : ''}`}>
-        {/* Cierre — titular editorial */}
+        {/* Cierre — llamada a la acción aprobada (misión §5 escena 06) */}
+        <motion.p
+          initial={noAnim ? false : { opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5, delay: 0.05 }}
+          className="flex items-center justify-center gap-3 font-mono text-[10px] uppercase tracking-[0.32em] text-white/45 sm:text-[11px]"
+        >
+          <span className="inline-block h-px w-8 bg-gradient-to-r from-transparent to-[#22c55e]" aria-hidden="true" />
+          <span className="text-[#22c55e]">06</span>
+          <span>/</span>
+          <span>Siempre en control</span>
+          <span className="inline-block h-px w-8 bg-gradient-to-l from-transparent to-[#22c55e]" aria-hidden="true" />
+        </motion.p>
         <motion.h2
           initial={noAnim ? false : { opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -39,9 +51,9 @@ export default function FinalCTASection({ onOpenDemo, onSignup, compact = false 
           transition={{ duration: 0.5, delay: 0.1 }}
           className={`text-3xl md:text-5xl font-black tracking-tight ${compact ? 'mb-4' : 'mb-6'} leading-[1.08] text-white font-[family-name:var(--font-space-grotesk)]`}
         >
-          Tu negocio merece
+          Empieza a gestionar
           <br />
-          <span className="text-[#22c55e]">una visión completa.</span>
+          tu negocio con
         </motion.h2>
 
         {/* Marca */}
@@ -52,7 +64,7 @@ export default function FinalCTASection({ onOpenDemo, onSignup, compact = false 
           transition={{ duration: 0.5, delay: 0.2 }}
           className={`${compact ? 'mb-6' : 'mb-10'}`}
         >
-          <BrandWordmark className="text-xl sm:text-2xl font-bold tracking-tight font-[family-name:var(--font-space-grotesk)]" />
+          <BrandWordmark className="text-2xl sm:text-3xl font-bold tracking-tight font-[family-name:var(--font-space-grotesk)]" />
         </motion.div>
 
         {/* Acceso a la plataforma */}
@@ -63,13 +75,13 @@ export default function FinalCTASection({ onOpenDemo, onSignup, compact = false 
           transition={{ duration: 0.5, delay: 0.3 }}
           className="flex flex-col sm:flex-row gap-4 justify-center"
         >
-          {/* Acceso principal */}
+          {/* Acceso principal — denominación ÚNICA (Iniciar, misión §4.4) */}
           <Button
             size="lg"
             onClick={onSignup}
-            className="bg-gradient-to-r from-[#15803d] to-[#166534] text-white font-medium hover:from-[#166534] hover:to-[#14532d] shadow-lg shadow-green-500/20 transition-all duration-200 hover:shadow-green-500/30 w-full sm:w-auto px-8 min-h-[48px]"
+            className="bg-[#22c55e] text-[#05070A] font-bold hover:bg-[#4ade80] shadow-lg shadow-green-500/25 transition-all duration-200 hover:shadow-green-500/35 w-full sm:w-auto px-9 min-h-[48px] rounded-full focus-visible:ring-2 focus-visible:ring-[#22c55e]/70"
           >
-            Acceder a la plataforma
+            Iniciar
           </Button>
 
           {/* Secundario — conocer el producto sin registro */}
@@ -77,7 +89,7 @@ export default function FinalCTASection({ onOpenDemo, onSignup, compact = false 
             size="lg"
             variant="outline"
             onClick={onOpenDemo}
-            className="border-white/[0.12] text-white/80 hover:text-white hover:bg-white/[0.06] hover:border-white/[0.2] transition-all duration-200 w-full sm:w-auto px-8 min-h-[48px]"
+            className="border-white/[0.12] text-white/80 hover:text-white hover:bg-white/[0.06] hover:border-white/[0.2] transition-all duration-200 w-full sm:w-auto px-9 min-h-[48px] rounded-full"
           >
             <span className="inline-flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />

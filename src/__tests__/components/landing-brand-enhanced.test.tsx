@@ -188,17 +188,16 @@ describe('ADN-BRAND-REBUILD-001 — BrandWordmark', () => {
   });
 
   it('contrato ADN-LANDING-FINAL-POLISH-003: pieza de problemas ESTÁTICA y máscara de la «g»', () => {
-    // ADN-ENHANCED-AMBIENT-001 (PARTE 1): la pieza editorial N.01–N.04 se
-    // TRASLADÓ del hero a PathsSection (segunda presentación) — misma pieza
-    // estática (sin DriftFragment: la coreografía de salida del Acto 1
-    // desaparece con la reubicación), sin framer-motion.
-    const paths = read('src/components/landing/PathsSection.tsx');
-    expect(paths).toContain('ProblemsEditorialScene');
-    expect(paths).not.toContain('DriftFragment');
-    expect(paths).not.toContain('exitProgress');
+    // FINAL-POLISH-004 (§4): la pieza editorial N.01–N.04 vive en
+    // ProblemSection (escena 01, segunda presentación) — sin DriftFragment y
+    // sin exitProgress; en flujo las rotaciones se asientan con el scroll.
+    const problem = read('src/components/landing/ProblemSection.tsx');
+    expect(problem).toContain('ProblemsEditorialScene');
+    expect(problem).not.toContain('DriftFragment');
+    expect(problem).not.toContain('exitProgress');
     // Los cuatro problemas reales siguen presentes, cada uno con identidad
     for (const label of ['ventas en', 'inventario', 'a ojo', 'deudas']) {
-      expect(paths).toContain(label);
+      expect(problem).toContain(label);
     }
     // ADN-LANDING-LOCK-002: la pieza de problemas y el titular monumental ya
     // NO viven en el hero (primera presentación minimalista).
@@ -209,31 +208,30 @@ describe('ADN-BRAND-REBUILD-001 — BrandWordmark', () => {
     expect(hero).not.toContain('function HeroHeadline');
     // La apertura monumental de la segunda presentación (con la descendente
     // de la «g» en «negocio») conserva la máscara de tinta como clase de
-    // seguridad tipográfica en PathsSection.
-    const pathsSecond = read('src/components/landing/PathsSection.tsx');
-    expect(pathsSecond).toContain('Menos malabares');
-    expect(pathsSecond).toContain('más negocio');
+    // seguridad tipográfica en ProblemSection.
+    expect(problem).toContain('Menos malabares');
+    expect(problem).toContain('más negocio');
     // §4 (raíz): el SVG AdnWordmark declara caja de tinta con descendente
     const brand = read('src/components/brand/AdnBrand.tsx');
     expect(brand).toContain('WORDMARK_INK_TOP');
     expect(brand).toContain('WORDMARK_INK_BOTTOM');
   });
 
-  it('contrato de fuente: los caminos viven en PathsSection con los MISMOS testids y handlers', () => {
-    // ADN-ENHANCED-AMBIENT-001 (PARTE 1): los caminos viven en PathsSection
-    // con los MISMOS testids, handlers y recuperaciones reales; el hero
-    // conserva su CTA principal (entrarACostpro) y el buscador ⌘K.
-    const paths = read('src/components/landing/PathsSection.tsx');
+  it('contrato de fuente: los caminos viven en PathsAccessSection con los MISMOS testids y handlers', () => {
+    // FINAL-POLISH-004 (§4.4): los caminos pasan a la escena 05
+    // (PathsAccessSection) con los MISMOS testids, handlers y recuperaciones
+    // reales; el hero conserva su CTA principal (entrarACostpro).
+    const access = read('src/components/landing/PathsAccessSection.tsx');
     // Los testids viajan en el array de datos PATHS (data-testid={p.testid})
-    expect(paths).toContain("testid: 'path-ficha-costo'");
-    expect(paths).toContain("testid: 'path-costpro'");
-    expect(paths).toContain("testid: 'path-demo'");
+    expect(access).toContain("testid: 'path-ficha-costo'");
+    expect(access).toContain("testid: 'path-costpro'");
+    expect(access).toContain("testid: 'path-demo'");
     // Los caminos conservan la recuperación real de sesión (sin recargas;
     // entrarACostpro → auth-recovery, ficha → fcEntry — mismos módulos del hero)
-    expect(paths).toContain('entrarACostpro');
-    expect(paths).toContain('enterFichaDeCosto');
-    expect(paths).toContain("from '@/lib/auth-recovery'");
-    expect(paths).toContain("from '@/lib/fcEntry'");
+    expect(access).toContain('entrarACostpro');
+    expect(access).toContain('enterFichaDeCosto');
+    expect(access).toContain("from '@/lib/auth-recovery'");
+    expect(access).toContain("from '@/lib/fcEntry'");
     // ADN-LANDING-LOCK-002 (§3.1/§3.2): el hero conserva el CTA de entrada
     // real (entrarACostpro → login existente) y NADA más: sin buscador
     // ⌘K en la primera presentación minimalista (moverlo sería reintroducirlo).
@@ -244,14 +242,15 @@ describe('ADN-BRAND-REBUILD-001 — BrandWordmark', () => {
     expect(hero).not.toContain('data-testid="hero-search"');
   });
 
-  it('contrato ADN-ENHANCED-AMBIENT-001: segunda presentación registrada en cine y flujo', () => {
-    // El registro cinematográfico contiene la escena de caminos del capítulo 0
+  it('contrato ADN-ENHANCED-AMBIENT-001/FINAL-POLISH-004: escenas registradas en cine y flujo', () => {
+    // El registro cinematográfico contiene la escena del problema (cap. 0)
     const registry = read('src/components/landing/cinema/sceneRegistry.tsx');
     expect(registry).toContain('chapter: 0');
     expect(registry).toContain("inKind: 'sweep'");
-    // LandingPage la inyecta con props vivas en AMBOS modos
+    // LandingPage inyecta el problema y los caminos con props vivas en AMBOS modos
     const landing = read('src/app/LandingPage.tsx');
-    expect(landing).toContain('PathsSection');
+    expect(landing).toContain('ProblemSection');
+    expect(landing).toContain('PathsAccessSection');
     expect(landing).toContain('variant="scene"');
     expect(landing).toContain('variant="flow"');
   });

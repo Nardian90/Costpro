@@ -18,7 +18,11 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { Check, Minus, MessageCircle, Sparkles, type LucideIcon } from 'lucide-react';
+import {
+  Check, Minus, MessageCircle, Sparkles,
+  Calculator, CreditCard, FileText, Package, ShoppingCart, TrendingUp,
+  type LucideIcon,
+} from 'lucide-react';
 import { BrandWordmark } from '../BrandWordmark';
 import FeatureVisual from '../FeatureVisual';
 import { pricingPlans, comparisonRows } from '../data';
@@ -62,30 +66,91 @@ export function SceneFrame({
   );
 }
 
-/* ── Capítulo 2 · apertura tipográfica ───────────────────────────────────── */
+/* ── Escena 02 · TODO CONECTADO (apertura del capítulo Plataforma) ────────
+   MISIÓN FINAL-POLISH-004 §5 ESCENA 02: presentar la idea de que las
+   operaciones dejan de estar aisladas. Las seis áreas reales orbitan el
+   núcleo ADN — la red visual que continúa la composición orbital del hero
+   (continuidad conceptual modelo→plataforma). Sin diagramas técnicos:
+   chips editoriales conectados por hairlines a un nodo central. */
 
-export function SceneOpener() {
+const CONECTADO_AREAS: ReadonlyArray<{ icon: LucideIcon; label: string; angle: number }> = [
+  { icon: ShoppingCart, label: 'Ventas', angle: -90 },
+  { icon: Package, label: 'Inventario', angle: -30 },
+  { icon: Calculator, label: 'Costos', angle: 30 },
+  { icon: CreditCard, label: 'Caja', angle: 90 },
+  { icon: FileText, label: 'Documentación', angle: 150 },
+  { icon: TrendingUp, label: 'Gestión financiera', angle: 210 },
+];
+
+/** Chip orbital en una circunferencia (porcentaje sobre el contenedor). */
+function orbitPosition(angleDeg: number, radiusPct = 42): { left: string; top: string } {
+  const rad = (angleDeg * Math.PI) / 180;
+  const x = 50 + Math.cos(rad) * radiusPct;
+  const y = 50 + Math.sin(rad) * radiusPct;
+  return { left: `${x}%`, top: `${y}%` };
+}
+
+export function SceneConectado() {
   return (
     <SceneFrame>
-      <div className="grid grid-cols-12 items-center gap-6">
-        <div className="col-span-12 lg:col-span-9">
-          <ChapterChip chapter="02" label="Plataforma" />
-          <h2 className="mt-6 font-[family-name:var(--font-space-grotesk)] text-[clamp(2.4rem,5.2vw,4.6rem)] font-black leading-[1.02] tracking-tight text-white">
-            Todo lo que tu negocio necesita.
+      <div className="grid grid-cols-12 items-center gap-8">
+        <div className="col-span-12 lg:col-span-7">
+          <ChapterChip chapter="02" label="Todo conectado" />
+          <h2 className="mt-6 font-[family-name:var(--font-space-grotesk)] text-[clamp(2.2rem,4.6vw,4.2rem)] font-black leading-[1.02] tracking-tight text-white">
+            Las operaciones dejan
             <br />
-            <span className="text-white/40">Nada que no necesite.</span>
+            de estar <span className="text-[#22c55e]">aisladas.</span>
           </h2>
           <p className="mt-7 max-w-2xl text-[clamp(0.95rem,1.25vw,1.15rem)] leading-relaxed text-white/55">
-            Desde la gestión multi-tienda hasta la vitrina digital. Desde el
-            inventario hasta el punto de venta. Una sola plataforma para
-            gestionar todo tu negocio y darle presencia online a cada tienda.
+            Ventas, inventario, costos, caja, documentación y gestión financiera
+            comparten la misma base: lo que se registra en un área alimenta a
+            las demás — sin duplicar capturas ni reconciliar hojas.
           </p>
         </div>
-        {/* Número fantasma del capítulo — estructura tipográfica, no decoración */}
-        <div className="hidden select-none justify-end lg:col-span-3 lg:flex" aria-hidden="true">
-          <span className="font-[family-name:var(--font-space-grotesk)] text-[clamp(7rem,14vw,13rem)] font-black leading-none text-transparent [-webkit-text-stroke:1px_rgba(34,197,94,0.28)]">
-            02
-          </span>
+        {/* Red orbital — las áreas reales alrededor del núcleo (continuidad
+            con las órbitas del hero) */}
+        <div className="hidden lg:col-span-5 lg:flex justify-center" aria-hidden="true">
+          <div className="relative aspect-square w-full max-w-[400px] [@media(max-height:760px)]:max-w-[320px]">
+            {/* Órbita exterior punteada (rotación lenta, propia del landing) */}
+            <div className="absolute inset-[6%] rounded-full border border-dashed border-white/[0.10] adn-orbit-slow motion-reduce:animate-none" />
+            {/* Radios — hairlines del núcleo a cada chip */}
+            <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full">
+              {CONECTADO_AREAS.map((area) => {
+                const pos = orbitPosition(area.angle);
+                return (
+                  <line
+                    key={area.label}
+                    x1="50" y1="50" x2={pos.left.replace('%', '')} y2={pos.top.replace('%', '')}
+                    stroke="rgba(34,197,94,0.22)"
+                    strokeWidth="0.4"
+                  />
+                );
+              })}
+            </svg>
+            {/* Núcleo central — el mismo lenguaje del modelo 3D */}
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+              <div className="flex h-[74px] w-[74px] items-center justify-center rounded-full border border-[#22c55e]/45 bg-[#05070A] shadow-[0_0_36px_rgba(34,197,94,0.25)]">
+                <span className="font-[family-name:var(--font-space-grotesk)] text-base font-black tracking-tight">
+                  <span className="text-[#22c55e]">ADN</span><span className="text-white/85">.</span>
+                </span>
+              </div>
+            </div>
+            {/* Chips orbitando */}
+            {CONECTADO_AREAS.map((area) => {
+              const pos = orbitPosition(area.angle);
+              const Icon = area.icon;
+              return (
+                <div
+                  key={area.label}
+                  className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border border-white/[0.09] bg-white/[0.03] py-1.5 pl-2 pr-3.5 backdrop-blur-sm"
+                  style={pos}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0 text-[#22c55e]" strokeWidth={1.6} />
+                  <span className="whitespace-nowrap text-[11px] font-semibold text-white/80">{area.label}</span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
     </SceneFrame>
@@ -221,7 +286,7 @@ export function SceneSecurityCta({
           <IconTileVisual icon={data.icon} label={data.description} />
         </div>
         <div className="col-span-12 lg:col-span-5">
-          <ChapterChip chapter="02" label="Plataforma" />
+          <ChapterChip chapter="04" label="Una sola plataforma" />
           <p className="mt-6 font-mono text-[11px] font-bold tracking-[0.3em] text-white/30">
             {data.index} / {data.total}
           </p>
@@ -270,7 +335,7 @@ export interface FeatureArea {
 export function SceneFeatures({
   areas,
   chapter = '03',
-  chapterLabel = 'Funcionalidades',
+  chapterLabel = 'Herramientas para operar',
 }: {
   areas: FeatureArea[];
   chapter?: string;
@@ -319,6 +384,27 @@ export function SceneFeatures({
           </div>
         ))}
       </div>
+
+      {/* MISIÓN FINAL-POLISH-004 §4.4 — el recurso independiente de valor vive
+          en esta escena: la Ficha de Costo gratuita (Res. 148/2023), integrada
+          como fila de cierre del índice — no como tarjeta dominante. */}
+      <div className="cin-stagger mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#22c55e]/25 bg-[#22c55e]/[0.05] px-4 py-3">
+        <p className="min-w-0 text-[clamp(0.78rem,0.9vw,0.88rem)] text-white/70">
+          <span className="font-bold text-white">Ficha de Costo gratis</span>
+          <span className="text-white/45"> — pruébala sin instalar nada, con tu cuenta de Google o como invitado.</span>
+        </p>
+        <a
+          href="/fc/"
+          onClick={(e) => {
+            e.preventDefault();
+            enterFichaDeCosto(() => window.dispatchEvent(new CustomEvent('open-login')));
+          }}
+          className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-full bg-[#22c55e] px-5 text-xs font-bold text-[#05070A] transition-all hover:bg-[#4ade80] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/70"
+          aria-label="Crear una ficha de costo gratis"
+        >
+          Crear ficha gratis
+        </a>
+      </div>
     </SceneFrame>
   );
 }
@@ -326,8 +412,8 @@ export function SceneFeatures({
 /* ── Capítulo 4 · planes ─────────────────────────────────────────────────── */
 
 export function ScenePricing({
-  chapter = '04',
-  chapterLabel = 'Precios',
+  chapter = '05',
+  chapterLabel = 'Empieza a explorar',
   onSignup,
 }: {
   chapter?: string;
@@ -438,8 +524,8 @@ export function ScenePricing({
 /* ── Capítulo 4 · comparativa ────────────────────────────────────────────── */
 
 export function SceneComparison({
-  chapter = '04',
-  chapterLabel = 'Precios',
+  chapter = '05',
+  chapterLabel = 'Empieza a explorar',
 }: {
   chapter?: string;
   chapterLabel?: string;
@@ -525,8 +611,8 @@ export function SceneComparison({
 /* ── Capítulo 5 · cierre ─────────────────────────────────────────────────── */
 
 export function SceneCierre({
-  chapter = '05',
-  chapterLabel = 'Ayuda',
+  chapter = '06',
+  chapterLabel = 'Siempre en control',
   onSignup,
   onOpenDemo,
 }: {
@@ -541,26 +627,28 @@ export function SceneCierre({
         <div className="flex justify-center">
           <ChapterChip chapter={chapter} label={chapterLabel} />
         </div>
+        {/* MISIÓN FINAL-POLISH-004 §5 ESCENA 06 — la llamada a la acción
+            aprobada, sin promesas comerciales sin soporte */}
         <h2 className="mt-7 font-[family-name:var(--font-space-grotesk)] text-[clamp(2rem,4vw,3.4rem)] font-black leading-[1.08] tracking-tight text-white">
-          Tu negocio merece
+          Empieza a gestionar
           <br />
-          <span className="text-[#22c55e]">una visión completa.</span>
+          <span className="text-[#22c55e]">tu negocio</span> con
         </h2>
-        <div className="mt-5">
-          <BrandWordmark className="font-[family-name:var(--font-space-grotesk)] text-xl font-bold tracking-tight sm:text-2xl" />
+        <div className="mt-4">
+          <BrandWordmark className="font-[family-name:var(--font-space-grotesk)] text-2xl font-bold tracking-tight sm:text-3xl" />
         </div>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <button
             type="button"
             onClick={onSignup}
-            className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl bg-[#22c55e] px-8 text-sm font-bold text-[#05070A] shadow-[0_10px_36px_rgba(34,197,94,0.22)] transition-all hover:bg-[#4ade80] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/70"
+            className="inline-flex min-h-[50px] items-center justify-center gap-2 rounded-full bg-[#22c55e] px-9 text-sm font-bold text-[#05070A] shadow-[0_10px_36px_rgba(34,197,94,0.22)] transition-all hover:bg-[#4ade80] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/70"
           >
-            Entrar a la plataforma
+            Iniciar
           </button>
           <button
             type="button"
             onClick={onOpenDemo}
-            className="inline-flex min-h-[50px] items-center justify-center rounded-xl border border-white/[0.14] px-8 text-sm font-semibold text-white/85 transition-all hover:border-white/25 hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+            className="inline-flex min-h-[50px] items-center justify-center rounded-full border border-white/[0.14] px-9 text-sm font-semibold text-white/85 transition-all hover:border-white/25 hover:bg-white/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
           >
             Ver demostración
           </button>

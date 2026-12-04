@@ -3,39 +3,49 @@
 /**
  * sceneRegistry — ADN-LANDING-TRUE-FULLPAGE-EXPERIENCE-006
  * ============================================================================
- * Registro de las 16 escenas / 5 capítulos del escenario cinematográfico.
- * (ADN-ENHANCED-AMBIENT-001: el capítulo INICIO gana su segunda presentación
- * — los cuatro malabares + los tres caminos, trasladados del hero.)
+ * Registro de las 17 escenas / 5 capítulos del escenario cinematográfico.
+ * (FINAL-POLISH-004: reorganización narrativa — la misma experiencia en 7
+ * presentaciones editoriales 00–06 repartidas en los 5 capítulos/actos que
+ * mantiene el contrato E2E del paginador.)
  *
- * NARRATIVA (misión 006 §7): «Del caos del negocio al control de una empresa
- * conectada». El capítulo 2 (Plataforma) despliega la historia completa del
- * producto en subescenas — todo el contenido real del landing (los mismos
- * textos y capturas de las secciones de flujo) está coreografiado; nada se
- * recorta y nada se inventa.
+ * NARRATIVA (misión FINAL-POLISH-004 §5): «Identidad → Problema →
+ * Transformación → Herramientas → Plataforma → Acceso → Ayuda».
+ *   s0  ESCENA 00 · IDENTIDAD          (cap. 1 — hero, contenido vivo)
+ *   s1  ESCENA 01 · DISPERSIÓN→CONTROL (cap. 1 — ProblemSection, contenido vivo)
+ *   s2  ESCENA 02 · «Todo conectado»     (cap. 2 — apertura + red orbital)
+ *   s3-5  historias del ecosistema (multi-tienda · catálogo · vitrina)
+ *   s6  ESCENA 03 · HERRAMIENTAS       (cap. 3 — índice + Ficha de Costo)
+ *   s7-11 historias de operación (inventario · POS · costos · reportes · seguridad)
+ *   s12 ESCENA 05 · EMPIEZA A EXPLORAR (cap. 4 — los 3 caminos, contenido vivo)
+ *   s13-14 planes + comparativa (escena 05 continúa)
+ *   s15 ESCENA 06 · AYUDA              (cap. 5 — FAQ, contenido vivo)
+ *   s16 ESCENA 06 · CIERRE             (cap. 5 — «Empieza a gestionar…»)
  *
- * TRANSICIONES (§6 — cada segmento con identidad propia):
+ * TRANSICIONES (cada segmento con identidad propia):
  *   s0→s1  sweep  — la línea ADN barre el escenario; el caos del hero se
- *                   recoge (coreografía interna) y abre el capítulo 2.
- *   s1→s2  push   — cinta vertical: la apertura asciende y llega Administra.
- *   s2→s3  depth  — profundidad: el panel se aleja y el catálogo se acerca.
- *   s3→s4  mask   — cortina: la vitrina se revela como un escaparate.
- *   s4→s5  push   — el inventario entra empujando la vitrina.
- *   s5→s6  depth  — el POS surge hacia la cámara.
- *   s6→s7  sweep  — la línea ADN conecta con la estructura de costos.
- *   s7→s8  mask   — los reportes se descubren como un informe que se abre.
- *   s8→s9  push   — el cierre del capítulo (seguridad + CTA) entra.
- *   s9→s10 typo   — cambio de CAPÍTULO: salida tipográfica hacia la cámara y
- *                   entrada escalonada del índice de funcionalidades.
- *   s10→s11 depth — los planes se acercan.
- *   s11→s12 mask  — la comparativa se despliega como una cortina.
- *   s12→s13 sweep — la línea ADN conduce a la ayuda.
- *   s13→s14 push  — el cierre final entra en el escenario.
+ *                   recoge y abre la mesa de edición del problema.
+ *   s1→s2  sweep  — del problema a la red conectada (continuidad del hilo).
+ *   s2→s3  push   — cinta vertical: la apertura asciende y llega Administra.
+ *   s3→s4  depth  — profundidad: el panel se aleja y el catálogo se acerca.
+ *   s4→s5  mask   — cortina: la vitrina se revela como un escaparate.
+ *   s5→s6  typo   — cambio de CAPÍTULO: salida tipográfica hacia la cámara y
+ *                   entrada escalonada del índice de herramientas.
+ *   s6→s7  push   — el inventario entra tras el índice.
+ *   s7→s8  depth  — el POS surge hacia la cámara.
+ *   s8→s9  sweep  — la línea ADN conecta con la estructura de costos.
+ *   s9→s10 mask   — los reportes se descubren como un informe que se abre.
+ *   s10→s11 push  — el cierre del capítulo (seguridad + CTA) entra.
+ *   s11→s12 sweep — del recorrido a los caminos de entrada (cap. 4).
+ *   s12→s13 depth — los planes se acercan.
+ *   s13→s14 mask  — la comparativa se despliega como una cortina.
+ *   s14→s15 sweep — la línea ADN conduce a la ayuda (cap. 5).
+ *   s15→s16 push  — el cierre final entra en el escenario.
  * ============================================================================
  */
 
 import type { CinemaSceneDef } from './CinemaStage';
 import {
-  SceneOpener,
+  SceneConectado,
   SceneStory,
   SceneSecurityCta,
   SceneFeatures,
@@ -43,7 +53,6 @@ import {
   SceneComparison,
   SceneCierre,
   StoryVisual,
-  IconTileVisual,
   type StorySceneData,
 } from './SceneContent';
 import { SECTIONS as STORY } from '../ServicesStorySection';
@@ -64,7 +73,7 @@ export function buildCinemaScenes({ onSignup, onOpenDemo, onSeeFeatures }: Build
   const multistore: StorySceneData = {
     stepBadge: 'PASO 1',
     index: '01',
-    total: '07',
+    total: '03',
     icon: s[0].icon,
     title: s[0].title,
     subtitle: s[0].subtitle,
@@ -83,7 +92,7 @@ export function buildCinemaScenes({ onSignup, onOpenDemo, onSeeFeatures }: Build
   const catalogo: StorySceneData = {
     stepBadge: 'PASO 2',
     index: '02',
-    total: '07',
+    total: '03',
     icon: s[2].icon,
     title: 'Organiza tu catálogo y tu inventario',
     subtitle: s[2].subtitle,
@@ -125,8 +134,8 @@ export function buildCinemaScenes({ onSignup, onOpenDemo, onSeeFeatures }: Build
 
   const vitrina: StorySceneData = {
     stepBadge: 'PASO 3',
-    index: '02',
-    total: '07',
+    index: '03',
+    total: '03',
     icon: s[1].icon,
     title: s[1].title,
     subtitle: s[1].subtitle,
@@ -144,8 +153,8 @@ export function buildCinemaScenes({ onSignup, onOpenDemo, onSeeFeatures }: Build
   };
 
   const inventario: StorySceneData = {
-    index: '03',
-    total: '07',
+    index: '01',
+    total: '05',
     icon: s[2].icon,
     title: s[2].title,
     subtitle: s[2].subtitle,
@@ -162,8 +171,8 @@ export function buildCinemaScenes({ onSignup, onOpenDemo, onSeeFeatures }: Build
   };
 
   const pos: StorySceneData = {
-    index: '04',
-    total: '07',
+    index: '02',
+    total: '05',
     icon: s[3].icon,
     title: s[3].title,
     subtitle: s[3].subtitle,
@@ -181,8 +190,8 @@ export function buildCinemaScenes({ onSignup, onOpenDemo, onSeeFeatures }: Build
   };
 
   const costos: StorySceneData = {
-    index: '05',
-    total: '07',
+    index: '03',
+    total: '05',
     icon: s[4].icon,
     title: s[4].title,
     subtitle: s[4].subtitle,
@@ -199,8 +208,8 @@ export function buildCinemaScenes({ onSignup, onOpenDemo, onSeeFeatures }: Build
   };
 
   const reportes: StorySceneData = {
-    index: '06',
-    total: '07',
+    index: '04',
+    total: '05',
     icon: s[5].icon,
     title: s[5].title,
     subtitle: s[5].subtitle,
@@ -218,8 +227,8 @@ export function buildCinemaScenes({ onSignup, onOpenDemo, onSeeFeatures }: Build
   };
 
   const seguridad: StorySceneData = {
-    index: '07',
-    total: '07',
+    index: '05',
+    total: '05',
     icon: s[6].icon,
     title: s[6].title,
     subtitle: s[6].subtitle,
@@ -276,59 +285,61 @@ export function buildCinemaScenes({ onSignup, onOpenDemo, onSeeFeatures }: Build
   ];
 
   return [
-    /* ── CAPÍTULO 1 · INICIO ─────────────────────────────────────────── */
+    /* ── CAPÍTULO 1 · INICIO (escenas 00-01) ─────────────────────────── */
     {
       id: 'hero',
       chapter: 0,
       content: null, // lo inyecta LandingPage (HeroSection con props vivas)
     },
-    /* ADN-ENHANCED-AMBIENT-001 (PARTE 1) — segunda presentación del INICIO:
-       los cuatro malabares (N.01–N.04) + el selector «¿Qué quieres hacer?»
-       se trasladan del hero a ESTA escena propia del capítulo 0. Contenido
-       vivo: lo inyecta LandingPage (PathsSection variant="scene").
+    /* ESCENA 01 · «DE LA DISPERSIÓN AL CONTROL» (FINAL-POLISH-004): la
+       segunda presentación deja de ser otro hero — el mensaje «Menos
+       malabares, más negocio» abre el relato y las cuatro operaciones
+       dispersas convergen hacia un solo sistema. Contenido vivo: lo inyecta
+       LandingPage (ProblemSection variant="scene").
        Transición 'sweep': la línea ADN barre el caos del hero y abre la
-       mesa de edición de caminos — continuidad narrativa «lo disperso →
-       un solo sistema». */
+       mesa de edición — continuidad narrativa «lo disperso → un solo
+       sistema». */
     {
       chapter: 0,
       inKind: 'sweep',
       content: null,
     },
-    /* ── CAPÍTULO 2 · PLATAFORMA (9 subescenas) ──────────────────────── */
+    /* ── CAPÍTULO 2 · «Todo conectado» (escena 02 + ecosistema) ────────── */
     {
       id: 'como-funciona',
       chapter: 1,
       inKind: 'sweep',
-      content: <SceneOpener />,
+      content: <SceneConectado />,
     },
-    { chapter: 1, inKind: 'push', content: <SceneStory data={multistore} /> },
-    { chapter: 1, inKind: 'depth', content: <SceneStory data={catalogo} /> },
-    { chapter: 1, inKind: 'mask', content: <SceneStory data={vitrina} /> },
-    { chapter: 1, inKind: 'push', content: <SceneStory data={inventario} /> },
-    { chapter: 1, inKind: 'depth', content: <SceneStory data={pos} /> },
-    { chapter: 1, inKind: 'sweep', content: <SceneStory data={costos} /> },
-    { chapter: 1, inKind: 'mask', content: <SceneStory data={reportes} /> },
-    {
-      chapter: 1,
-      inKind: 'push',
-      content: <SceneSecurityCta data={seguridad} onSeeFeatures={onSeeFeatures} />,
-    },
-    /* ── CAPÍTULO 3 · FUNCIONALIDADES ────────────────────────────────── */
+    { chapter: 1, inKind: 'push', content: <SceneStory data={multistore} chapter="02" chapterLabel="Todo conectado" /> },
+    { chapter: 1, inKind: 'depth', content: <SceneStory data={catalogo} chapter="02" chapterLabel="Todo conectado" /> },
+    { chapter: 1, inKind: 'mask', content: <SceneStory data={vitrina} chapter="02" chapterLabel="Todo conectado" /> },
+    /* ── CAPÍTULO 3 · HERRAMIENTAS + PLATAFORMA (escenas 03-04) ──────── */
     {
       id: 'features',
       chapter: 2,
       inKind: 'typo',
       content: <SceneFeatures areas={AREAS} />,
     },
-    /* ── CAPÍTULO 4 · PRECIOS (2 subescenas) ─────────────────────────── */
+    { chapter: 2, inKind: 'push', content: <SceneStory data={inventario} chapter="04" chapterLabel="Una sola plataforma" /> },
+    { chapter: 2, inKind: 'depth', content: <SceneStory data={pos} chapter="04" chapterLabel="Una sola plataforma" /> },
+    { chapter: 2, inKind: 'sweep', content: <SceneStory data={costos} chapter="04" chapterLabel="Una sola plataforma" /> },
+    { chapter: 2, inKind: 'mask', content: <SceneStory data={reportes} chapter="04" chapterLabel="Una sola plataforma" /> },
+    {
+      chapter: 2,
+      inKind: 'push',
+      content: <SceneSecurityCta data={seguridad} onSeeFeatures={onSeeFeatures} />,
+    },
+    /* ── CAPÍTULO 4 · ACCESO (escena 05: caminos + planes) ────────────── */
     {
       id: 'pricing',
       chapter: 3,
-      inKind: 'depth',
-      content: <ScenePricing onSignup={onSignup} />,
+      inKind: 'sweep',
+      content: null, // lo inyecta LandingPage (PathsAccessSection con props vivas)
     },
+    { chapter: 3, inKind: 'depth', content: <ScenePricing onSignup={onSignup} /> },
     { chapter: 3, inKind: 'mask', content: <SceneComparison /> },
-    /* ── CAPÍTULO 5 · AYUDA + CIERRE (2 subescenas) ──────────────────── */
+    /* ── CAPÍTULO 5 · AYUDA + CIERRE (escena 06) ──────────────────────── */
     {
       id: 'faq',
       chapter: 4,

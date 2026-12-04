@@ -27,21 +27,22 @@ test.describe('Landing Page', () => {
   });
 
   /**
-   * ADN-ENHANCED-AMBIENT-001 (PARTE 1): los tres caminos viven en la segunda
-   * presentación del landing (escena del capítulo INICIO en modo cine /
-   * bloque en flujo tras el hero). Avanza el scroll — corredor del escenario
-   * o página — hasta revelarlos; no hace clic.
+   * FINAL-POLISH-004: los tres caminos viven en la ESCENA 05 (capítulo
+   * acceso, tras la presentación de la plataforma). Avanza el scroll —
+   * corredor del escenario o página — hasta revelarlos; no hace clic.
+   * El registro ahora tiene 17 escenas: el recorrido cubre hasta el capítulo
+   * 4 con margen (5 rondas × 5 viewports = 25 paradas).
    */
   async function revealPaths(page: import('@playwright/test').Page) {
     const target = page.getByTestId('path-ficha-costo');
     // Determinista: reinicia al inicio del corredor y avanza EXACTAMENTE un
     // viewport por paso (1 escena por viewport en cine), esperando el snap
     // direccional (0.18-0.55 s + retardo) antes de cada comprobación.
-    for (let round = 0; round < 3; round++) {
+    for (let round = 0; round < 5; round++) {
       if (await target.isVisible().catch(() => false)) return;
       await page.mouse.wheel(0, -30000);
       await page.waitForTimeout(1600);
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < 5; i++) {
         if (await target.isVisible().catch(() => false)) return;
         const vh = await page.evaluate(() => window.innerHeight);
         await page.mouse.wheel(0, vh);

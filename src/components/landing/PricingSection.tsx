@@ -22,13 +22,20 @@ export default function PricingSection({
           WRAPPER del acto (ActStage en LandingPage) — el acto es el destino
           del paginador, del anchor #pricing y de los tests E2E. */}
       <div className="max-w-5xl mx-auto w-full">
-        {/* Section Header */}
+        {/* Section Header — FINAL-POLISH-004 escena 05: identificador editorial */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={pricingInView ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.5 }}
           className="text-center mb-8"
         >
+          <p className="mb-3 flex items-center justify-center gap-3 font-mono text-[10px] uppercase tracking-[0.32em] text-white/45 sm:text-[11px]">
+            <span className="inline-block h-px w-8 bg-gradient-to-r from-transparent to-[#22c55e]" aria-hidden="true" />
+            <span className="text-[#22c55e]">05</span>
+            <span>/</span>
+            <span>Empieza a explorar</span>
+            <span className="inline-block h-px w-8 bg-gradient-to-l from-transparent to-[#22c55e]" aria-hidden="true" />
+          </p>
           <h2 className="text-xl sm:text-2xl font-bold text-white font-[family-name:var(--font-space-grotesk)]">
             Planes para cada negocio
           </h2>

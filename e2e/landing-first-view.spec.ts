@@ -135,11 +135,14 @@ test.describe('ADN-LANDING-LOCK-002 · primera presentación minimalista', () =>
   test('10 · navegación por URL/hash directa (/​#funcionalidades y aliases)', async ({ page }) => {
     for (const hash of ['#funcionalidades', '#features', '#plataforma', '#ayuda']) {
       await page.goto(`/${hash}`);
-      await expect(page.getByTestId('hero-iniciar')).toBeVisible({ timeout: 15000 });
       await page.waitForTimeout(2200); // montaje + coreografía del escenario
       const sectionId = { '#funcionalidades': 'features', '#features': 'features', '#plataforma': 'como-funciona', '#ayuda': 'faq' }[hash]!;
+      // En modo cine el destino es una ESCENA del escenario fijado: la sección
+      // activa queda visible (las demás, fuera de turno). La carga se verifica
+      // por la sección destino — el hero queda oculto por diseño cuando el
+      // deep-link abre otro capítulo (FINAL-POLISH-004: el cine persiste).
       const section = page.locator(`#${sectionId}`).first();
-      await expect(section).toBeVisible({ timeout: 10000 });
+      await expect(section).toBeVisible({ timeout: 20000 });
     }
   });
 

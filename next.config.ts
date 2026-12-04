@@ -7,6 +7,9 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 const isVercel = !!process.env.VERCEL;
 
 const nextConfig: NextConfig = {
+  // FINAL-POLISH-004: sin indicador de desarrollo ("N" flotante) — contaminaba
+  // las capturas de evidencia del landing y las auditorías visuales en dev.
+  devIndicators: false,
   // FIX-DEPLOY (2026-07-10): output standalone para Docker/Render.
   // FIX-VERCEL (2026-08-06): NO usar standalone en Vercel — causa
   //   "ENOENT: .next/next-server.js.nft.json" porque Vercel tiene su propio

@@ -1,5 +1,6 @@
 /**
- * MISIÓN ADN-LANDING-LOCK-002 (§3/§4) — primera presentación MINIMALISTA.
+ * MISIÓN ADN-LANDING-LOCK-002 (§3/§4) + FINAL-POLISH-004 — primera
+ * presentación MINIMALISTA y segunda presentación REORGANIZADA.
  *
  * El primer viewport contiene ÚNICAMENTE: la firma ADNegocio, el NÚCLEO ADN
  * (3D ≥768px / orbe ligero en móvil) y DOS acciones — Iniciar (login real
@@ -7,12 +8,14 @@
  * presentación). PROHIBIDO en esta vista: la frase comercial, subtítulos,
  * buscador, cinta, navegación o cualquier bloque que compita con el modelo.
  * La frase «Menos malabares, más negocio» ABRE la segunda presentación
- * (PathsSection) y «Conocer» aterriza exactamente en ella.
+ * (ProblemSection — escena 01) y «Conocer» aterriza exactamente en ella.
+ * Los TRES CAMINOS viven en PathsAccessSection (escena 05, capítulo acceso).
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import HeroSection from '@/components/landing/HeroSection';
-import PathsSection from '@/components/landing/PathsSection';
+import ProblemSection from '@/components/landing/ProblemSection';
+import PathsAccessSection from '@/components/landing/PathsAccessSection';
 
 // ── Polyfill jsdom (patrón vales-salida-view.test.tsx): whileInView usa IO ──
 beforeAll(() => {
@@ -28,6 +31,12 @@ const noopRef = { current: null } as React.RefObject<never>;
 vi.mock('@/lib/auth-recovery', () => ({
   entrarACostpro: vi.fn(async ({ openLogin }: { openLogin: () => void }) => {
     // sin sesión activa en el entorno de prueba → abre el login real existente
+    openLogin();
+  }),
+}));
+
+vi.mock('@/lib/fcEntry', () => ({
+  enterFichaDeCosto: vi.fn((openLogin: () => void) => {
     openLogin();
   }),
 }));
@@ -99,19 +108,17 @@ describe('ADN-LANDING-LOCK-002 — primera presentación del landing', () => {
   });
 });
 
-describe('ADN-LANDING-LOCK-002 — segunda presentación (contenido comercial reubicado)', () => {
-  const renderPaths = (overrides: Partial<Parameters<typeof PathsSection>[0]> = {}) =>
+describe('ADN-LANDING-LOCK-002 — segunda presentación (escena 01 · el problema)', () => {
+  const renderProblem = (overrides: Partial<Parameters<typeof ProblemSection>[0]> = {}) =>
     render(
-      <PathsSection
+      <ProblemSection
         variant="flow"
-        setShowLoginModal={vi.fn()}
-        setLoginDefaultTab={vi.fn()}
         {...overrides}
       />
     );
 
   it('ABRE con «Menos malabares, más negocio» y la propuesta de valor', () => {
-    renderPaths();
+    renderProblem();
     expect(screen.getByTestId('second-presentation-opening')).toBeInTheDocument();
     expect(screen.getByText(/Menos malabares,/i)).toBeInTheDocument();
     expect(screen.getByText(/más negocio/i)).toBeInTheDocument();
@@ -119,31 +126,77 @@ describe('ADN-LANDING-LOCK-002 — segunda presentación (contenido comercial re
   });
 
   it('el ancla id="segunda-presentacion" existe SOLO en flujo (en cine el destino es la escena índice 1)', () => {
-    const { unmount } = renderPaths();
+    const { unmount } = renderProblem();
     expect(document.getElementById('segunda-presentacion')).not.toBeNull();
     unmount();
     // en variante scene (cine) NO duplica el id — contrato de ids no duplicados
     render(
-      <PathsSection
+      <ProblemSection
         variant="scene"
-        setShowLoginModal={vi.fn()}
-        setLoginDefaultTab={vi.fn()}
       />
     );
     expect(document.getElementById('segunda-presentacion')).toBeNull();
   });
 
-  it('«Explorar funcionalidades» navega por el mecanismo canónico (sin scrollIntoView directo)', () => {
-    const onExploreFeatures = vi.fn();
-    renderPaths({ onExploreFeatures });
-    const cta = screen.queryByTestId('explore-features-cta');
+  it('«Siguiente · Todo conectado» navega por el mecanismo canónico (sin scrollIntoView directo)', () => {
+    const onContinue = vi.fn();
+    renderProblem({ onContinue });
+    const cta = screen.queryByTestId('problem-continue-cta');
     expect(cta).not.toBeNull();
     fireEvent.click(cta!);
-    expect(onExploreFeatures).toHaveBeenCalledTimes(1);
+    expect(onContinue).toHaveBeenCalledTimes(1);
   });
 
-  it('sin handler canónico, el CTA no se renderiza (nunca un CTA muerto sobre el stage pineado)', () => {
-    renderPaths();
+  it('sin handler canónico, el CTA de continuación no se renderiza (nunca un CTA muerto sobre el stage pineado)', () => {
+    renderProblem();
+    expect(screen.queryByTestId('problem-continue-cta')).toBeNull();
+  });
+});
+
+describe('FINAL-POLISH-004 — escena 05: los tres caminos (PathsAccessSection)', () => {
+  const renderAccess = (overrides: Partial<Parameters<typeof PathsAccessSection>[0]> = {}) =>
+    render(
+      <PathsAccessSection
+        variant="flow"
+        setShowLoginModal={vi.fn()}
+        setLoginDefaultTab={vi.fn()}
+        {...overrides}
+      />
+    );
+
+  it('presenta los tres caminos con jerarquía editorial (sin segunda portada)', () => {
+    renderAccess();
+    expect(screen.getByTestId('path-ficha-costo')).toBeInTheDocument();
+    expect(screen.getByTestId('path-costpro')).toBeInTheDocument();
+    expect(screen.getByTestId('path-demo')).toBeInTheDocument();
+    // NO repite el mensaje del hero ni una segunda marca de bienvenida
+    expect(screen.queryByText(/Menos malabares/i)).toBeNull();
+    // identificador editorial de la escena 05
+    expect(screen.getByText(/Empieza a explorar/i)).toBeInTheDocument();
+  });
+
+  it('la Ficha de Costo abre la entrada real (enterFichaDeCosto → login si no hay sesión)', () => {
+    const setShowLoginModal = vi.fn();
+    const setLoginDefaultTab = vi.fn();
+    renderAccess({ setShowLoginModal, setLoginDefaultTab });
+    fireEvent.click(screen.getByTestId('path-ficha-costo'));
+    expect(setShowLoginModal).toHaveBeenCalledWith(true);
+    expect(setLoginDefaultTab).toHaveBeenCalledWith('login');
+  });
+
+  it('«Entrar a ADNegocio» usa la recuperación real de sesión (sin recarga del landing)', () => {
+    const setShowLoginModal = vi.fn();
+    const setLoginDefaultTab = vi.fn();
+    renderAccess({ setShowLoginModal, setLoginDefaultTab });
+    fireEvent.click(screen.getByTestId('path-costpro'));
+    expect(setShowLoginModal).toHaveBeenCalledWith(true);
+  });
+
+  it('la demostración delega en el handler del orquestador (modal, sin registro)', () => {
+    const onOpenDemo = vi.fn();
+    renderAccess({ onOpenDemo });
+    fireEvent.click(screen.getByTestId('path-demo'));
+    expect(onOpenDemo).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('explore-features-cta')).toBeNull();
   });
 });

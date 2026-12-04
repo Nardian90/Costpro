@@ -127,9 +127,17 @@ export interface AdnCoreIdentityProps {
    *  consumo del dashboard lo usa (0.55 ≈ -45%); hero y screensaver
    *  permanecen en 1. */
   frameScale?: number;
+  /**
+   * MISIÓN LANDING-EXPERIENCE-FINAL-POLISH-004 (§3.1): plataforma metálica
+   * del hero — podio pulido con aros esmeralda emisivos y contraluz verde
+   * bajo el modelo (dirección de arte de la referencia de acabado). Solo el
+   * hero del landing la activa; dashboard/screensaver permanecen intactos
+   * (default false).
+   */
+  stage?: boolean;
 }
 
-export default function AdnCoreIdentity({ className, mode = 'dashboard', frameScale = 1 }: AdnCoreIdentityProps) {
+export default function AdnCoreIdentity({ className, mode = 'dashboard', frameScale = 1, stage = false }: AdnCoreIdentityProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
 
@@ -158,7 +166,7 @@ export default function AdnCoreIdentity({ className, mode = 'dashboard', frameSc
     import('three')
       .then((THREE) => {
         if (disposed) return;
-        cleanupScene = initAdnCoreScene(THREE, container, setWebglUnavailable, mode, frameScale);
+        cleanupScene = initAdnCoreScene(THREE, container, setWebglUnavailable, mode, frameScale, stage);
       })
       .catch(() => {
         // Reintento ÚNICO con pequeño retardo: la carga de un chunk puede
@@ -169,7 +177,7 @@ export default function AdnCoreIdentity({ className, mode = 'dashboard', frameSc
           import('three')
             .then((THREE) => {
               if (disposed) return;
-              cleanupScene = initAdnCoreScene(THREE, container, setWebglUnavailable, mode, frameScale);
+              cleanupScene = initAdnCoreScene(THREE, container, setWebglUnavailable, mode, frameScale, stage);
             })
             .catch(() => {
               if (!disposed) setWebglUnavailable(true);
@@ -282,7 +290,9 @@ function initAdnCoreScene(
   mode: AdnCoreMode = 'dashboard',
   /* ADN-ENHANCED-AMBIENT-001 (PARTE 3): escala lineal del encuadre —
      aleja la cámara proporcionalmente (todo el sistema escala junto). */
-  frameScale = 1
+  frameScale = 1,
+  /* MISIÓN FINAL-POLISH-004: podio metálico del hero (solo modo stage). */
+  stage = false
 ): () => void {
   /* Flag de vida del montaje (scope PROPIO de la escena — el guard de
      startLoop lo consulta; el effect tiene el suyo para la carrera del
@@ -905,6 +915,90 @@ function initAdnCoreScene(
   scene.add(groundGlow);
   disposables.push(glowGeo, glowMat);
 
+  /* ── MISIÓN FINAL-POLISH-004 · PLATAFORMA DEL HERO (solo stage) ──────────
+     Podio metálico pulido bajo el modelo: dos discos apilados (plataforma +
+     base), canto cepillado reutilizando la textura del demo, y aros esmeralda
+     emisivos en los bordes — la referencia de acabado: tecnología, precisión
+     y control sin convertir el hero en una exhibición de efectos. La moneda
+     flota unos grados por encima del podio (levitación sobria, sin
+     intersecciones) y un contraluz verde bajo el modelo le devuelve a la
+     cara inferior la luz que el podio «refleja». */
+  const STAGE_TOP_Y = -1.42;
+  const STAGE_COIN_Y = 0.42;
+
+  if (stage) {
+    const platformGeo = new THREE.CylinderGeometry(1.85, 1.95, 0.5, 96, 1, false);
+    const platformSideTex = createEdgeTexture();
+    const platformMat = new THREE.MeshStandardMaterial({
+      map: platformSideTex,
+      metalness: 1.0,
+      roughness: 0.28,
+      envMapIntensity: 1.6,
+    });
+    const platform = new THREE.Mesh(platformGeo, platformMat);
+    platform.position.y = STAGE_TOP_Y - 0.25;
+    scene.add(platform);
+    disposables.push(platformGeo, platformMat, platformSideTex);
+
+    const topGeo = new THREE.CircleGeometry(1.85, 96);
+    const topMat = new THREE.MeshStandardMaterial({
+      color: 0x0c0f0d,
+      metalness: 0.85,
+      roughness: 0.35,
+      envMapIntensity: 1.1,
+    });
+    const platformTop = new THREE.Mesh(topGeo, topMat);
+    platformTop.rotation.x = -Math.PI / 2;
+    platformTop.position.y = STAGE_TOP_Y + 0.001;
+    scene.add(platformTop);
+    disposables.push(topGeo, topMat);
+
+    const baseGeo = new THREE.CylinderGeometry(2.3, 2.42, 0.14, 96, 1, false);
+    const baseMat = new THREE.MeshStandardMaterial({
+      color: 0x0a0a0a,
+      metalness: 0.9,
+      roughness: 0.4,
+      envMapIntensity: 1.0,
+    });
+    const platformBase = new THREE.Mesh(baseGeo, baseMat);
+    platformBase.position.y = STAGE_TOP_Y - 0.57;
+    scene.add(platformBase);
+    disposables.push(baseGeo, baseMat);
+
+    // Aros esmeralda emisivos — el acento luminoso del podio
+    const rimGeo = new THREE.TorusGeometry(1.86, 0.022, 16, 128);
+    const rimMat = new THREE.MeshBasicMaterial({
+      color: 0x22c55e,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+    });
+    const stageRim = new THREE.Mesh(rimGeo, rimMat);
+    stageRim.rotation.x = Math.PI / 2;
+    stageRim.position.y = STAGE_TOP_Y;
+    scene.add(stageRim);
+    disposables.push(rimGeo, rimMat);
+
+    const rim2Geo = new THREE.TorusGeometry(2.32, 0.014, 16, 128);
+    const rim2Mat = new THREE.MeshBasicMaterial({
+      color: 0x22c55e,
+      transparent: true,
+      opacity: 0.32,
+      blending: THREE.AdditiveBlending,
+    });
+    const stageRim2 = new THREE.Mesh(rim2Geo, rim2Mat);
+    stageRim2.rotation.x = Math.PI / 2;
+    stageRim2.position.y = STAGE_TOP_Y - 0.5;
+    scene.add(stageRim2);
+    disposables.push(rim2Geo, rim2Mat);
+
+    // Contraluz esmeralda desde el podio — relleno inferior de la moneda
+    const stageUnderLight = new THREE.PointLight(0x22c55e, 2.2, 7);
+    stageUnderLight.position.set(0, STAGE_TOP_Y + 0.15, 1.4);
+    scene.add(stageUnderLight);
+    disposables.push(stageUnderLight);
+  }
+
   /* ── Anillos orbitales sutiles + segmentos verdes ─────────────────────── */
 
   const ringsGroup = new THREE.Group();
@@ -1100,11 +1194,11 @@ function initAdnCoreScene(
     if (aspect >= 1.05) {
       targetZ = BASE_Z;
       camera.position.set(0, 0.2, targetZ);
-      coinGroup.position.y = 0;
+      coinGroup.position.y = stage ? STAGE_COIN_Y : 0;
     } else {
       targetZ = Math.min(BASE_Z * Math.sqrt(1.05 / aspect), 8.5 / frameScale);
       camera.position.set(0, 0.2, targetZ);
-      coinGroup.position.y = 0.35;
+      coinGroup.position.y = stage ? STAGE_COIN_Y : 0.35;
     }
     camera.updateProjectionMatrix();
 

@@ -78,7 +78,10 @@ test.describe('ADN-LANDING-HERO-AND-PAGER-FIX-004 — paginador lateral (escrito
       // Parte del final para que el desplazamiento hacia atrás/adelante sea medible
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
       await page.waitForTimeout(800);
-      const expectedY = await sceneScrollY(page, idx === 0 ? 0 : [1, 10, 11, 13][idx - 1]);
+      // FINAL-POLISH-004: primeras escenas de cada capítulo (registro 17 escenas):
+      // cap 2 → s2 (conectado) · cap 3 → s6 (herramientas) · cap 4 → s12 (acceso) ·
+      // cap 5 → s15 (ayuda).
+      const expectedY = await sceneScrollY(page, idx === 0 ? 0 : [2, 6, 12, 15][idx - 1]);
       expect(expectedY, `posición de reposo del capítulo ${idx + 1}`).toBeGreaterThan(0);
 
       await pagerDots(page).nth(idx).click();
@@ -101,12 +104,12 @@ test.describe('ADN-LANDING-HERO-AND-PAGER-FIX-004 — paginador lateral (escrito
     await openLanding(page);
     expect(await activeDotIndex(page)).toBe(0);
     await page.mouse.move(720, 450);
-    /* Primeras escenas de cada capítulo (registro ADN-006):
-       cap 2 → s1 · cap 3 → s10 · cap 4 → s11 · cap 5 → s13.
+    /* Primeras escenas de cada capítulo (registro FINAL-POLISH-004):
+       cap 2 → s2 · cap 3 → s6 · cap 4 → s12 · cap 5 → s15.
        En cada capítulo: aterrizar en su reposo (snap exacto) y golpear la
        rueda alrededor del reposo — el ajuste devuelve al mismo reposo y el
        dot debe permanecer sincronizado con la escena real. */
-    const chapterFirstScene = [1, 10, 11, 13];
+    const chapterFirstScene = [2, 6, 12, 15];
     for (let idx = 1; idx <= 4; idx++) {
       const target = await sceneScrollY(page, chapterFirstScene[idx - 1]);
       await page.evaluate((y) => window.scrollTo(0, y), target);

@@ -1,0 +1,46 @@
+{
+  "mode": "antes",
+  "base": "http://localhost:3000",
+  "captures": [
+    "1366×768 recorrida escena por escena",
+    "393×852 hero + segunda presentación"
+  ],
+  "videos": [
+    "antes-video-01.webm"
+  ],
+  "metrics": {
+    "desktop": {
+      "domContentLoaded": 2483,
+      "loadEvent": 3654,
+      "responseStart": 2245,
+      "paint": [
+        {
+          "name": "first-paint",
+          "startTime": 2568
+        },
+        {
+          "name": "first-contentful-paint",
+          "startTime": 2568
+        }
+      ],
+      "scenes": "16"
+    },
+    "mobile": {
+      "domContentLoaded": 514,
+      "loadEvent": 1212,
+      "responseStart": 224,
+      "paint": [
+        {
+          "name": "first-paint",
+          "startTime": 524
+        },
+        {
+          "name": "first-contentful-paint",
+          "startTime": 524
+        }
+      ],
+      "scenes": "flujo"
+    }
+  },
+  "scenes": 16
+}
