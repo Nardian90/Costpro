@@ -85,12 +85,9 @@ import type { Product, ProductVariant } from "@/types";
 import { useFrequentProducts } from "@/hooks/api/useFrequentProducts";
 import { useActiveShift } from "@/hooks/api/useActiveShift";
 import { useAuthStore, useUIStore } from "@/store";
-import { supabase } from "@/lib/supabaseClient";
+import { apiFetch } from "@/lib/api-fetch";
 import { validateRPCArrayResponse } from "@/lib/rpc-validator";
-import {
-  getProductsForPosParamsSchema,
-  getProductsForPosResponseSchema,
-} from "@/validation/schemas";
+import { getProductsForPosResponseSchema } from "@/validation/schemas";
 import { isPosProductVisible } from "@/hooks/api/usePOSServerSearch";
 import { usePOSCheckout } from "./usePOSCheckout";
 import { POSPortalModal } from "./POSPortalModal";
@@ -553,11 +550,11 @@ export function POSExpressMode({
   /**
    * MISIÓN VENDER-EXPRESS — Fase 2 «catálogos con muchos productos»:
    * si la búsqueda local no arroja ningún candidato (SKU/nombre/código), se
-   * consulta el MISMO RPC autorizado que carga el catálogo del carrito
-   * (get_products_for_pos con p_search_term). Respeta RLS, tienda activa y
-   * resuelve el código de barras canónico del catálogo maestro (migración
-   * CP-CATÁLOGO 2026-10-28). Sin privilegios elevados: el cliente Supabase
-   * viaja con la sesión del usuario y el RPC valida has_store_access.
+   * consulta la PUERTA SERVER-SIDE del catálogo POS (PILOT-005 Parte B:
+   * GET /api/pos/products → get_products_for_pos con el JWT del usuario —
+   * RLS, tienda activa y resolución del código de barras del catálogo
+   * maestro intactos en la RPC canónica). Sin privilegios elevados ni
+   * acceso Supabase directo desde el componente.
    */
   const runServerSearch = useCallback(
     async (term: string) => {
@@ -565,14 +562,16 @@ export function POSExpressMode({
       const seq = ++serverSearchSeq.current;
       setServerSearching(true);
       try {
-        const params = getProductsForPosParamsSchema.parse({
-          p_store_id: storeId,
-          p_search_term: term,
+        const searchParams = new URLSearchParams({
+          storeId,
+          searchTerm: term,
+          category: '',
         });
-        const { data, error } = await supabase.rpc("get_products_for_pos", params);
-        if (error) throw error;
+        const { products } = await apiFetch<{ products: unknown[] }>(
+          `/api/pos/products?${searchParams.toString()}`,
+        );
         const validatedData = await validateRPCArrayResponse(
-          data,
+          products,
           getProductsForPosResponseSchema,
           "get_products_for_pos",
         );
