@@ -14,7 +14,8 @@
 | Rama | `feat/landing-consistencia-005-20261205` |
 | Expediente | `docs/audits/adn-landing-consistencia-005/DIAGNOSTICO.md` (causas raíz, archivos, validación) |
 | Evidencia visual | `audit-evidence/landing-consistencia-005/{antes,despues}/` (escritorio 1366×768 y móvil 393×852) |
-| PR | `feat(landing): ADN-LANDING-CONSISTENCIA-005 …` — con marcador CP-BRA-001 EXACTO en el cuerpo (lección del PR #1790) |
+| PR | **#1795** — https://github.com/Nardian90/Costpro/pull/1795 (cuerpo con marcador CP-BRA-001 EXACTO, lección del PR #1790) |
+| CI del head final | **8/8 success** en `d9aee613c` (TypeCheck+Lint+Unit+Build · E2E Aislado · Security Audit · TS Security · Unit&Integration · Vercel Preview · UI Supabase Gate · Allowlist) — sin cambios de código tras la certificación: este commit es SOLO documental (worklog) |
 
 ## Causas raíz (resumen — detalle en el DIAGNOSTICO.md)
 
