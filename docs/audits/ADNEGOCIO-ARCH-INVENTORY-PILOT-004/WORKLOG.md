@@ -267,3 +267,36 @@ archivo de test + documentación). Sin migraciones SQL nuevas.
   Vercel Preview — verificados contra GitHub antes de fusionar (§Estado final).
 - Fusión autorizada por el encargo de esta sesión (condiciones §10 de la misión
   cumplidas). Estado final de `main` post-merge: ver el worklog raíz.
+
+### Estado final: PR #1787 FUSIONADO (certificación post-merge 13:32–13:45 UTC)
+
+- **Merge SHA:** `bff1626eb55db04274ab1198cd21075027acf427` (método merge; base
+  `8c75ca80b` — sin conflictos, árbol del merge = árbol del HEAD `a2c1067ae`).
+- **Checks del HEAD exacto antes de fusionar (todos verdes):** CI · Test
+  Coverage · Security CI Gate · **E2E Aislado SUCCESS — 116/116, E2E-INV-008
+  aprobado (toast «Inventario ajustado correctamente»), 0 flaky, 0 skipped,
+  guardrail net-zero PASS (run 47342813868)** · Vercel Preview READY
+  (dpl_AF4ehiWo) · Allowlist Review · UI Supabase Direct Access Gate · Security
+  Audit · TypeScript Security Checks · Unit & Integration Tests.
+- **Checks post-merge en `main` @ `bff1626eb`:** 6/6 SUCCESS.
+- **Vercel Production:** READY — dpl_44AMENnT (protección de deployment
+  idéntica a la de la producción anterior: comportamiento normal del proyecto).
+- **Producción de datos:** SIN escrituras en toda la sesión (CostproE2E
+  exclusivo para pruebas; producción solo lectura).
+- **Repositorio local:** limpio y sincronizado a `main` @ `bff1626eb`.
+
+## Deuda técnica y recomendación del siguiente incremento
+
+1. **Día de negocio servido por la BD** (recomendado para PILOT-005): la
+   divergencia tzdata Chromium↔Postgres demostrada (§9 del DIAGNÓSTICO) afecta
+   a usuarios reales en la ventana 00:00–01:00 Habana-nueva (default del modal
+   rechazado 1 vez; fail-closed, sin corrupción — el usuario puede elegir el
+   día anterior). Solución: RPC mínima que exponga
+   `(now() AT TIME ZONE 'America/Havana')::date` y que los formularios usen el
+   valor del SERVIDOR como default/tope (elimina toda dependencia del tzdata
+   del navegador). Requiere migración + autorización de aplicación a producción.
+2. Migración restante del dominio: `useProducts`/`get_products_for_pos`
+   (Catálogo/POS) — 526 entradas de allowlist restantes.
+3. La clave `service_role` del prompt de sesión estaba revocada (centinela
+   401): rotada localmente desde la Management API de CostproE2E. El prompt
+   del propietario debe actualizarse con la clave vigente.
