@@ -93,7 +93,10 @@ describe('productos-gateway — contratos (PILOT-005 Parte B)', () => {
     expect(() => listPosProductsSchema.parse({ storeId: STORE_A, searchTerm: 'x'.repeat(POS_PAGE_MAX + 1) })).toThrow();
     expect(() => listPosProductsSchema.parse({ storeId: STORE_A, limit: 9999 })).toThrow();
     expect(listPosProductsSchema.parse({ storeId: STORE_A, limit: 500 }).limit).toBe(500);
-    expect(listPosProductsSchema.parse({ storeId: STORE_A, searchTerm: 'x'.repeat(100) }).searchTerm.length).toBe(100);
+    // Nota de tipos (zod v3): .nullable() conserva null en el OUTPUT aunque
+    // haya .default() — el acceso usa ?. y el expect sigue siendo estricto
+    // (null daría undefined ≠ 100 y fallaría).
+    expect(listPosProductsSchema.parse({ storeId: STORE_A, searchTerm: 'x'.repeat(100) }).searchTerm?.length).toBe(100);
   });
 
   it('403 ERR_UNAUTHORIZED: usuario sin membresía en la tienda consultada (storeId manipulado)', async () => {

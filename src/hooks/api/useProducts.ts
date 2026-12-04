@@ -11,7 +11,7 @@ import {
 } from '@/validation/schemas';
 import { apiFetch } from '@/lib/api-fetch';
 import { getSupabaseUrl } from '@/lib/utils';
-import { withTableLogging, getCleanStoreId } from './base';
+import { withLogging, withTableLogging, getCleanStoreId } from './base';
 import { resolveStoreTenantId } from '@/lib/store-tenant';
 import { z } from 'zod';
 // R2-4: imports para auditoría
@@ -33,7 +33,14 @@ import { offlineStorage } from '@/lib/sync/offline-storage';
  *  · Validación con `getProductsForPosResponseSchema` (ahora doble: puerta + cliente).
  *  · staleTime/enabled.
  */
-async function fetchPosProducts(storeId: string, searchTerm: string, category: string) {
+async function fetchPosProducts(storeId: string | null, searchTerm: string, category: string) {
+  if (!storeId) {
+    // Sin tienda activa la puerta responde ERR_VALIDATION (400) — mismo
+    // comportamiento que la llamada histórica con p_store_id null (la RPC
+    // lo rechaza para no-admin). Fail-closed, el llamador cae al snapshot
+    // offline si corresponde.
+    throw new Error('ERR_VALIDATION: storeId es requerido para el catálogo POS');
+  }
   const params = new URLSearchParams({
     storeId,
     searchTerm: searchTerm || '',
