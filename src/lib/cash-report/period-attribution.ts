@@ -36,13 +36,36 @@
  * (validación de la fecha del pago elegida en la UI).
  */
 
-/** Zona horaria de negocio de COSTPRO (convención operativa: mediodía Habana = 16:00Z). */
-export const BUSINESS_TIMEZONE = 'America/Havana';
+import {
+  havanaBusinessDayAt,
+  havanaOffsetMinutesAt,
+  currentHavanaBusinessDay,
+  BUSINESS_TIMEZONE as HAVANA_TZ,
+} from '@/lib/time/havana-rules';
+
+/** Zona horaria de negocio de COSTPRO (convención operativa: mediodía Habana = 16:00Z).
+ *
+ * PILOT-005: re-exportada del módulo de autoridad temporal (misma constante,
+ * un solo origen). */
+export const BUSINESS_TIMEZONE = HAVANA_TZ;
+
+/**
+ * PILOT-005 (autoridad temporal): para America/Havana el offset YA NO se deriva
+ * del ICU del runtime (Node/Bun/Vercel llevan tzdata atrasada: aplican el
+ * retroceso de Cuba anulado el 2026-11-01 y divergen del mundo real en la
+ * ventana diaria 04:00–05:00 UTC hasta 2027-11-07). Se usa la tabla de
+ * transiciones versionada (IANA 2026f) de `src/lib/time/havana-rules.ts`, la
+ * MISMA que siembra la migración `app_time.havana_transitions` en la BD —
+ * navegador, servidor y PostgreSQL quedan alineados por construcción.
+ * Otras zonas (no-business) conservan el cálculo Intl histórico.
+ */
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Offset (minutos) de `tz` respecto a UTC en el instante dado (localAsUtc − instant). */
+/** Offset (minutos) de `tz` respecto a UTC en el instante dado (localAsUtc − instant).
+ *  America/Havana → autoridad versionada (havana-rules); resto → Intl. */
 export function tzOffsetMinutes(instant: Date, tz: string = BUSINESS_TIMEZONE): number {
+  if (tz === HAVANA_TZ) return havanaOffsetMinutesAt(instant.getTime());
   const dtf = new Intl.DateTimeFormat('en-US', {
     timeZone: tz, hour12: false,
     year: 'numeric', month: '2-digit', day: '2-digit',
@@ -74,14 +97,20 @@ export function businessDayWindow(day: string, tz: string = BUSINESS_TIMEZONE): 
   return { startIso: new Date(startMs).toISOString(), endIso: new Date(endMs).toISOString() };
 }
 
-/** Día civil de negocio (YYYY-MM-DD) de un instante ISO, o el propio valor si ya es date-only. */
+/** Día civil de negocio (YYYY-MM-DD) de un instante ISO, o el propio valor si ya es date-only.
+ *  America/Havana → autoridad versionada; resto → Intl. */
 export function businessDayOf(input: string, tz: string = BUSINESS_TIMEZONE): string {
   if (DATE_ONLY.test(input)) return input; // el llamador ya habla en días de negocio
-  return new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(input)); // YYYY-MM-DD
+  const instant = new Date(input);
+  if (tz === HAVANA_TZ) return havanaBusinessDayAt(instant.getTime()); // YYYY-MM-DD
+  return new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(instant); // YYYY-MM-DD
 }
 
-/** Día de negocio ACTUAL (YYYY-MM-DD) en la zona horaria de negocio. */
+/** Día de negocio ACTUAL (YYYY-MM-DD) en la zona horaria de negocio.
+ *  PILOT-005: derivado de la autoridad versionada (IANA 2026f) — idéntico en
+ *  navegador, Node, Bun y a la BD (app_time.current_business_date()). */
 export function todayBusinessDay(tz: string = BUSINESS_TIMEZONE): string {
+  if (tz === HAVANA_TZ) return currentHavanaBusinessDay();
   return businessDayOf(new Date().toISOString(), tz);
 }
 

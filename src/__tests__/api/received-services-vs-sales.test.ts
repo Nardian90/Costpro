@@ -134,13 +134,16 @@ describe('GET /api/received-services/vs-sales — criterios y cálculo', () => {
     expect(gte.args[0]).toBe('service_date');
     const txOps = db.state.appliedByTable['transactions'];
     expect(txOps.some((a: any) => a.op === 'eq' && a.args[0] === 'status' && a.args[1] === 'completed')).toBe(true);
-    // Ventana ISO de negocio: en Habana (UTC−5 en diciembre) el inicio del
-    // 01/12 es 2026-12-01T05:00:00Z y el FIN del 03/12 es 2026-12-04T04:59:59.999Z
-    // (la ventana cubre el día completo de negocio, no el día UTC).
+    // Ventana ISO de negocio: PILOT-005 (regla oficial IANA 2026f — Cuba sin
+    // retroceso 2026-11-01, UTC−4 continuo hasta 2027-11-07): el inicio del
+    // 01/12 es 2026-12-01T04:00:00Z y el FIN del 03/12 es 2026-12-04T03:59:59.999Z
+    // (la ventana cubre el día completo de negocio, no el día UTC). La
+    // expectativa anterior (UTC−5 → 05:00Z) codificaba el tzdata atrasado del
+    // runtime — corregida por la autoridad temporal versionada.
     const txGte = txOps.find((a: any) => a.op === 'gte');
-    expect(txGte.args[1]).toBe('2026-12-01T05:00:00.000Z');
+    expect(txGte.args[1]).toBe('2026-12-01T04:00:00.000Z');
     const txLte = txOps.find((a: any) => a.op === 'lte');
-    expect(txLte.args[1]).toBe('2026-12-04T04:59:59.999Z');
+    expect(txLte.args[1]).toBe('2026-12-04T03:59:59.999Z');
   });
 
   it('ejemplo de la misión: % diario y global correctos (12.500/150.000 = 8.33%)', async () => {

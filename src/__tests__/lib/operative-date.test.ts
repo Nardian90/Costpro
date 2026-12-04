@@ -46,20 +46,21 @@ describe('getOperativeDate — fecha civil de Cuba (America/Havana)', () => {
     expect(getOperativeDate(new Date('2026-10-26T04:00:00Z'))).toBe('2026-10-26');
   });
 
-  it('caso 5d: en invierno (EST, UTC-5) el cambio civil es a las 05:00 UTC', () => {
-    // 15 de enero 2027: Cuba en EST (UTC-5). 04:59:59 UTC → 23:59:59 del 14.
-    expect(getOperativeDate(new Date('2027-01-15T04:59:59Z'))).toBe('2027-01-14');
-    expect(getOperativeDate(new Date('2027-01-15T05:00:00Z'))).toBe('2027-01-15');
+  it('caso 5d: invierno 2027 dentro de la excepción 2026f (UTC-4 continuo)', () => {
+    // PILOT-005 (regla oficial IANA 2026f): Cuba NO retrocede el 2026-11-01 y
+    // mantiene UTC−4 hasta 2027-11-07 → en enero-2027 el cambio civil sigue a
+    // las 04:00 UTC. (La expectativa anterior «EST, cambio a las 05:00 UTC»
+    // codificaba el tzdata atrasado del runtime — corregida.)
+    expect(getOperativeDate(new Date('2027-01-15T03:59:59Z'))).toBe('2027-01-14');
+    expect(getOperativeDate(new Date('2027-01-15T04:00:00Z'))).toBe('2027-01-15');
   });
 
-  it('límite DST de Cuba: el 1º de noviembre 2026 Cuba vuelve a EST', () => {
-    // 2026-11-01: DST termina (01:00 local → 00:00 EST). A las 06:30 UTC es
-    // 01:30 EST del 1 de noviembre.
+  it('límite del período excepcional: 1º de noviembre 2026 Cuba permanece en UTC-4', () => {
+    // PILOT-005 (IANA 2026f): Cuba NO vuelve a EST el 2026-11-01 — la
+    // madrugada del 1 sigue en CDT (UTC-4): 06:30 UTC = 02:30 del 1;
+    // 05:30 UTC = 01:30 del 1; y el 01:30 UTC aún es 21:30 del 31/10.
     expect(getOperativeDate(new Date('2026-11-01T06:30:00Z'))).toBe('2026-11-01');
-    // La madrugada previa (05:30 UTC = 01:30 CDT del 1 de noviembre, antes
-    // del cambio) sigue siendo 1 de noviembre en Cuba.
     expect(getOperativeDate(new Date('2026-11-01T05:30:00Z'))).toBe('2026-11-01');
-    // Y el 31 de octubre por la noche (Cuba CDT aún, UTC-4):
     expect(getOperativeDate(new Date('2026-11-01T01:30:00Z'))).toBe('2026-10-31');
   });
 

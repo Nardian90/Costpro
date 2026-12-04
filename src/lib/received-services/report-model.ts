@@ -35,6 +35,7 @@
  */
 
 import { BUSINESS_TIMEZONE } from '@/lib/cash-report/period-attribution';
+import { havanaBusinessDayAt } from '@/lib/time/havana-rules';
 
 // ─────────────────────────────────────────────────────────────────────
 // Conversión canónica a CUP (misma fórmula del motor de pagos)
@@ -56,11 +57,14 @@ export function round2(v: number): number {
 /**
  * Día de negocio de un instante ISO con protección: instante inválido → null
  * (el llamador lo descarta con auditoría, nunca lo atribuye al día erróneo).
+ * PILOT-005: America/Havana se resuelve con la autoridad versionada (IANA 2026f),
+ * no con el ICU del runtime.
  */
 export function businessDayOfSafe(input: string, tz: string = BUSINESS_TIMEZONE): string | null {
   try {
     const d = new Date(input);
     if (Number.isNaN(d.getTime())) return null;
+    if (tz === BUSINESS_TIMEZONE) return havanaBusinessDayAt(d.getTime()); // YYYY-MM-DD
     return new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(d); // YYYY-MM-DD
   } catch {
     return null;
@@ -114,7 +118,8 @@ export function hasValidCupConversion(currency: string | null | undefined, excha
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 export function todayBusinessDay(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: BUSINESS_TIMEZONE }).format(now); // YYYY-MM-DD
+  // PILOT-005: autoridad versionada (IANA 2026f) — no ICU del runtime.
+  return havanaBusinessDayAt(now.getTime()); // YYYY-MM-DD
 }
 
 /** Rango [primer día, último día] del mes de `day` (YYYY-MM-DD). */
