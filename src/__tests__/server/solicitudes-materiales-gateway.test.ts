@@ -129,7 +129,7 @@ const FORM_INPUT = {
   productionOrderId: null,
   notes: '',
   items: [{ productId: PROD_ID, quantity: 5 }],
-} as const;
+};
 
 beforeEach(() => {
   h.rpcMock.mockReset();
