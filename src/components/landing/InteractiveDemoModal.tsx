@@ -6,6 +6,7 @@ import {
 } from '@/components/ui/dialog';
 import { X } from 'lucide-react';
 import InteractiveDemo from './demo/InteractiveDemo';
+import LandingCta from './LandingCta';
 import { enterFichaDeCosto } from '@/lib/fcEntry';
 
 export default function InteractiveDemoModal({
@@ -42,24 +43,28 @@ export default function InteractiveDemoModal({
             ¿Quieres probarlo con tus datos?
           </p>
           <div className="flex items-center gap-2">
-            <button
+            {/* CONSISTENCIA-005 (cierre): fuera el teal #004d40 (fuera de paleta)
+                y los radios sueltos — el sistema compartido LandingCta (sm
+                compacto para el pie del modal). Handlers intactos. */}
+            <LandingCta
+              size="sm"
               onClick={() => {
                 setShowDemoModal(false);
                 enterFichaDeCosto(() => window.dispatchEvent(new CustomEvent('open-login')));
               }}
-              className="inline-flex items-center justify-center px-4 min-h-[44px] rounded-lg bg-[#004d40] hover:bg-[#00695c] text-white text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2dd4bf]/70"
             >
               Crear ficha gratis
-            </button>
-            <button
+            </LandingCta>
+            <LandingCta
+              variant="secondary"
+              size="sm"
               onClick={() => {
                 setShowDemoModal(false);
                 window.dispatchEvent(new CustomEvent('open-login'));
               }}
-              className="inline-flex items-center justify-center px-4 min-h-[44px] rounded-lg border border-white/[0.12] text-white/80 hover:text-white hover:bg-white/[0.05] text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
             >
               Entrar a ADNegocio
-            </button>
+            </LandingCta>
           </div>
         </div>
       </DialogContent>

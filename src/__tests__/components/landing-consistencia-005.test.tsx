@@ -15,11 +15,25 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import LandingCta from '@/components/landing/LandingCta';
 import LandingHeader from '@/components/landing/LandingHeader';
 import HeroSection from '@/components/landing/HeroSection';
+import InteractiveDemoModal from '@/components/landing/InteractiveDemoModal';
+import { SceneFeatures } from '@/components/landing/cinema/SceneContent';
+import { enterFichaDeCosto } from '@/lib/fcEntry';
 
 vi.mock('@/lib/auth-recovery', () => ({
   entrarACostpro: vi.fn(async ({ openLogin }: { openLogin: () => void }) => {
     openLogin();
   }),
+}));
+
+vi.mock('@/lib/fcEntry', () => ({
+  enterFichaDeCosto: vi.fn(async (openLogin: () => void) => {
+    openLogin();
+    return true;
+  }),
+}));
+
+vi.mock('@/components/landing/demo/InteractiveDemo', () => ({
+  default: () => <div data-testid="demo-stub" />,
 }));
 
 const noopRef = { current: null } as React.RefObject<never>;
@@ -197,5 +211,51 @@ describe('CONSISTENCIA-005 · Hero — CTAs con el sistema compartido (contratos
     // PROHIBIDO en el primer viewport (misión §3.1 — intacto)
     expect(screen.queryByText(/Menos malabares/i)).toBeNull();
     expect(screen.queryByRole('navigation')).toBeNull(); // el header vive en LandingPage, no en el hero
+  });
+});
+
+/* CIERRE 2026-12-05 — unificación de los CTAs que quedaron fuera del sistema
+   tras la misión principal (expediente §2-cierre): SceneFeatures, la fila de
+   FeaturesSection, la pareja teal de ServicesStorySection y el pie del
+   InteractiveDemoModal entran TODOS a LandingCta. */
+describe('CONSISTENCIA-005 · cierre — CTAs pendientes dentro del sistema', () => {
+  const AREAS_MIN = [{ n: '01', title: 'Finanzas', desc: 'Estados financieros, caja, ingresos y egresos' }];
+
+  it('SceneFeatures «Crear ficha gratis»: LandingCta sm (38px) con /fc/ + aria-label intactos', () => {
+    render(<SceneFeatures areas={AREAS_MIN} />);
+    const cta = screen.getByRole('link', { name: 'Crear una ficha de costo gratis' });
+    // next/link normaliza la barra final en el DOM (/fc/ → /fc); la navegación
+    // REAL nunca la usa: el click la intercepta (preventDefault) y delega en
+    // enterFichaDeCosto, que conserva el destino /fc/ del sistema de entrada.
+    expect(cta.getAttribute('href')).toBe('/fc');
+    // lenguaje visual del sistema compartido (sm compacto, primario esmeralda)
+    expect(cta.className).toContain('min-h-[38px]');
+    expect(cta.className).toContain('bg-[#22c55e]');
+    expect(cta.className).toContain('rounded-full');
+  });
+
+  it('SceneFeatures: el click intercepta y delega en enterFichaDeCosto (sin navegación directa)', () => {
+    render(<SceneFeatures areas={AREAS_MIN} />);
+    fireEvent.click(screen.getByRole('link', { name: 'Crear una ficha de costo gratis' }));
+    const enterMock = vi.mocked(enterFichaDeCosto);
+    expect(enterMock).toHaveBeenCalledTimes(1);
+    expect(enterMock.mock.calls[0][0]).toBeTypeOf('function'); // openLogin callback
+  });
+
+  it('InteractiveDemoModal: el pie ya no usa teal #004d40 — pareja sm del sistema con handlers intactos', () => {
+    const setShowDemoModal = vi.fn();
+    render(
+      <InteractiveDemoModal showDemoModal={true} setShowDemoModal={setShowDemoModal} />
+    );
+    const crear = screen.getByRole('button', { name: 'Crear ficha gratis' });
+    const entrar = screen.getByRole('button', { name: 'Entrar a ADNegocio' });
+    expect(crear.className).toContain('bg-[#22c55e]');
+    expect(crear.className).toContain('min-h-[38px]');
+    expect(crear.className).not.toContain('#004d40');
+    expect(entrar.className).toContain('border-white/[0.14]'); // secondary del sistema
+
+    fireEvent.click(crear);
+    expect(setShowDemoModal).toHaveBeenCalledWith(false);
+    expect(enterFichaDeCosto).toHaveBeenCalledTimes(1);
   });
 });

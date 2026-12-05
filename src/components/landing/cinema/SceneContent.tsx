@@ -398,17 +398,22 @@ export function SceneFeatures({
           <span className="font-bold text-white">Ficha de Costo gratis</span>
           <span className="text-white/45"> — pruébala sin instalar nada, con tu cuenta de Google o como invitado.</span>
         </p>
-        <a
+        {/* CONSISTENCIA-005 (cierre): el enlace «Crear ficha gratis» entra al
+            sistema compartido LandingCta (sm compacto — el tamaño de fichas y
+            header). Destino /fc/, interceptación enterFichaDeCosto, aria-label
+            y proporción compacta (38px) intactos. */}
+        <LandingCta
           href="/fc/"
+          size="sm"
+          ariaLabel="Crear una ficha de costo gratis"
+          className="shrink-0"
           onClick={(e) => {
             e.preventDefault();
             enterFichaDeCosto(() => window.dispatchEvent(new CustomEvent('open-login')));
           }}
-          className="inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-full bg-[#22c55e] px-5 text-xs font-bold text-[#05070A] shadow-[0_2px_14px_rgba(34,197,94,0.20)] transition-all hover:bg-[#4ade80] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070A]"
-          aria-label="Crear una ficha de costo gratis"
         >
           Crear ficha gratis
-        </a>
+        </LandingCta>
       </div>
     </SceneFrame>
   );
