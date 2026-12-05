@@ -80,6 +80,15 @@
    missing!" server-side (mitigado en auth.fixture con caché de 5 min). Candidato a endurecer
    (reintentos acotados en signIn de specs) — PENDIENTE, fuera del alcance de PILOT-006.
 
-## CERTIFICACIÓN
+## CERTIFICACIÓN (post-merge, 2026-12-05)
 
-(Se completa al cierre del PR: checks del HEAD exacto, E2E aislado CI, Vercel Preview.)
+| Campo | Valor |
+|---|---|
+| PR | **#1796 FUSIONADO** (método merge commit) → `main` @ **`644c0be7a705c6dd567501e8128d7d3f160cf67d`** |
+| HEAD certificado del PR | `bdca4d4fb` — **8/8 checks SUCCESS**: TypeCheck+Lint+Unit+Build · Unit & Integration · Security Audit · TypeScript Security · UI Supabase Gate · Allowlist · **E2E Aislado (project) SUCCESS** · Vercel Preview |
+| Iteraciones CI | 2 fixes en la misma rama: (1) `as const` del test (items readonly vs contrato mutable) — tsc 0 re-verificado; (2) cuerpo del PR citaba «POS-020» (nombre de test E2E) como ID → gate CP-BRA-001 fail-closed → cuerpo corregido con IDs existentes + rerun |
+| Vercel Preview / Production | Preview READY `bdca4d4fb` (costpro-mzuh23dcl) · **Production READY `644c0be7a`** (costpro-p8pn52f68) |
+| Checks post-merge main | **6/6 SUCCESS** |
+| AST tras el merge | 360 puntos / 122 archivos (allowlist 512) — reducción real −9/−2 vs baseline |
+| Producción de datos | **CERO ESCRITURAS** en toda la misión |
+| Gate §1 | `20261205000000` **SIGUE PENDIENTE** en CostproBD — decisión del propietario (evidencia §2 del DIAGNOSTICO) |
