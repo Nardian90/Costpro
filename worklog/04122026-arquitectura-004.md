@@ -6,7 +6,7 @@
 > `docs/audits/ADNEGOCIO-ARCH-INVENTORY-PILOT-005/` (DIAGNOSTICO.md + WORKLOG.md).
 > Convención de nombres: `DDMMAAAA-<tema>.md` (cuarto del día — sufijo `-004`).
 
-## Estado de la misión: EN EJECUCIÓN (PR A — autoridad temporal)
+## Estado de la misión: CERRADA — AMBOS PR FUSIONADOS ✔ (certificación post-merge en la bitácora)
 
 | Campo | Valor |
 |---|---|
@@ -124,5 +124,68 @@ atrasados son Node, Bun y ambos PostgreSQL.
   RPC `get_business_date_info` visible por PostgREST (200 anon). PRODUCCIÓN SIN TOCAR.
 - Contrato verificado EN VIVO contra la BD aislada: `/api/business-date` →
   `{"businessDate":"2026-12-04","source":"db","rulesVersion":"2026f",...}`.
-- E2E local (filtro CI, BD aislada): EN CURSO al escribir esta entrada (resultado
-  se registra al cerrar).
+- E2E local (filtro CI, BD aislada): **90/91** (1 fallo = ECONNREFUSED del
+  servidor dev local — pm2 ↺1 — sin relación con el código) + net-zero PASS;
+  re-run `inventory-integrity` **28/28** + net-zero. INV-008 PASADO con la
+  prueba frontera nueva.
+- CI PR A 1ª tanda: 8 SUCCESS + 1 FAIL (gate SEC-003: /api/business-date sin
+  wrapper) → CORREGIDO con `withAuth` + apiHeaders en el E2E; Security Audit
+  re-ejecutado → SUCCESS. Gate CP-BRA-001 del PR → cuerpo actualizado con la
+  sección del template (NINGUNA regla modificada — se preservan) + rerun
+  FAIL→SUCCESS. **PR A #1792 FUSIONADO** con 10/10 checks SUCCESS en el HEAD
+  exacto `7b3b892f2` (E2E Aislado incluido) → **merge SHA `ed4147eeb`** en main.
+
+### Parte B — POS Products Read Gateway (rama `feat/pos-products-gateway-20261205`, rebasada sobre `ed4147eeb`)
+- Fase D (matriz en DIAGNOSTICO §6): RPC canónica `get_products_for_pos`
+  (SECURITY DEFINER, guard has_store_access, imagen master-first, stock por
+  tienda, búsqueda nombre/SKU/código/maestro, limit≤5000) invocada desde el
+  navegador en: `useProducts` (10 consumidores), `prefetchProducts`
+  (TerminalShell), `useSuspenseProducts` (0 consumidores) y DIRECTO en
+  `POSExpressMode.tsx` (búsqueda de respaldo de Cajero Express). Mutaciones
+  del hook = dominio Catálogo (CRUD), FUERA del alcance de lecturas POS.
+- Fase E: dominio propio `src/server/productos/` (contracts/http/service) +
+  ruta `GET /api/pos/products` (withAuth + withStoreAccess + Zod, búsqueda
+  ≤100 y página ≤500). La puerta llama a la RPC con el JWT del usuario (RLS
+  intacta); SIN clientes privilegiados; doble validación (puerta + cliente).
+- Consumidores migrados: useProducts/useSuspenseProducts/prefetchProducts →
+  apiFetch (queryKeys/invalidaciones/staleTime/snapshot offline PRESERVADOS);
+  POSExpressMode.runServerSearch → apiFetch (cero acceso Supabase directo en
+  las lecturas POS). Checkout/cobro intacto (create_sale_v2 sin cambios).
+- Fase F: 13 unit del gateway + E2E local rama B **52/52** (pos-checkout
+  completo + inventory-integrity, incluida E2E-POS-020 venta real Express) +
+  net-zero PASS. Producción SIN tocar. PR B **#1793**.
+
+---
+
+## CERTIFICACIÓN FINAL (2026-12-05, cierre de la misión)
+
+| Campo | Valor |
+|---|---|
+| SHA inicial de `main` | `ee004a17d` (inicio de la sesión; el snapshot del encargo `39d18b573` quedó superado por #1789/#1790/#1791 ya fusionados) |
+| PR A | **#1792 FUSIONADO** (método merge) — merge SHA **`ed4147eeb`** · HEAD certificado `7b3b892f2` con **10/10 checks SUCCESS** (CI · Test Coverage · Security CI Gate · Security Audit · E2E Aislado · SQL Static · SQL DB Security · UI Supabase Gate · TS Security · Allowlist) + Vercel Preview |
+| PR B | **#1793 FUSIONADO** (método merge) — merge SHA **`9dc9b2510`** · HEAD certificado `99825c193` con **8/8 checks SUCCESS** (CI · E2E Aislado · Security Audit · SQL/DB Security · UI Supabase Gate · TS Security · Allowlist [prune 526→521] · Vercel Preview) |
+| Checks post-merge en `main` @ `ed4147eeb` | **8/8 SUCCESS** |
+| Checks post-merge en `main` @ `9dc9b2510` | ver bitácora (CI · Unit & Integration al cierre) |
+| Vercel Production | READY para `ed4147eeb` (dpl_3akrbYvwg3hqb4MMBtGzBYgR4iii) · despliegue de `9dc9b2510` verificado al cierre |
+| Migración `20261205000000` | APLICADA y verificada SOLO en CostproE2E (10/10 vectores de paridad + RPC por PostgREST 200). **PRODUCCIÓN: PENDIENTE de autorización explícita del propietario** (DDL aditivo idempotente; mientras tanto el contrato degrada EXPLÍCITAMENTE a source='server-rules' con la misma data versionada — sin romper producción y jamás usando la fecha del navegador) |
+| Datos productivos | **CERO ESCRITURAS** en CostproBD en toda la sesión (solo consultas read-only de diagnóstico) |
+| Worklogs | raíz `04122026-arquitectura-004.md` (este archivo, fusionado vía #1792/#1793) · expediente `docs/audits/ADNEGOCIO-ARCH-INVENTORY-PILOT-005/` (DIAGNOSTICO + WORKLOG) |
+
+### Deuda restante y siguiente incremento
+
+1. **Aplicar `20261205000000` a CostproBD** (acción del propietario, mismo
+   procedimiento autorizado de PILOT-003; DDL aditivo idempotente: schema
+   app_time + tabla de reglas + RPC + reescritura del gate). Tras aplicarla,
+   `/api/business-date` pasará de `source='server-rules'` a `source='db'` en
+   producción (mismo valor, autoridad literal de la BD).
+2. Regeneración anual de la tabla de reglas desde la release IANA vigente
+   (módulo TS + seed SQL + `rule_version`; el drift lo detecta y loguea el
+   endpoint). Horizonte actual: 2041.
+3. Mutaciones del dominio Catálogo (CRUD en useProducts.ts) → siguiente puerta
+   de escritura (Catálogo), fuera del alcance de lecturas POS de PILOT-005.
+4. Heredadas: `diviza-scraper` usa una aproximación manual de offset (ventana
+   técnica de scraping, no documental) — candidato a la autoridad versionada;
+   workflows de Vercel con triggers degradados (pendiente del propietario).
+5. **PILOT-006 (candidato)**: Solicitudes de Materiales (`MaterialRequestsView`
+   + `MaterialRequestFormModal`) con atención a las RPC dinámicas de
+   aprobación/rechazo, autorización por tienda y trazabilidad de estados.

@@ -120,12 +120,46 @@ como el módulo TS (paridad probada en CI).
 | OCs / cotizaciones / lotes | planificación | NO tocar |
 | Sync offline | delega en RPC | gate BD (autoridad) aplica igual |
 
-## 6. Parte B — POS Products Read Gateway (matriz en construcción)
+## 6. Parte B — POS Products Read Gateway (matriz de la Fase D, medida)
 
-Investigación de `useProducts`/`get_products_for_pos`: definición, consumidores
-(Vender, Cajero Express ya fusionado en #1789, ValeSalidaCreateModal), semántica de
-Catálogo Maestro, precios/costos, RLS por tienda y destino gateway — se documenta en
-la fase D en este mismo archivo.
+Fuente de verdad medida: `src/hooks/api/useProducts.ts` (627 líneas) + consumidores
+(verificados por import) + RPC vigente (migración `20261101130000`, SECURITY DEFINER
+con guard `has_store_access`, imagen master-first, stock por tienda, búsqueda
+nombre/SKU/código de barras/maestro, `limit≤5000`).
+
+### 6.1 Matriz de lectura POS (alcance del gateway)
+
+| Consumidor | Origen ANTES | Operación | Datos usados | Destino gateway | Riesgo | Pruebas |
+|---|---|---|---|---|---|---|
+| `useProducts` → POSView (Vender), useSalesCatalog (catálogo de venta), ValeSalidaCreateModal, ProductComparisonView, usePerformanceKpi/DashboardView/RecommendedActions/OCCView (dashboard), ReportConfigPanel, ProductInventoryPicker | `supabase.rpc('get_products_for_pos')` desde el navegador | listado+búsqueda+categoría | fila completa de la RPC (id,name,sku,price,price_currency,stock_current,cost_average,min_stock,is_active,has_movements,product_variants,image master-first,visible_en_tienda,precio_empresa,on_promotion,is_service,source,master_product_id) | `GET /api/pos/products` (puerta invoca la RPC con JWT) | queryKey/caché/offline snapshots | 52/52 E2E POS+inventario; 1913 unit hooks+lib |
+| `prefetchProducts` (TerminalShell) | ídem | precarga del catálogo al abrir sesión | ídem | ídem | duplicación de red | E2E POS flujo UI |
+| `useSuspenseProducts` (0 consumidores hoy) | ídem | ídem (suspense) | ídem | ídem | — | unit |
+| `POSExpressMode.runServerSearch` (Cajero Express — búsqueda de respaldo) | `supabase.rpc('get_products_for_pos')` DIRECTO en el componente | búsqueda por término (SKU/nombre/código) | ídem + filtrado de visibilidad POS | ídem | orden de resultados, toasts | E2E-POS-020 (venta real Express por UI) |
+
+### 6.2 Fuera de alcance (clasificado, no migrado)
+
+| Pieza | Razón |
+|---|---|
+| `useCreateProduct`/`useUpdateProduct`/`useBulkUpdateProducts`/`useBulkPriceUpdate`/variantes/`useDeleteProduct`/`useToggleProductActive` (en useProducts.ts) | Mutaciones del dominio Catálogo (CRUD) — NO son lecturas POS; los writes ya pasan por RPCs propias (`managed_*`) o RLS con tenant verificado. Siguiente incremento |
+| `StorefrontConfigView` (select directo a products para storefront público) | Dominio storefront/público — semántica distinta (visibilidad de tienda), fuera del POS |
+| `usePOSServerSearch` | Utilidad de filtrado LOCAL sobre la lista ya cargada (sin I/O propio) — se conserva |
+| `recalculate-on-price-change` / `product-comparison/compare.ts` | Servicios de integración/coste (lecturas propias de dominio FC) — futura puerta FC |
+| `useStoreHealth` | Solo referencia documental al campo de useProducts |
+
+### 6.3 Reglas innegociables verificadas
+
+- Catálogo Maestro: identidad/imagen master-first resuelta POR LA RPC (la puerta
+  no toca maestros); dos tiendas del mismo maestro → identidad compartida con
+  stock/precio propios por fila (unit test dedicado).
+- Sin reimplementación en TypeScript de la semántica de la RPC (unit: `fromMock`
+  jamás llamado — la puerta solo hace `rpc('get_products_for_pos')`).
+- Sin `service_role` (solo cliente del JWT del usuario); storeId obligatorio y
+  autorizado (unit 403 con storeId manipulado); tope búsqueda 100 / página 500.
+- Offline: snapshot `products_<storeId>` + fallback sin conexión preservados en
+  el hook; queryKeys/invalidaciones/staleTime intactos (regresión: catalog-stale-search,
+  pos-cart-counter, ValeSalidaCreateModal-fecha, POSOperationDateSection verdes).
+- Checkout/cobro: `create_sale_v2` y `/api/pos/checkout` sin cambios (E2E-POS-020
+  venta real persistida: stock −1 + transacción completed).
 
 ## 7. Restricciones respetadas
 
