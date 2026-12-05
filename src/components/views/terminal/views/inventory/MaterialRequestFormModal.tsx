@@ -9,17 +9,18 @@
  * que autoriza y empleado del almacén que recibe) se registran en la
  * confirmación y los datos 7/8/9 se muestran en el detalle.
  *
- * Modos:
- *   - CREAR  → RPC create_material_request (estado inicial: borrador).
- *   - EDITAR → RPC update_material_request (SOLO borradores; la RPC lo
- *              revalida con lock FOR UPDATE — el estado es la fuente de
- *              verdad, nunca el cliente).
+ * Modos (PILOT-006 — por la puerta del dominio `/api/material-requests/**`):
+ *   - CREAR  → POST /api/material-requests → RPC create_material_request
+ *              (estado inicial: borrador).
+ *   - EDITAR → PUT /api/material-requests/[id] → RPC update_material_request
+ *              (SOLO borradores; la RPC lo revalida con lock FOR UPDATE — el
+ *              estado es la fuente de verdad, nunca el cliente).
  *
- * Trust boundary: el cliente SOLO envía identificadores (product_id,
- * warehouse_id, production_order_id), la fecha, textos del modelo (área,
+ * Trust boundary: el cliente SOLO envía identificadores (productId,
+ * warehouseId, productionOrderId), la fecha, textos del modelo (área,
  * centro de costo, almacén textual) y cantidades. Descripción, código y UM de
  * cada producto, y nombre/código del almacén seleccionado se resuelven
- * SIEMPRE en el servidor (snapshots).
+ * SIEMPRE en el servidor (snapshots de la RPC).
  *
  * Validaciones: UI honesta (requeridos marcados, fecha no futura, cantidades
  * > 0, sin productos duplicados) + servidor (misma validación dentro de la
@@ -32,7 +33,8 @@ import {
   Warehouse, Users, FileText, Trash2, Plus,
 } from 'lucide-react';
 import { cn, touch } from '@/lib/utils';
-import { supabase } from '@/lib/supabaseClient';
+import { apiFetch } from '@/lib/api-fetch';
+import { todayBusinessDay } from '@/lib/cash-report/period-attribution';
 import { BaseModal } from '@/components/ui/BaseModal';
 import { PrimaryButton, SecondaryButton } from '@/components/ui/atomic';
 import { toast } from 'sonner';
@@ -92,13 +94,13 @@ export interface MaterialRequestFormModalProps {
   onSaved: (result: { request_id?: string; request_number?: string; mode: 'create' | 'edit' }) => void;
 }
 
-const hoyLocal = (): string => {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-};
+/**
+ * Día de negocio canónico (PILOT-005 — reglas versionadas America/Havana,
+ * mismo núcleo que ValeSalidaCreateModal/InventoryAdjustmentModal). El módulo
+ * anterior usaba `new Date()` crudo del navegador: resultado idéntico para
+ * navegadores Habana, y correcto para usuarios en otras zonas horarias.
+ */
+const hoyLocal = (): string => todayBusinessDay();
 
 /**
  * Sección fieldset del modelo SC-2-07.
@@ -208,36 +210,23 @@ export function MaterialRequestFormModal({
     setSearchResults([]);
   }, [open, editDoc, storeName, nuevaClave]);
 
-  // Catálogos: almacenes activos de la tienda + OTs activas.
+  // Catálogos: almacenes activos de la tienda + OTs activas (por la puerta del
+  // dominio — mismas columnas/filtros/orden/límites que las SELECT históricas).
   useEffect(() => {
     if (!open || !storeId) return;
     let cancelled = false;
     (async () => {
       try {
-        const [whRes, poRes] = await Promise.all([
-          supabase
-            .from('warehouses')
-            .select('id, name, code')
-            .eq('store_id', storeId)
-            .eq('is_active', true)
-            .order('is_default', { ascending: false })
-            .order('name', { ascending: true }),
-          supabase
-            .from('production_orders')
-            .select('id, order_number, order_type, status')
-            .eq('store_id', storeId)
-            .in('status', ['approved', 'in_progress', 'paused'])
-            .order('created_at', { ascending: false })
-            .limit(50),
-        ]);
+        const data = await apiFetch<{ warehouses: WarehouseOption[]; productionOrders: ProductionOrderOption[] }>(
+          `/api/material-requests/form-data?storeId=${encodeURIComponent(storeId)}`,
+        );
         if (cancelled) return;
-        const whs = (whRes.data || []) as WarehouseOption[];
-        setWarehouses(whs);
-        setProductionOrders((poRes.data || []) as ProductionOrderOption[]);
+        setWarehouses(data.warehouses ?? []);
+        setProductionOrders(data.productionOrders ?? []);
         // Default de creación: almacén por defecto si existe; si no, el
         // nombre de la tienda (la tienda actúa como almacén único).
         if (!editDoc) {
-          const def = whs.find(() => true);
+          const def = (data.warehouses ?? [])[0];
           if (def) {
             setWarehouseId(def.id);
           } else {
@@ -263,7 +252,8 @@ export function MaterialRequestFormModal({
   const almacenNombreEfectivo = warehouseSel ? warehouseSel.name : almacenNombre.trim();
   const almacenCodigoEfectivo = warehouseSel ? (warehouseSel.code || '') : almacenCodigo.trim();
 
-  // Búsqueda de productos (misma consulta del modal de Ajustes Documentales).
+  // Búsqueda de productos (por la puerta del dominio — misma semántica del
+  // modal de Ajustes Documentales: activos de la tienda, nombre/SKU, límite 6).
   useEffect(() => {
     const term = productSearch.trim();
     if (!open || !storeId || term.length < 2) {
@@ -274,14 +264,10 @@ export function MaterialRequestFormModal({
     const t = setTimeout(async () => {
       setSearching(true);
       try {
-        const { data } = await supabase
-          .from('products')
-          .select('id, name, sku, unit_of_measure, stock_current')
-          .eq('store_id', storeId)
-          .eq('is_active', true)
-          .or(`name.ilike.%${term}%,sku.ilike.%${term}%`)
-          .limit(6);
-        if (!cancelled) setSearchResults((data || []) as ProductSearchResult[]);
+        const data = await apiFetch<{ products: ProductSearchResult[] }>(
+          `/api/material-requests/products/search?storeId=${encodeURIComponent(storeId)}&term=${encodeURIComponent(term)}`,
+        );
+        if (!cancelled) setSearchResults(data.products ?? []);
       } catch {
         if (!cancelled) setSearchResults([]);
       } finally {
@@ -340,41 +326,41 @@ export function MaterialRequestFormModal({
 
   const valido = errores.length === 0;
 
-  // ── Guardar (crear o actualizar) — el documento queda en BORRADOR ──
+  // ── Guardar (crear o actualizar) por la puerta del dominio — el documento queda en BORRADOR ──
   const guardar = useCallback(async () => {
     if (!valido || !storeId || submitting) return;
     setSubmitting(true);
     setSubmitError(null);
     try {
       const payload = {
-        p_fecha_emision: fechaEmision,
-        p_warehouse_id: warehouseId || null,
-        p_almacen_nombre: warehouseId ? null : almacenNombre.trim(),
-        p_almacen_codigo: warehouseId ? null : (almacenCodigo.trim() || null),
-        p_entidad_codigo: entidadCodigo.trim() || null,
-        p_area_nombre: areaNombre.trim(),
-        p_area_codigo: areaCodigo.trim() || null,
-        p_centro_costo: centroCosto.trim() || null,
-        p_production_order_id: productionOrderId || null,
-        p_notes: notes.trim(),
-        p_items: lineas.map(l => ({ product_id: l.product_id, quantity: l.quantity })),
+        storeId,
+        fechaEmision: fechaEmision,
+        warehouseId: warehouseId || null,
+        almacenNombre: warehouseId ? null : almacenNombre.trim(),
+        almacenCodigo: warehouseId ? null : (almacenCodigo.trim() || null),
+        entidadCodigo: entidadCodigo.trim() || null,
+        areaNombre: areaNombre.trim(),
+        areaCodigo: areaCodigo.trim() || null,
+        centroCosto: centroCosto.trim() || null,
+        productionOrderId: productionOrderId || null,
+        notes: notes.trim(),
+        items: lineas.map(l => ({ productId: l.product_id, quantity: l.quantity })),
       };
-      const { data, error } = isEdit
-        ? await supabase.rpc('update_material_request', {
-            p_request_id: editDoc!.id,
-            ...payload,
-            p_user_id: null,
-          })
-        : await supabase.rpc('create_material_request', {
-            p_store_id: storeId,
-            ...payload,
-            p_idempotency_key: idempotencyKey,
-            p_user_id: null,
-          });
-      if (error) throw error;
+      const data = isEdit
+        ? await apiFetch<{ request_id?: string; request_number?: string }>(
+            `/api/material-requests/${encodeURIComponent(editDoc!.id)}`,
+            { method: 'PUT', body: JSON.stringify(payload) },
+          )
+        : await apiFetch<{ request_id?: string; request_number?: string }>(
+            '/api/material-requests',
+            {
+              method: 'POST',
+              body: JSON.stringify({ ...payload, idempotencyKey: idempotencyKey || null }),
+            },
+          );
       onSaved({
-        request_id: (data as { request_id?: string })?.request_id,
-        request_number: (data as { request_number?: string })?.request_number,
+        request_id: data?.request_id,
+        request_number: data?.request_number,
         mode: isEdit ? 'edit' : 'create',
       });
     } catch (e) {

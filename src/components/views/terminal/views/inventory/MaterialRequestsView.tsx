@@ -15,11 +15,13 @@
  *     es la última barrera.
  *   - Acciones según estado y permisos: la CONFIRMACIÓN (dato 7 del modelo:
  *     «funcionario que autoriza») requiere nivel admin/manager/encargado
- *     (canConfirmMaterialRequestInStore); crear/editar/enviar/anular queda
- *     abierto a cualquier miembro activo de la tienda.
+ *     (canConfirmMaterialRequestInStore, refrendado por la puerta del dominio);
+ *     crear/editar/enviar/anular queda abierto a cualquier miembro activo de
+ *     la tienda.
  *
- * Aislamiento multitienda: la consulta usa el cliente Supabase del usuario
- * (RLS activa) acotada por la tienda activa — sin cruce entre tiendas.
+ * Aislamiento multitienda (PILOT-006): la vista consume la puerta del dominio
+ * `/api/material-requests/**` (withAuth + withStoreAccess + RLS con el JWT del
+ * usuario) — sin acceso directo a Supabase desde el navegador.
  */
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -29,7 +31,7 @@ import {
   LayoutList, List, AlertTriangle, Send, CheckCircle2, Undo2, Pencil, Factory, Building2,
 } from 'lucide-react';
 import { cn, formatDate, touch } from '@/lib/utils';
-import { supabase } from '@/lib/supabaseClient';
+import { apiFetch } from '@/lib/api-fetch';
 import { useAuthStore } from '@/store';
 import { canViewStore, canConfirmMaterialRequestInStore } from '@/lib/roles';
 import { DocumentStatusBadge } from '@/components/ui/DocumentStatusBadge';
@@ -54,18 +56,10 @@ type ViewMode = 'cards' | 'table';
 
 const VIEW_MODE_KEY = 'solicitud_materiales_view_mode';
 const PAGE_SIZE = 50;
-
-/** Embeds con FK hints por constraint (4 FKs hacia profiles → desambiguación). */
-const MR_SELECT = [
-  '*',
-  'items:material_request_items(*)',
-  'creator:profiles!fk_mr_created_by(full_name)',
-  'authorizer:profiles!fk_mr_authorized_by(full_name)',
-  'receiver:profiles!fk_mr_received_by(full_name)',
-  'voider:profiles!fk_mr_voided_by(full_name)',
-  'production_orders(order_number, order_type)',
-  'warehouses(name, code)',
-].join(', ');
+// Los embeds del listado (items + 4 perfiles + OT + almacén, con FK hints por
+// constraint) viven AHORA en la puerta del dominio
+// (src/server/solicitudes-materiales/service.ts · MR_LIST_SELECT) — la vista
+// consume `/api/material-requests` y ya no construye consultas Supabase.
 
 // ──────────────────────────────────────────────────────────────────────────
 // Componente principal
@@ -121,21 +115,16 @@ export default function MaterialRequestsView() {
   const [reopenTarget, setReopenTarget] = useState<MaterialRequestDoc | null>(null);
   const [voidTarget, setVoidTarget] = useState<MaterialRequestDoc | null>(null);
 
-  // ── Consulta RLS paginada (misma fuente de verdad, «Cargar más» real) ──
+  // ── Consulta por la puerta del dominio (misma fuente de verdad, «Cargar más» real) ──
   const query = useInfiniteQuery({
     queryKey: ['material-requests', storeId],
     queryFn: async ({ pageParam }) => {
       if (!storeId) return { docs: [] as MaterialRequestDoc[], hasMore: false };
       const from = pageParam * PAGE_SIZE;
-      const { data, error } = await supabase
-        .from('material_requests')
-        .select(MR_SELECT)
-        .eq('store_id', storeId)
-        .order('created_at', { ascending: false })
-        .range(from, from + PAGE_SIZE - 1);
-      if (error) throw error;
-      const docs = (data || []) as unknown as MaterialRequestDoc[];
-      return { docs, hasMore: docs.length === PAGE_SIZE };
+      const data = await apiFetch<{ requests: MaterialRequestDoc[]; hasMore: boolean }>(
+        `/api/material-requests?storeId=${encodeURIComponent(storeId)}&from=${from}&to=${from + PAGE_SIZE - 1}`,
+      );
+      return { docs: data.requests ?? [], hasMore: data.hasMore };
     },
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) => (lastPage.hasMore ? allPages.length : undefined),
@@ -216,18 +205,22 @@ export default function MaterialRequestsView() {
     queryClient.invalidateQueries({ queryKey: ['material-requests'] });
   }, [queryClient]);
 
-  // ── Acciones del flujo documental (todas via RPC; la DB revalida) ──
-  const [actionPending, setActionPending] = useState<string | null>(null);
+  // ── Acciones del flujo documental (por la puerta del dominio; la DB revalida) ──
+  const [actionPending, setActionPending] = useState<'submit' | 'confirm' | 'reopen' | 'void' | null>(null);
 
-  const ejecutarRpc = useCallback(async (
-    nombre: 'submit_material_request' | 'confirm_material_request' | 'reopen_material_request' | 'void_material_request',
-    args: Record<string, unknown>,
+  /** Ejecuta una transición por su ruta propia (mapa explícito — nada dinámico). */
+  const ejecutarTransicion = useCallback(async (
+    accion: 'submit' | 'confirm' | 'reopen' | 'void',
+    requestId: string,
+    body: Record<string, unknown>,
     exito: string,
   ) => {
-    setActionPending(nombre);
+    setActionPending(accion);
     try {
-      const { error } = await supabase.rpc(nombre, args);
-      if (error) throw error;
+      await apiFetch(`/api/material-requests/${encodeURIComponent(requestId)}/${accion}`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
       toast.success(exito);
       invalidate();
       return true;
@@ -266,22 +259,22 @@ export default function MaterialRequestsView() {
   }, [invalidate]);
 
   const handleSubmitReview = useCallback(async (d: MaterialRequestDoc) => {
-    await ejecutarRpc('submit_material_request',
-      { p_request_id: d.id, p_user_id: null },
+    await ejecutarTransicion('submit', d.id,
+      { storeId },
       `Solicitud ${d.request_number} enviada a revisión`);
     setSubmitTarget(null);
-  }, [ejecutarRpc]);
+  }, [ejecutarTransicion, storeId]);
 
   const handleConfirm = useCallback(async (d: MaterialRequestDoc) => {
-    const ok = await ejecutarRpc('confirm_material_request',
-      { p_request_id: d.id, p_user_id: null },
+    const ok = await ejecutarTransicion('confirm', d.id,
+      { storeId },
       `Solicitud ${d.request_number} confirmada`);
     setConfirmTarget(null);
     if (ok) {
       // Refresca el detalle si está abierto con el documento confirmado.
       if (detalleDoc?.id === d.id) setDetalleDoc(null);
     }
-  }, [ejecutarRpc, detalleDoc]);
+  }, [ejecutarTransicion, storeId, detalleDoc]);
 
   const isLoading = query.isLoading;
   const queryError = query.error;
@@ -499,7 +492,7 @@ export default function MaterialRequestsView() {
           <>
             <SecondaryButton label="Cancelar" onClick={() => setSubmitTarget(null)} className="flex-1" />
             <PrimaryButton
-              label={actionPending === 'submit_material_request' ? 'Enviando…' : 'Enviar'}
+              label={actionPending === 'submit' ? 'Enviando…' : 'Enviar'}
               onClick={() => submitTarget && handleSubmitReview(submitTarget)}
               disabled={!!actionPending}
               className="flex-1 !bg-warning hover:!bg-warning/90"
@@ -548,7 +541,7 @@ export default function MaterialRequestsView() {
           <>
             <SecondaryButton label="Cancelar" onClick={() => setConfirmTarget(null)} className="flex-1" />
             <PrimaryButton
-              label={actionPending === 'confirm_material_request' ? 'Confirmando…' : 'Confirmar y Autorizar'}
+              label={actionPending === 'confirm' ? 'Confirmando…' : 'Confirmar y Autorizar'}
               onClick={() => confirmTarget && handleConfirm(confirmTarget)}
               disabled={!!actionPending}
               className="flex-1 !bg-success hover:!bg-success/90"
@@ -585,12 +578,12 @@ export default function MaterialRequestsView() {
       {/* ── Devolver a borrador ── */}
       <ReopenModal
         target={reopenTarget}
-        pending={actionPending === 'reopen_material_request'}
+        pending={actionPending === 'reopen'}
         onCancel={() => setReopenTarget(null)}
         onConfirm={async (motivo) => {
           if (!reopenTarget) return;
-          const ok = await ejecutarRpc('reopen_material_request',
-            { p_request_id: reopenTarget.id, p_reason: motivo, p_user_id: null },
+          const ok = await ejecutarTransicion('reopen', reopenTarget.id,
+            { storeId, reason: motivo },
             `Solicitud ${reopenTarget.request_number} devuelta a borrador`);
           setReopenTarget(null);
           if (ok) setDetalleDoc(null);
@@ -600,12 +593,12 @@ export default function MaterialRequestsView() {
       {/* ── Anulación ── */}
       <VoidModal
         target={voidTarget}
-        pending={actionPending === 'void_material_request'}
+        pending={actionPending === 'void'}
         onCancel={() => setVoidTarget(null)}
         onConfirm={async (motivo) => {
           if (!voidTarget) return;
-          const ok = await ejecutarRpc('void_material_request',
-            { p_request_id: voidTarget.id, p_reason: motivo, p_user_id: null },
+          const ok = await ejecutarTransicion('void', voidTarget.id,
+            { storeId, reason: motivo },
             `Solicitud ${voidTarget.request_number} anulada`);
           setVoidTarget(null);
           if (ok) setDetalleDoc(null);
