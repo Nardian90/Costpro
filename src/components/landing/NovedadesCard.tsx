@@ -29,8 +29,9 @@
  *   · Sin datos dinámicos: cero queries → carga instantánea (§6).
  */
 
-import Link from 'next/link';
+
 import { motion, useReducedMotion } from 'framer-motion';
+import LandingCta from './LandingCta';
 import { Newspaper, ArrowRight, ScrollText, Rocket } from 'lucide-react';
 
 interface NovedadesCardProps {
@@ -83,19 +84,21 @@ export default function NovedadesCard({ compact = false }: NovedadesCardProps) {
                 actualizaciones de ADNegocio.
               </p>
 
-              {/* CTA — acceso a la vista completa (Link = navegación
-                  client-side; el href real queda en el DOM para crawlers y
-                  para compartir aunque JS tarde) */}
-              <Link
+              {/* CTA — acceso a la vista completa (CONSISTENCIA-005: sistema
+                  LandingCta compartido; href interno → next/link = navegación
+                  client-side igual que antes; el href real queda en el DOM
+                  para crawlers y para compartir aunque JS tarde) */}
+              <LandingCta
+                size="md"
                 href="/gaceta"
-                data-testid="novedades-card-cta"
-                aria-labelledby="novedades-card-title"
-                aria-describedby="novedades-card-desc"
-                className="mt-5 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-[#22c55e] px-6 py-2.5 text-sm font-bold text-[#05070A] transition-all duration-200 hover:bg-[#4ade80] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070A]"
+                testId="novedades-card-cta"
+                labelledBy="novedades-card-title"
+                describedBy="novedades-card-desc"
+                className="mt-5"
               >
                 Ver las novedades
                 <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transform-none" aria-hidden="true" />
-              </Link>
+              </LandingCta>
             </div>
 
             {/* Derecha: las dos categorías reales de la vista (diferenciadas) */}

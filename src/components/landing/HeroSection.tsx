@@ -54,28 +54,32 @@ import { motion, useReducedMotion, type MotionValue } from 'framer-motion';
 import { ArrowDown, ArrowRight } from 'lucide-react';
 import { entrarACostpro } from '@/lib/auth-recovery';
 import { BrandWordmark } from '@/components/landing/BrandWordmark';
+// ADN-LANDING-CONSISTENCIA-005: sistema ÚNICO de CTA — mismo lenguaje que el
+// header, FinalCTA y las escenas de cine (fin de las 6+ implementaciones sueltas).
+import LandingCta from '@/components/landing/LandingCta';
 // ADN-UX-3D-INTEGRATION-001: el NÚCLEO ADN como firma de fondo del hero —
 // una sola experiencia de entrada (sin valla COMENZAR), recesión al scroll.
 import AdnHeroScene from '@/components/landing/AdnHeroScene';
 
 /* ── Firma de marca del hero — PRESENCIA CONTINUA ──
-   MISIÓN ADN-LANDING-MOTION-REFINEMENT-003 (§2.1 — diagnóstico de la entrada
-   duplicada): el nombre ADNegocio se presenta UNA SOLA VEZ por carga — la
-   revelación vive en el splash de entrada (CostProLoader, línea → logo →
-   fundido), y al disolverse el splash el hero ya contiene la firma EN REPOSO.
-   Aquí NO hay segunda animación: ni rise, ni re-reveal por hidratación,
-   remontaje o retorno de sección. La curva profesional de la entrada es la
-   del splash; la vida cinematográfica del hero la aportan el NÚCLEO ADN
-   (fade-in de AdnHeroScene) y las dos acciones (Iniciar/Conocer).
-   Reduced-motion: la secuencia del splash ya se desactiva sola
-   (CostProLoader) y esta firma es estática por construcción. */
+   MISIÓN ADN-LANDING-MOTION-REFINEMENT-003 (§2.1): el nombre ADNegocio se
+   presenta UNA SOLA VEZ por carga (revelación en el splash CostProLoader);
+   aquí NO hay segunda animación. Reduced-motion: estático por construcción.
+
+   MISIÓN ADN-LANDING-CONSISTENCIA-005 (§1) — composición central reequilibrada:
+   se retira la línea asimétrica a la izquierda del wordmark y se sustituye por
+   un stack centrado — kicker mono descriptivo (el posicionamiento real del
+   producto, mismo texto del título del documento) + firma tipográfica. Sin
+   decoración añadida: jerarquía por escala y espaciado, acabado SaaS. */
 function HeroBrandSignOff() {
   return (
-    <div className="mt-[clamp(12px,2.2svh,32px)] flex items-center gap-5 [@media(max-height:950px)]:mt-[clamp(6px,1.2svh,18px)] [@media(max-height:760px)]:mt-1!">
-      <span className="h-px w-9 sm:w-14 bg-[#22c55e]/55 shrink-0" aria-hidden="true" />
-      <span className="block pb-[0.3em] -mb-[0.22em]">
+    <div className="mt-[clamp(12px,2.2svh,32px)] flex flex-col items-center [@media(max-height:950px)]:mt-[clamp(6px,1.2svh,18px)] [@media(max-height:760px)]:mt-1!">
+      <p className="font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.32em] text-white/50 select-none">
+        Plataforma empresarial integral
+      </p>
+      <span className="mt-[clamp(10px,1.6svh,20px)] block pb-[0.3em] -mb-[0.22em]">
         <BrandWordmark
-          className="inline-block font-[family-name:var(--font-space-grotesk)] font-bold tracking-[-0.03em] leading-[1.04] text-[clamp(2.7rem,5vw,4.9rem)] [@media(max-height:920px)]:text-[clamp(2.5rem,4.6vw,4.5rem)] select-none"
+          className="inline-block font-[family-name:var(--font-space-grotesk)] font-bold tracking-[-0.03em] leading-[1.04] text-[clamp(2.7rem,5vw,4.6rem)] [@media(max-height:920px)]:text-[clamp(2.5rem,4.6vw,4.3rem)] select-none"
         />
       </span>
     </div>
@@ -199,18 +203,21 @@ export default function HeroSection({
             </div>
 
             {/* Dos acciones — Iniciar (login real) · Conocer (2ª presentación).
-                MISIÓN §3.3: jerarquía clara, sin aspecto de plantilla —
-                Iniciar: pastilla esmeralda con flecha; Conocer: acción
-                secundaria con indicador de descenso. */}
+                MISIÓN CONSISTENCIA-005 §1: mismo sistema LandingCta que el resto
+                del landing — proporciones sobrias (48px), jerarquía primaria/
+                secundaria clara, sin efectos pesados; la flecha del primario es
+                el único micro-movimiento (hover). */}
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 1.32, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-              className="mt-[clamp(26px,4.5svh,44px)] flex flex-col sm:flex-row sm:items-center gap-4"
+              className="mt-[clamp(26px,4.5svh,44px)] flex flex-col sm:flex-row sm:items-center gap-3.5"
             >
-              <button
-                type="button"
-                data-testid="hero-iniciar"
+              <LandingCta
+                variant="primary"
+                size="lg"
+                testId="hero-iniciar"
+                ariaLabel="Iniciar en ADNegocio"
                 onClick={() => {
                   void entrarACostpro({
                     openLogin: () => {
@@ -220,27 +227,20 @@ export default function HeroSection({
                     setLoginDefaultTab,
                   });
                 }}
-                className="group inline-flex items-center justify-center gap-2.5 min-h-[54px] px-10 rounded-full bg-[#22c55e] text-[#05070A] text-sm font-bold tracking-tight transition-all hover:bg-[#4ade80] hover:-translate-y-0.5 motion-reduce:transform-none active:translate-y-0 active:bg-[#16a34a] shadow-[0_10px_36px_rgba(34,197,94,0.25)] hover:shadow-[0_14px_44px_rgba(34,197,94,0.35)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070A]"
               >
                 Iniciar
                 <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transform-none" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                data-testid="hero-conocer"
+              </LandingCta>
+              <LandingCta
+                variant="secondary"
+                size="lg"
+                testId="hero-conocer"
+                ariaLabel="Bajar a la segunda presentación"
                 onClick={onConocer}
-                className="group inline-flex items-center justify-center gap-2.5 min-h-[54px] px-10 rounded-full border border-white/[0.14] text-white/85 text-sm font-semibold tracking-tight transition-all hover:bg-white/[0.05] hover:border-white/25 hover:text-white motion-reduce:transform-none active:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070A]"
               >
                 Conocer
-                <motion.span
-                  aria-hidden="true"
-                  animate={reduceMotion ? undefined : { y: [0, 4, 0] }}
-                  transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
-                  className="inline-flex motion-reduce:hidden"
-                >
-                  <ArrowDown className="w-4 h-4 text-[#22c55e] transition-colors group-hover:text-[#4ade80]" />
-                </motion.span>
-              </button>
+                <ArrowDown className="w-4 h-4 text-[#22c55e] transition-colors duration-200 group-hover:text-[#4ade80]" aria-hidden="true" />
+              </LandingCta>
             </motion.div>
           </div>
         </div>

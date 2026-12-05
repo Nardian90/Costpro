@@ -5,6 +5,9 @@ import { useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { MessageCircle } from "lucide-react";
 import { BrandWordmark } from "./BrandWordmark";
+// ADN-LANDING-CONSISTENCIA-005: CTA principal/secundario del cierre con el
+// sistema compartido del landing (el WhatsApp fantasma conserva Button ghost).
+import LandingCta from "./LandingCta";
 
 /**
  * FinalCTASection (ADN-BRAND-REBUILD-001 → FINAL-POLISH-004) — cierre del
@@ -75,27 +78,28 @@ export default function FinalCTASection({ onOpenDemo, onSignup, compact = false 
           transition={{ duration: 0.5, delay: 0.3 }}
           className="flex flex-col sm:flex-row gap-4 justify-center"
         >
-          {/* Acceso principal — denominación ÚNICA (Iniciar, misión §4.4) */}
-          <Button
-            size="lg"
+          {/* Acceso principal — denominación ÚNICA (Iniciar, misión §4.4).
+              CONSISTENCIA-005: sistema LandingCta compartido (md = 46px,
+              sombra contenida, sin overrides ad-hoc). */}
+          <LandingCta
+            variant="primary"
+            size="md"
             onClick={onSignup}
-            className="bg-[#22c55e] text-[#05070A] font-bold hover:bg-[#4ade80] shadow-lg shadow-green-500/25 transition-all duration-200 hover:shadow-green-500/35 w-full sm:w-auto px-9 min-h-[48px] rounded-full focus-visible:ring-2 focus-visible:ring-[#22c55e]/70"
+            className="w-full sm:w-auto"
           >
             Iniciar
-          </Button>
+          </LandingCta>
 
           {/* Secundario — conocer el producto sin registro */}
-          <Button
-            size="lg"
-            variant="outline"
+          <LandingCta
+            variant="secondary"
+            size="md"
             onClick={onOpenDemo}
-            className="border-white/[0.12] text-white/80 hover:text-white hover:bg-white/[0.06] hover:border-white/[0.2] transition-all duration-200 w-full sm:w-auto px-9 min-h-[48px] rounded-full"
+            className="w-full sm:w-auto"
           >
-            <span className="inline-flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-              Ver la demostración
-            </span>
-          </Button>
+            <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+            Ver la demostración
+          </LandingCta>
         </motion.div>
 
         {/* WhatsApp fallback */}

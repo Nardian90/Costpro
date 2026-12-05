@@ -7,6 +7,7 @@ import {
   FileText, Store, Smartphone, Cloud, Lock, Zap, Globe, ShoppingCart,
 } from 'lucide-react';
 import { enterFichaDeCosto } from '@/lib/fcEntry';
+import LandingCta from './LandingCta';
 import FeatureVisual from './FeatureVisual';
 
 /**
@@ -326,24 +327,26 @@ export default function ServicesStorySection() {
                 presentación de la plataforma se añade la DEMOSTRACIÓN (escena 05
                 del mandato: la demo vive después de explicar qué hace ADNegocio)
                 vía el evento 'open-demo' del orquestador. */}
-            <a
+            <LandingCta
+              variant="primary"
+              size="md"
               href="/fc/"
+              ariaLabel="Crear una ficha de costo gratis"
               onClick={(e) => {
                 e.preventDefault();
                 enterFichaDeCosto(() => window.dispatchEvent(new CustomEvent('open-login')));
               }}
-              className="px-8 py-3.5 rounded-xl bg-[#004d40] text-white text-sm font-bold hover:bg-[#00695c] transition-all shadow-lg shadow-[#004d40]/25"
             >
               Crear ficha de costo gratis
-            </a>
-            <button
-              type="button"
+            </LandingCta>
+            <LandingCta
+              variant="secondary"
+              size="md"
+              ariaLabel="Ver la demostración de ADNegocio"
               onClick={() => window.dispatchEvent(new CustomEvent('open-demo'))}
-              className="px-8 py-3.5 rounded-xl border border-white/[0.08] bg-white/[0.03] text-white text-sm font-bold hover:bg-white/[0.06] transition-all"
-              aria-label="Ver la demostración de ADNegocio"
             >
               Ver la demostración
-            </button>
+            </LandingCta>
           </div>
         </motion.div>
       </div>

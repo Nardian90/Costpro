@@ -54,9 +54,9 @@ export default function LandingPage() {
   // FIX (2026-07-18): landing SIEMPRE dark + enhanced — sin toggle de theme
   const [mounted, setMounted] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
-  /* ADN-LANDING-LOCK-002 (§3.1/§5): chrome de navegación (header + banner)
-     invisible en la PRIMERA presentación minimalista; entra con fade al
-     cruzar a la segunda presentación. */
+  /* CONSISTENCIA-005: showChrome solo gatea el PROMO BANNER (entra al cruzar
+     a la segunda presentación). El header ya NO se gatea — visible desde la
+     primera pantalla (decisión del propietario, misión §2). */
   const [showChrome, setShowChrome] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   // ── Extracted hooks (3.2) ──
@@ -691,26 +691,11 @@ export default function LandingPage() {
         />
       </div>
 
-      {/* Scroll Progress Percentage Label */}
-      <AnimatePresence>
-        {scrollProgress > 20 && (
-          <motion.div
-            initial={{ opacity: 0, x: 10 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 10 }}
-            transition={{ duration: 0.2 }}
-            className="fixed top-4 right-3 z-50 scroll-pct-label"
-          >
-            {Math.round(scrollProgress)}%
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* ─── CONSISTENCIA-005 §3: el rótulo flotante «NN%» se RETIRA — ruido
+          visual duplicado: el progreso real ya lo comunican la barra superior,
+          el hilo del ActPager y su contador «01 / 05» + nombre de capítulo. ─── */}
 
-      {/* ─── ADN-005 — Navegador de capítulos (la línea ADN) ───
-          Los 5 puntos de la misión 004, convertidos en la firma visual:
-          hilo verde que se llena con el progreso real, nodos por acto y
-          contador discreto «01 / 05». Contrato E2E intacto: div.fixed.right-3
-          con exactamente 5 botones, aria-label y aria-current. */}
+      {/* ─── ADN-005 — Navegador de capítulos (la línea ADN) ─── */}
       <ActPager
         active={activeSection}
         progress={sectionProgress}
@@ -719,20 +704,23 @@ export default function LandingPage() {
       />
 
       {/* ─── Header fijo del landing (chrome persistente, fuera de las escenas:
-          un ancestro con transform convertiría su position:fixed en absoluto) ─── */}
+          un ancestro con transform convertiría su position:fixed en absoluto).
+          CONSISTENCIA-005 §2: SIEMPRE visible, también en la primera pantalla —
+          el mismo menú superior en todo el recorrido. ─── */}
       <LandingHeader
         showMobileNav={showMobileNav}
         setShowMobileNav={setShowMobileNav}
         setShowLoginModal={setShowLoginModal}
         setLoginDefaultTab={setLoginDefaultTab}
-        visible={showChrome}
         onNavigate={scrollToSectionById}
       />
 
       {/* ─── PROMO BANNER — chrome global bajo el header (ADN-005: salió de la
           escena del hero; reestilizado editorial de la misión 002). El spacer
           de 72px reproduce el hueco del header fijo del diseño original —
-          ahora a nivel raíz, para que la escena fijada sea un 100svh limpio. ─── */}
+          ahora a nivel raíz, para que la escena fijada sea un 100svh limpio.
+          CONSISTENCIA-005: sigue gateado por showChrome (entra con la segunda
+          presentación); el header ya no depende de él. ─── */}
       <div aria-hidden="true" className="h-[72px] shrink-0" />
       <AnimatePresence>
         {showPromo && (
