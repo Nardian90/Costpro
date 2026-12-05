@@ -8,15 +8,16 @@
 > `-005`, continuación de `04122026-arquitectura-004.md` de PILOT-005; fecha de creación
 > de esta misión: 05/12/2026).
 
-## Estado de la misión: IMPLEMENTADA — PR abierto (certificación en la bitácora)
+## Estado de la misión: CERRADA Y FUSIONADA ✔ (certificación post-merge abajo)
 
 | Campo | Valor |
 |---|---|
 | Misión | ADNEGOCIO-ARCH-INVENTORY-PILOT-006 — Solicitudes de Materiales: gateway de operaciones, autorización y trazabilidad |
 | SHA inicial de `main` | `39b6930ea0f49dbe9811bb7351d3c2261236bf20` (merge PR #1794 — cierre documental PILOT-005; verificado contra GitHub API; Vercel Production READY dpl_74gZVdMq) |
+| **SHA final de `main`** | **`644c0be7a705c6dd567501e8128d7d3f160cf67d`** (merge PR #1796) |
 | Rama | `feat/solicitudes-materiales-gateway-20261205` |
-| PR | (abierto al cierre de la implementación — ver bitácora) |
-| PR ajeno NO tocar | #1795 (landing consistencia — abierto, misión ajena) |
+| PR | **#1796 FUSIONADO** (método merge commit) · HEAD certificado `bdca4d4fb` con **8/8 checks SUCCESS** (incl. E2E Aislado) + Vercel Preview READY |
+| PR ajeno NO tocado | #1795 (landing consistencia — misión ajena) |
 | AST baseline main | 369 puntos / 124 archivos → **360/122 tras la misión** (allowlist prune oficial 521→512; 9 puntos del dominio retirados) |
 | Migraciones SQL | **NINGUNA** (las 6 RPC existentes cubren toda la semántica; cero DDL, cero cambios de reglas) |
 
@@ -93,6 +94,45 @@
   — flake auth del entorno aislado PREEXISTENTE, documentado) + higiene net-zero
   (residuos limpiados por canal canónico).
 - Documentación: expediente PILOT-006 (DIAGNOSTICO + WORKLOG) + este worklog raíz.
+- PR **#1796** abierto (gateway + migración de consumidores + expediente + este worklog;
+  marcador CP-BRA-001 con IDs existentes). 2 iteraciones de CI: (1) tsc del test con
+  `as const` (items readonly) → fix local re-verificado; (2) gate CP-BRA-001 encontró
+  «POS-020» (nombre de un test E2E citado como ID en el cuerpo) → cuerpo corregido y
+  job re-ejecutado. **HEAD `bdca4d4fb`: 8/8 checks SUCCESS** (CI · Test Coverage ·
+  Security Audit · TypeScript Security · UI Supabase Gate · Allowlist · Unit &
+  Integration · **E2E Aislado SUCCESS**) + **Vercel Preview READY**
+  (costpro-mzuh23dcl) → **merge `644c0be7a` en main**.
+
+## CERTIFICACIÓN FINAL (post-merge, 2026-12-05)
+
+| Campo | Valor |
+|---|---|
+| Merge en `main` | **`644c0be7a705c6dd567501e8128d7d3f160cf67d`** (PR #1796, método merge) |
+| Checks del HEAD exacto del PR (`bdca4d4fb`) | **8/8 SUCCESS** — TypeCheck+Lint+Unit+Build · Unit & Integration Tests · Security Audit · TypeScript Security Checks · UI Supabase Direct Access Gate · Allowlist Review · **E2E Aislado (project) SUCCESS** · Vercel Preview Comments |
+| Vercel Preview del PR | READY (`costpro-mzuh23dcl-nardian90s-projects.vercel.app`, sha `bdca4d4fb`) |
+| Checks post-merge en `main` @ `644c0be7a` | **6/6 SUCCESS** (CI · Unit & Integration · Security Audit · TS Security · Allowlist · UI Supabase Gate) |
+| Vercel Production | **READY para `644c0be7a`** (`costpro-p8pn52f68-nardian90s-projects.vercel.app`) |
+| Datos productivos | **CERO ESCRITURAS** en CostproBD durante TODA la misión (solo lecturas read-only del gate §1) |
+| Migración `20261205000000` en producción | **SIGUE PENDIENTE de autorización del propietario** (ver GATE §1 — riesgo ventana 04:00–05:00 UTC activo) |
+| Repositorio local | sincronizado a `main` @ `644c0be7a`; PM2 restaurado con el `.env` PRINCIPAL |
+
+### Categorías de cierre (por resultado)
+
+- **Diagnosticado**: consumidores (2 UI + navegación + badge), modelo de datos,
+  máquina de estados SC-2-07, 6 RPC (SQL + estado vivo), gate §1 de producción.
+- **Implementado**: gateway `src/server/solicitudes-materiales/` + 8 rutas
+  `/api/material-requests/**` + migración de consumidores + refuerzo del rol
+  confirm + `todayBusinessDay()` en el formulario.
+- **Probado**: 38 unit del gateway + 3505 tests locales por directorios + 7 gates
+  de seguridad + E2E material-request 8/8 ×2 + pos-checkout 24/24 + fin011+pos
+  40/40 + higiene net-zero.
+- **Fusionado**: PR #1796 → main `644c0be7a` (este worklog raíz incluido).
+- **Desplegado**: Vercel Production READY `644c0be7a` (código). Las RPC del dominio
+  NO requieren despliegue (ya existían — la puerta las invoca con JWT).
+- **Verificado en producción**: NO APLICA a datos (cero escrituras). El código
+  desplegado sirve la puerta; el gate §1 (autoridad temporal) verificado en modo
+  lectura: **pendiente en las dos capas**.
+- **Pendiente de autorización**: aplicar `20261205000000` a CostproBD (propietario).
 
 ## Deuda restante y pendientes reales
 
