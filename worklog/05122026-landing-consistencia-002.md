@@ -24,7 +24,7 @@
 | Evidencia visual | `audit-evidence/landing-consistencia-005/{antes,despues,cierre}/` (escritorio 1366×768 y móvil 393×852) |
 | PR | **#1795** — https://github.com/Nardian90/Costpro/pull/1795 (cuerpo con marcador CP-BRA-001 EXACTO, lección del PR #1790) |
 | CI del head certificado | **8/8 success** en `d9aee613c` (TypeCheck+Lint+Unit+Build · E2E Aislado · Security Audit · TS Security · Unit&Integration · Vercel Preview · UI Supabase Gate · Allowlist) — certificación previa al cierre |
-| CI del cierre | 8 checks verificados sobre el head de código `e76e0fcf8` (resultado registrado al cierre; el commit documental posterior no altera código) |
+| CI del cierre | **8/8 success** en `e76e0fcf8` · en el head documental `d10f36c83` primera corrida 7/8 (E2E Aislado FAIL por flake POS ajeno al landing, 116/117) → re-run del job → **8/8 SUCCESS** · Preview READY para `d10f36c83` |
 
 ## Causas raíz (resumen — detalle en el DIAGNOSTICO.md)
 

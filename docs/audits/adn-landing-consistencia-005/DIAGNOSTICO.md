@@ -118,7 +118,9 @@ La suite E2E del landing (`landing-pager.spec.ts`) estaba **muerta desde FINAL-P
 | CTA pendiente | SceneFeatures + FeaturesSection + ServicesStorySection + InteractiveDemoModal → sistema `LandingCta` (commit de código `e76e0fcf8`) |
 | Expediente y worklog | este archivo + `worklog/05122026-landing-consistencia-002.md` actualizados al estado real del código (commit documental posterior, sin cambios de código) |
 | CI previa al cierre | **8/8 success** en `d9aee613c` |
-| CI del head de código del cierre `e76e0fcf8` | 8 checks ejecutados — resultado registrado en la bitácora del PR #1795 (verde al cierre) |
-| Head definitivo del PR | el commit documental posterior a `e76e0fcf8`; CI re-ejecutada sobre él (mismo código) y verificada al cierre |
-| Preview | despliegue Vercel Preview correspondiente al head definitivo verificado en el PR |
+| CI del head de código del cierre `e76e0fcf8` | **8/8 success** (primera corrida) |
+| CI del head documental `d10f36c83` | 7/8 en la primera corrida: **`E2E Aislado (project)` FAIL por flake POS ajeno al landing** (`pos-checkout` — «el producto sembrado debe verse en el catálogo Express», 116/117, código idéntico al verde de `e76e0fcf8`; evidencia `cierre/ci-e2e-aislado-fail-pos-flake-d10f36c83.log`) → **re-run del job fallido → 8/8 SUCCESS** sobre el mismo SHA. Aserciones intactas, sin cambios de código entre ambas corridas |
+| Review bot (Codex) | la review automática del head `d9aee613c` **no llegó a completarse por límites de uso del conector** (sin hallazgos de código); re-disparable por el propietario con `@codex review` |
+| Preview | **Vercel Preview READY para el head `d10f36c83`** (deployment 12-05 13:37; verificado vía API de Vercel + check «Vercel Preview Comments» success) |
+| Commit de asiento posterior | documental + evidencia del flake; su CI se registra en la bitácora del PR #1795 (mismo código) |
 | Fusión | **NO fusionado** — el PR #1795 permanece ABIERTO a la espera de la decisión del propietario |

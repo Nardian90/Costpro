@@ -1,0 +1,1707 @@
+﻿2026-12-05T13:37:32.6513657Z Current runner version: '2.338.2'
+2026-12-05T13:37:32.6539942Z ##[group]Runner Image Provisioner
+2026-12-05T13:37:32.6540905Z Hosted Compute Agent
+2026-12-05T13:37:32.6541549Z Version: 20261111.635
+2026-12-05T13:37:32.6542247Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-05T13:37:32.6543211Z Build Date: 2026-11-11T01:49:01Z
+2026-12-05T13:37:32.6544065Z Worker ID: {3e54e993-7b98-42c2-bec4-55bb2344ca59}
+2026-12-05T13:37:32.6544906Z Region: us-east-1
+2026-12-05T13:37:32.6545556Z Cloud: AWS
+2026-12-05T13:37:32.6546146Z ##[endgroup]
+2026-12-05T13:37:32.6547789Z ##[group]Operating System
+2026-12-05T13:37:32.6548755Z Ubuntu
+2026-12-05T13:37:32.6549323Z 26.04.1
+2026-12-05T13:37:32.6549848Z LTS
+2026-12-05T13:37:32.6550481Z ##[endgroup]
+2026-12-05T13:37:32.6551082Z ##[group]Runner Image
+2026-12-05T13:37:32.6551795Z Image: ubuntu-26.04
+2026-12-05T13:37:32.6552487Z Version: 20261129.15.1
+2026-12-05T13:37:32.6553920Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261129.15/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-05T13:37:32.6555578Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261129.15
+2026-12-05T13:37:32.6556662Z ##[endgroup]
+2026-12-05T13:37:32.6558125Z ##[group]GITHUB_TOKEN Permissions
+2026-12-05T13:37:32.6560733Z Contents: read
+2026-12-05T13:37:32.6561359Z Metadata: read
+2026-12-05T13:37:32.6562062Z ##[endgroup]
+2026-12-05T13:37:32.6564546Z Secret source: Actions
+2026-12-05T13:37:32.6565602Z Cache mode: write
+2026-12-05T13:37:32.6566545Z Prepare workflow directory
+2026-12-05T13:37:32.7038663Z Prepare all required actions
+2026-12-05T13:37:32.7076716Z Getting action download info
+2026-12-05T13:37:32.8723059Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-05T13:37:34.6516357Z Download action repository 'actions/setup-node@v4' (SHA:49933ea5288caeca8642d1e84afbd3f7d6820020)
+2026-12-05T13:37:34.7887293Z Download action repository 'oven-sh/setup-bun@v2' (SHA:0c5077e51419868618aeaa5fe8019c62421857d6)
+2026-12-05T13:37:34.9019792Z Download action repository 'actions/upload-artifact@v4' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-05T13:37:35.2137601Z Complete job name: E2E Aislado (project)
+2026-12-05T13:37:35.2728641Z ##[group]Run actions/checkout@v4
+2026-12-05T13:37:35.2729311Z with:
+2026-12-05T13:37:35.2729639Z   repository: Nardian90/Costpro
+2026-12-05T13:37:35.2731652Z   token: ***
+2026-12-05T13:37:35.2731914Z   ssh-strict: true
+2026-12-05T13:37:35.2732207Z   ssh-user: git
+2026-12-05T13:37:35.2732494Z   persist-credentials: true
+2026-12-05T13:37:35.2732780Z   clean: true
+2026-12-05T13:37:35.2733117Z   sparse-checkout-cone-mode: true
+2026-12-05T13:37:35.2733417Z   fetch-depth: 1
+2026-12-05T13:37:35.2733720Z   fetch-tags: false
+2026-12-05T13:37:35.2733995Z   show-progress: true
+2026-12-05T13:37:35.2734250Z   lfs: false
+2026-12-05T13:37:35.2734563Z   submodules: false
+2026-12-05T13:37:35.2734830Z   set-safe-directory: true
+2026-12-05T13:37:35.2735140Z   allow-unsafe-pr-checkout: false
+2026-12-05T13:37:35.2735607Z env:
+2026-12-05T13:37:35.2735975Z   E2E_SUPABASE_URL: ***
+2026-12-05T13:37:35.2736373Z   E2E_SUPABASE_ANON_KEY: ***
+2026-12-05T13:37:35.2737456Z   E2E_SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:37:35.2738097Z   E2E_ALLOWED_REMOTE_REF: ***
+2026-12-05T13:37:35.2738440Z   E2E_TARGET_KIND: project
+2026-12-05T13:37:35.2738726Z   E2E_ISOLATION: 1
+2026-12-05T13:37:35.2739017Z   E2E_SKIP_PROTECTED_GUARD: 1
+2026-12-05T13:37:35.2739374Z   PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/report.json
+2026-12-05T13:37:35.2739735Z   CP_POS_002_RUN_OFFLINE_E2E: 1
+2026-12-05T13:37:35.2740214Z   NEXT_PUBLIC_SUPABASE_URL: ***
+2026-12-05T13:37:35.2740612Z   NEXT_PUBLIC_SUPABASE_ANON_KEY: ***
+2026-12-05T13:37:35.2741719Z   SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:37:35.2742050Z   NEXT_PUBLIC_APP_URL: http://localhost:3000
+2026-12-05T13:37:35.2742531Z   NEXT_PUBLIC_SITE_URL: http://localhost:3000
+2026-12-05T13:37:35.2742911Z   NEXTAUTH_URL: http://localhost:3000
+2026-12-05T13:37:35.2743366Z   NEXT_TELEMETRY_DISABLED: 1
+2026-12-05T13:37:35.2743841Z   CI: true
+2026-12-05T13:37:35.2744092Z ##[endgroup]
+2026-12-05T13:37:37.4243958Z Syncing repository: Nardian90/Costpro
+2026-12-05T13:37:37.4245309Z ##[group]Getting Git version info
+2026-12-05T13:37:37.4245755Z Working directory is '/home/runner/work/Costpro/Costpro'
+2026-12-05T13:37:37.4246400Z [command]/usr/bin/git version
+2026-12-05T13:37:37.4246708Z git version 2.56.1
+2026-12-05T13:37:37.4255431Z ##[endgroup]
+2026-12-05T13:37:37.4265690Z Temporarily overriding HOME='/home/runner/work/_temp/75c6eae0-cdd5-4d64-b726-e7d937462640' before making global git config changes
+2026-12-05T13:37:37.4266832Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-05T13:37:37.4270166Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Costpro/Costpro
+2026-12-05T13:37:37.4691813Z Deleting the contents of '/home/runner/work/Costpro/Costpro'
+2026-12-05T13:37:37.4694351Z ##[group]Initializing the repository
+2026-12-05T13:37:37.4698896Z [command]/usr/bin/git init /home/runner/work/Costpro/Costpro
+2026-12-05T13:37:37.5109726Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-05T13:37:37.5110441Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-05T13:37:37.5110961Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-05T13:37:37.5111358Z hint: call:
+2026-12-05T13:37:37.5111644Z hint:
+2026-12-05T13:37:37.5111987Z hint: 	git config --global init.defaultBranch <name>
+2026-12-05T13:37:37.5112320Z hint:
+2026-12-05T13:37:37.5112680Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-05T13:37:37.5113300Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-05T13:37:37.5113693Z hint:
+2026-12-05T13:37:37.5113936Z hint: 	git branch -m <name>
+2026-12-05T13:37:37.5114623Z hint:
+2026-12-05T13:37:37.5115005Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-05T13:37:37.5130466Z Initialized empty Git repository in /home/runner/work/Costpro/Costpro/.git/
+2026-12-05T13:37:37.5139002Z [command]/usr/bin/git remote add origin https://github.com/Nardian90/Costpro
+2026-12-05T13:37:37.5194163Z ##[endgroup]
+2026-12-05T13:37:37.5194681Z ##[group]Disabling automatic garbage collection
+2026-12-05T13:37:37.5196850Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-05T13:37:37.5220737Z ##[endgroup]
+2026-12-05T13:37:37.5221362Z ##[group]Setting up auth
+2026-12-05T13:37:37.5226570Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-05T13:37:37.5248943Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-05T13:37:37.8492247Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-05T13:37:37.8518387Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-05T13:37:37.8694511Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-05T13:37:37.8718807Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-05T13:37:37.8893441Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-05T13:37:37.8919949Z ##[endgroup]
+2026-12-05T13:37:37.8920407Z ##[group]Fetching the repository
+2026-12-05T13:37:37.8925824Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +3f12cfe194e5d1871e920b895718281291849505:refs/remotes/pull/1795/merge
+2026-12-05T13:37:42.7512428Z From https://github.com/Nardian90/Costpro
+2026-12-05T13:37:42.7513037Z  * [new ref]         3f12cfe194e5d1871e920b895718281291849505 -> pull/1795/merge
+2026-12-05T13:37:42.7515964Z ##[endgroup]
+2026-12-05T13:37:42.7516483Z ##[group]Determining the checkout info
+2026-12-05T13:37:42.7518350Z ##[endgroup]
+2026-12-05T13:37:42.7523708Z [command]/usr/bin/git sparse-checkout disable
+2026-12-05T13:37:42.7579384Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-05T13:37:42.7592669Z ##[group]Checking out the ref
+2026-12-05T13:37:42.7595514Z [command]/usr/bin/git checkout --progress --force refs/remotes/pull/1795/merge
+2026-12-05T13:37:43.7750869Z Updating files:  61% (5700/9327)
+2026-12-05T13:37:43.7793450Z Updating files:  62% (5783/9327)
+2026-12-05T13:37:43.7849360Z Updating files:  63% (5877/9327)
+2026-12-05T13:37:43.7904743Z Updating files:  64% (5970/9327)
+2026-12-05T13:37:43.8029489Z Updating files:  65% (6063/9327)
+2026-12-05T13:37:43.8106180Z Updating files:  66% (6156/9327)
+2026-12-05T13:37:43.8142167Z Updating files:  67% (6250/9327)
+2026-12-05T13:37:43.8196830Z Updating files:  68% (6343/9327)
+2026-12-05T13:37:43.8248782Z Updating files:  69% (6436/9327)
+2026-12-05T13:37:43.8301477Z Updating files:  70% (6529/9327)
+2026-12-05T13:37:43.8344874Z Updating files:  71% (6623/9327)
+2026-12-05T13:37:43.8393308Z Updating files:  72% (6716/9327)
+2026-12-05T13:37:43.8436292Z Updating files:  73% (6809/9327)
+2026-12-05T13:37:43.8481719Z Updating files:  74% (6902/9327)
+2026-12-05T13:37:43.8528939Z Updating files:  75% (6996/9327)
+2026-12-05T13:37:43.8567229Z Updating files:  76% (7089/9327)
+2026-12-05T13:37:43.8614667Z Updating files:  77% (7182/9327)
+2026-12-05T13:37:43.8654125Z Updating files:  78% (7276/9327)
+2026-12-05T13:37:43.8701520Z Updating files:  79% (7369/9327)
+2026-12-05T13:37:43.8732307Z Updating files:  80% (7462/9327)
+2026-12-05T13:37:43.8814157Z Updating files:  81% (7555/9327)
+2026-12-05T13:37:43.8876117Z Updating files:  82% (7649/9327)
+2026-12-05T13:37:43.8941434Z Updating files:  83% (7742/9327)
+2026-12-05T13:37:43.8997514Z Updating files:  84% (7835/9327)
+2026-12-05T13:37:43.9071740Z Updating files:  85% (7928/9327)
+2026-12-05T13:37:43.9126935Z Updating files:  86% (8022/9327)
+2026-12-05T13:37:43.9159654Z Updating files:  87% (8115/9327)
+2026-12-05T13:37:43.9201982Z Updating files:  88% (8208/9327)
+2026-12-05T13:37:43.9243864Z Updating files:  89% (8302/9327)
+2026-12-05T13:37:43.9288208Z Updating files:  90% (8395/9327)
+2026-12-05T13:37:43.9338621Z Updating files:  91% (8488/9327)
+2026-12-05T13:37:43.9363036Z Updating files:  92% (8581/9327)
+2026-12-05T13:37:43.9393111Z Updating files:  93% (8675/9327)
+2026-12-05T13:37:43.9425757Z Updating files:  94% (8768/9327)
+2026-12-05T13:37:43.9454429Z Updating files:  95% (8861/9327)
+2026-12-05T13:37:43.9492855Z Updating files:  96% (8954/9327)
+2026-12-05T13:37:43.9559482Z Updating files:  97% (9048/9327)
+2026-12-05T13:37:43.9650213Z Updating files:  98% (9141/9327)
+2026-12-05T13:37:43.9726481Z Updating files:  99% (9234/9327)
+2026-12-05T13:37:43.9727056Z Updating files: 100% (9327/9327)
+2026-12-05T13:37:43.9727516Z Updating files: 100% (9327/9327), done.
+2026-12-05T13:37:43.9801458Z Note: switching to 'refs/remotes/pull/1795/merge'.
+2026-12-05T13:37:43.9801817Z 
+2026-12-05T13:37:43.9802228Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-12-05T13:37:43.9802820Z changes and commit them, and you can discard any commits you make in this
+2026-12-05T13:37:43.9803259Z state without impacting any branches by switching back to a branch.
+2026-12-05T13:37:43.9803496Z 
+2026-12-05T13:37:43.9803687Z If you want to create a new branch to retain commits you create, you may
+2026-12-05T13:37:43.9804132Z do so (now or later) by using -c with the switch command. Example:
+2026-12-05T13:37:43.9804371Z 
+2026-12-05T13:37:43.9804494Z   git switch -c <new-branch-name>
+2026-12-05T13:37:43.9804701Z 
+2026-12-05T13:37:43.9804803Z Or undo this operation with:
+2026-12-05T13:37:43.9804972Z 
+2026-12-05T13:37:43.9805104Z   git switch -
+2026-12-05T13:37:43.9805246Z 
+2026-12-05T13:37:43.9805437Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-12-05T13:37:43.9805911Z 
+2026-12-05T13:37:43.9806224Z HEAD is now at 3f12cfe Merge d10f36c83810ffa0aefa44af3fca31e2f622f61d into 39b6930ea0f49dbe9811bb7351d3c2261236bf20
+2026-12-05T13:37:43.9842365Z ##[endgroup]
+2026-12-05T13:37:43.9889723Z [command]/usr/bin/git log -1 --format=%H
+2026-12-05T13:37:43.9907603Z 3f12cfe194e5d1871e920b895718281291849505
+2026-12-05T13:37:44.0117305Z ##[group]Run actions/setup-node@v4
+2026-12-05T13:37:44.0117649Z with:
+2026-12-05T13:37:44.0118095Z   node-version: 22
+2026-12-05T13:37:44.0118394Z   always-auth: false
+2026-12-05T13:37:44.0118622Z   check-latest: false
+2026-12-05T13:37:44.0120505Z   token: ***
+2026-12-05T13:37:44.0120738Z env:
+2026-12-05T13:37:44.0121088Z   E2E_SUPABASE_URL: ***
+2026-12-05T13:37:44.0121419Z   E2E_SUPABASE_ANON_KEY: ***
+2026-12-05T13:37:44.0122505Z   E2E_SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:37:44.0122830Z   E2E_ALLOWED_REMOTE_REF: ***
+2026-12-05T13:37:44.0123111Z   E2E_TARGET_KIND: project
+2026-12-05T13:37:44.0123368Z   E2E_ISOLATION: 1
+2026-12-05T13:37:44.0123596Z   E2E_SKIP_PROTECTED_GUARD: 1
+2026-12-05T13:37:44.0123907Z   PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/report.json
+2026-12-05T13:37:44.0124235Z   CP_POS_002_RUN_OFFLINE_E2E: 1
+2026-12-05T13:37:44.0124587Z   NEXT_PUBLIC_SUPABASE_URL: ***
+2026-12-05T13:37:44.0124966Z   NEXT_PUBLIC_SUPABASE_ANON_KEY: ***
+2026-12-05T13:37:44.0126115Z   SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:37:44.0126425Z   NEXT_PUBLIC_APP_URL: http://localhost:3000
+2026-12-05T13:37:44.0126728Z   NEXT_PUBLIC_SITE_URL: http://localhost:3000
+2026-12-05T13:37:44.0127062Z   NEXTAUTH_URL: http://localhost:3000
+2026-12-05T13:37:44.0127335Z   NEXT_TELEMETRY_DISABLED: 1
+2026-12-05T13:37:44.0127625Z   CI: true
+2026-12-05T13:37:44.0128011Z ##[endgroup]
+2026-12-05T13:37:44.2120329Z Found in cache @ /opt/hostedtoolcache/node/22.23.5/x64
+2026-12-05T13:37:44.2125272Z (node:2376) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-05T13:37:44.2125942Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-05T13:37:44.2128415Z ##[group]Environment details
+2026-12-05T13:37:46.8235297Z node: v22.23.5
+2026-12-05T13:37:46.8235642Z npm: 10.9.9
+2026-12-05T13:37:46.8236026Z yarn: 1.22.22
+2026-12-05T13:37:46.8236658Z ##[endgroup]
+2026-12-05T13:37:46.8360758Z ##[group]Run oven-sh/setup-bun@v2
+2026-12-05T13:37:46.8361083Z with:
+2026-12-05T13:37:46.8361314Z   bun-version: 1.3.14
+2026-12-05T13:37:46.8361554Z   no-cache: false
+2026-12-05T13:37:46.8363470Z   token: ***
+2026-12-05T13:37:46.8363715Z env:
+2026-12-05T13:37:46.8364024Z   E2E_SUPABASE_URL: ***
+2026-12-05T13:37:46.8364348Z   E2E_SUPABASE_ANON_KEY: ***
+2026-12-05T13:37:46.8365493Z   E2E_SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:37:46.8365828Z   E2E_ALLOWED_REMOTE_REF: ***
+2026-12-05T13:37:46.8366073Z   E2E_TARGET_KIND: project
+2026-12-05T13:37:46.8366339Z   E2E_ISOLATION: 1
+2026-12-05T13:37:46.8366658Z   E2E_SKIP_PROTECTED_GUARD: 1
+2026-12-05T13:37:46.8366979Z   PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/report.json
+2026-12-05T13:37:46.8367293Z   CP_POS_002_RUN_OFFLINE_E2E: 1
+2026-12-05T13:37:46.8367670Z   NEXT_PUBLIC_SUPABASE_URL: ***
+2026-12-05T13:37:46.8368237Z   NEXT_PUBLIC_SUPABASE_ANON_KEY: ***
+2026-12-05T13:37:46.8369329Z   SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:37:46.8369736Z   NEXT_PUBLIC_APP_URL: http://localhost:3000
+2026-12-05T13:37:46.8370063Z   NEXT_PUBLIC_SITE_URL: http://localhost:3000
+2026-12-05T13:37:46.8370377Z   NEXTAUTH_URL: http://localhost:3000
+2026-12-05T13:37:46.8370668Z   NEXT_TELEMETRY_DISABLED: 1
+2026-12-05T13:37:46.8370949Z   CI: true
+2026-12-05T13:37:46.8371164Z ##[endgroup]
+2026-12-05T13:37:47.0417298Z Cache hit for: bun-fR4r1tsFeXfPQkusQwkKD2kGnsE=
+2026-12-05T13:37:47.3279629Z Received 33843768 of 33843768 (100.0%), 153.7 MBs/sec
+2026-12-05T13:37:47.3280470Z Cache Size: ~32 MB (33843768 B)
+2026-12-05T13:37:47.3299658Z [command]/usr/bin/tar -xf /home/runner/work/_temp/e752c43c-2d51-4206-a7d7-817d23652828/cache.tzst -P -C /home/runner/work/Costpro/Costpro --use-compress-program unzstd
+2026-12-05T13:37:47.4408729Z Cache restored successfully
+2026-12-05T13:37:47.4430419Z [command]/home/runner/.bun/bin/bun --revision
+2026-12-05T13:37:47.4467736Z 1.3.14+0d9b296af
+2026-12-05T13:37:47.4473063Z Using a cached version of Bun: 1.3.14+0d9b296af
+2026-12-05T13:37:47.5543075Z ##[group]Run bun install --frozen-lockfile
+2026-12-05T13:37:47.5543666Z [36;1mbun install --frozen-lockfile[0m
+2026-12-05T13:37:47.5581200Z shell: /usr/bin/bash -e {0}
+2026-12-05T13:37:47.5581517Z env:
+2026-12-05T13:37:47.5582039Z   E2E_SUPABASE_URL: ***
+2026-12-05T13:37:47.5582379Z   E2E_SUPABASE_ANON_KEY: ***
+2026-12-05T13:37:47.5583643Z   E2E_SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:37:47.5583997Z   E2E_ALLOWED_REMOTE_REF: ***
+2026-12-05T13:37:47.5584278Z   E2E_TARGET_KIND: project
+2026-12-05T13:37:47.5584785Z   E2E_ISOLATION: 1
+2026-12-05T13:37:47.5585040Z   E2E_SKIP_PROTECTED_GUARD: 1
+2026-12-05T13:37:47.5585398Z   PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/report.json
+2026-12-05T13:37:47.5585742Z   CP_POS_002_RUN_OFFLINE_E2E: 1
+2026-12-05T13:37:47.5586143Z   NEXT_PUBLIC_SUPABASE_URL: ***
+2026-12-05T13:37:47.5586539Z   NEXT_PUBLIC_SUPABASE_ANON_KEY: ***
+2026-12-05T13:37:47.5587606Z   SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:37:47.5588188Z   NEXT_PUBLIC_APP_URL: http://localhost:3000
+2026-12-05T13:37:47.5588540Z   NEXT_PUBLIC_SITE_URL: http://localhost:3000
+2026-12-05T13:37:47.5588892Z   NEXTAUTH_URL: http://localhost:3000
+2026-12-05T13:37:47.5589186Z   NEXT_TELEMETRY_DISABLED: 1
+2026-12-05T13:37:47.5589461Z   CI: true
+2026-12-05T13:37:47.5589676Z ##[endgroup]
+2026-12-05T13:37:47.5685950Z bun install v1.3.14 (0d9b296a)
+2026-12-05T13:37:50.6790654Z 
+2026-12-05T13:37:50.6792262Z + @axe-core/playwright@4.14.1
+2026-12-05T13:37:50.6792812Z + @next/bundle-analyzer@16.4.6
+2026-12-05T13:37:50.6793356Z + @playwright/test@1.65.1
+2026-12-05T13:37:50.6793822Z + @tailwindcss/postcss@4.3.5
+2026-12-05T13:37:50.6794174Z + @testing-library/dom@10.4.2
+2026-12-05T13:37:50.6794595Z + @testing-library/jest-dom@6.10.0
+2026-12-05T13:37:50.6794994Z + @testing-library/react@16.3.3
+2026-12-05T13:37:50.6795370Z + @testing-library/user-event@14.6.13
+2026-12-05T13:37:50.6795812Z + @types/canvas-confetti@1.9.0
+2026-12-05T13:37:50.6796145Z + @types/pg@8.23.1
+2026-12-05T13:37:50.6796464Z + @types/react@19.3.3
+2026-12-05T13:37:50.6796796Z + @types/react-dom@19.3.0
+2026-12-05T13:37:50.6797172Z + @types/three@0.184.0
+2026-12-05T13:37:50.6797537Z + @vitest/coverage-v8@4.1.11
+2026-12-05T13:37:50.6798146Z + bun-types@1.4.5
+2026-12-05T13:37:50.6798566Z + embedded-postgres@17.5.0-beta.15
+2026-12-05T13:37:50.6798889Z + eslint@9.39.5
+2026-12-05T13:37:50.6799252Z + eslint-config-next@16.4.6
+2026-12-05T13:37:50.6799611Z + eslint-plugin-jsx-a11y@6.10.2
+2026-12-05T13:37:50.6799970Z + fake-indexeddb@6.2.8
+2026-12-05T13:37:50.6800327Z + jsdom@30.1.3
+2026-12-05T13:37:50.6800745Z + tailwindcss@4.3.5
+2026-12-05T13:37:50.6801603Z + tsx@4.23.15
+2026-12-05T13:37:50.6801902Z + tw-animate-css@1.4.0
+2026-12-05T13:37:50.6802286Z + typescript@5.9.3
+2026-12-05T13:37:50.6802601Z + vitest@4.1.12
+2026-12-05T13:37:50.6802958Z + @ai-sdk/google@4.0.129
+2026-12-05T13:37:50.6803372Z + @ai-sdk/openai-compatible@3.0.97
+2026-12-05T13:37:50.6803734Z + @dnd-kit/core@6.3.1
+2026-12-05T13:37:50.6804158Z + @dnd-kit/sortable@10.0.0
+2026-12-05T13:37:50.6804523Z + @dnd-kit/utilities@3.2.2
+2026-12-05T13:37:50.6804895Z + @e965/xlsx@0.20.3
+2026-12-05T13:37:50.6805223Z + @google/generative-ai@0.24.1
+2026-12-05T13:37:50.6805636Z + @hookform/resolvers@5.9.2
+2026-12-05T13:37:50.6806089Z + @mdxeditor/editor@4.5.0
+2026-12-05T13:37:50.6806547Z + @opentelemetry/exporter-trace-otlp-http@0.221.0
+2026-12-05T13:37:50.6807015Z + @opentelemetry/instrumentation@0.220.0
+2026-12-05T13:37:50.6807455Z + @radix-ui/react-accordion@1.3.1
+2026-12-05T13:37:50.6808086Z + @radix-ui/react-alert-dialog@1.2.1
+2026-12-05T13:37:50.6808530Z + @radix-ui/react-aspect-ratio@1.2.0
+2026-12-05T13:37:50.6808948Z + @radix-ui/react-avatar@1.3.1
+2026-12-05T13:37:50.6809389Z + @radix-ui/react-checkbox@1.4.1
+2026-12-05T13:37:50.6810210Z + @radix-ui/react-collapsible@1.2.1
+2026-12-05T13:37:50.6810609Z + @radix-ui/react-context-menu@2.4.1
+2026-12-05T13:37:50.6811039Z + @radix-ui/react-dialog@1.3.1
+2026-12-05T13:37:50.6811434Z + @radix-ui/react-dropdown-menu@2.2.1
+2026-12-05T13:37:50.6812053Z + @radix-ui/react-hover-card@1.2.1
+2026-12-05T13:37:50.6812481Z + @radix-ui/react-label@2.1.17
+2026-12-05T13:37:50.6812853Z + @radix-ui/react-menubar@1.2.1
+2026-12-05T13:37:50.6813315Z + @radix-ui/react-navigation-menu@1.4.1
+2026-12-05T13:37:50.6813724Z + @radix-ui/react-popover@1.3.1
+2026-12-05T13:37:50.6814184Z + @radix-ui/react-progress@1.2.1
+2026-12-05T13:37:50.6814578Z + @radix-ui/react-radio-group@1.5.1
+2026-12-05T13:37:50.6815027Z + @radix-ui/react-scroll-area@1.4.0
+2026-12-05T13:37:50.6815443Z + @radix-ui/react-select@2.4.1
+2026-12-05T13:37:50.6815846Z + @radix-ui/react-separator@1.2.0
+2026-12-05T13:37:50.6816267Z + @radix-ui/react-slider@1.6.1
+2026-12-05T13:37:50.6816611Z + @radix-ui/react-slot@1.5.0
+2026-12-05T13:37:50.6817049Z + @radix-ui/react-switch@1.4.1
+2026-12-05T13:37:50.6817421Z + @radix-ui/react-tabs@1.2.1
+2026-12-05T13:37:50.6817820Z + @radix-ui/react-toast@1.3.1
+2026-12-05T13:37:50.6818435Z + @radix-ui/react-toggle@1.2.1
+2026-12-05T13:37:50.6818848Z + @radix-ui/react-toggle-group@1.2.1
+2026-12-05T13:37:50.6819323Z + @radix-ui/react-tooltip@1.4.1
+2026-12-05T13:37:50.6819669Z + @react-three/fiber@9.8.2
+2026-12-05T13:37:50.6820160Z + @reactuses/core@6.6.1
+2026-12-05T13:37:50.6820580Z + @sentry/nextjs@10.78.0
+2026-12-05T13:37:50.6820957Z + @supabase/supabase-js@2.120.0
+2026-12-05T13:37:50.6821345Z + @swc/helpers@0.5.21
+2026-12-05T13:37:50.6821760Z + @tanstack/react-query@5.101.4
+2026-12-05T13:37:50.6822143Z + @tanstack/react-table@8.21.3
+2026-12-05T13:37:50.6822672Z + @tanstack/react-virtual@3.14.31
+2026-12-05T13:37:50.6823055Z + @types/crypto-js@4.2.2
+2026-12-05T13:37:50.6823440Z + @types/d3@7.4.3
+2026-12-05T13:37:50.6823751Z + @types/js-yaml@4.0.9
+2026-12-05T13:37:50.6824102Z + @types/lodash@4.17.28
+2026-12-05T13:37:50.6824489Z + @types/papaparse@5.5.2
+2026-12-05T13:37:50.6824795Z + @types/qrcode@1.5.6
+2026-12-05T13:37:50.6825213Z + @types/react-syntax-highlighter@15.5.13
+2026-12-05T13:37:50.6825591Z + @types/uuid@11.0.0
+2026-12-05T13:37:50.6825971Z + @upstash/ratelimit@2.2.4
+2026-12-05T13:37:50.6826340Z + @upstash/redis@1.41.1
+2026-12-05T13:37:50.6826725Z + @vercel/functions@3.12.0
+2026-12-05T13:37:50.6827092Z + @zxing/browser@0.2.1
+2026-12-05T13:37:50.6827434Z + @zxing/library@0.23.0
+2026-12-05T13:37:50.6827799Z + ai@7.0.186
+2026-12-05T13:37:50.6828258Z + canvas-confetti@1.9.4
+2026-12-05T13:37:50.6828612Z + chart.js@4.6.2
+2026-12-05T13:37:50.6828923Z + class-variance-authority@0.7.1
+2026-12-05T13:37:50.6829275Z + clsx@2.1.1
+2026-12-05T13:37:50.6829548Z + cmdk@1.1.1
+2026-12-05T13:37:50.6829835Z + crypto-js@4.2.0
+2026-12-05T13:37:50.6830140Z + csv-parse@7.0.2
+2026-12-05T13:37:50.6830419Z + d3@7.9.2
+2026-12-05T13:37:50.6830722Z + date-fns@4.4.0
+2026-12-05T13:37:50.6830973Z + decimal.js@10.6.0
+2026-12-05T13:37:50.6831294Z + dexie@4.4.7
+2026-12-05T13:37:50.6831590Z + dexie-react-hooks@4.4.0
+2026-12-05T13:37:50.6831909Z + docx@9.16.2
+2026-12-05T13:37:50.6832181Z + dotenv@17.4.2
+2026-12-05T13:37:50.6832445Z + echarts@6.1.0
+2026-12-05T13:37:50.6832807Z + echarts-for-react@3.1.0
+2026-12-05T13:37:50.6833178Z + embla-carousel-react@8.6.0
+2026-12-05T13:37:50.6833559Z + fflate@0.8.3
+2026-12-05T13:37:50.6833961Z + framer-motion@12.43.0
+2026-12-05T13:37:50.6834265Z + fuse.js@7.5.0
+2026-12-05T13:37:50.6834606Z + gsap@3.15.1
+2026-12-05T13:37:50.6834918Z + html2canvas@1.4.1
+2026-12-05T13:37:50.6835252Z + html5-qrcode@2.3.8
+2026-12-05T13:37:50.6835545Z + immer@11.2.14
+2026-12-05T13:37:50.6835873Z + input-otp@1.5.0
+2026-12-05T13:37:50.6836196Z + ioredis@5.11.1
+2026-12-05T13:37:50.6836584Z + isomorphic-dompurify@3.23.0
+2026-12-05T13:37:50.6836993Z + jose@6.2.19
+2026-12-05T13:37:50.6837304Z + js-yaml@4.3.2
+2026-12-05T13:37:50.6837653Z + jsbarcode@3.12.3
+2026-12-05T13:37:50.6838224Z + jspdf@4.2.1
+2026-12-05T13:37:50.6838742Z + jspdf-autotable@5.0.9
+2026-12-05T13:37:50.6839116Z + jszip@3.10.2
+2026-12-05T13:37:50.6839459Z + localforage@1.10.0
+2026-12-05T13:37:50.6839825Z + lodash@4.18.1
+2026-12-05T13:37:50.6840160Z + lucide-react@0.525.0
+2026-12-05T13:37:50.6840505Z + magicast@0.3.5
+2026-12-05T13:37:50.6840902Z + mathjs@15.3.0
+2026-12-05T13:37:50.6841329Z + next@16.4.5
+2026-12-05T13:37:50.6841707Z + next-intl@4.16.2
+2026-12-05T13:37:50.6842040Z + next-themes@0.4.6
+2026-12-05T13:37:50.6842464Z + papaparse@5.7.1
+2026-12-05T13:37:50.6842787Z + pg@8.23.1
+2026-12-05T13:37:50.6843106Z + qrcode@1.5.4
+2026-12-05T13:37:50.6843453Z + react@19.3.1
+2026-12-05T13:37:50.6843751Z + react-chartjs-2@5.3.1
+2026-12-05T13:37:50.6844211Z + react-day-picker@9.14.0
+2026-12-05T13:37:50.6844564Z + react-dom@19.3.1
+2026-12-05T13:37:50.6844953Z + react-dropzone@15.0.0
+2026-12-05T13:37:50.6845310Z + react-hook-form@7.92.0
+2026-12-05T13:37:50.6845734Z + react-markdown@10.1.0
+2026-12-05T13:37:50.6846152Z + react-resizable-panels@3.0.6
+2026-12-05T13:37:50.6846594Z + react-syntax-highlighter@16.1.2
+2026-12-05T13:37:50.6847011Z + recharts@2.15.4
+2026-12-05T13:37:50.6847319Z + remark-gfm@4.0.1
+2026-12-05T13:37:50.6847729Z + rss-parser@3.13.0
+2026-12-05T13:37:50.6848338Z + sharp@0.35.5
+2026-12-05T13:37:50.6848698Z + socket.io@4.8.4
+2026-12-05T13:37:50.6849073Z + socket.io-client@4.8.4
+2026-12-05T13:37:50.6849871Z + sonner@2.0.8
+2026-12-05T13:37:50.6850228Z + tailwind-merge@3.7.2
+2026-12-05T13:37:50.6850583Z + tailwindcss-animate@1.0.7
+2026-12-05T13:37:50.6850972Z + three@0.184.0
+2026-12-05T13:37:50.6851275Z + uuid@14.0.3
+2026-12-05T13:37:50.6851630Z + vaul@1.1.2
+2026-12-05T13:37:50.6851929Z + workbox-window@7.4.1
+2026-12-05T13:37:50.6852272Z + xlsx-js-style@1.2.0
+2026-12-05T13:37:50.6852666Z + z-ai-web-dev-sdk@0.0.17
+2026-12-05T13:37:50.6852999Z + zod@4.6.7
+2026-12-05T13:37:50.6853301Z + zustand@5.1.0
+2026-12-05T13:37:50.6853474Z 
+2026-12-05T13:37:50.6853672Z 1261 packages installed [3.11s]
+2026-12-05T13:37:50.7155982Z ##[group]Run node scripts/e2e/check-e2e-config.mjs --target project
+2026-12-05T13:37:50.7156492Z [36;1mnode scripts/e2e/check-e2e-config.mjs --target project[0m
+2026-12-05T13:37:50.7174781Z shell: /usr/bin/bash -e {0}
+2026-12-05T13:37:50.7175104Z env:
+2026-12-05T13:37:50.7175552Z   E2E_SUPABASE_URL: ***
+2026-12-05T13:37:50.7175916Z   E2E_SUPABASE_ANON_KEY: ***
+2026-12-05T13:37:50.7177049Z   E2E_SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:37:50.7177371Z   E2E_ALLOWED_REMOTE_REF: ***
+2026-12-05T13:37:50.7177686Z   E2E_TARGET_KIND: project
+2026-12-05T13:37:50.7180006Z   E2E_ISOLATION: 1
+2026-12-05T13:37:50.7180286Z   E2E_SKIP_PROTECTED_GUARD: 1
+2026-12-05T13:37:50.7180598Z   PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/report.json
+2026-12-05T13:37:50.7181005Z   CP_POS_002_RUN_OFFLINE_E2E: 1
+2026-12-05T13:37:50.7181455Z   NEXT_PUBLIC_SUPABASE_URL: ***
+2026-12-05T13:37:50.7181806Z   NEXT_PUBLIC_SUPABASE_ANON_KEY: ***
+2026-12-05T13:37:50.7183002Z   SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:37:50.7183387Z   NEXT_PUBLIC_APP_URL: http://localhost:3000
+2026-12-05T13:37:50.7183762Z   NEXT_PUBLIC_SITE_URL: http://localhost:3000
+2026-12-05T13:37:50.7184067Z   NEXTAUTH_URL: http://localhost:3000
+2026-12-05T13:37:50.7184376Z   NEXT_TELEMETRY_DISABLED: 1
+2026-12-05T13:37:50.7184639Z   CI: true
+2026-12-05T13:37:50.7184920Z ##[endgroup]
+2026-12-05T13:37:50.7500430Z [check-e2e-config] target=project
+2026-12-05T13:37:50.7501516Z [check-e2e-config] OK — configuración completa (solo nombres lógicos verificados).
+2026-12-05T13:37:50.7568254Z ##[group]Run node scripts/e2e/build-migrations-replay.mjs --check
+2026-12-05T13:37:50.7568767Z [36;1mnode scripts/e2e/build-migrations-replay.mjs --check[0m
+2026-12-05T13:37:50.7585983Z shell: /usr/bin/bash -e {0}
+2026-12-05T13:37:50.7586246Z env:
+2026-12-05T13:37:50.7586742Z   E2E_SUPABASE_URL: ***
+2026-12-05T13:37:50.7587076Z   E2E_SUPABASE_ANON_KEY: ***
+2026-12-05T13:37:50.7589121Z   E2E_SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:37:50.7589459Z   E2E_ALLOWED_REMOTE_REF: ***
+2026-12-05T13:37:50.7589755Z   E2E_TARGET_KIND: project
+2026-12-05T13:37:50.7590179Z   E2E_ISOLATION: 1
+2026-12-05T13:37:50.7590420Z   E2E_SKIP_PROTECTED_GUARD: 1
+2026-12-05T13:37:50.7590758Z   PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/report.json
+2026-12-05T13:37:50.7591392Z   CP_POS_002_RUN_OFFLINE_E2E: 1
+2026-12-05T13:37:50.7591759Z   NEXT_PUBLIC_SUPABASE_URL: ***
+2026-12-05T13:37:50.7592166Z   NEXT_PUBLIC_SUPABASE_ANON_KEY: ***
+2026-12-05T13:37:50.7593283Z   SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:37:50.7593663Z   NEXT_PUBLIC_APP_URL: http://localhost:3000
+2026-12-05T13:37:50.7593981Z   NEXT_PUBLIC_SITE_URL: http://localhost:3000
+2026-12-05T13:37:50.7594342Z   NEXTAUTH_URL: http://localhost:3000
+2026-12-05T13:37:50.7594637Z   NEXT_TELEMETRY_DISABLED: 1
+2026-12-05T13:37:50.7594926Z   CI: true
+2026-12-05T13:37:50.7595144Z ##[endgroup]
+2026-12-05T13:37:51.3451144Z [build-migrations-replay] --check: regenerado 10dbfecb79833119… vs commiteado 10dbfecb79833119… => MATCH (sin deriva)
+2026-12-05T13:37:51.3540908Z ##[group]Run node scripts/e2e/verify-remote-e2e.mjs
+2026-12-05T13:37:51.3541338Z [36;1mnode scripts/e2e/verify-remote-e2e.mjs[0m
+2026-12-05T13:37:51.3560957Z shell: /usr/bin/bash -e {0}
+2026-12-05T13:37:51.3561291Z env:
+2026-12-05T13:37:51.3561673Z   E2E_SUPABASE_URL: ***
+2026-12-05T13:37:51.3562110Z   E2E_SUPABASE_ANON_KEY: ***
+2026-12-05T13:37:51.3563229Z   E2E_SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:37:51.3563567Z   E2E_ALLOWED_REMOTE_REF: ***
+2026-12-05T13:37:51.3563878Z   E2E_TARGET_KIND: project
+2026-12-05T13:37:51.3564163Z   E2E_ISOLATION: 1
+2026-12-05T13:37:51.3564441Z   E2E_SKIP_PROTECTED_GUARD: 1
+2026-12-05T13:37:51.3564752Z   PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/report.json
+2026-12-05T13:37:51.3565150Z   CP_POS_002_RUN_OFFLINE_E2E: 1
+2026-12-05T13:37:51.3565543Z   NEXT_PUBLIC_SUPABASE_URL: ***
+2026-12-05T13:37:51.3565900Z   NEXT_PUBLIC_SUPABASE_ANON_KEY: ***
+2026-12-05T13:37:51.3566946Z   SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:37:51.3567354Z   NEXT_PUBLIC_APP_URL: http://localhost:3000
+2026-12-05T13:37:51.3567694Z   NEXT_PUBLIC_SITE_URL: http://localhost:3000
+2026-12-05T13:37:51.3570202Z   NEXTAUTH_URL: http://localhost:3000
+2026-12-05T13:37:51.3570501Z   NEXT_TELEMETRY_DISABLED: 1
+2026-12-05T13:37:51.3570783Z   CI: true
+2026-12-05T13:37:51.3571042Z ##[endgroup]
+2026-12-05T13:37:52.8731117Z [verify-remote-e2e] OK — ref=*** verificado, centinela=true, REST 200. Base aislada PREPARADA.
+2026-12-05T13:37:52.8799293Z ##[group]Run echo "NEXTAUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+2026-12-05T13:37:52.8799835Z [36;1mecho "NEXTAUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"[0m
+2026-12-05T13:37:52.8816972Z shell: /usr/bin/bash -e {0}
+2026-12-05T13:37:52.8817235Z env:
+2026-12-05T13:37:52.8817679Z   E2E_SUPABASE_URL: ***
+2026-12-05T13:37:52.8818305Z   E2E_SUPABASE_ANON_KEY: ***
+2026-12-05T13:37:52.8819433Z   E2E_SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:37:52.8819767Z   E2E_ALLOWED_REMOTE_REF: ***
+2026-12-05T13:37:52.8820035Z   E2E_TARGET_KIND: project
+2026-12-05T13:37:52.8820333Z   E2E_ISOLATION: 1
+2026-12-05T13:37:52.8820577Z   E2E_SKIP_PROTECTED_GUARD: 1
+2026-12-05T13:37:52.8820916Z   PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/report.json
+2026-12-05T13:37:52.8821225Z   CP_POS_002_RUN_OFFLINE_E2E: 1
+2026-12-05T13:37:52.8821622Z   NEXT_PUBLIC_SUPABASE_URL: ***
+2026-12-05T13:37:52.8822056Z   NEXT_PUBLIC_SUPABASE_ANON_KEY: ***
+2026-12-05T13:37:52.8823244Z   SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:37:52.8823538Z   NEXT_PUBLIC_APP_URL: http://localhost:3000
+2026-12-05T13:37:52.8823905Z   NEXT_PUBLIC_SITE_URL: http://localhost:3000
+2026-12-05T13:37:52.8824226Z   NEXTAUTH_URL: http://localhost:3000
+2026-12-05T13:37:52.8824510Z   NEXT_TELEMETRY_DISABLED: 1
+2026-12-05T13:37:52.8824780Z   CI: true
+2026-12-05T13:37:52.8825018Z ##[endgroup]
+2026-12-05T13:37:52.9642579Z ##[group]Run NODE_OPTIONS="--max-old-space-size=4096" bun run build
+2026-12-05T13:37:52.9643074Z [36;1mNODE_OPTIONS="--max-old-space-size=4096" bun run build[0m
+2026-12-05T13:37:52.9659928Z shell: /usr/bin/bash -e {0}
+2026-12-05T13:37:52.9660209Z env:
+2026-12-05T13:37:52.9660821Z   E2E_SUPABASE_URL: ***
+2026-12-05T13:37:52.9661168Z   E2E_SUPABASE_ANON_KEY: ***
+2026-12-05T13:37:52.9662364Z   E2E_SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:37:52.9662750Z   E2E_ALLOWED_REMOTE_REF: ***
+2026-12-05T13:37:52.9663040Z   E2E_TARGET_KIND: project
+2026-12-05T13:37:52.9663325Z   E2E_ISOLATION: 1
+2026-12-05T13:37:52.9663570Z   E2E_SKIP_PROTECTED_GUARD: 1
+2026-12-05T13:37:52.9663922Z   PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/report.json
+2026-12-05T13:37:52.9664247Z   CP_POS_002_RUN_OFFLINE_E2E: 1
+2026-12-05T13:37:52.9664677Z   NEXT_PUBLIC_SUPABASE_URL: ***
+2026-12-05T13:37:52.9665075Z   NEXT_PUBLIC_SUPABASE_ANON_KEY: ***
+2026-12-05T13:37:52.9666119Z   SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:37:52.9666571Z   NEXT_PUBLIC_APP_URL: http://localhost:3000
+2026-12-05T13:37:52.9666896Z   NEXT_PUBLIC_SITE_URL: http://localhost:3000
+2026-12-05T13:37:52.9667240Z   NEXTAUTH_URL: http://localhost:3000
+2026-12-05T13:37:52.9667524Z   NEXT_TELEMETRY_DISABLED: 1
+2026-12-05T13:37:52.9667830Z   CI: true
+2026-12-05T13:37:52.9668359Z   NEXTAUTH_SECRET: fj+ENr+2acueb4MI1pcozsBkTfSyBehWCPHvtMeUqVA=
+2026-12-05T13:37:52.9668758Z ##[endgroup]
+2026-12-05T13:37:52.9734029Z $ next build
+2026-12-05T13:37:53.2569588Z ▲ Next.js 16.4.5 (Turbopack)
+2026-12-05T13:37:53.4927619Z [@sentry/nextjs] Importing `withSentryConfig` from `@sentry/nextjs` is deprecated and will stop working in v11. Import it from `@sentry/nextjs/config` instead:
+2026-12-05T13:37:53.4928664Z   import { withSentryConfig } from '@sentry/nextjs/config';
+2026-12-05T13:37:53.6141237Z ✓ Running next.config.ts took 357ms
+2026-12-05T13:37:53.6142891Z ⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+2026-12-05T13:37:53.6250849Z - Experiments (use with caution):
+2026-12-05T13:37:53.6251627Z   · clientTraceMetadata
+2026-12-05T13:37:53.6252028Z   · optimizePackageImports
+2026-12-05T13:37:53.6252213Z 
+2026-12-05T13:37:53.6614080Z   Creating an optimized production build ...
+2026-12-05T13:38:25.2011004Z ✓ Compiled successfully in 31.5s
+2026-12-05T13:38:25.2019709Z   Running next.config.js provided runAfterProductionCompile ...
+2026-12-05T13:38:25.6100421Z ✓ Completed runAfterProductionCompile in 409ms
+2026-12-05T13:38:25.6169273Z   Running TypeScript ...
+2026-12-05T13:39:23.1792921Z   Finished TypeScript in 58s ...
+2026-12-05T13:39:23.1807467Z   Collecting page data using 3 workers ...
+2026-12-05T13:39:23.7211588Z [RATE-LIMIT] Upstash no configurado — usando el almacén compartido PostgreSQL (rate_limit_buckets).
+2026-12-05T13:39:23.8241693Z [RATE-LIMIT] Upstash no configurado — usando el almacén compartido PostgreSQL (rate_limit_buckets).
+2026-12-05T13:39:23.9220702Z [RATE-LIMIT] Upstash no configurado — usando el almacén compartido PostgreSQL (rate_limit_buckets).
+2026-12-05T13:39:25.3295671Z   Generating static pages using 3 workers (0/218) ...
+2026-12-05T13:39:25.4123160Z   Generating static pages using 3 workers (54/218) 
+2026-12-05T13:39:25.5133744Z   Generating static pages using 3 workers (108/218) 
+2026-12-05T13:39:25.6480175Z   Generating static pages using 3 workers (163/218) 
+2026-12-05T13:39:26.1885851Z ✓ Generating static pages using 3 workers (218/218) in 859ms
+2026-12-05T13:39:26.1941748Z Turbopack build encountered 4 warnings:
+2026-12-05T13:39:26.1942361Z ./src/lib/billing/stripe.ts:26:27
+2026-12-05T13:39:26.1943571Z Warning: Module not found: Can't resolve 'stripe'
+2026-12-05T13:39:26.1944182Z   [90m24 |[0m   [36mtry[0m {
+2026-12-05T13:39:26.1945363Z   [90m25 |[0m     [90m// Dynamic import — stripe SDK is optional. If not installed, billing disabled.[0m
+2026-12-05T13:39:26.1946788Z [33m[1m>[0m [90m26 |[0m     [36mconst[0m [33mStripe[0m = ([36mawait[0m [36mimport[0m([32m'stripe'[0m)).[36mdefault[0m;
+2026-12-05T13:39:26.1947677Z   [90m   |[0m                           [33m[1m^^^^^^^^^^^^^^^^[0m
+2026-12-05T13:39:26.1948766Z   [90m27 |[0m     stripeInstance = [36mnew[0m [33mStripe[0m(secretKey, { apiVersion: [32m'2024-06-20'[0m [36mas[0m any });
+2026-12-05T13:39:26.1949594Z   [90m28 |[0m     [36mreturn[0m stripeInstance;
+2026-12-05T13:39:26.1950016Z   [90m29 |[0m   } [36mcatch[0m (err) {
+2026-12-05T13:39:26.1950257Z 
+2026-12-05T13:39:26.1950263Z 
+2026-12-05T13:39:26.1950269Z 
+2026-12-05T13:39:26.1950403Z Import traces:
+2026-12-05T13:39:26.1950754Z   #1 [App Route]:
+2026-12-05T13:39:26.1951098Z     ./src/lib/billing/stripe.ts
+2026-12-05T13:39:26.1951511Z     ./src/app/api/billing/webhook/route.ts
+2026-12-05T13:39:26.1951746Z 
+2026-12-05T13:39:26.1951853Z   #2 [App Route]:
+2026-12-05T13:39:26.1952203Z     ./src/lib/billing/stripe.ts
+2026-12-05T13:39:26.1952618Z     ./src/lib/ai/vercel-provider.ts
+2026-12-05T13:39:26.1953020Z     ./src/lib/whatsapp/glm-orchestrator.ts
+2026-12-05T13:39:26.1953471Z     ./src/app/api/whatsapp/messages/send/route.ts
+2026-12-05T13:39:26.1953737Z 
+2026-12-05T13:39:26.1953982Z https://nextjs.org/docs/messages/module-not-found
+2026-12-05T13:39:26.1954216Z 
+2026-12-05T13:39:26.1954223Z 
+2026-12-05T13:39:26.1954417Z ./src/lib/billing/stripe.ts:120:20
+2026-12-05T13:39:26.1954850Z Warning: Module not found: Can't resolve 'stripe'
+2026-12-05T13:39:26.1955439Z   [90m118 |[0m     [36mconst[0m secretKey = process.env.[33mSTRIPE_SECRET_KEY[0m;
+2026-12-05T13:39:26.1956130Z   [90m119 |[0m     [36mif[0m (!secretKey) [36mreturn[0m [36mnull[0m;
+2026-12-05T13:39:26.1956834Z [33m[1m>[0m [90m120 |[0m     [36mconst[0m stripe = require([32m'stripe'[0m)(secretKey);
+2026-12-05T13:39:26.1957455Z   [90m    |[0m                    [33m[1m^^^^^^^^^^^^^^^^^[0m
+2026-12-05T13:39:26.1958341Z   [90m121 |[0m     [36mreturn[0m stripe.webhooks.constructEvent(payload, signature, webhookSecret);
+2026-12-05T13:39:26.1958970Z   [90m122 |[0m   } [36mcatch[0m (err) {
+2026-12-05T13:39:26.1959686Z   [90m123 |[0m     logger.error([32m'BILLING'[0m, [32m'WEBHOOK_SIGNATURE_INVALID'[0m, { error: [33mString[0m(err) });
+2026-12-05T13:39:26.1960078Z 
+2026-12-05T13:39:26.1960083Z 
+2026-12-05T13:39:26.1960094Z 
+2026-12-05T13:39:26.1960248Z Import traces:
+2026-12-05T13:39:26.1960546Z   #1 [App Route]:
+2026-12-05T13:39:26.1960848Z     ./src/lib/billing/stripe.ts
+2026-12-05T13:39:26.1961210Z     ./src/app/api/billing/webhook/route.ts
+2026-12-05T13:39:26.1961471Z 
+2026-12-05T13:39:26.1961621Z   #2 [App Route]:
+2026-12-05T13:39:26.1961914Z     ./src/lib/billing/stripe.ts
+2026-12-05T13:39:26.1962291Z     ./src/lib/ai/vercel-provider.ts
+2026-12-05T13:39:26.1962652Z     ./src/lib/whatsapp/glm-orchestrator.ts
+2026-12-05T13:39:26.1963093Z     ./src/app/api/whatsapp/messages/send/route.ts
+2026-12-05T13:39:26.1963360Z 
+2026-12-05T13:39:26.1963590Z https://nextjs.org/docs/messages/module-not-found
+2026-12-05T13:39:26.1963832Z 
+2026-12-05T13:39:26.1963840Z 
+2026-12-05T13:39:26.1964022Z ./src/lib/ai/vercel-provider.ts:55:11
+2026-12-05T13:39:26.1964553Z Warning: Dynamic filesystem access causes tracing of the whole project
+2026-12-05T13:39:26.1965177Z   [90m53 |[0m   [36mfor[0m ([36mconst[0m p [36mof[0m configPaths) {
+2026-12-05T13:39:26.1965667Z   [90m54 |[0m     [36mtry[0m {
+2026-12-05T13:39:26.1966153Z [33m[1m>[0m [90m55 |[0m       [36mif[0m (fs.existsSync(p)) {
+2026-12-05T13:39:26.1966646Z   [90m   |[0m           [33m[1m^^^^^^^^^^^^^^^^[0m
+2026-12-05T13:39:26.1967199Z   [90m56 |[0m         [36mconst[0m raw = fs.readFileSync(p, [32m'utf-8'[0m);
+2026-12-05T13:39:26.1967803Z   [90m57 |[0m         cachedConfig = [33mJSON[0m.parse(raw);
+2026-12-05T13:39:26.1968475Z   [90m58 |[0m         [36mreturn[0m cachedConfig;
+2026-12-05T13:39:26.1968720Z 
+2026-12-05T13:39:26.1969254Z Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+2026-12-05T13:39:26.1970314Z This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+2026-12-05T13:39:26.1971119Z This can slow down deployments or lead to failures when size limits are exceeded.
+2026-12-05T13:39:26.1971617Z To resolve this, you can
+2026-12-05T13:39:26.1972337Z - make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+2026-12-05T13:39:26.1972989Z - only use them in development, or
+2026-12-05T13:39:26.1973770Z - opt out by adding an ignore comment to the highlighted call: fs.existsSync(/*turbopackIgnore: true*/ ...), or
+2026-12-05T13:39:26.1974332Z - remove them.
+2026-12-05T13:39:26.1974503Z 
+2026-12-05T13:39:26.1974644Z Import trace:
+2026-12-05T13:39:26.1974963Z   App Route:
+2026-12-05T13:39:26.1975281Z     ./src/lib/ai/vercel-provider.ts
+2026-12-05T13:39:26.1975763Z     ./src/lib/whatsapp/glm-orchestrator.ts
+2026-12-05T13:39:26.1976180Z     ./src/app/api/whatsapp/messages/send/route.ts
+2026-12-05T13:39:26.1976439Z 
+2026-12-05T13:39:26.1976444Z 
+2026-12-05T13:39:26.1976650Z ./src/lib/ai/vercel-provider.ts:56:21
+2026-12-05T13:39:26.1977193Z Warning: Dynamic filesystem access causes tracing of the whole project
+2026-12-05T13:39:26.1977717Z   [90m54 |[0m     [36mtry[0m {
+2026-12-05T13:39:26.1978382Z   [90m55 |[0m       [36mif[0m (fs.existsSync(p)) {
+2026-12-05T13:39:26.1979014Z [33m[1m>[0m [90m56 |[0m         [36mconst[0m raw = fs.readFileSync(p, [32m'utf-8'[0m);
+2026-12-05T13:39:26.1979663Z   [90m   |[0m                     [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+2026-12-05T13:39:26.1980262Z   [90m57 |[0m         cachedConfig = [33mJSON[0m.parse(raw);
+2026-12-05T13:39:26.1980776Z   [90m58 |[0m         [36mreturn[0m cachedConfig;
+2026-12-05T13:39:26.1981214Z   [90m59 |[0m       }
+2026-12-05T13:39:26.1981400Z 
+2026-12-05T13:39:26.1981924Z Static analysis determined that this filesystem access causes the whole project to be traced and included in the output.
+2026-12-05T13:39:26.1982890Z This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of the server code.
+2026-12-05T13:39:26.1983700Z This can slow down deployments or lead to failures when size limits are exceeded.
+2026-12-05T13:39:26.1984180Z To resolve this, you can
+2026-12-05T13:39:26.1984869Z - make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+2026-12-05T13:39:26.1985528Z - only use them in development, or
+2026-12-05T13:39:26.1986176Z - opt out by adding an ignore comment to the highlighted call: fs.readFileSync(/*turbopackIgnore: true*/ ...), or
+2026-12-05T13:39:26.1986758Z - remove them.
+2026-12-05T13:39:26.1986931Z 
+2026-12-05T13:39:26.1987036Z Import trace:
+2026-12-05T13:39:26.1987340Z   App Route:
+2026-12-05T13:39:26.1987686Z     ./src/lib/ai/vercel-provider.ts
+2026-12-05T13:39:26.1988235Z     ./src/lib/whatsapp/glm-orchestrator.ts
+2026-12-05T13:39:26.1988702Z     ./src/app/api/whatsapp/messages/send/route.ts
+2026-12-05T13:39:26.1988951Z 
+2026-12-05T13:39:26.1988956Z 
+2026-12-05T13:39:26.1989180Z   Finalizing page optimization ...
+2026-12-05T13:39:27.3335666Z 
+2026-12-05T13:39:27.3376323Z Route (app)
+2026-12-05T13:39:27.3377226Z ┌ ƒ /
+2026-12-05T13:39:27.3377624Z ├ ƒ /_not-found
+2026-12-05T13:39:27.3378067Z ├ ƒ /api
+2026-12-05T13:39:27.3378437Z ├ ƒ /api/abc-analysis
+2026-12-05T13:39:27.3378894Z ├ ƒ /api/accounts-payable
+2026-12-05T13:39:27.3379267Z ├ ƒ /api/accounts-payable/bulk-pay
+2026-12-05T13:39:27.3379671Z ├ ƒ /api/accounts-payable/export
+2026-12-05T13:39:27.3379998Z ├ ƒ /api/accounts-receivable
+2026-12-05T13:39:27.3380365Z ├ ƒ /api/accounts-receivable/collect
+2026-12-05T13:39:27.3380692Z ├ ƒ /api/ai/chat
+2026-12-05T13:39:27.3380977Z ├ ƒ /api/analytics-views
+2026-12-05T13:39:27.3381306Z ├ ƒ /api/auth/supervisor-check
+2026-12-05T13:39:27.3381616Z ├ ƒ /api/billing/checkout
+2026-12-05T13:39:27.3381937Z ├ ƒ /api/billing/portal
+2026-12-05T13:39:27.3382238Z ├ ƒ /api/billing/webhook
+2026-12-05T13:39:27.3382856Z ├ ƒ /api/bot/chat
+2026-12-05T13:39:27.3383162Z ├ ƒ /api/business-date
+2026-12-05T13:39:27.3383476Z ├ ƒ /api/cash-closures/close
+2026-12-05T13:39:27.3383805Z ├ ƒ /api/cash-closures/open
+2026-12-05T13:39:27.3384114Z ├ ƒ /api/cash-closures/reopen
+2026-12-05T13:39:27.3384541Z ├ ƒ /api/cash-flow
+2026-12-05T13:39:27.3384967Z ├ ƒ /api/cash-flow/ledger
+2026-12-05T13:39:27.3385256Z ├ ƒ /api/cash-flow/reverse
+2026-12-05T13:39:27.3385563Z ├ ƒ /api/cash-report
+2026-12-05T13:39:27.3385871Z ├ ƒ /api/cash-report/adjustments
+2026-12-05T13:39:27.3386239Z ├ ƒ /api/cash-report/commissions-summary
+2026-12-05T13:39:27.3386577Z ├ ƒ /api/cash-report/details
+2026-12-05T13:39:27.3386918Z ├ ƒ /api/cash-report/items-summary
+2026-12-05T13:39:27.3387288Z ├ ƒ /api/cash-report/payment-totals
+2026-12-05T13:39:27.3387613Z ├ ƒ /api/catalog/bulk-import
+2026-12-05T13:39:27.3388093Z ├ ƒ /api/commissions/calculate
+2026-12-05T13:39:27.3388406Z ├ ƒ /api/commissions/payments
+2026-12-05T13:39:27.3388769Z ├ ƒ /api/commissions/payments/[id]
+2026-12-05T13:39:27.3389131Z ├ ƒ /api/commissions/rules
+2026-12-05T13:39:27.3389420Z ├ ƒ /api/commissions/rules/[id]
+2026-12-05T13:39:27.3389773Z ├ ƒ /api/commissions/summary
+2026-12-05T13:39:27.3390089Z ├ ƒ /api/commissions/worker-products
+2026-12-05T13:39:27.3390784Z ├ ƒ /api/cost-sheets/ai/chat
+2026-12-05T13:39:27.3391103Z ├ ƒ /api/cost-sheets/calculate
+2026-12-05T13:39:27.3391463Z ├ ƒ /api/cost-sheets/export-pdf
+2026-12-05T13:39:27.3391873Z ├ ƒ /api/cost-sheets/import-anexo
+2026-12-05T13:39:27.3392190Z ├ ƒ /api/cost-sheets/import-json
+2026-12-05T13:39:27.3392537Z ├ ƒ /api/cost-sheets/save
+2026-12-05T13:39:27.3392809Z ├ ƒ /api/cron/exchange-rates
+2026-12-05T13:39:27.3393158Z ├ ƒ /api/cron/purge-snapshots
+2026-12-05T13:39:27.3393474Z ├ ƒ /api/cron/telegram-auto-publish
+2026-12-05T13:39:27.3393834Z ├ ƒ /api/cron/usage-sync
+2026-12-05T13:39:27.3394164Z ├ ƒ /api/cron/whatsapp-auto-publish
+2026-12-05T13:39:27.3394466Z ├ ƒ /api/customers
+2026-12-05T13:39:27.3394752Z ├ ƒ /api/devolutions
+2026-12-05T13:39:27.3395025Z ├ ƒ /api/diag-splash
+2026-12-05T13:39:27.3395323Z ├ ƒ /api/docs
+2026-12-05T13:39:27.3395608Z ├ ƒ /api/exchange-rates
+2026-12-05T13:39:27.3395924Z ├ ƒ /api/exchange-rates/bulk-upload
+2026-12-05T13:39:27.3396255Z ├ ƒ /api/exchange-rates/manual
+2026-12-05T13:39:27.3396597Z ├ ƒ /api/exchange-rates/recover
+2026-12-05T13:39:27.3396938Z ├ ƒ /api/exchange-rates/refresh
+2026-12-05T13:39:27.3397268Z ├ ƒ /api/exchange-rates/scrape-diviza
+2026-12-05T13:39:27.3397617Z ├ ƒ /api/exchange-rates/template
+2026-12-05T13:39:27.3398080Z ├ ƒ /api/fin/config
+2026-12-05T13:39:27.3398385Z ├ ƒ /api/fin/config/rule-action
+2026-12-05T13:39:27.3398702Z ├ ƒ /api/fin/config/simulate
+2026-12-05T13:39:27.3398989Z ├ ƒ /api/fin/documents
+2026-12-05T13:39:27.3399283Z ├ ƒ /api/fin/opening-balances
+2026-12-05T13:39:27.3399598Z ├ ƒ /api/fin/posting
+2026-12-05T13:39:27.3399895Z ├ ƒ /api/fin/reconciliation
+2026-12-05T13:39:27.3400218Z ├ ƒ /api/fin/statements
+2026-12-05T13:39:27.3400524Z ├ ƒ /api/fin/statements/category-detail
+2026-12-05T13:39:27.3400951Z ├ ƒ /api/fin/statements/entries-by-document
+2026-12-05T13:39:27.3401293Z ├ ƒ /api/fin/statements/entry-detail
+2026-12-05T13:39:27.3401646Z ├ ƒ /api/fin/statements/subledger
+2026-12-05T13:39:27.3401944Z ├ ƒ /api/fiscal-close
+2026-12-05T13:39:27.3402311Z ├ ƒ /api/fiscal/purchases-book
+2026-12-05T13:39:27.3402662Z ├ ƒ /api/fiscal/sales-book
+2026-12-05T13:39:27.3402948Z ├ ƒ /api/fiscal/tax-report
+2026-12-05T13:39:27.3403251Z ├ ƒ /api/health
+2026-12-05T13:39:27.3403507Z ├ ƒ /api/help-docs
+2026-12-05T13:39:27.3403824Z ├ ƒ /api/intelligence
+2026-12-05T13:39:27.3404075Z ├ ƒ /api/inventory
+2026-12-05T13:39:27.3404408Z ├ ƒ /api/inventory/[productId]/history
+2026-12-05T13:39:27.3404751Z ├ ƒ /api/inventory/adjust
+2026-12-05T13:39:27.3405052Z ├ ƒ /api/inventory/adjustments
+2026-12-05T13:39:27.3405422Z ├ ƒ /api/inventory/adjustments/duplicate
+2026-12-05T13:39:27.3405751Z ├ ƒ /api/inventory/costeo-dinamico
+2026-12-05T13:39:27.3406123Z ├ ƒ /api/inventory/costeo-dinamico/commit
+2026-12-05T13:39:27.3406664Z ├ ƒ /api/inventory/costeo-dinamico/simulate
+2026-12-05T13:39:27.3407020Z ├ ƒ /api/inventory/estructura-costo
+2026-12-05T13:39:27.3407375Z ├ ƒ /api/inventory/ocr-receipt
+2026-12-05T13:39:27.3407676Z ├ ƒ /api/inventory/products
+2026-12-05T13:39:27.3408170Z ├ ƒ /api/inventory/receptions
+2026-12-05T13:39:27.3408565Z ├ ƒ /api/inventory/receptions/[id]
+2026-12-05T13:39:27.3408988Z ├ ƒ /api/inventory/receptions/[id]/commissions
+2026-12-05T13:39:27.3409368Z ├ ƒ /api/inventory/receptions/[id]/confirm
+2026-12-05T13:39:27.3409775Z ├ ƒ /api/inventory/receptions/[id]/document-data
+2026-12-05T13:39:27.3410182Z ├ ƒ /api/inventory/receptions/[id]/items/[itemId]
+2026-12-05T13:39:27.3410555Z ├ ƒ /api/inventory/receptions/[id]/void
+2026-12-05T13:39:27.3410932Z ├ ƒ /api/inventory/receptions/backfill-tasas
+2026-12-05T13:39:27.3411332Z ├ ƒ /api/inventory/receptions/draft
+2026-12-05T13:39:27.3411673Z ├ ƒ /api/inventory/receptions/product-lines
+2026-12-05T13:39:27.3412048Z ├ ƒ /api/inventory/receptions/products
+2026-12-05T13:39:27.3412402Z ├ ƒ /api/inventory/stock/adjustments
+2026-12-05T13:39:27.3412764Z ├ ƒ /api/inventory/stock/adjustments/confirm
+2026-12-05T13:39:27.3413258Z ├ ƒ /api/inventory/stock/adjustments/products/search
+2026-12-05T13:39:27.3413619Z ├ ƒ /api/inventory/stock/adjustments/quick
+2026-12-05T13:39:27.3414008Z ├ ƒ /api/inventory/stock/adjustments/void
+2026-12-05T13:39:27.3414343Z ├ ƒ /api/inventory/stock/cost-template
+2026-12-05T13:39:27.3414722Z ├ ƒ /api/inventory/stock/export
+2026-12-05T13:39:27.3415035Z ├ ƒ /api/inventory/stock/kardex
+2026-12-05T13:39:27.3415399Z ├ ƒ /api/inventory/stock/movement-counts
+2026-12-05T13:39:27.3415771Z ├ ƒ /api/inventory/stock/movements
+2026-12-05T13:39:27.3416085Z ├ ƒ /api/inventory/stock/product-ledger
+2026-12-05T13:39:27.3416483Z ├ ƒ /api/inventory/stock/products
+2026-12-05T13:39:27.3416814Z ├ ƒ /api/inventory/stock/products/fc-data
+2026-12-05T13:39:27.3417191Z ├ ƒ /api/inventory/stock/products/search
+2026-12-05T13:39:27.3417567Z ├ ƒ /api/inventory/stock/products/visibility
+2026-12-05T13:39:27.3418112Z ├ ƒ /api/inventory/stock/products/visibility/bulk
+2026-12-05T13:39:27.3418499Z ├ ƒ /api/inventory/stock/vales
+2026-12-05T13:39:27.3418832Z ├ ƒ /api/inventory/stock/vales/confirm
+2026-12-05T13:39:27.3419200Z ├ ƒ /api/inventory/stock/vales/movements
+2026-12-05T13:39:27.3419572Z ├ ƒ /api/inventory/stock/vales/production-orders
+2026-12-05T13:39:27.3420044Z ├ ƒ /api/inventory/stock/vales/production-orders/[id]/items
+2026-12-05T13:39:27.3420441Z ├ ƒ /api/inventory/stock/vales/stock
+2026-12-05T13:39:27.3420791Z ├ ƒ /api/inventory/stock/vales/void
+2026-12-05T13:39:27.3421129Z ├ ƒ /api/ipv-ventas
+2026-12-05T13:39:27.3421411Z ├ ƒ /api/legal/incidents
+2026-12-05T13:39:27.3421714Z ├ ƒ /api/legal/retention
+2026-12-05T13:39:27.3422011Z ├ ƒ /api/logs
+2026-12-05T13:39:27.3422243Z ├ ƒ /api/lots
+2026-12-05T13:39:27.3422558Z ├ ƒ /api/ofertas
+2026-12-05T13:39:27.3422872Z ├ ƒ /api/ofertas/[ofertaId]
+2026-12-05T13:39:27.3423151Z ├ ƒ /api/ofertas/export-pdf
+2026-12-05T13:39:27.3423534Z ├ ƒ /api/organizations
+2026-12-05T13:39:27.3423840Z ├ ƒ /api/organizations/[id]
+2026-12-05T13:39:27.3424159Z ├ ƒ /api/payments
+2026-12-05T13:39:27.3424448Z ├ ƒ /api/payments/[id]
+2026-12-05T13:39:27.3424828Z ├ ƒ /api/payments/multi
+2026-12-05T13:39:27.3425201Z ├ ƒ /api/payments/ot-batch
+2026-12-05T13:39:27.3425494Z ├ ƒ /api/payrolls
+2026-12-05T13:39:27.3425860Z ├ ƒ /api/payrolls/[id]
+2026-12-05T13:39:27.3426187Z ├ ƒ /api/payrolls/[id]/account
+2026-12-05T13:39:27.3426554Z ├ ƒ /api/payrolls/[id]/confirm
+2026-12-05T13:39:27.3426832Z ├ ƒ /api/payrolls/[id]/pay
+2026-12-05T13:39:27.3427169Z ├ ƒ /api/payrolls/[id]/void
+2026-12-05T13:39:27.3427454Z ├ ƒ /api/physical-inventory
+2026-12-05T13:39:27.3427802Z ├ ƒ /api/physical-inventory/[id]
+2026-12-05T13:39:27.3428278Z ├ ƒ /api/physical-inventory/[id]/count
+2026-12-05T13:39:27.3428698Z ├ ƒ /api/physical-inventory/[id]/reconciliation
+2026-12-05T13:39:27.3429087Z ├ ƒ /api/physical-inventory/[id]/review
+2026-12-05T13:39:27.3429428Z ├ ƒ /api/physical-inventory/[id]/sheet
+2026-12-05T13:39:27.3429945Z ├ ƒ /api/physical-inventory/[id]/transition
+2026-12-05T13:39:27.3430244Z ├ ƒ /api/pos/checkout
+2026-12-05T13:39:27.3430585Z ├ ƒ /api/pos/products
+2026-12-05T13:39:27.3430886Z ├ ƒ /api/product-cost-sheets
+2026-12-05T13:39:27.3431271Z ├ ƒ /api/product-cost-sheets/auto-generate
+2026-12-05T13:39:27.3431752Z ├ ƒ /api/product-cost-sheets/generate-from-template
+2026-12-05T13:39:27.3432127Z ├ ƒ /api/product-cost-sheets/invalidate
+2026-12-05T13:39:27.3432498Z ├ ƒ /api/product-cost-sheets/quick-pdf
+2026-12-05T13:39:27.3432895Z ├ ƒ /api/product-cost-sheets/recalculate
+2026-12-05T13:39:27.3433203Z ├ ƒ /api/production-orders
+2026-12-05T13:39:27.3433537Z ├ ƒ /api/production-orders/[id]
+2026-12-05T13:39:27.3433871Z ├ ƒ /api/production-orders/[id]/items
+2026-12-05T13:39:27.3434275Z ├ ƒ /api/production-orders/[id]/payments
+2026-12-05T13:39:27.3434702Z ├ ƒ /api/production-orders/[id]/payments/[paymentId]/pdf
+2026-12-05T13:39:27.3435098Z ├ ƒ /api/production-orders/[id]/pdf
+2026-12-05T13:39:27.3435477Z ├ ƒ /api/production-orders/[id]/void
+2026-12-05T13:39:27.3435816Z ├ ƒ /api/production-orders/[id]/withdraw
+2026-12-05T13:39:27.3436175Z ├ ƒ /api/purchase-orders
+2026-12-05T13:39:27.3436462Z ├ ƒ /api/purchase-orders/[id]
+2026-12-05T13:39:27.3436767Z ├ ƒ /api/quotations
+2026-12-05T13:39:27.3437049Z ├ ƒ /api/receive-to-warehouse
+2026-12-05T13:39:27.3437382Z ├ ƒ /api/received-services
+2026-12-05T13:39:27.3437745Z ├ ƒ /api/received-services/analysis
+2026-12-05T13:39:27.3438231Z ├ ƒ /api/received-services/distribute
+2026-12-05T13:39:27.3438612Z ├ ƒ /api/received-services/links
+2026-12-05T13:39:27.3438928Z ├ ƒ /api/received-services/list
+2026-12-05T13:39:27.3439310Z ├ ƒ /api/received-services/vs-sales
+2026-12-05T13:39:27.3439644Z ├ ƒ /api/reorder-suggestions
+2026-12-05T13:39:27.3439956Z ├ ƒ /api/reports/download/[runId]
+2026-12-05T13:39:27.3440294Z ├ ƒ /api/reports/generate
+2026-12-05T13:39:27.3440732Z ├ ƒ /api/reverse
+2026-12-05T13:39:27.3588855Z ├ ƒ /api/rss
+2026-12-05T13:39:27.3589185Z ├ ƒ /api/sales/summary
+2026-12-05T13:39:27.3589498Z ├ ƒ /api/service-types
+2026-12-05T13:39:27.3589780Z ├ ƒ /api/store-cost-templates
+2026-12-05T13:39:27.3590052Z ├ ƒ /api/store-rates
+2026-12-05T13:39:27.3590315Z ├ ƒ /api/storefront/[slug]
+2026-12-05T13:39:27.3590623Z ├ ƒ /api/storefront/revalidate
+2026-12-05T13:39:27.3590905Z ├ ƒ /api/stores
+2026-12-05T13:39:27.3591199Z ├ ƒ /api/stores/[id]/archive
+2026-12-05T13:39:27.3591493Z ├ ƒ /api/stores/[id]/audit
+2026-12-05T13:39:27.3591786Z ├ ƒ /api/stores/[id]/backup
+2026-12-05T13:39:27.3592115Z ├ ƒ /api/stores/[id]/backup/restore
+2026-12-05T13:39:27.3592444Z ├ ƒ /api/stores/[id]/restore
+2026-12-05T13:39:27.3592727Z ├ ƒ /api/stores/bootstrap
+2026-12-05T13:39:27.3593003Z ├ ƒ /api/stores/bulk
+2026-12-05T13:39:27.3593258Z ├ ƒ /api/stores/bulk/execute
+2026-12-05T13:39:27.3593568Z ├ ƒ /api/stores/bulk/generate-override
+2026-12-05T13:39:27.3593925Z ├ ƒ /api/stores/bulk/generate-token
+2026-12-05T13:39:27.3594219Z ├ ƒ /api/stores/bulk/preview
+2026-12-05T13:39:27.3594498Z ├ ƒ /api/stores/check-slug
+2026-12-05T13:39:27.3594776Z ├ ƒ /api/stores/health-batch
+2026-12-05T13:39:27.3595041Z ├ ƒ /api/stores/reset
+2026-12-05T13:39:27.3595285Z ├ ƒ /api/sync/batch
+2026-12-05T13:39:27.3595511Z ├ ƒ /api/sync/discard
+2026-12-05T13:39:27.3595770Z ├ ƒ /api/system-health
+2026-12-05T13:39:27.3596072Z ├ ƒ /api/system-health/knowledge
+2026-12-05T13:39:27.3596396Z ├ ƒ /api/telegram/config
+2026-12-05T13:39:27.3596725Z ├ ƒ /api/telegram/conversations
+2026-12-05T13:39:27.3597036Z ├ ƒ /api/telegram/group
+2026-12-05T13:39:27.3597321Z ├ ƒ /api/telegram/invitations
+2026-12-05T13:39:27.3597674Z ├ ƒ /api/telegram/invitations/import
+2026-12-05T13:39:27.3598200Z ├ ƒ /api/telegram/messages/send
+2026-12-05T13:39:27.3598474Z ├ ƒ /api/telegram/metrics
+2026-12-05T13:39:27.3598739Z ├ ƒ /api/telegram/posts
+2026-12-05T13:39:27.3599022Z ├ ƒ /api/telegram/preview-product
+2026-12-05T13:39:27.3599307Z ├ ƒ /api/telegram/products
+2026-12-05T13:39:27.3599597Z ├ ƒ /api/telegram/publish-product
+2026-12-05T13:39:27.3599879Z ├ ƒ /api/telegram/setup
+2026-12-05T13:39:27.3600461Z ├ ƒ /api/telegram/status
+2026-12-05T13:39:27.3600739Z ├ ƒ /api/telegram/test-bot
+2026-12-05T13:39:27.3601027Z ├ ƒ /api/telegram/webhook
+2026-12-05T13:39:27.3601291Z ├ ƒ /api/tenants/[id]
+2026-12-05T13:39:27.3601601Z ├ ƒ /api/tenants/[id]/reports/cash
+2026-12-05T13:39:27.3601941Z ├ ƒ /api/tenants/[id]/reports/sales
+2026-12-05T13:39:27.3602441Z ├ ƒ /api/transactions/[id]/adjust
+2026-12-05T13:39:27.3602739Z ├ ƒ /api/transfers
+2026-12-05T13:39:27.3603081Z ├ ƒ /api/transfers/[transferId]/confirm
+2026-12-05T13:39:27.3603432Z ├ ƒ /api/transfers/[transferId]/export-pdf
+2026-12-05T13:39:27.3603720Z ├ ƒ /api/usage/alerts
+2026-12-05T13:39:27.3603968Z ├ ƒ /api/usage/flush
+2026-12-05T13:39:27.3604209Z ├ ƒ /api/usage/forecast
+2026-12-05T13:39:27.3604457Z ├ ƒ /api/usage/summary
+2026-12-05T13:39:27.3604678Z ├ ƒ /api/users
+2026-12-05T13:39:27.3604909Z ├ ƒ /api/users/[id]
+2026-12-05T13:39:27.3605183Z ├ ƒ /api/users/[id]/assign-organization
+2026-12-05T13:39:27.3605499Z ├ ƒ /api/users/[id]/audit-history
+2026-12-05T13:39:27.3605848Z ├ ƒ /api/users/[id]/hard-delete
+2026-12-05T13:39:27.3606221Z ├ ƒ /api/users/[id]/memberships
+2026-12-05T13:39:27.3606620Z ├ ƒ /api/users/[id]/memberships/[membershipId]
+2026-12-05T13:39:27.3607011Z ├ ƒ /api/users/[id]/memberships/bulk
+2026-12-05T13:39:27.3607341Z ├ ƒ /api/users/[id]/reconcile
+2026-12-05T13:39:27.3607639Z ├ ƒ /api/users/delete
+2026-12-05T13:39:27.3608212Z ├ ƒ /api/users/managed-create
+2026-12-05T13:39:27.3608516Z ├ ƒ /api/users/orphans
+2026-12-05T13:39:27.3608769Z ├ ƒ /api/users/reset-password
+2026-12-05T13:39:27.3609054Z ├ ƒ /api/users/toggle-status
+2026-12-05T13:39:27.3609306Z ├ ƒ /api/vale-salida
+2026-12-05T13:39:27.3609554Z ├ ƒ /api/vale-salida/[id]
+2026-12-05T13:39:27.3609836Z ├ ƒ /api/vale-salida/[id]/reverse
+2026-12-05T13:39:27.3610129Z ├ ƒ /api/vale-salida/pending
+2026-12-05T13:39:27.3610388Z ├ ƒ /api/warehouses
+2026-12-05T13:39:27.3610630Z ├ ƒ /api/whatsapp/config
+2026-12-05T13:39:27.3610920Z ├ ƒ /api/whatsapp/connect
+2026-12-05T13:39:27.3611234Z ├ ƒ /api/whatsapp/conversations
+2026-12-05T13:39:27.3611545Z ├ ƒ /api/whatsapp/disconnect
+2026-12-05T13:39:27.3611812Z ├ ƒ /api/whatsapp/group
+2026-12-05T13:39:27.3612090Z ├ ƒ /api/whatsapp/health
+2026-12-05T13:39:27.3612353Z ├ ƒ /api/whatsapp/invitations
+2026-12-05T13:39:27.3612651Z ├ ƒ /api/whatsapp/invitations/import
+2026-12-05T13:39:27.3612981Z ├ ƒ /api/whatsapp/messages/send
+2026-12-05T13:39:27.3613246Z ├ ƒ /api/whatsapp/metrics
+2026-12-05T13:39:27.3613508Z ├ ƒ /api/whatsapp/posts
+2026-12-05T13:39:27.3613788Z ├ ƒ /api/whatsapp/preview-product
+2026-12-05T13:39:27.3614074Z ├ ƒ /api/whatsapp/products
+2026-12-05T13:39:27.3614362Z ├ ƒ /api/whatsapp/publish-product
+2026-12-05T13:39:27.3614644Z ├ ƒ /api/whatsapp/status
+2026-12-05T13:39:27.3614892Z ├ ƒ /api/whatsapp/test-bot
+2026-12-05T13:39:27.3615144Z ├ ƒ /api/work-dates
+2026-12-05T13:39:27.3615360Z ├ ƒ /api/workers
+2026-12-05T13:39:27.3615578Z ├ ƒ /api/workers/[id]
+2026-12-05T13:39:27.3615848Z ├ ƒ /api/workers/[id]/salary-rate
+2026-12-05T13:39:27.3616093Z ├ ƒ /cost-sheets
+2026-12-05T13:39:27.3616309Z ├ ƒ /fc
+2026-12-05T13:39:27.3616488Z ├ ƒ /gaceta
+2026-12-05T13:39:27.3616701Z ├ ƒ /gaceta/[slug]
+2026-12-05T13:39:27.3616907Z ├ ƒ /legal
+2026-12-05T13:39:27.3617103Z ├ ƒ /privacy
+2026-12-05T13:39:27.3617311Z ├ ○ /sitemap.xml
+2026-12-05T13:39:27.3617538Z ├ ƒ /system/health
+2026-12-05T13:39:27.3617775Z ├ ƒ /terms
+2026-12-05T13:39:27.3618295Z ├ ƒ /tienda/[slug]
+2026-12-05T13:39:27.3618511Z └ ƒ /wiki
+2026-12-05T13:39:27.3618622Z 
+2026-12-05T13:39:27.3618628Z 
+2026-12-05T13:39:27.3618747Z ƒ Proxy (Middleware)
+2026-12-05T13:39:27.3618881Z 
+2026-12-05T13:39:27.3619059Z ○  (Static)   prerendered as static content
+2026-12-05T13:39:27.3619410Z ƒ  (Dynamic)  server-rendered on demand
+2026-12-05T13:39:27.3619583Z 
+2026-12-05T13:39:27.3792674Z ##[group]Run bunx next start -p 3000 &
+2026-12-05T13:39:27.3793047Z [36;1mbunx next start -p 3000 &[0m
+2026-12-05T13:39:27.3793343Z [36;1mfor i in $(seq 1 45); do[0m
+2026-12-05T13:39:27.3793757Z [36;1m  if curl -sf http://localhost:3000/api/health > /dev/null 2>&1; then[0m
+2026-12-05T13:39:27.3794258Z [36;1m    echo "Servidor listo (health 200) tras ${i} intentos"[0m
+2026-12-05T13:39:27.3794625Z [36;1m    exit 0[0m
+2026-12-05T13:39:27.3794858Z [36;1m  fi[0m
+2026-12-05T13:39:27.3795078Z [36;1m  sleep 2[0m
+2026-12-05T13:39:27.3795315Z [36;1mdone[0m
+2026-12-05T13:39:27.3795795Z [36;1mecho "::error::El servidor no respondió /api/health en 90s"[0m
+2026-12-05T13:39:27.3796182Z [36;1mexit 1[0m
+2026-12-05T13:39:27.3820676Z shell: /usr/bin/bash -e {0}
+2026-12-05T13:39:27.3821409Z env:
+2026-12-05T13:39:27.3821810Z   E2E_SUPABASE_URL: ***
+2026-12-05T13:39:27.3822181Z   E2E_SUPABASE_ANON_KEY: ***
+2026-12-05T13:39:27.3823408Z   E2E_SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:39:27.3823748Z   E2E_ALLOWED_REMOTE_REF: ***
+2026-12-05T13:39:27.3823983Z   E2E_TARGET_KIND: project
+2026-12-05T13:39:27.3824206Z   E2E_ISOLATION: 1
+2026-12-05T13:39:27.3824409Z   E2E_SKIP_PROTECTED_GUARD: 1
+2026-12-05T13:39:27.3824835Z   PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/report.json
+2026-12-05T13:39:27.3825198Z   CP_POS_002_RUN_OFFLINE_E2E: 1
+2026-12-05T13:39:27.3825610Z   NEXT_PUBLIC_SUPABASE_URL: ***
+2026-12-05T13:39:27.3826029Z   NEXT_PUBLIC_SUPABASE_ANON_KEY: ***
+2026-12-05T13:39:27.3827340Z   SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:39:27.3827611Z   NEXT_PUBLIC_APP_URL: http://localhost:3000
+2026-12-05T13:39:27.3828082Z   NEXT_PUBLIC_SITE_URL: http://localhost:3000
+2026-12-05T13:39:27.3828400Z   NEXTAUTH_URL: http://localhost:3000
+2026-12-05T13:39:27.3828651Z   NEXT_TELEMETRY_DISABLED: 1
+2026-12-05T13:39:27.3828876Z   CI: true
+2026-12-05T13:39:27.3829171Z   NEXTAUTH_SECRET: fj+ENr+2acueb4MI1pcozsBkTfSyBehWCPHvtMeUqVA=
+2026-12-05T13:39:27.3829561Z ##[endgroup]
+2026-12-05T13:39:27.5420289Z ▲ Next.js 16.4.5
+2026-12-05T13:39:27.5420729Z - Local:         http://localhost:3000
+2026-12-05T13:39:27.5421135Z - Network:       http://10.0.135.55:3000
+2026-12-05T13:39:27.5421457Z ✓ Ready in 82ms
+2026-12-05T13:39:27.7899884Z [@sentry/nextjs] Importing `withSentryConfig` from `@sentry/nextjs` is deprecated and will stop working in v11. Import it from `@sentry/nextjs/config` instead:
+2026-12-05T13:39:27.7900595Z   import { withSentryConfig } from '@sentry/nextjs/config';
+2026-12-05T13:39:27.8084085Z ✓ Running next.config.ts took 265ms
+2026-12-05T13:39:27.8247026Z ⚠ "next start" does not work with "output: standalone" configuration. Use "node .next/standalone/server.js" instead.
+2026-12-05T13:39:27.9291110Z [Sentry Server] DSN not configured or dev mode — skipping initialization
+2026-12-05T13:39:29.4500237Z {"timestamp":"2026-12-05T13:39:29.449Z","level":"info","message":"GET http://localhost:3000/api/health → 200 (1ms)","context":"GET /api/health","data":{"method":"GET","statusCode":200,"duration":1}}
+2026-12-05T13:39:29.4541102Z Servidor listo (health 200) tras 2 intentos
+2026-12-05T13:39:34.4572924Z ##[group]Run bunx playwright install --with-deps chromium
+2026-12-05T13:39:34.4573266Z [36;1mbunx playwright install --with-deps chromium[0m
+2026-12-05T13:39:34.4591825Z shell: /usr/bin/bash -e {0}
+2026-12-05T13:39:34.4592037Z env:
+2026-12-05T13:39:34.4592350Z   E2E_SUPABASE_URL: ***
+2026-12-05T13:39:34.4592608Z   E2E_SUPABASE_ANON_KEY: ***
+2026-12-05T13:39:34.4593605Z   E2E_SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:39:34.4593841Z   E2E_ALLOWED_REMOTE_REF: ***
+2026-12-05T13:39:34.4594060Z   E2E_TARGET_KIND: project
+2026-12-05T13:39:34.4594240Z   E2E_ISOLATION: 1
+2026-12-05T13:39:34.4594418Z   E2E_SKIP_PROTECTED_GUARD: 1
+2026-12-05T13:39:34.4594655Z   PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/report.json
+2026-12-05T13:39:34.4594897Z   CP_POS_002_RUN_OFFLINE_E2E: 1
+2026-12-05T13:39:34.4595179Z   NEXT_PUBLIC_SUPABASE_URL: ***
+2026-12-05T13:39:34.4595462Z   NEXT_PUBLIC_SUPABASE_ANON_KEY: ***
+2026-12-05T13:39:34.4596443Z   SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:39:34.4596693Z   NEXT_PUBLIC_APP_URL: http://localhost:3000
+2026-12-05T13:39:34.4596934Z   NEXT_PUBLIC_SITE_URL: http://localhost:3000
+2026-12-05T13:39:34.4597177Z   NEXTAUTH_URL: http://localhost:3000
+2026-12-05T13:39:34.4597386Z   NEXT_TELEMETRY_DISABLED: 1
+2026-12-05T13:39:34.4597574Z   CI: true
+2026-12-05T13:39:34.4597799Z   NEXTAUTH_SECRET: fj+ENr+2acueb4MI1pcozsBkTfSyBehWCPHvtMeUqVA=
+2026-12-05T13:39:34.4598214Z ##[endgroup]
+2026-12-05T13:39:34.8000864Z Installing dependencies...
+2026-12-05T13:39:34.8074805Z Switching to root user to install dependencies...
+2026-12-05T13:39:34.9195062Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [152 B]
+2026-12-05T13:39:34.9683387Z Hit:2 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute InRelease
+2026-12-05T13:39:34.9689219Z Get:6 https://packages.microsoft.com/ubuntu/26.04/prod resolute InRelease [3964 B]
+2026-12-05T13:39:34.9968407Z Get:3 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-updates InRelease [137 kB]
+2026-12-05T13:39:34.9985048Z Get:4 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-backports InRelease [137 kB]
+2026-12-05T13:39:35.0359417Z Get:5 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-security InRelease [137 kB]
+2026-12-05T13:39:35.0812569Z Get:7 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main arm64 Packages [184 kB]
+2026-12-05T13:39:35.0833400Z Get:8 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 Packages [958 kB]
+2026-12-05T13:39:35.1001800Z Get:9 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main Translation-en [212 kB]
+2026-12-05T13:39:35.1020490Z Get:24 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main amd64 Packages [199 kB]
+2026-12-05T13:39:35.1046917Z Get:10 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/universe amd64v3 Packages [440 kB]
+2026-12-05T13:39:35.1103406Z Get:11 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/universe Translation-en [142 kB]
+2026-12-05T13:39:35.1129382Z Get:12 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/restricted amd64v3 Packages [687 kB]
+2026-12-05T13:39:35.1196917Z Get:13 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/restricted Translation-en [141 kB]
+2026-12-05T13:39:35.1230239Z Get:14 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/multiverse amd64v3 Packages [29.7 kB]
+2026-12-05T13:39:35.1256572Z Get:15 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/multiverse Translation-en [4468 B]
+2026-12-05T13:39:35.1280380Z Get:16 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-security/main amd64v3 Packages [780 kB]
+2026-12-05T13:39:35.1354715Z Get:17 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-security/main Translation-en [170 kB]
+2026-12-05T13:39:35.1388476Z Get:18 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-security/universe amd64v3 Packages [250 kB]
+2026-12-05T13:39:35.1428581Z Get:19 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-security/universe Translation-en [83.9 kB]
+2026-12-05T13:39:35.1452659Z Get:20 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-security/restricted amd64v3 Packages [647 kB]
+2026-12-05T13:39:35.1527266Z Get:21 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-security/restricted Translation-en [134 kB]
+2026-12-05T13:39:35.1557798Z Get:22 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-security/multiverse amd64v3 Packages [28.7 kB]
+2026-12-05T13:39:35.1585672Z Get:23 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-security/multiverse Translation-en [4024 B]
+2026-12-05T13:39:42.1064952Z Fetched 5509 kB in 0s (11.2 MB/s)
+2026-12-05T13:39:42.7137227Z Reading package lists...
+2026-12-05T13:39:42.7358854Z Reading package lists...
+2026-12-05T13:39:42.8954466Z Building dependency tree...
+2026-12-05T13:39:42.8955800Z Reading state information...
+2026-12-05T13:39:42.9288727Z libatk-bridge2.0-0t64 is already the newest version (2.60.4-0ubuntu0.1).
+2026-12-05T13:39:42.9289310Z libatk-bridge2.0-0t64 set to manually installed.
+2026-12-05T13:39:42.9289873Z libatk1.0-0t64 is already the newest version (2.60.4-0ubuntu0.1).
+2026-12-05T13:39:42.9290254Z libatk1.0-0t64 set to manually installed.
+2026-12-05T13:39:42.9290686Z libatspi2.0-0t64 is already the newest version (2.60.4-0ubuntu0.1).
+2026-12-05T13:39:42.9291055Z libatspi2.0-0t64 set to manually installed.
+2026-12-05T13:39:42.9291415Z libcairo2 is already the newest version (1.18.4-3).
+2026-12-05T13:39:42.9295174Z libcairo2 set to manually installed.
+2026-12-05T13:39:42.9295666Z libcups2t64 is already the newest version (2.4.16-1ubuntu1.3).
+2026-12-05T13:39:42.9296669Z libcups2t64 set to manually installed.
+2026-12-05T13:39:42.9297115Z libdbus-1-3 is already the newest version (1.16.2-2ubuntu4).
+2026-12-05T13:39:42.9297549Z libdbus-1-3 set to manually installed.
+2026-12-05T13:39:42.9298181Z libglib2.0-0t64 is already the newest version (2.88.0-1ubuntu0.1).
+2026-12-05T13:39:42.9298653Z libglib2.0-0t64 set to manually installed.
+2026-12-05T13:39:42.9299146Z libnspr4 is already the newest version (2:4.38.2-1ubuntu1).
+2026-12-05T13:39:42.9299583Z libnspr4 set to manually installed.
+2026-12-05T13:39:42.9300041Z libnss3 is already the newest version (2:3.120-1ubuntu2.2).
+2026-12-05T13:39:42.9300493Z libnss3 set to manually installed.
+2026-12-05T13:39:42.9300970Z libpango-1.0-0 is already the newest version (1.57.0-1).
+2026-12-05T13:39:42.9301413Z libpango-1.0-0 set to manually installed.
+2026-12-05T13:39:42.9301896Z libx11-6 is already the newest version (2:1.8.13-1ubuntu0.1).
+2026-12-05T13:39:42.9302317Z libx11-6 set to manually installed.
+2026-12-05T13:39:42.9302752Z libxcb1 is already the newest version (1.17.0-2ubuntu1).
+2026-12-05T13:39:42.9303157Z libxcb1 set to manually installed.
+2026-12-05T13:39:42.9303631Z libxcomposite1 is already the newest version (1:0.4.6-1build1).
+2026-12-05T13:39:42.9304116Z libxcomposite1 set to manually installed.
+2026-12-05T13:39:42.9304576Z libxdamage1 is already the newest version (1:1.1.7-1).
+2026-12-05T13:39:42.9305152Z libxdamage1 set to manually installed.
+2026-12-05T13:39:42.9305609Z libxext6 is already the newest version (2:1.3.4-1build3).
+2026-12-05T13:39:42.9306025Z libxext6 set to manually installed.
+2026-12-05T13:39:42.9306474Z libxfixes3 is already the newest version (1:6.0.0-2build2).
+2026-12-05T13:39:42.9306894Z libxfixes3 set to manually installed.
+2026-12-05T13:39:42.9307349Z libxkbcommon0 is already the newest version (1.13.1-1).
+2026-12-05T13:39:42.9307788Z libxkbcommon0 set to manually installed.
+2026-12-05T13:39:42.9308496Z libxrandr2 is already the newest version (2:1.5.4-1build1).
+2026-12-05T13:39:42.9308967Z libxrandr2 set to manually installed.
+2026-12-05T13:39:42.9309459Z xvfb is already the newest version (2:21.1.22-1ubuntu1.3).
+2026-12-05T13:39:42.9310059Z fonts-noto-color-emoji is already the newest version (2.051-1build1).
+2026-12-05T13:39:42.9310683Z libfontconfig1 is already the newest version (2.17.1-3ubuntu1).
+2026-12-05T13:39:42.9311191Z libfontconfig1 set to manually installed.
+2026-12-05T13:39:42.9312048Z libfreetype6 is already the newest version (2.14.2+dfsg-1ubuntu0.2).
+2026-12-05T13:39:42.9312595Z libfreetype6 set to manually installed.
+2026-12-05T13:39:42.9313131Z fonts-liberation is already the newest version (1:2.1.5-3build1).
+2026-12-05T13:39:42.9313670Z fonts-liberation set to manually installed.
+2026-12-05T13:39:42.9753195Z Solving dependencies...
+2026-12-05T13:39:43.0686544Z The following additional packages will be installed:
+2026-12-05T13:39:43.0688762Z   libasound2-data libdrm-amdgpu1 libdrm-common libdrm-intel1 libgl1-mesa-dri
+2026-12-05T13:39:43.0697431Z   libglx-mesa0 mesa-libgallium xfonts-encodings xfonts-utils
+2026-12-05T13:39:43.0701447Z Recommended packages:
+2026-12-05T13:39:43.0701785Z   fonts-ipafont-mincho fonts-tlwg-loma
+2026-12-05T13:39:43.0912126Z The following NEW packages will be installed:
+2026-12-05T13:39:43.0912634Z   fonts-freefont-ttf fonts-ipafont-gothic fonts-tlwg-loma-otf fonts-unifont
+2026-12-05T13:39:43.0919027Z   fonts-wqy-zenhei xfonts-cyrillic xfonts-encodings xfonts-scalable
+2026-12-05T13:39:43.0919408Z   xfonts-utils
+2026-12-05T13:39:43.0923016Z The following packages will be upgraded:
+2026-12-05T13:39:43.0923447Z   libasound2-data libasound2t64 libdrm-amdgpu1 libdrm-common libdrm-intel1
+2026-12-05T13:39:43.0928731Z   libdrm2 libgbm1 libgl1-mesa-dri libglx-mesa0 mesa-libgallium
+2026-12-05T13:39:43.1104224Z 10 upgraded, 9 newly installed, 0 to remove and 49 not upgraded.
+2026-12-05T13:39:43.1104889Z Need to get 35.1 MB of archives.
+2026-12-05T13:39:43.1105414Z After this operation, 84.5 MB of additional disk space will be used.
+2026-12-05T13:39:43.1106437Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [152 B]
+2026-12-05T13:39:43.1375370Z Get:2 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute/universe amd64v3 fonts-ipafont-gothic all 00303-23ubuntu1 [3703 kB]
+2026-12-05T13:39:43.2297383Z Get:3 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdrm-common all 2.4.134-3~ubuntu0.26.04.1 [8438 B]
+2026-12-05T13:39:43.2450751Z Get:4 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdrm2 amd64 2.4.134-3~ubuntu0.26.04.1 [41.1 kB]
+2026-12-05T13:39:43.2604299Z Get:5 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 fonts-freefont-ttf all 20211204+svn4273-4build1 [5656 kB]
+2026-12-05T13:39:43.3598536Z Get:6 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute/universe amd64v3 fonts-tlwg-loma-otf all 1:0.7.3-1build1 [106 kB]
+2026-12-05T13:39:43.3773775Z Get:7 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute/universe amd64v3 fonts-unifont all 1:16.0.04-1build1 [3169 kB]
+2026-12-05T13:39:43.4592034Z Get:8 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute/universe amd64v3 fonts-wqy-zenhei all 0.9.45-8build1 [7863 kB]
+2026-12-05T13:39:43.5879430Z Get:9 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libasound2t64 amd64 1.2.15.3-1ubuntu1.3 [418 kB]
+2026-12-05T13:39:43.6208837Z Get:10 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libasound2-data all 1.2.15.3-1ubuntu1.3 [19.9 kB]
+2026-12-05T13:39:43.6371780Z Get:11 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdrm-amdgpu1 amd64 2.4.134-3~ubuntu0.26.04.1 [23.6 kB]
+2026-12-05T13:39:43.6539468Z Get:12 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libdrm-intel1 amd64 2.4.134-3~ubuntu0.26.04.1 [67.5 kB]
+2026-12-05T13:39:43.6694021Z Get:13 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libgl1-mesa-dri amd64 26.2.4-1ubuntu1~26.04.1 [31.5 kB]
+2026-12-05T13:39:43.6855998Z Get:14 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libglx-mesa0 amd64 26.2.4-1ubuntu1~26.04.1 [127 kB]
+2026-12-05T13:39:43.7027813Z Get:15 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libgbm1 amd64 26.2.4-1ubuntu1~26.04.1 [50.4 kB]
+2026-12-05T13:39:43.7202855Z Get:16 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 mesa-libgallium amd64 26.2.4-1ubuntu1~26.04.1 [12.4 MB]
+2026-12-05T13:39:43.9000080Z Get:17 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 xfonts-encodings all 1:1.0.5-0ubuntu3 [576 kB]
+2026-12-05T13:39:43.9299101Z Get:18 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute/main amd64v3 xfonts-utils amd64 1:7.7+7build1 [97.3 kB]
+2026-12-05T13:39:43.9884028Z Get:19 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute/universe amd64v3 xfonts-cyrillic all 1:1.0.5+nmu1build1 [384 kB]
+2026-12-05T13:39:44.0162202Z Get:20 http://us-east-1.ec2.archive.ubuntu.com/ubuntu resolute/universe amd64v3 xfonts-scalable all 1:1.0.3-1.3build1 [304 kB]
+2026-12-05T13:39:44.7350377Z Fetched 35.1 MB in 1s (37.8 MB/s)
+2026-12-05T13:39:44.7829723Z Selecting previously unselected package fonts-ipafont-gothic.
+2026-12-05T13:39:44.8102365Z (Reading database ... 
+2026-12-05T13:39:44.8102716Z (Reading database ... 5%
+2026-12-05T13:39:44.8103015Z (Reading database ... 10%
+2026-12-05T13:39:44.8103312Z (Reading database ... 15%
+2026-12-05T13:39:44.8103573Z (Reading database ... 20%
+2026-12-05T13:39:44.8104024Z (Reading database ... 25%
+2026-12-05T13:39:44.8104428Z (Reading database ... 30%
+2026-12-05T13:39:44.8105103Z (Reading database ... 35%
+2026-12-05T13:39:44.8105383Z (Reading database ... 40%
+2026-12-05T13:39:44.8105634Z (Reading database ... 45%
+2026-12-05T13:39:44.8105895Z (Reading database ... 50%
+2026-12-05T13:39:45.2291104Z (Reading database ... 55%
+2026-12-05T13:39:45.2793405Z (Reading database ... 60%
+2026-12-05T13:39:45.3516281Z (Reading database ... 65%
+2026-12-05T13:39:45.4357286Z (Reading database ... 70%
+2026-12-05T13:39:45.5494910Z (Reading database ... 75%
+2026-12-05T13:39:46.3398798Z (Reading database ... 80%
+2026-12-05T13:39:46.8157416Z (Reading database ... 85%
+2026-12-05T13:39:47.4748286Z (Reading database ... 90%
+2026-12-05T13:39:48.0683431Z (Reading database ... 95%
+2026-12-05T13:39:48.0683862Z (Reading database ... 100%
+2026-12-05T13:39:48.0684242Z (Reading database ... 214064 files and directories currently installed.)
+2026-12-05T13:39:48.0724372Z Preparing to unpack .../00-fonts-ipafont-gothic_00303-23ubuntu1_all.deb ...
+2026-12-05T13:39:48.0798618Z Unpacking fonts-ipafont-gothic (00303-23ubuntu1) ...
+2026-12-05T13:39:48.1744924Z Preparing to unpack .../01-libdrm-common_2.4.134-3~ubuntu0.26.04.1_all.deb ...
+2026-12-05T13:39:48.1753918Z Unpacking libdrm-common (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1) ...
+2026-12-05T13:39:48.2443381Z Preparing to unpack .../02-libdrm2_2.4.134-3~ubuntu0.26.04.1_amd64v3.deb ...
+2026-12-05T13:39:48.3092042Z Unpacking libdrm2:amd64 (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1) ...
+2026-12-05T13:39:48.3264938Z Selecting previously unselected package fonts-freefont-ttf.
+2026-12-05T13:39:48.3372905Z Preparing to unpack .../03-fonts-freefont-ttf_20211204+svn4273-4build1_all.deb ...
+2026-12-05T13:39:48.3376347Z Unpacking fonts-freefont-ttf (20211204+svn4273-4build1) ...
+2026-12-05T13:39:48.4406412Z Selecting previously unselected package fonts-tlwg-loma-otf.
+2026-12-05T13:39:48.4509150Z Preparing to unpack .../04-fonts-tlwg-loma-otf_1%3a0.7.3-1build1_all.deb ...
+2026-12-05T13:39:48.4511849Z Unpacking fonts-tlwg-loma-otf (1:0.7.3-1build1) ...
+2026-12-05T13:39:48.4672311Z Selecting previously unselected package fonts-unifont.
+2026-12-05T13:39:48.4773579Z Preparing to unpack .../05-fonts-unifont_1%3a16.0.04-1build1_all.deb ...
+2026-12-05T13:39:48.4777663Z Unpacking fonts-unifont (1:16.0.04-1build1) ...
+2026-12-05T13:39:48.5684648Z Selecting previously unselected package fonts-wqy-zenhei.
+2026-12-05T13:39:48.5785905Z Preparing to unpack .../06-fonts-wqy-zenhei_0.9.45-8build1_all.deb ...
+2026-12-05T13:39:48.5891644Z Unpacking fonts-wqy-zenhei (0.9.45-8build1) ...
+2026-12-05T13:39:48.6761294Z Preparing to unpack .../07-libasound2t64_1.2.15.3-1ubuntu1.3_amd64v3.deb ...
+2026-12-05T13:39:48.6779628Z Unpacking libasound2t64:amd64 (1.2.15.3-1ubuntu1.3) over (1.2.15.3-1ubuntu1.2) ...
+2026-12-05T13:39:48.7106477Z Preparing to unpack .../08-libasound2-data_1.2.15.3-1ubuntu1.3_all.deb ...
+2026-12-05T13:39:48.7114924Z Unpacking libasound2-data (1.2.15.3-1ubuntu1.3) over (1.2.15.3-1ubuntu1.2) ...
+2026-12-05T13:39:48.7432078Z Preparing to unpack .../09-libdrm-amdgpu1_2.4.134-3~ubuntu0.26.04.1_amd64v3.deb ...
+2026-12-05T13:39:48.7807722Z Unpacking libdrm-amdgpu1:amd64 (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1) ...
+2026-12-05T13:39:48.8422402Z Preparing to unpack .../10-libdrm-intel1_2.4.134-3~ubuntu0.26.04.1_amd64v3.deb ...
+2026-12-05T13:39:48.8441789Z Unpacking libdrm-intel1:amd64 (2.4.134-3~ubuntu0.26.04.1) over (2.4.131-1) ...
+2026-12-05T13:39:48.9005034Z Preparing to unpack .../11-libgl1-mesa-dri_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-05T13:39:48.9148126Z Unpacking libgl1-mesa-dri:amd64 (26.2.4-1ubuntu1~26.04.1) over (26.0.8-1ubuntu0.3) ...
+2026-12-05T13:39:49.0998667Z Preparing to unpack .../12-libglx-mesa0_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-05T13:39:49.1010768Z Unpacking libglx-mesa0:amd64 (26.2.4-1ubuntu1~26.04.1) over (26.0.8-1ubuntu0.3) ...
+2026-12-05T13:39:49.1290355Z Preparing to unpack .../13-libgbm1_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-05T13:39:49.1303368Z Unpacking libgbm1:amd64 (26.2.4-1ubuntu1~26.04.1) over (26.0.8-1ubuntu0.3) ...
+2026-12-05T13:39:49.1578999Z Preparing to unpack .../14-mesa-libgallium_26.2.4-1ubuntu1~26.04.1_amd64v3.deb ...
+2026-12-05T13:39:49.1592030Z Unpacking mesa-libgallium:amd64 (26.2.4-1ubuntu1~26.04.1) over (26.0.8-1ubuntu0.3) ...
+2026-12-05T13:39:49.3284657Z Selecting previously unselected package xfonts-encodings.
+2026-12-05T13:39:49.3390764Z Preparing to unpack .../15-xfonts-encodings_1%3a1.0.5-0ubuntu3_all.deb ...
+2026-12-05T13:39:49.3393560Z Unpacking xfonts-encodings (1:1.0.5-0ubuntu3) ...
+2026-12-05T13:39:49.3585965Z Selecting previously unselected package xfonts-utils.
+2026-12-05T13:39:49.3687302Z Preparing to unpack .../16-xfonts-utils_1%3a7.7+7build1_amd64v3.deb ...
+2026-12-05T13:39:49.3691936Z Unpacking xfonts-utils (1:7.7+7build1) ...
+2026-12-05T13:39:49.4000192Z Selecting previously unselected package xfonts-cyrillic.
+2026-12-05T13:39:49.4104025Z Preparing to unpack .../17-xfonts-cyrillic_1%3a1.0.5+nmu1build1_all.deb ...
+2026-12-05T13:39:49.4107080Z Unpacking xfonts-cyrillic (1:1.0.5+nmu1build1) ...
+2026-12-05T13:39:49.4311848Z Selecting previously unselected package xfonts-scalable.
+2026-12-05T13:39:49.4412533Z Preparing to unpack .../18-xfonts-scalable_1%3a1.0.3-1.3build1_all.deb ...
+2026-12-05T13:39:49.4416104Z Unpacking xfonts-scalable (1:1.0.3-1.3build1) ...
+2026-12-05T13:39:49.4693704Z Setting up fonts-wqy-zenhei (0.9.45-8build1) ...
+2026-12-05T13:39:49.4789359Z Setting up fonts-freefont-ttf (20211204+svn4273-4build1) ...
+2026-12-05T13:39:49.4796265Z Setting up libasound2-data (1.2.15.3-1ubuntu1.3) ...
+2026-12-05T13:39:49.4805258Z Setting up libasound2t64:amd64 (1.2.15.3-1ubuntu1.3) ...
+2026-12-05T13:39:49.4812871Z Setting up fonts-tlwg-loma-otf (1:0.7.3-1build1) ...
+2026-12-05T13:39:49.4821987Z Setting up xfonts-encodings (1:1.0.5-0ubuntu3) ...
+2026-12-05T13:39:49.4830152Z Setting up fonts-ipafont-gothic (00303-23ubuntu1) ...
+2026-12-05T13:39:49.4869543Z update-alternatives: using /usr/share/fonts/opentype/ipafont-gothic/ipag.ttf to provide /usr/share/fonts/truetype/fonts-japanese-gothic.ttf (fonts-japanese-gothic.ttf) in auto mode
+2026-12-05T13:39:49.4877498Z Setting up libdrm-common (2.4.134-3~ubuntu0.26.04.1) ...
+2026-12-05T13:39:49.4886141Z Setting up fonts-unifont (1:16.0.04-1build1) ...
+2026-12-05T13:39:49.4894763Z Setting up xfonts-utils (1:7.7+7build1) ...
+2026-12-05T13:39:49.4930652Z Setting up libdrm2:amd64 (2.4.134-3~ubuntu0.26.04.1) ...
+2026-12-05T13:39:49.4939211Z Setting up xfonts-cyrillic (1:1.0.5+nmu1build1) ...
+2026-12-05T13:39:49.5347788Z Setting up xfonts-scalable (1:1.0.3-1.3build1) ...
+2026-12-05T13:39:49.5616544Z Setting up libdrm-amdgpu1:amd64 (2.4.134-3~ubuntu0.26.04.1) ...
+2026-12-05T13:39:49.5624140Z Setting up libdrm-intel1:amd64 (2.4.134-3~ubuntu0.26.04.1) ...
+2026-12-05T13:39:49.5631660Z Setting up mesa-libgallium:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-05T13:39:49.5638218Z Setting up libgbm1:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-05T13:39:49.5645879Z Setting up libgl1-mesa-dri:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-05T13:39:49.5702467Z Setting up libglx-mesa0:amd64 (26.2.4-1ubuntu1~26.04.1) ...
+2026-12-05T13:39:49.5716274Z Processing triggers for man-db (2.13.1-1build1) ...
+2026-12-05T13:39:49.5737324Z Not building database; man-db/auto-update is not 'true'.
+2026-12-05T13:39:49.5746935Z Processing triggers for fontconfig (2.17.1-3ubuntu1) ...
+2026-12-05T13:39:49.7559460Z Processing triggers for libc-bin (2.43-2ubuntu2.7) ...
+2026-12-05T13:39:52.6478597Z 
+2026-12-05T13:39:52.6479213Z Running kernel seems to be up-to-date.
+2026-12-05T13:39:52.6479441Z 
+2026-12-05T13:39:52.6479531Z Restarting services...
+2026-12-05T13:39:52.6561507Z 
+2026-12-05T13:39:52.6561960Z Service restarts being deferred:
+2026-12-05T13:39:52.6565924Z  systemctl restart hosted-compute-agent.service
+2026-12-05T13:39:52.6566139Z 
+2026-12-05T13:39:52.6566538Z No containers need to be restarted.
+2026-12-05T13:39:52.6566715Z 
+2026-12-05T13:39:52.6566885Z No user sessions are running outdated binaries.
+2026-12-05T13:39:52.6567046Z 
+2026-12-05T13:39:52.6567252Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+2026-12-05T13:39:53.4617054Z Downloading Chrome for Testing 159.0.8154.6 (playwright chromium v1255) from https://cdn.playwright.dev/builds/cft/159.0.8154.6/linux64/chrome-linux64.zip
+2026-12-05T13:39:53.7415282Z |                                                                                |   0% of 199.3 MiB
+2026-12-05T13:39:53.8678651Z |■■■■■■■■                                                                        |  10% of 199.3 MiB
+2026-12-05T13:39:53.9395324Z |■■■■■■■■■■■■■■■■                                                                |  20% of 199.3 MiB
+2026-12-05T13:39:53.9985457Z |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 199.3 MiB
+2026-12-05T13:39:54.0579488Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 199.3 MiB
+2026-12-05T13:39:54.1121029Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 199.3 MiB
+2026-12-05T13:39:54.1588983Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 199.3 MiB
+2026-12-05T13:39:54.2126744Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 199.3 MiB
+2026-12-05T13:39:54.2570162Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 199.3 MiB
+2026-12-05T13:39:54.3059254Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 199.3 MiB
+2026-12-05T13:39:54.3550096Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 199.3 MiB
+2026-12-05T13:39:56.6115095Z Chrome for Testing 159.0.8154.6 (playwright chromium v1255) downloaded to /home/runner/.cache/ms-playwright/chromium-1255
+2026-12-05T13:39:56.6117018Z Downloading FFmpeg (playwright ffmpeg v1013) from https://cdn.playwright.dev/dbazure/download/playwright/builds/ffmpeg/1013/ffmpeg-linux.zip
+2026-12-05T13:39:56.8666044Z |                                                                                |   0% of 2.2 MiB
+2026-12-05T13:39:56.8699551Z |■■■■■■■■                                                                        |  10% of 2.2 MiB
+2026-12-05T13:39:56.8729737Z |■■■■■■■■■■■■■■■■                                                                |  20% of 2.2 MiB
+2026-12-05T13:39:56.8747548Z |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 2.2 MiB
+2026-12-05T13:39:56.8757452Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 2.2 MiB
+2026-12-05T13:39:56.8769214Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 2.2 MiB
+2026-12-05T13:39:56.8776431Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 2.2 MiB
+2026-12-05T13:39:56.8800600Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 2.2 MiB
+2026-12-05T13:39:56.8801309Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 2.2 MiB
+2026-12-05T13:39:56.8801828Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 2.2 MiB
+2026-12-05T13:39:56.8811950Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 2.2 MiB
+2026-12-05T13:39:56.9263752Z FFmpeg (playwright ffmpeg v1013) downloaded to /home/runner/.cache/ms-playwright/ffmpeg-1013
+2026-12-05T13:39:56.9265767Z Downloading Chrome Headless Shell 159.0.8154.6 (playwright chromium-headless-shell v1255) from https://cdn.playwright.dev/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip
+2026-12-05T13:39:57.2023305Z |                                                                                |   0% of 125.7 MiB
+2026-12-05T13:39:57.3304899Z |■■■■■■■■                                                                        |  10% of 125.7 MiB
+2026-12-05T13:39:57.3913127Z |■■■■■■■■■■■■■■■■                                                                |  20% of 125.7 MiB
+2026-12-05T13:39:57.4621700Z |■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 125.7 MiB
+2026-12-05T13:39:57.5046034Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 125.7 MiB
+2026-12-05T13:39:57.5385197Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 125.7 MiB
+2026-12-05T13:39:57.5706418Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 125.7 MiB
+2026-12-05T13:39:57.6103907Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 125.7 MiB
+2026-12-05T13:39:57.6474411Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 125.7 MiB
+2026-12-05T13:39:57.6858880Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 125.7 MiB
+2026-12-05T13:39:57.7183165Z |■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 125.7 MiB
+2026-12-05T13:39:59.3407489Z Chrome Headless Shell 159.0.8154.6 (playwright chromium-headless-shell v1255) downloaded to /home/runner/.cache/ms-playwright/chromium_headless_shell-1255
+2026-12-05T13:39:59.3516846Z ##[group]Run FILTER=""
+2026-12-05T13:39:59.3517077Z [36;1mFILTER=""[0m
+2026-12-05T13:39:59.3517261Z [36;1mif [ -z "$FILTER" ]; then[0m
+2026-12-05T13:39:59.3517666Z [36;1m  # FIN-011 (CP-BRA-INV005-FIN011-CLOSURE-001): suite dedicada del ciclo[0m
+2026-12-05T13:39:59.3518738Z [36;1m  # financiero pagos→reversiones→monedas→conciliación, integrada al smoke set.[0m
+2026-12-05T13:39:59.3519537Z [36;1m  FILTER='health-api|isolated-db-sentinel|auth.spec.ts|data-hygiene-probe|isolation-proof|inventory.spec.ts|pos-checkout|inventory-integrity|fc-template-picker|cpfin-reconciliation-tab|fin011-financial-cycle'[0m
+2026-12-05T13:39:59.3520169Z [36;1mfi[0m
+2026-12-05T13:39:59.3520344Z [36;1mecho "Filtro: $FILTER"[0m
+2026-12-05T13:39:59.3520672Z [36;1mbunx playwright test --project=core --reporter=line,json --retries=0 "$FILTER"[0m
+2026-12-05T13:39:59.3539160Z shell: /usr/bin/bash -e {0}
+2026-12-05T13:39:59.3539377Z env:
+2026-12-05T13:39:59.3539693Z   E2E_SUPABASE_URL: ***
+2026-12-05T13:39:59.3540003Z   E2E_SUPABASE_ANON_KEY: ***
+2026-12-05T13:39:59.3541012Z   E2E_SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:39:59.3541258Z   E2E_ALLOWED_REMOTE_REF: ***
+2026-12-05T13:39:59.3541474Z   E2E_TARGET_KIND: project
+2026-12-05T13:39:59.3541657Z   E2E_ISOLATION: 1
+2026-12-05T13:39:59.3541834Z   E2E_SKIP_PROTECTED_GUARD: 1
+2026-12-05T13:39:59.3542063Z   PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/report.json
+2026-12-05T13:39:59.3542313Z   CP_POS_002_RUN_OFFLINE_E2E: 1
+2026-12-05T13:39:59.3542593Z   NEXT_PUBLIC_SUPABASE_URL: ***
+2026-12-05T13:39:59.3542890Z   NEXT_PUBLIC_SUPABASE_ANON_KEY: ***
+2026-12-05T13:39:59.3543894Z   SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:39:59.3544116Z   NEXT_PUBLIC_APP_URL: http://localhost:3000
+2026-12-05T13:39:59.3544366Z   NEXT_PUBLIC_SITE_URL: http://localhost:3000
+2026-12-05T13:39:59.3544600Z   NEXTAUTH_URL: http://localhost:3000
+2026-12-05T13:39:59.3544931Z   NEXT_TELEMETRY_DISABLED: 1
+2026-12-05T13:39:59.3545119Z   CI: true
+2026-12-05T13:39:59.3545366Z   NEXTAUTH_SECRET: fj+ENr+2acueb4MI1pcozsBkTfSyBehWCPHvtMeUqVA=
+2026-12-05T13:39:59.3545644Z ##[endgroup]
+2026-12-05T13:39:59.3582998Z Filtro: health-api|isolated-db-sentinel|auth.spec.ts|data-hygiene-probe|isolation-proof|inventory.spec.ts|pos-checkout|inventory-integrity|fc-template-picker|cpfin-reconciliation-tab|fin011-financial-cycle
+2026-12-05T13:39:59.7855970Z ◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+2026-12-05T13:40:00.0521876Z ◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+2026-12-05T13:40:00.1975647Z ◇ injected env (0) from .env // tip: ◈ secrets for agents [www.dotenvx.com]
+2026-12-05T13:40:00.1976457Z ◇ injected env (0) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+2026-12-05T13:40:00.5521777Z [global-setup] destino validado por el guard de aislamiento (CP-INFRA-011)
+2026-12-05T13:40:03.5755116Z [run-env] Run aislado provisionado — runId=E2E-20261205-034833 tenant=0ef9fbb9… admin=e2e-e2e20261205034833-adm@costpro.test (id 6d257c19…) pilotA=6d8a12ae… pilotB=c070a7a2…
+2026-12-05T13:40:04.0446256Z 
+2026-12-05T13:40:04.0446936Z Running 117 tests using 1 worker
+2026-12-05T13:40:04.0447174Z 
+2026-12-05T13:40:04.3100149Z ◇ injected env (0) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+2026-12-05T13:40:04.3100838Z 
+2026-12-05T13:40:04.3233499Z [1/117] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › GET /api/inventory/products returns 401 without Authorization header
+2026-12-05T13:40:04.3996959Z [2/117] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/inventory/adjust returns 401 without Authorization header
+2026-12-05T13:40:04.4224455Z [3/117] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/cost-sheets/save returns 401 without Authorization header
+2026-12-05T13:40:04.6183940Z [4/117] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/cost-sheets/calculate returns 401 without Authorization header
+2026-12-05T13:40:04.6450659Z [5/117] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/reports/generate returns 401 without Authorization header
+2026-12-05T13:40:04.6658898Z [6/117] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/sync/batch returns 401 without Authorization header
+2026-12-05T13:40:04.6852567Z [7/117] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/cost-sheets/import-json returns 401 without Authorization header
+2026-12-05T13:40:04.7017844Z [8/117] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/cost-sheets/import-anexo returns 401 without Authorization header
+2026-12-05T13:40:04.7149437Z [9/117] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/cost-sheets/ai/chat returns 401 without Authorization header
+2026-12-05T13:40:04.7500704Z [10/117] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/bot/chat returns 401 without Authorization header
+2026-12-05T13:40:04.7640555Z [11/117] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/users/managed-create returns 401 without Authorization header
+2026-12-05T13:40:04.7786401Z [12/117] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/users/toggle-status returns 401 without Authorization header
+2026-12-05T13:40:04.7893638Z [13/117] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/users/delete returns 401 without Authorization header
+2026-12-05T13:40:04.8014628Z [14/117] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/legal/retention returns 401 without Authorization header
+2026-12-05T13:40:04.8123047Z [15/117] [core] › e2e/auth.spec.ts:37:3 › Authentication and Authorization › [BUG-017 REGRESSION] POST /api/legal/incidents must require authentication
+2026-12-05T13:40:04.8240761Z [16/117] [core] › e2e/auth.spec.ts:54:3 › Authentication and Authorization › endpoints return 401 with malformed token
+2026-12-05T13:40:04.8728690Z [17/117] [core] › e2e/auth.spec.ts:61:3 › Authentication and Authorization › admin endpoints return 403 with regular user token
+2026-12-05T13:40:05.0101938Z ◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+2026-12-05T13:40:05.0102255Z 
+2026-12-05T13:40:05.0131622Z ◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+2026-12-05T13:40:05.0131851Z 
+2026-12-05T13:40:05.0190108Z [18/117] [core] › e2e/cpfin-reconciliation-tab.spec.ts:147:3 › CP-FIN-REC-001 · Conciliación operativa-contable › la pestaña existe, ejecuta bajo demanda y muestra la matriz con estados
+2026-12-05T13:40:10.1987422Z [19/117] [core] › e2e/cpfin-reconciliation-tab.spec.ts:168:3 › CP-FIN-REC-001 · Conciliación operativa-contable › el detalle expandible muestra metodología y movimientos del mayor
+2026-12-05T13:40:16.2690417Z [20/117] [core] › e2e/cpfin-reconciliation-tab.spec.ts:189:3 › CP-FIN-REC-001 · Conciliación operativa-contable › exporta Excel y PDF del mayor por categoría (PDF pide fechas)
+2026-12-05T13:40:20.6935014Z [21/117] [core] › e2e/fc-template-picker.spec.ts:233:3 › FC-USR-TEMPLATE — Conexión Producto ↔ Ficha de Costo (Inventario) › 1-6 · conecta producto con plantilla guardada y la asociación persiste en el servidor
+2026-12-05T13:40:25.1941470Z [22/117] [core] › e2e/fc-template-picker.spec.ts:296:3 › FC-USR-TEMPLATE — Conexión Producto ↔ Ficha de Costo (Inventario) › 7 · tras recargar, el producto muestra la Ficha correcta (vigente) e identifica la plantilla
+2026-12-05T13:40:27.2128319Z [23/117] [core] › e2e/fc-template-picker.spec.ts:330:3 › FC-USR-TEMPLATE — Conexión Producto ↔ Ficha de Costo (Inventario) › 10 · usuario sin permisos no puede conectar ni desconectar; producto de otra tienda → 403
+2026-12-05T13:40:27.9555669Z [24/117] [core] › e2e/fc-template-picker.spec.ts:387:3 › FC-USR-TEMPLATE — Conexión Producto ↔ Ficha de Costo (Inventario) › 8 · cambia la asociación por otra plantilla (reemplazo sin duplicados)
+2026-12-05T13:40:30.3829263Z [25/117] [core] › e2e/fc-template-picker.spec.ts:432:3 › FC-USR-TEMPLATE — Conexión Producto ↔ Ficha de Costo (Inventario) › 9 · desconecta la Ficha (confirmación + soft-delete) y queda sin FC
+2026-12-05T13:40:33.8771891Z [26/117] [core] › e2e/fc-template-picker.spec.ts:480:3 › FC-USR-TEMPLATE — Conexión Producto ↔ Ficha de Costo (Inventario) › Ajustes de tienda sin 404: navega al hub real; «Ir a Plantillas de Fichas» abre el explorador
+2026-12-05T13:40:39.4860109Z [27/117] [core] › e2e/fc-template-picker.spec.ts:525:3 › FC-USR-TEMPLATE — Conexión Producto ↔ Ficha de Costo (Inventario) › 11 · la plantilla original no se modifica; otros productos/tiendas intactos; RLS de visibilidad
+2026-12-05T13:40:40.1564732Z [28/117] [core] › e2e/fin011-financial-cycle.spec.ts:262:3 › FIN-011 — ciclo financiero pagos→reversiones→monedas→conciliación › A — pago parcial OT: saldo pendiente, estado partial, tasa 1 (CUP=CUP)
+2026-12-05T13:40:41.1059062Z [29/117] [core] › e2e/fin011-financial-cycle.spec.ts:290:3 › FIN-011 — ciclo financiero pagos→reversiones→monedas→conciliación › B — pago completo: saldo cero, estado paid, sin duplicados
+2026-12-05T13:40:41.3944282Z [30/117] [core] › e2e/fin011-financial-cycle.spec.ts:309:3 › FIN-011 — ciclo financiero pagos→reversiones→monedas→conciliación › N1 — reintento con la misma idempotencia NO duplica el pago (§3.3)
+2026-12-05T13:40:41.5456636Z [31/117] [core] › e2e/fin011-financial-cycle.spec.ts:327:3 › FIN-011 — ciclo financiero pagos→reversiones→monedas→conciliación › C — reversión parcial: contra-fila neteada, asiento compensatorio, histórico intacto
+2026-12-05T13:40:42.4213665Z [32/117] [core] › e2e/fin011-financial-cycle.spec.ts:387:3 › FIN-011 — ciclo financiero pagos→reversiones→monedas→conciliación › D — reversión total: saldo 0, saldo restablecido admite nuevo pago
+2026-12-05T13:40:43.4043490Z [33/117] [core] › e2e/fin011-financial-cycle.spec.ts:433:3 › FIN-011 — ciclo financiero pagos→reversiones→monedas→conciliación › N7 — REGRESIÓN POSITIVA R-26/F011-002: el batch netea contra-filas y admite el saldo restablecido (y sigue rechazando el sobrepago verdadero)
+2026-12-05T13:40:43.9130027Z [34/117] [core] › e2e/fin011-financial-cycle.spec.ts:483:3 › FIN-011 — ciclo financiero pagos→reversiones→monedas→conciliación › N2 — reversión concurrente del mismo pago: exactamente 1 contra-fila (§3.3)
+2026-12-05T13:40:44.4259239Z [35/117] [core] › e2e/fin011-financial-cycle.spec.ts:507:3 › FIN-011 — ciclo financiero pagos→reversiones→monedas→conciliación › E1 — USD con tasa canónica de tienda: amount_cup = amount × tasa, moneda preservada
+2026-12-05T13:40:44.5370070Z [36/117] [core] › e2e/fin011-financial-cycle.spec.ts:528:3 › FIN-011 — ciclo financiero pagos→reversiones→monedas→conciliación › E2 — sin tasa de tienda: ERR_TASA_NO_DISPONIBLE y SIN movimientos parciales
+2026-12-05T13:40:44.5914069Z [37/117] [core] › e2e/fin011-financial-cycle.spec.ts:541:3 › FIN-011 — ciclo financiero pagos→reversiones→monedas→conciliación › E3 — CxC sin tasa: saldo en moneda original + bloque unrated (nunca ×450)
+2026-12-05T13:40:45.1021435Z [38/117] [core] › e2e/fin011-financial-cycle.spec.ts:564:3 › FIN-011 — ciclo financiero pagos→reversiones→monedas→conciliación › F1 — conciliación: motor = mayor neteado = aplicación (tasa canónica)
+2026-12-05T13:40:45.8542126Z [39/117] [core] › e2e/fin011-financial-cycle.spec.ts:605:3 › FIN-011 — ciclo financiero pagos→reversiones→monedas→conciliación › F2 — asientos cuadrados: débito = crédito en cada fin_entry del ciclo
+2026-12-05T13:40:46.1493788Z [40/117] [core] › e2e/fin011-financial-cycle.spec.ts:625:3 › FIN-011 — ciclo financiero pagos→reversiones→monedas→conciliación › N3 — DELETE de pago prohibido (la rectificación es la reversión)
+2026-12-05T13:40:46.2690413Z [41/117] [core] › e2e/fin011-financial-cycle.spec.ts:631:3 › FIN-011 — ciclo financiero pagos→reversiones→monedas→conciliación › N4 — OT voided no admite pagos (ERR_ORDER_NOT_PAYABLE, R-01)
+2026-12-05T13:40:46.3080104Z [42/117] [core] › e2e/fin011-financial-cycle.spec.ts:642:3 › FIN-011 — ciclo financiero pagos→reversiones→monedas→conciliación › N5 — overpay rechazado (no excede el saldo neteado)
+2026-12-05T13:40:46.3362150Z [43/117] [core] › e2e/fin011-financial-cycle.spec.ts:654:3 › FIN-011 — ciclo financiero pagos→reversiones→monedas→conciliación › N6 — REGRESIÓN POSITIVA R-25/F011-001: el pago a OT vía app funciona (y la OT de otra tienda sigue sin fugas)
+2026-12-05T13:40:53.2521557Z [44/117] [core] › e2e/flows/inventory-integrity.spec.ts:94:3 › Inventario — ajustes e integridad de stock › E2E-INV-001 (P0) ajuste de entrada +5 incrementa stock y registra movimiento
+2026-12-05T13:40:53.9914153Z [core] › e2e/flows/inventory-integrity.spec.ts:94:3 › Inventario — ajustes e integridad de stock › E2E-INV-001 (P0) ajuste de entrada +5 incrementa stock y registra movimiento
+2026-12-05T13:40:53.9915674Z [fixture:reuse] createTestStore(INV) → E2E PILOT A CostPro E2E-20261205-034833 (6d8a12ae-865b-4a56-8708-ac8825906cd5) — NO se crea ninguna tienda (suite ordinaria, net-zero)
+2026-12-05T13:40:53.9916248Z 
+2026-12-05T13:40:54.4606624Z [45/117] [core] › e2e/flows/inventory-integrity.spec.ts:113:3 › Inventario — ajustes e integridad de stock › E2E-INV-002 (P0) ajuste de salida −3 reduce stock y registra movimiento negativo
+2026-12-05T13:40:54.7377612Z [46/117] [core] › e2e/flows/inventory-integrity.spec.ts:127:3 › Inventario — ajustes e integridad de stock › E2E-INV-003 (P0) invariante: stock final = inicial + Σ movimientos
+2026-12-05T13:40:55.1734018Z [47/117] [core] › e2e/flows/inventory-integrity.spec.ts:148:3 › Inventario — ajustes e integridad de stock › E2E-INV-004 (P1) reducción mayor que el stock documenta comportamiento sin inconsistencia
+2026-12-05T13:40:55.3178712Z [core] › e2e/flows/inventory-integrity.spec.ts:148:3 › Inventario — ajustes e integridad de stock › E2E-INV-004 (P1) reducción mayor que el stock documenta comportamiento sin inconsistencia
+2026-12-05T13:40:55.3179968Z INV-004: rpc ok=false err=Stock negativo no permitido | product_id=0c273da0-94ad-43b2-8dee-99e395527845 | store_id=6d8a12ae-865b-4a56-8708-ac8825906cd5 → inventory=58 products=58
+2026-12-05T13:40:55.3180408Z 
+2026-12-05T13:40:55.3201451Z [48/117] [core] › e2e/flows/inventory-integrity.spec.ts:162:3 › Inventario — ajustes e integridad de stock › E2E-INV-005 (P1) kardex: el historial del producto lista los movimientos
+2026-12-05T13:40:55.5171649Z [49/117] [core] › e2e/flows/inventory-integrity.spec.ts:172:3 › Inventario — ajustes e integridad de stock › E2E-INV-006 (P1) [DEFECT-001 REPARADO] ruta /api/inventory/adjust aplica el ajuste vía service-role
+2026-12-05T13:40:55.9332530Z [50/117] [core] › e2e/flows/inventory-integrity.spec.ts:213:3 › Inventario — ajustes e integridad de stock › E2E-INV-007 (P0) clerk sin membership no puede ajustar en tienda ajena → 403
+2026-12-05T13:40:56.0580828Z [51/117] [core] › e2e/flows/inventory-integrity.spec.ts:238:3 › Inventario — flujo UI › E2E-INV-008 (P1) vista inventario muestra stock y el modal de ajuste lo actualiza
+2026-12-05T13:40:56.2234607Z [core] › e2e/flows/inventory-integrity.spec.ts:238:3 › Inventario — flujo UI › E2E-INV-008 (P1) vista inventario muestra stock y el modal de ajuste lo actualiza
+2026-12-05T13:40:56.2235997Z [fixture:reuse] createTestStore(INV-UI) → E2E PILOT B CostPro E2E-20261205-034833 (c070a7a2-c53a-45a9-9d57-63121a5e29ac) — NO se crea ninguna tienda (suite ordinaria, net-zero)
+2026-12-05T13:40:56.2236962Z 
+2026-12-05T13:41:21.8755686Z [fixture:reuse] deleteTestStore(c070a7a2-c53a-45a9-9d57-63121a5e29ac) → no-op (tienda piloto persistente, gobernanza protegida)
+2026-12-05T13:41:21.8756096Z 
+2026-12-05T13:41:22.0103333Z [52/117] [core] › e2e/flows/inventory-integrity.spec.ts:453:3 › Inventario — Gateway de ajustes (PILOT-003) › 401 sin sesión en las 5 rutas de la puerta de ajustes
+2026-12-05T13:41:23.1621537Z [53/117] [core] › e2e/flows/inventory-integrity.spec.ts:463:3 › Inventario — Gateway de ajustes (PILOT-003) › 400 contratos: reason inventado, cantidad fraccionaria, items vacíos, uuid malformado
+2026-12-05T13:41:24.3625399Z [54/117] [core] › e2e/flows/inventory-integrity.spec.ts:492:3 › Inventario — Gateway de ajustes (PILOT-003) › 403 clerk manipulando storeId hacia la tienda ajena (piloto B en aislado, como E2E-INV-007)
+2026-12-05T13:41:25.1394042Z [55/117] [core] › e2e/flows/inventory-integrity.spec.ts:519:3 › Inventario — Gateway de ajustes (PILOT-003) › creación atómica: borrador de 2 líneas (2 productos) se crea completo y el stock no se mueve
+2026-12-05T13:41:25.9620781Z [56/117] [core] › e2e/flows/inventory-integrity.spec.ts:562:3 › Inventario — Gateway de ajustes (PILOT-003) › producto inexistente en una línea → 404 y CERO cabeceras (sin escrituras parciales)
+2026-12-05T13:41:26.3172984Z [57/117] [core] › e2e/flows/inventory-integrity.spec.ts:587:3 › Inventario — Gateway de ajustes (PILOT-003) › conflicto de duplicados en el contrato → 400 sin escrituras
+2026-12-05T13:41:26.5639077Z [58/117] [core] › e2e/flows/inventory-integrity.spec.ts:606:3 › Inventario — Gateway de ajustes (PILOT-003) › confirmación idempotente: 200 una vez, 409 el reintento, efectos aplicados UNA vez
+2026-12-05T13:41:28.0463460Z [59/117] [core] › e2e/flows/inventory-integrity.spec.ts:663:3 › Inventario — Gateway de ajustes (PILOT-003) › anulación: pending → voided sin efecto en stock (round-trip con hard cleanup)
+2026-12-05T13:41:28.7644627Z [60/117] [core] › e2e/flows/inventory-integrity.spec.ts:704:3 › Inventario — Gateway de ajustes (PILOT-003) › listado por la puerta refleja los documentos de la tienda con sus items
+2026-12-05T13:41:28.9542423Z [61/117] [core] › e2e/flows/inventory-integrity.spec.ts:718:3 › Inventario — Gateway de ajustes (PILOT-003) › aislamiento multi-tienda: el storeId del body jamás mueve datos de otra tienda
+2026-12-05T13:41:29.8518571Z [62/117] [core] › e2e/flows/inventory-integrity.spec.ts:839:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › 401 sin sesión en las 7 rutas de la puerta de vales
+2026-12-05T13:41:30.1070816Z [63/117] [core] › e2e/flows/inventory-integrity.spec.ts:851:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › 400 contratos: slipId no-uuid, motivo vacío, lote vacío, status inventado
+2026-12-05T13:41:30.4928779Z [64/117] [core] › e2e/flows/inventory-integrity.spec.ts:874:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › 403 clerk manipulando storeId hacia la tienda del vale (aislamiento)
+2026-12-05T13:41:30.9201077Z [65/117] [core] › e2e/flows/inventory-integrity.spec.ts:903:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › confirmación correcta: 200 una vez, stock descontado, movimiento exacto, doc completed
+2026-12-05T13:41:31.7944451Z [66/117] [core] › e2e/flows/inventory-integrity.spec.ts:931:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › confirmación duplicada: 409 ERR_NOT_PENDING y NINGÚN efecto duplicado
+2026-12-05T13:41:32.3990780Z [67/117] [core] › e2e/flows/inventory-integrity.spec.ts:961:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › anulación de vale En Revisión: sin movimientos y SIN efecto en existencias
+2026-12-05T13:41:32.8933922Z [68/117] [core] › e2e/flows/inventory-integrity.spec.ts:994:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › listado por la puerta: paginación real, filtro de estado y embeds documentales
+2026-12-05T13:41:33.6420388Z [69/117] [core] › e2e/flows/inventory-integrity.spec.ts:1024:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › movimientos del vale por la puerta: trazabilidad exacta del documento confirmado
+2026-12-05T13:41:34.0734270Z [70/117] [core] › e2e/flows/inventory-integrity.spec.ts:1054:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › OTs activas y stock por lote: lecturas espejo sin acceso directo
+2026-12-05T13:41:34.5051789Z [71/117] [core] › e2e/flows/inventory-integrity.spec.ts:1088:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › aislamiento multi-tienda: el storeId del body jamás confirma el vale de otra tienda
+2026-12-05T13:41:36.1507259Z [core] › e2e/flows/inventory-integrity.spec.ts:1088:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › aislamiento multi-tienda: el storeId del body jamás confirma el vale de otra tienda
+2026-12-05T13:41:36.1509561Z [fixture:reuse] deleteTestStore(c070a7a2-c53a-45a9-9d57-63121a5e29ac) → no-op (tienda piloto persistente, gobernanza protegida)
+2026-12-05T13:41:36.1510116Z 
+2026-12-05T13:41:36.1706995Z [72/117] [core] › e2e/flows/pos-checkout.spec.ts:94:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-001 (P0) venta cash exitosa registra transacción, items y descuenta stock
+2026-12-05T13:41:36.5332256Z [core] › e2e/flows/pos-checkout.spec.ts:94:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-001 (P0) venta cash exitosa registra transacción, items y descuenta stock
+2026-12-05T13:41:36.5333898Z [fixture:reuse] createTestStore(POS) → E2E PILOT A CostPro E2E-20261205-034833 (6d8a12ae-865b-4a56-8708-ac8825906cd5) — NO se crea ninguna tienda (suite ordinaria, net-zero)
+2026-12-05T13:41:36.5334376Z 
+2026-12-05T13:41:37.3044890Z [73/117] [core] › e2e/flows/pos-checkout.spec.ts:139:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-002 (P0) idempotencia: misma key devuelve la misma venta sin duplicar stock
+2026-12-05T13:41:38.1191848Z [74/117] [core] › e2e/flows/pos-checkout.spec.ts:165:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-003 (P0) stock insuficiente → 409 y sin cambios en DB
+2026-12-05T13:41:38.3918467Z [75/117] [core] › e2e/flows/pos-checkout.spec.ts:186:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-004 (P0) descuadre de totales → 422 y sin cambios en DB
+2026-12-05T13:41:38.6084802Z [76/117] [core] › e2e/flows/pos-checkout.spec.ts:199:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-005 (P0) checkout sin sesión → 401
+2026-12-05T13:41:38.6181084Z [77/117] [core] › e2e/flows/pos-checkout.spec.ts:207:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-006 (P0) usuario sin membership en la tienda no puede vender → 403
+2026-12-05T13:41:38.7664362Z [78/117] [core] › e2e/flows/pos-checkout.spec.ts:230:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-007 (P1) producto de otra tienda → rechazo y sin efecto en stock
+2026-12-05T13:41:38.9371745Z [79/117] [core] › e2e/flows/pos-checkout.spec.ts:270:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-008 (P1) venta con pago mixto persiste el desglose de pagos
+2026-12-05T13:41:39.6328812Z [80/117] [core] › e2e/flows/pos-checkout.spec.ts:307:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-010 (A) un producto, pago completo en efectivo: distribución por línea persistida y conciliada
+2026-12-05T13:41:40.1339223Z [81/117] [core] › e2e/flows/pos-checkout.spec.ts:347:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-011 (B) un producto, pago completo por transferencia: referencia por pago en ledger y distribución
+2026-12-05T13:41:40.4369423Z [82/117] [core] › e2e/flows/pos-checkout.spec.ts:386:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-012 (C) un producto mixto efectivo + transferencia: dos filas, dos filas de ledger
+2026-12-05T13:41:40.7670499Z [83/117] [core] › e2e/flows/pos-checkout.spec.ts:425:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-013 (D) tres productos con métodos diferentes: distribución por línea + conciliación global
+2026-12-05T13:41:41.1388598Z [84/117] [core] › e2e/flows/pos-checkout.spec.ts:478:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-014 (F) venta con transferencia + cliente: customer_name, customer_ci y customer_phone persistidos
+2026-12-05T13:41:41.3634944Z [85/117] [core] › e2e/flows/pos-checkout.spec.ts:507:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-014b (G) venta sin transferencia y sin CI: el campo queda null (no se exigen datos personales)
+2026-12-05T13:41:41.6006146Z [86/117] [core] › e2e/flows/pos-checkout.spec.ts:525:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-015 (I) importe parcialmente distribuido sin incidencias: rechazo 422 (no autorizado)
+2026-12-05T13:41:41.7652584Z [87/117] [core] › e2e/flows/pos-checkout.spec.ts:550:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-015b (I2) importe parcial CON incidencias documentadas: se registra (política MISIÓN-FLEX vigente)
+2026-12-05T13:41:41.9318421Z [88/117] [core] › e2e/flows/pos-checkout.spec.ts:578:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-016 (J) importe distribuido SUPERIOR sin incidencias: rechazo (no se inventa vuelto)
+2026-12-05T13:41:42.0399672Z [89/117] [core] › e2e/flows/pos-checkout.spec.ts:596:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-017 distribución inválida (transferencia sin referencia): 422 fail-closed ERR_ITEM_PAYMENTS_INVALID
+2026-12-05T13:41:42.1496544Z [90/117] [core] › e2e/flows/pos-checkout.spec.ts:622:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-019 venta con transferencia SIN identidad del pagador: 422 fail-closed (route gate, misión TRANSFER-VALIDATION)
+2026-12-05T13:41:42.2796757Z [91/117] [core] › e2e/flows/pos-checkout.spec.ts:655:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-019b venta con transferencia y solo espacios en los datos: 422 fail-closed
+2026-12-05T13:41:42.3869838Z [92/117] [core] › e2e/flows/pos-checkout.spec.ts:678:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-017b distribución inválida (método desconocido): 422 fail-closed
+2026-12-05T13:41:42.5015404Z [93/117] [core] › e2e/flows/pos-checkout.spec.ts:693:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-018 (M) filas multi-moneda por línea (CUP + USD): distribución conserva ambas con su moneda
+2026-12-05T13:41:43.3622226Z [94/117] [core] › e2e/flows/pos-checkout.spec.ts:766:3 › POS Checkout V2 — flujo UI de usuario real › E2E-POS-009 (P0) flujo completo: agregar al carrito → Cobrar → Venta Completada
+2026-12-05T13:41:59.9875614Z [core] › e2e/flows/pos-checkout.spec.ts:766:3 › POS Checkout V2 — flujo UI de usuario real › E2E-POS-009 (P0) flujo completo: agregar al carrito → Cobrar → Venta Completada
+2026-12-05T13:41:59.9876647Z [POS-009] 3.b dialog de tasas NO apareció en 15s (o ya confirmado)
+2026-12-05T13:41:59.9876939Z 
+2026-12-05T13:42:00.1210310Z [POS-009] 6.a dialog de tasas presente antes de Cobrar — descartando
+2026-12-05T13:42:00.1210935Z 
+2026-12-05T13:42:07.2246827Z [95/117] [core] › e2e/flows/pos-checkout.spec.ts:905:3 › POS Checkout V2 — flujo UI de usuario real › E2E-POS-020 (P0) Cajero Express: Cobrar abre el modal accesible y registra una venta real persistida
+2026-12-05T13:43:13.4902904Z [core] › e2e/flows/pos-checkout.spec.ts:905:3 › POS Checkout V2 — flujo UI de usuario real › E2E-POS-020 (P0) Cajero Express: Cobrar abre el modal accesible y registra una venta real persistida
+2026-12-05T13:43:13.4904334Z [fixture:reuse] deleteTestStore(6d8a12ae-865b-4a56-8708-ac8825906cd5) → no-op (tienda piloto persistente, gobernanza protegida)
+2026-12-05T13:43:13.4904944Z 
+2026-12-05T13:43:13.5154400Z   1) [core] › e2e/flows/pos-checkout.spec.ts:905:3 › POS Checkout V2 — flujo UI de usuario real › E2E-POS-020 (P0) Cajero Express: Cobrar abre el modal accesible y registra una venta real persistida 
+2026-12-05T13:43:13.5155220Z 
+2026-12-05T13:43:13.5155576Z     Error: el producto sembrado debe verse en el catálogo Express
+2026-12-05T13:43:13.5155849Z 
+2026-12-05T13:43:13.5156360Z     expect(locator).toBeVisible() failed
+2026-12-05T13:43:13.5156590Z 
+2026-12-05T13:43:13.5156840Z     Locator: locator('[aria-label="Agregar Producto E2E POS"]').first()
+2026-12-05T13:43:13.5157267Z     Expected: visible
+2026-12-05T13:43:13.5157460Z     Timeout: 30000ms
+2026-12-05T13:43:13.5157674Z     Error: element(s) not found
+2026-12-05T13:43:13.5157804Z 
+2026-12-05T13:43:13.5158094Z     Call log:
+2026-12-05T13:43:13.5158686Z       - el producto sembrado debe verse en el catálogo Express locator('[aria-label="Agregar Producto E2E POS"]').first() with timeout 30000ms
+2026-12-05T13:43:13.5159229Z       - waiting for locator('[aria-label="Agregar Producto E2E POS"]').first()
+2026-12-05T13:43:13.5159449Z 
+2026-12-05T13:43:13.5159454Z 
+2026-12-05T13:43:13.5159769Z       925 |     // 3. Agregar el producto sembrado desde el catálogo inicial (clic = agregar)
+2026-12-05T13:43:13.5160216Z       926 |     const card = page.locator(`[aria-label="Agregar ${product.name}"]`).first();
+2026-12-05T13:43:13.5160804Z     > 927 |     await expect(card, 'el producto sembrado debe verse en el catálogo Express').toBeVisible({ timeout: 30_000 });
+2026-12-05T13:43:13.5161260Z           |                                                                                  ^
+2026-12-05T13:43:13.5161541Z       928 |     await card.click();
+2026-12-05T13:43:13.5161756Z       929 |
+2026-12-05T13:43:13.5162095Z       930 |     // 3.b «Configurar pago» (el MISMO editor de filas del carrito) debe abrir
+2026-12-05T13:43:13.5162533Z         at /home/runner/work/Costpro/Costpro/e2e/flows/pos-checkout.spec.ts:927:82
+2026-12-05T13:43:13.5162769Z 
+2026-12-05T13:43:13.5163064Z     attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+2026-12-05T13:43:13.5163599Z     test-results/flows-pos-checkout-POS-Che-f321f-a-una-venta-real-persistida-core/test-failed-1.png
+2026-12-05T13:43:13.5164158Z     ────────────────────────────────────────────────────────────────────────────────────────────────
+2026-12-05T13:43:13.5164377Z 
+2026-12-05T13:43:13.5164652Z     attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+2026-12-05T13:43:13.5165149Z     test-results/flows-pos-checkout-POS-Che-f321f-a-una-venta-real-persistida-core/video.webm
+2026-12-05T13:43:13.5165700Z     ────────────────────────────────────────────────────────────────────────────────────────────────
+2026-12-05T13:43:13.5165903Z 
+2026-12-05T13:43:13.5166228Z     Error Context: test-results/flows-pos-checkout-POS-Che-f321f-a-una-venta-real-persistida-core/error-context.md
+2026-12-05T13:43:13.5166585Z 
+2026-12-05T13:43:13.5166885Z     Error Context: test-results/flows-pos-checkout-POS-Che-f321f-a-una-venta-real-persistida-core/error-context.md
+2026-12-05T13:43:13.5167216Z 
+2026-12-05T13:43:13.5167220Z 
+2026-12-05T13:43:13.7916305Z ◇ injected env (0) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+2026-12-05T13:43:13.7916825Z 
+2026-12-05T13:43:13.7999127Z [96/117] [core] › e2e/health-api.spec.ts:4:3 › Health API › should return 200 from health endpoint
+2026-12-05T13:43:13.8655806Z [97/117] [core] › e2e/health-api.spec.ts:9:3 › Health API › should include status in response
+2026-12-05T13:43:13.8967244Z [98/117] [core] › e2e/inventory.spec.ts:26:3 › Inventory Adjustments — Strict Assertions › rejects adjustment without session → 401
+2026-12-05T13:43:13.9164977Z [99/117] [core] › e2e/inventory.spec.ts:33:3 › Inventory Adjustments — Strict Assertions › rejects invalid payload (non-uuid productId, text quantity, invalid movement) → 400
+2026-12-05T13:43:17.3363081Z [100/117] [core] › e2e/inventory.spec.ts:48:3 › Inventory Adjustments — Strict Assertions › rejects quantity out of range → 400
+2026-12-05T13:43:24.6712959Z [101/117] [core] › e2e/inventory.spec.ts:60:3 › Inventory Adjustments — Strict Assertions › rejects version <= 0 → 400
+2026-12-05T13:43:25.7864286Z [102/117] [core] › e2e/inventory.spec.ts:72:3 › Inventory Adjustments — Strict Assertions › rejects version = 0 → 400
+2026-12-05T13:43:26.1757375Z [103/117] [core] › e2e/inventory.spec.ts:84:3 › Inventory Adjustments — Strict Assertions › rejects missing required field (productId) → 400
+2026-12-05T13:43:26.5248709Z [104/117] [core] › e2e/inventory.spec.ts:98:3 › Inventory Adjustments — Strict Assertions › rejects missing required field (movementType) → 400
+2026-12-05T13:43:27.3239693Z [105/117] [core] › e2e/inventory.spec.ts:112:3 › Inventory Adjustments — Strict Assertions › rate limit: 6+ rapid requests → 429 eventually
+2026-12-05T13:43:42.7961306Z [106/117] [core] › e2e/inventory.spec.ts:168:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › PATCH visibility sin sesión → 401
+2026-12-05T13:43:42.8127204Z [107/117] [core] › e2e/inventory.spec.ts:175:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › POST bulk sin sesión → 401
+2026-12-05T13:43:42.8252486Z [108/117] [core] › e2e/inventory.spec.ts:182:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › GET fc-data sin sesión → 401
+2026-12-05T13:43:42.8351116Z [109/117] [core] › e2e/inventory.spec.ts:187:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › GET cost-template sin sesión → 401
+2026-12-05T13:43:42.8438922Z [110/117] [core] › e2e/inventory.spec.ts:192:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › PATCH visibility con payload inválido (uuid/flags) → 400
+2026-12-05T13:43:43.2985653Z [111/117] [core] › e2e/inventory.spec.ts:217:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › POST bulk con lote > 500 → 400
+2026-12-05T13:43:43.9236362Z [112/117] [core] › e2e/inventory.spec.ts:229:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › usuario sin membresía en la tienda solicitada → 403 (manipulación de storeId)
+2026-12-05T13:43:44.8577750Z [113/117] [core] › e2e/inventory.spec.ts:255:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › producto ajeno a la tienda indicada → 404 ERR_NOT_FOUND (fin del éxito silencioso)
+2026-12-05T13:43:45.1493963Z [114/117] [core] › e2e/inventory.spec.ts:271:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › round-trip de visibilidad con restauración del estado inicial → 200 y sin residuos
+2026-12-05T13:43:47.0342281Z [115/117] [core] › e2e/inventory.spec.ts:305:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › bulk round-trip con restauración → 200 y conteo exacto
+2026-12-05T13:43:47.8881022Z [116/117] [core] › e2e/inventory.spec.ts:326:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › lecturas FC en la tienda autorizada → 200 con contratos estables
+2026-12-05T13:43:48.2673894Z [117/117] [core] › e2e/isolated-db-sentinel.spec.ts:11:1 › el centinela de aislamiento responde true vía REST (CP-INFRA-011)
+2026-12-05T13:43:48.6679269Z ◇ injected env (0) from .env // tip: ⌘ override existing { override: true }
+2026-12-05T13:43:58.1299998Z [hard-cleanup] RPC e2e_hard_delete_store HTTP 500: {"code":"57014","details":null,"hint":null,"message":"canceling statement due to statement timeout"}
+2026-12-05T13:45:40.8312187Z [run-env] Barrido residual del run: 0 tiendas, 4 usuarios
+2026-12-05T13:45:40.8313198Z [run-env] Teardown del run E2E-20261205-034833 completado — stores del run HARD-deleted, usuarios del run eliminados de Auth (net zero).
+2026-12-05T13:45:41.6687696Z E2E DATA CONTAMINATION DETECTED — stores=0 users=1. CI = FAIL. Ver docs/audits/E2E-DATA-HYGIENE.md.
+2026-12-05T13:45:41.6699177Z   1 failed
+2026-12-05T13:45:41.6700157Z     [core] › e2e/flows/pos-checkout.spec.ts:905:3 › POS Checkout V2 — flujo UI de usuario real › E2E-POS-020 (P0) Cajero Express: Cobrar abre el modal accesible y registra una venta real persistida 
+2026-12-05T13:45:41.6700711Z   116 passed (5.7m)
+2026-12-05T13:45:41.6885615Z ##[error]Process completed with exit code 1.
+2026-12-05T13:45:41.6922356Z ##[group]Run if [ ! -f test-results/report.json ]; then
+2026-12-05T13:45:41.6922705Z [36;1mif [ ! -f test-results/report.json ]; then[0m
+2026-12-05T13:45:41.6923046Z [36;1m  echo 'Sin reporte JSON disponible (la corrida no llegó a ejecutar pruebas).'[0m
+2026-12-05T13:45:41.6923352Z [36;1m  exit 0[0m
+2026-12-05T13:45:41.6923509Z [36;1mfi[0m
+2026-12-05T13:45:41.6923681Z [36;1mpython3 - << 'PY'[0m
+2026-12-05T13:45:41.6923868Z [36;1mimport json[0m
+2026-12-05T13:45:41.6924061Z [36;1mtry:[0m
+2026-12-05T13:45:41.6924270Z [36;1m    r = json.load(open('test-results/report.json'))[0m
+2026-12-05T13:45:41.6924534Z [36;1m    s = r.get('stats', {})[0m
+2026-12-05T13:45:41.6925049Z [36;1m    print(f"Resumen E2E: total={s.get('total')} passed={s.get('expected')} failed={s.get('unexpected', 0) + s.get('expectedFailed', 0)} flaky={s.get('flaky', 0)} skipped={s.get('skipped')}")[0m
+2026-12-05T13:45:41.6925555Z [36;1m    def walk(suite):[0m
+2026-12-05T13:45:41.6925805Z [36;1m        for spec in suite.get('specs', []):[0m
+2026-12-05T13:45:41.6926052Z [36;1m            tests = spec.get('tests', [])[0m
+2026-12-05T13:45:41.6926332Z [36;1m            status = tests[0].get('status', '?') if tests else '?'[0m
+2026-12-05T13:45:41.6926658Z [36;1m            print(f"  {status.upper():10s} {spec.get('title', '?')[:100]}")[0m
+2026-12-05T13:45:41.6926960Z [36;1m        for sub in suite.get('suites', []):[0m
+2026-12-05T13:45:41.6927183Z [36;1m            walk(sub)[0m
+2026-12-05T13:45:41.6927433Z [36;1m    for suite in r.get('suites', []):[0m
+2026-12-05T13:45:41.6927660Z [36;1m        walk(suite)[0m
+2026-12-05T13:45:41.6928009Z [36;1mexcept Exception as e:[0m
+2026-12-05T13:45:41.6928288Z [36;1m    print('No se pudo parsear test-results/report.json:', e)[0m
+2026-12-05T13:45:41.6928545Z [36;1mPY[0m
+2026-12-05T13:45:41.6947042Z shell: /usr/bin/bash -e {0}
+2026-12-05T13:45:41.6947249Z env:
+2026-12-05T13:45:41.6947547Z   E2E_SUPABASE_URL: ***
+2026-12-05T13:45:41.6947828Z   E2E_SUPABASE_ANON_KEY: ***
+2026-12-05T13:45:41.6948979Z   E2E_SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:45:41.6949217Z   E2E_ALLOWED_REMOTE_REF: ***
+2026-12-05T13:45:41.6949425Z   E2E_TARGET_KIND: project
+2026-12-05T13:45:41.6949607Z   E2E_ISOLATION: 1
+2026-12-05T13:45:41.6949791Z   E2E_SKIP_PROTECTED_GUARD: 1
+2026-12-05T13:45:41.6950023Z   PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/report.json
+2026-12-05T13:45:41.6950271Z   CP_POS_002_RUN_OFFLINE_E2E: 1
+2026-12-05T13:45:41.6950560Z   NEXT_PUBLIC_SUPABASE_URL: ***
+2026-12-05T13:45:41.6950842Z   NEXT_PUBLIC_SUPABASE_ANON_KEY: ***
+2026-12-05T13:45:41.6951830Z   SUPABASE_SERVICE_ROLE_KEY: ***
+2026-12-05T13:45:41.6952156Z   NEXT_PUBLIC_APP_URL: http://localhost:3000
+2026-12-05T13:45:41.6952434Z   NEXT_PUBLIC_SITE_URL: http://localhost:3000
+2026-12-05T13:45:41.6952673Z   NEXTAUTH_URL: http://localhost:3000
+2026-12-05T13:45:41.6952880Z   NEXT_TELEMETRY_DISABLED: 1
+2026-12-05T13:45:41.6953067Z   CI: true
+2026-12-05T13:45:41.6953293Z   NEXTAUTH_SECRET: fj+ENr+2acueb4MI1pcozsBkTfSyBehWCPHvtMeUqVA=
+2026-12-05T13:45:41.6953565Z ##[endgroup]
+2026-12-05T13:45:41.7138428Z Resumen E2E: total=None passed=116 failed=1 flaky=0 skipped=0
+2026-12-05T13:45:41.7139043Z   EXPECTED   GET /api/inventory/products returns 401 without Authorization header
+2026-12-05T13:45:41.7139533Z   EXPECTED   POST /api/inventory/adjust returns 401 without Authorization header
+2026-12-05T13:45:41.7140072Z   EXPECTED   POST /api/cost-sheets/save returns 401 without Authorization header
+2026-12-05T13:45:41.7140854Z   EXPECTED   POST /api/cost-sheets/calculate returns 401 without Authorization header
+2026-12-05T13:45:41.7141399Z   EXPECTED   POST /api/reports/generate returns 401 without Authorization header
+2026-12-05T13:45:41.7141833Z   EXPECTED   POST /api/sync/batch returns 401 without Authorization header
+2026-12-05T13:45:41.7142248Z   EXPECTED   POST /api/cost-sheets/import-json returns 401 without Authorization header
+2026-12-05T13:45:41.7142788Z   EXPECTED   POST /api/cost-sheets/import-anexo returns 401 without Authorization header
+2026-12-05T13:45:41.7143230Z   EXPECTED   POST /api/cost-sheets/ai/chat returns 401 without Authorization header
+2026-12-05T13:45:41.7143621Z   EXPECTED   POST /api/bot/chat returns 401 without Authorization header
+2026-12-05T13:45:41.7144010Z   EXPECTED   POST /api/users/managed-create returns 401 without Authorization header
+2026-12-05T13:45:41.7144505Z   EXPECTED   POST /api/users/toggle-status returns 401 without Authorization header
+2026-12-05T13:45:41.7144934Z   EXPECTED   POST /api/users/delete returns 401 without Authorization header
+2026-12-05T13:45:41.7145361Z   EXPECTED   POST /api/legal/retention returns 401 without Authorization header
+2026-12-05T13:45:41.7145785Z   EXPECTED   [BUG-017 REGRESSION] POST /api/legal/incidents must require authentication
+2026-12-05T13:45:41.7146149Z   EXPECTED   endpoints return 401 with malformed token
+2026-12-05T13:45:41.7146470Z   EXPECTED   admin endpoints return 403 with regular user token
+2026-12-05T13:45:41.7147112Z   EXPECTED   la pestaña existe, ejecuta bajo demanda y muestra la matriz con estados
+2026-12-05T13:45:41.7147604Z   EXPECTED   el detalle expandible muestra metodología y movimientos del mayor
+2026-12-05T13:45:41.7148231Z   EXPECTED   exporta Excel y PDF del mayor por categoría (PDF pide fechas)
+2026-12-05T13:45:41.7148758Z   EXPECTED   1-6 · conecta producto con plantilla guardada y la asociación persiste en el servidor
+2026-12-05T13:45:41.7149320Z   EXPECTED   7 · tras recargar, el producto muestra la Ficha correcta (vigente) e identifica la plantilla
+2026-12-05T13:45:41.7149887Z   EXPECTED   10 · usuario sin permisos no puede conectar ni desconectar; producto de otra tienda → 403
+2026-12-05T13:45:41.7150386Z   EXPECTED   8 · cambia la asociación por otra plantilla (reemplazo sin duplicados)
+2026-12-05T13:45:41.7150843Z   EXPECTED   9 · desconecta la Ficha (confirmación + soft-delete) y queda sin FC
+2026-12-05T13:45:41.7151368Z   EXPECTED   Ajustes de tienda sin 404: navega al hub real; «Ir a Plantillas de Fichas» abre el explorador
+2026-12-05T13:45:41.7151923Z   EXPECTED   11 · la plantilla original no se modifica; otros productos/tiendas intactos; RLS de visibilidad
+2026-12-05T13:45:41.7152440Z   EXPECTED   A — pago parcial OT: saldo pendiente, estado partial, tasa 1 (CUP=CUP)
+2026-12-05T13:45:41.7152860Z   EXPECTED   B — pago completo: saldo cero, estado paid, sin duplicados
+2026-12-05T13:45:41.7153289Z   EXPECTED   N1 — reintento con la misma idempotencia NO duplica el pago (§3.3)
+2026-12-05T13:45:41.7153802Z   EXPECTED   C — reversión parcial: contra-fila neteada, asiento compensatorio, histórico intacto
+2026-12-05T13:45:41.7154287Z   EXPECTED   D — reversión total: saldo 0, saldo restablecido admite nuevo pago
+2026-12-05T13:45:41.7154835Z   EXPECTED   N7 — REGRESIÓN POSITIVA R-26/F011-002: el batch netea contra-filas y admite el saldo restablecido (y
+2026-12-05T13:45:41.7155384Z   EXPECTED   N2 — reversión concurrente del mismo pago: exactamente 1 contra-fila (§3.3)
+2026-12-05T13:45:41.7155906Z   EXPECTED   E1 — USD con tasa canónica de tienda: amount_cup = amount × tasa, moneda preservada
+2026-12-05T13:45:41.7156402Z   EXPECTED   E2 — sin tasa de tienda: ERR_TASA_NO_DISPONIBLE y SIN movimientos parciales
+2026-12-05T13:45:41.7156871Z   EXPECTED   E3 — CxC sin tasa: saldo en moneda original + bloque unrated (nunca ×450)
+2026-12-05T13:45:41.7157336Z   EXPECTED   F1 — conciliación: motor = mayor neteado = aplicación (tasa canónica)
+2026-12-05T13:45:41.7158012Z   EXPECTED   F2 — asientos cuadrados: débito = crédito en cada fin_entry del ciclo
+2026-12-05T13:45:41.7158613Z   EXPECTED   N3 — DELETE de pago prohibido (la rectificación es la reversión)
+2026-12-05T13:45:41.7159065Z   EXPECTED   N4 — OT voided no admite pagos (ERR_ORDER_NOT_PAYABLE, R-01)
+2026-12-05T13:45:41.7159489Z   EXPECTED   N5 — overpay rechazado (no excede el saldo neteado)
+2026-12-05T13:45:41.7160012Z   EXPECTED   N6 — REGRESIÓN POSITIVA R-25/F011-001: el pago a OT vía app funciona (y la OT de otra tienda sigue s
+2026-12-05T13:45:41.7160618Z   EXPECTED   E2E-INV-001 (P0) ajuste de entrada +5 incrementa stock y registra movimiento
+2026-12-05T13:45:41.7161162Z   EXPECTED   E2E-INV-002 (P0) ajuste de salida −3 reduce stock y registra movimiento negativo
+2026-12-05T13:45:41.7161655Z   EXPECTED   E2E-INV-003 (P0) invariante: stock final = inicial + Σ movimientos
+2026-12-05T13:45:41.7162191Z   EXPECTED   E2E-INV-004 (P1) reducción mayor que el stock documenta comportamiento sin inconsistencia
+2026-12-05T13:45:41.7162688Z   EXPECTED   E2E-INV-005 (P1) kardex: el historial del producto lista los movimientos
+2026-12-05T13:45:41.7163255Z   EXPECTED   E2E-INV-006 (P1) [DEFECT-001 REPARADO] ruta /api/inventory/adjust aplica el ajuste vía service-role
+2026-12-05T13:45:41.7163823Z   EXPECTED   E2E-INV-007 (P0) clerk sin membership no puede ajustar en tienda ajena → 403
+2026-12-05T13:45:41.7164297Z   EXPECTED   E2E-INV-008 (P1) vista inventario muestra stock y el modal de ajuste lo actualiza
+2026-12-05T13:45:41.7164781Z   EXPECTED   401 sin sesión en las 5 rutas de la puerta de ajustes
+2026-12-05T13:45:41.7165270Z   EXPECTED   400 contratos: reason inventado, cantidad fraccionaria, items vacíos, uuid malformado
+2026-12-05T13:45:41.7165785Z   EXPECTED   403 clerk manipulando storeId hacia la tienda ajena (piloto B en aislado, como E2E-INV-007)
+2026-12-05T13:45:41.7166372Z   EXPECTED   creación atómica: borrador de 2 líneas (2 productos) se crea completo y el stock no se mueve
+2026-12-05T13:45:41.7166937Z   EXPECTED   producto inexistente en una línea → 404 y CERO cabeceras (sin escrituras parciales)
+2026-12-05T13:45:41.7167414Z   EXPECTED   conflicto de duplicados en el contrato → 400 sin escrituras
+2026-12-05T13:45:41.7168070Z   EXPECTED   confirmación idempotente: 200 una vez, 409 el reintento, efectos aplicados UNA vez
+2026-12-05T13:45:41.7168674Z   EXPECTED   anulación: pending → voided sin efecto en stock (round-trip con hard cleanup)
+2026-12-05T13:45:41.7169231Z   EXPECTED   listado por la puerta refleja los documentos de la tienda con sus items
+2026-12-05T13:45:41.7169880Z   EXPECTED   aislamiento multi-tienda: el storeId del body jamás mueve datos de otra tienda
+2026-12-05T13:45:41.7170474Z   EXPECTED   401 sin sesión en las 7 rutas de la puerta de vales
+2026-12-05T13:45:41.7171139Z   EXPECTED   400 contratos: slipId no-uuid, motivo vacío, lote vacío, status inventado
+2026-12-05T13:45:41.7171682Z   EXPECTED   403 clerk manipulando storeId hacia la tienda del vale (aislamiento)
+2026-12-05T13:45:41.7172247Z   EXPECTED   confirmación correcta: 200 una vez, stock descontado, movimiento exacto, doc completed
+2026-12-05T13:45:41.7172763Z   EXPECTED   confirmación duplicada: 409 ERR_NOT_PENDING y NINGÚN efecto duplicado
+2026-12-05T13:45:41.7173237Z   EXPECTED   anulación de vale En Revisión: sin movimientos y SIN efecto en existencias
+2026-12-05T13:45:41.7173730Z   EXPECTED   listado por la puerta: paginación real, filtro de estado y embeds documentales
+2026-12-05T13:45:41.7174196Z   EXPECTED   movimientos del vale por la puerta: trazabilidad exacta del documento confirmado
+2026-12-05T13:45:41.7174633Z   EXPECTED   OTs activas y stock por lote: lecturas espejo sin acceso directo
+2026-12-05T13:45:41.7175122Z   EXPECTED   aislamiento multi-tienda: el storeId del body jamás confirma el vale de otra tienda
+2026-12-05T13:45:41.7175640Z   EXPECTED   E2E-POS-001 (P0) venta cash exitosa registra transacción, items y descuenta stock
+2026-12-05T13:45:41.7176102Z   EXPECTED   E2E-POS-002 (P0) idempotencia: misma key devuelve la misma venta sin duplicar stock
+2026-12-05T13:45:41.7176678Z   EXPECTED   E2E-POS-003 (P0) stock insuficiente → 409 y sin cambios en DB
+2026-12-05T13:45:41.7177100Z   EXPECTED   E2E-POS-004 (P0) descuadre de totales → 422 y sin cambios en DB
+2026-12-05T13:45:41.7177472Z   EXPECTED   E2E-POS-005 (P0) checkout sin sesión → 401
+2026-12-05T13:45:41.7178045Z   EXPECTED   E2E-POS-006 (P0) usuario sin membership en la tienda no puede vender → 403
+2026-12-05T13:45:41.7178598Z   EXPECTED   E2E-POS-007 (P1) producto de otra tienda → rechazo y sin efecto en stock
+2026-12-05T13:45:41.7179085Z   EXPECTED   E2E-POS-008 (P1) venta con pago mixto persiste el desglose de pagos
+2026-12-05T13:45:41.7179634Z   EXPECTED   E2E-POS-010 (A) un producto, pago completo en efectivo: distribución por línea persistida y concilia
+2026-12-05T13:45:41.7180180Z   EXPECTED   E2E-POS-011 (B) un producto, pago completo por transferencia: referencia por pago en ledger y distri
+2026-12-05T13:45:41.7180705Z   EXPECTED   E2E-POS-012 (C) un producto mixto efectivo + transferencia: dos filas, dos filas de ledger
+2026-12-05T13:45:41.7181292Z   EXPECTED   E2E-POS-013 (D) tres productos con métodos diferentes: distribución por línea + conciliación global
+2026-12-05T13:45:41.7181832Z   EXPECTED   E2E-POS-014 (F) venta con transferencia + cliente: customer_name, customer_ci y customer_phone persi
+2026-12-05T13:45:41.7182373Z   EXPECTED   E2E-POS-014b (G) venta sin transferencia y sin CI: el campo queda null (no se exigen datos personale
+2026-12-05T13:45:41.7182910Z   EXPECTED   E2E-POS-015 (I) importe parcialmente distribuido sin incidencias: rechazo 422 (no autorizado)
+2026-12-05T13:45:41.7183500Z   EXPECTED   E2E-POS-015b (I2) importe parcial CON incidencias documentadas: se registra (política MISIÓN-FLEX vi
+2026-12-05T13:45:41.7184038Z   EXPECTED   E2E-POS-016 (J) importe distribuido SUPERIOR sin incidencias: rechazo (no se inventa vuelto)
+2026-12-05T13:45:41.7184730Z   EXPECTED   E2E-POS-017 distribución inválida (transferencia sin referencia): 422 fail-closed ERR_ITEM_PAYMENTS_
+2026-12-05T13:45:41.7185363Z   EXPECTED   E2E-POS-019 venta con transferencia SIN identidad del pagador: 422 fail-closed (route gate, misión T
+2026-12-05T13:45:41.7185886Z   EXPECTED   E2E-POS-019b venta con transferencia y solo espacios en los datos: 422 fail-closed
+2026-12-05T13:45:41.7186427Z   EXPECTED   E2E-POS-017b distribución inválida (método desconocido): 422 fail-closed
+2026-12-05T13:45:41.7186987Z   EXPECTED   E2E-POS-018 (M) filas multi-moneda por línea (CUP + USD): distribución conserva ambas con su moneda
+2026-12-05T13:45:41.7187556Z   EXPECTED   E2E-POS-009 (P0) flujo completo: agregar al carrito → Cobrar → Venta Completada
+2026-12-05T13:45:41.7188218Z   UNEXPECTED E2E-POS-020 (P0) Cajero Express: Cobrar abre el modal accesible y registra una venta real persistida
+2026-12-05T13:45:41.7188652Z   EXPECTED   should return 200 from health endpoint
+2026-12-05T13:45:41.7188944Z   EXPECTED   should include status in response
+2026-12-05T13:45:41.7189272Z   EXPECTED   rejects adjustment without session → 401
+2026-12-05T13:45:41.7189782Z   EXPECTED   rejects invalid payload (non-uuid productId, text quantity, invalid movement) → 400
+2026-12-05T13:45:41.7190213Z   EXPECTED   rejects quantity out of range → 400
+2026-12-05T13:45:41.7190532Z   EXPECTED   rejects version <= 0 → 400
+2026-12-05T13:45:41.7190835Z   EXPECTED   rejects version = 0 → 400
+2026-12-05T13:45:41.7191178Z   EXPECTED   rejects missing required field (productId) → 400
+2026-12-05T13:45:41.7191581Z   EXPECTED   rejects missing required field (movementType) → 400
+2026-12-05T13:45:41.7191972Z   EXPECTED   rate limit: 6+ rapid requests → 429 eventually
+2026-12-05T13:45:41.7192329Z   EXPECTED   PATCH visibility sin sesión → 401
+2026-12-05T13:45:41.7192641Z   EXPECTED   POST bulk sin sesión → 401
+2026-12-05T13:45:41.7192932Z   EXPECTED   GET fc-data sin sesión → 401
+2026-12-05T13:45:41.7193258Z   EXPECTED   GET cost-template sin sesión → 401
+2026-12-05T13:45:41.7193635Z   EXPECTED   PATCH visibility con payload inválido (uuid/flags) → 400
+2026-12-05T13:45:41.7194076Z   EXPECTED   POST bulk con lote > 500 → 400
+2026-12-05T13:45:41.7194493Z   EXPECTED   usuario sin membresía en la tienda solicitada → 403 (manipulación de storeId)
+2026-12-05T13:45:41.7195026Z   EXPECTED   producto ajeno a la tienda indicada → 404 ERR_NOT_FOUND (fin del éxito silencioso)
+2026-12-05T13:45:41.7195574Z   EXPECTED   round-trip de visibilidad con restauración del estado inicial → 200 y sin residuos
+2026-12-05T13:45:41.7196039Z   EXPECTED   bulk round-trip con restauración → 200 y conteo exacto
+2026-12-05T13:45:41.7196531Z   EXPECTED   lecturas FC en la tienda autorizada → 200 con contratos estables
+2026-12-05T13:45:41.7196999Z   EXPECTED   el centinela de aislamiento responde true vía REST (CP-INFRA-011)
+2026-12-05T13:45:41.7285102Z Post job cleanup.
+2026-12-05T13:45:41.7957434Z [command]/usr/bin/git version
+2026-12-05T13:45:41.7987395Z git version 2.56.1
+2026-12-05T13:45:41.8012856Z Temporarily overriding HOME='/home/runner/work/_temp/c78fc102-8f7d-46a2-859b-1cdf2001e77e' before making global git config changes
+2026-12-05T13:45:41.8013942Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-05T13:45:41.8014789Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/Costpro/Costpro
+2026-12-05T13:45:41.8043119Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-05T13:45:41.8066254Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-05T13:45:41.8271397Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-05T13:45:41.8286444Z http.https://github.com/.extraheader
+2026-12-05T13:45:41.8293465Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-05T13:45:41.8323215Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-05T13:45:41.8519879Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-05T13:45:41.8541481Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-05T13:45:41.8833672Z Cleaning up orphan processes
+2026-12-05T13:45:41.9036131Z Terminate orphan process: pid (2684) (bunx)
+2026-12-05T13:45:41.9057358Z Terminate orphan process: pid (2686) (next-server (v16.4.5))
+2026-12-05T13:45:41.9105563Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
