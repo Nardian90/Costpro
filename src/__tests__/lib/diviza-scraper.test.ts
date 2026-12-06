@@ -248,6 +248,49 @@ describe('diviza-scraper — parseDivizaUpdatedAt', () => {
     expect(parseDivizaUpdatedAt('Actualizado cada 30 minutos')).toBeNull();
     expect(parseDivizaUpdatedAt('Actualizado el 99 de mumbo de 2026, 5:30 p. m.')).toBeNull();
   });
+
+  // ── PILOT-007 · Línea D — fronteras de la AUTORIDAD VERSIONADA (2026f) ────
+  // La regla manual anterior («2.º dom. marzo → 1.º dom. noviembre») aplicaba
+  // el retroceso del 2026-11-01 que IANA 2026f ANULÓ: Cuba mantiene UTC−4
+  // continuo hasta el 2027-11-07. Estos vectores fijan la corrección.
+  it('2026f: 1 de noviembre de 2026 SIGUE en UTC−4 (retroceso anulado — la regla manual daba −05:00)', () => {
+    expect(parseDivizaUpdatedAt('Actualizado el 1 de noviembre de 2026, 12:30 a. m.'))
+      .toBe('2026-11-01T00:30:00-04:00');
+    expect(parseDivizaUpdatedAt('Actualizado el 15 de diciembre de 2026, 8:00 a. m.'))
+      .toBe('2026-12-15T08:00:00-04:00');
+  });
+
+  it('2026f: 14 de marzo de 2027 SIGUE en UTC−4 (adelanto anulado)', () => {
+    expect(parseDivizaUpdatedAt('Actualizado el 14 de marzo de 2027, 9:00 a. m.'))
+      .toBe('2027-03-14T09:00:00-04:00');
+  });
+
+  it('retroceso REAL 2027-11-07: 6-nov 23:59 aún UTC−4; 7-nov 01:00 ya UTC−5 (la hora repetida se atribuye al período posterior)', () => {
+    // Transición a las 05:00Z: la pared salta de 01:00 (UTC−4) a 00:00
+    // (UTC−5). Las horas de pared [00:00, 01:00) del 7-nov existen dos veces;
+    // el metadato las atribuye al período POSTERIOR (decisión documentada).
+    expect(parseDivizaUpdatedAt('Actualizado el 6 de noviembre de 2027, 11:59 p. m.'))
+      .toBe('2027-11-06T23:59:00-04:00');
+    expect(parseDivizaUpdatedAt('Actualizado el 7 de noviembre de 2027, 1:00 a. m.'))
+      .toBe('2027-11-07T01:00:00-05:00');
+  });
+
+  it('adelanto 2026-03-08: 7 de marzo UTC−5, 8 de marzo UTC−4', () => {
+    expect(parseDivizaUpdatedAt('Actualizado el 7 de marzo de 2026, 11:00 p. m.'))
+      .toBe('2026-03-07T23:00:00-05:00');
+    expect(parseDivizaUpdatedAt('Actualizado el 8 de marzo de 2026, 3:00 p. m.'))
+      .toBe('2026-03-08T15:00:00-04:00');
+  });
+
+  it('fail-closed: fecha fuera del horizonte de reglas (2042) → null SIN fallar la captura', () => {
+    expect(parseDivizaUpdatedAt('Actualizado el 15 de enero de 2042, 9:00 a. m.')).toBeNull();
+    expect(parseDivizaUpdatedAt('Actualizado el 15 de enero de 2023, 9:00 a. m.')).toBeNull();
+  });
+
+  it('regla estándar reanudada: noviembre de 2028 en UTC−5', () => {
+    expect(parseDivizaUpdatedAt('Actualizado el 20 de noviembre de 2028, 10:00 a. m.'))
+      .toBe('2028-11-20T10:00:00-05:00');
+  });
 });
 
 describe('diviza-scraper — fetchDivizaRates (red)', () => {
