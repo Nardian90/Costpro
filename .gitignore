@@ -154,3 +154,6 @@ scripts/ops/censos/
 # evidencia/ y bloqueaba `git add` de esa evidencia versionada
 # (ADNEGOCIO-ARCH-RECEPCIONES-PILOT-CLOSURE-001).
 /evidencia*
+
+# Evidencia local de verificación productiva PILOT-007 (Línea B) — no versionar
+.pilot007-linea-b-evidence/

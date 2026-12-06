@@ -7,15 +7,16 @@
 > Convención de nombres: `DDMMAAAA-<tema>.md` (sexto de la serie arquitectura — sufijo
 > `-006`, continuación de `05122026-arquitectura-005.md` de PILOT-006).
 
-## Estado de la misión: EN CURSO — Líneas A/C/D/E completadas; PRs de B/C/D en CI; pendientes: merge, migración de catálogo a producción y cierre documental
+## Estado de la misión: CERRADA Y CERTIFICADA — PRs #1798/#1799/#1800 fusionados; migraciones 20261205000000 y 20261206120000 aplicadas y verificadas en CostproBD; dictamen: PILOT-007 CERRADO Y CERTIFICADO (deuda residual clasificada → PILOT-008/009/010)
 
 | Campo | Valor |
 |---|---|
 | Misión | ADNEGOCIO-ARCH-INVENTORY-PILOT-007 — Catalog Write Gateway + Migraciones de Producción Autorizadas + E2E Reliability + Auditoría Global de Cierre Arquitectónico |
 | SHA inicial de `main` | `50514ea0a0b8385e77678781045885637cb506d3` (merge PR #1795 landing consistencia; verificado contra GitHub API; 0 PRs abiertos; 8/8 checks SUCCESS en el HEAD) |
 | Vercel Production al inicio | READY para `50514ea0a` (costpro-qjyrbgc20) |
-| Autorización del propietario | **EXPRESA (§0 del encargo)**: aplicación en CostproBD de `20261205000000` + migraciones aditivas necesarias de PILOT-007 tras validación en CostproE2E |
-| Líneas | A: autoridad temporal en producción · B: Catalog Write Gateway · C: E2E Auth + cobertura Material Requests · D: diviza-scraper · E: auditoría global de cierre |
+| SHA de `main` al cerrar | `fc042175f5c36820f93b348a2f19e10a552bcaf6` (post #1798 `0e61019d5` · #1799 `2911cabdf` · #1800 `fc042175f5c3`; el PR documental de cierre se integra encima sin alterar código) |
+| Autorización del propietario | **EXPRESA (§0 del encargo original + reconfirmada en el encargo de continuación)**: aplicación en CostproBD de `20261205000000` + `20261206120000` y operaciones aditivas del alcance |
+| Líneas | A: autoridad temporal en producción · B: Catalog Write Gateway · C: E2E Auth + cobertura Material Requests · D: diviza-scraper · E: auditoría global de cierre — TODAS certificadas |
 
 ## Recuperación (2026-12-06, sesión 1)
 
@@ -114,3 +115,71 @@
   Arquitectura puede declararse CERRADA en su objetivo (frontera de
   escritura crítica), con plan recomendado PILOT-008 (permisos+auditoría) y
   PILOT-009 (transferencias + POS post-venta + maestro de partes)**.
+
+## Sesión 3 (2026-12-06, continuación post-merge) — integración C/D y cierre
+
+Continuación desde la interrupción exacta: «la migración del Catálogo se
+reportó aplicada en CostproBD; las sondas fallaron por falta de casts
+explícitos de arrays». Detalle completo:
+`docs/audits/ADNEGOCIO-ARCH-INVENTORY-PILOT-007/WORKLOG.md` (certificación
+post-merge: §7 del DIAGNOSTICO).
+
+- **RECUPERACIÓN**: repo re-clonado; main `0e61019d5` = merge #1798
+  (verificado); ramas C `25e7c2b24` y D `6c4dd32be` inspeccionadas; grafo
+  reconstruido — el commit C de la rama D (`a4f75eed5`) tiene árbol IDÉNTICO
+  al head de C (misma implementación, SHA distinto); árbol limpio, sin
+  stashes con trabajo.
+- **LÍNEA A CATÁLOGO — CASO A (APLICADA Y VERIFICADA)**: sonda read-only con
+  casts explícitos (`ARRAY[]::uuid[]`): **24/24 PASS** — función presente sin
+  sobrecargas · firma exacta `(uuid, uuid[], uuid[], text, text, numeric,
+  jsonb)` · SECURITY INVOKER (prosecdef=false) · search_path=public,pg_temp ·
+  definición = migración fusionada (20/20 fragmentos) · ACL correcta
+  (authenticated/service_role EXECUTE; anon/PUBLIC sin) · RLS intacta ·
+  PostgREST anon 401 permission denied (schema cache operativo) · **7/7
+  guards no mutantes** rechazan ANTES de cualquier UPDATE/INSERT · datos
+  comerciales SIN alteración (452/0/0). NO se re-aplicó el SQL. El fallo de
+  la sesión anterior era de la SONDA (arrays sin cast), no del objeto.
+- **GOBERNANZA**: creado `scripts/pilot007-apply-prod.mjs` VERSIONADO (guard
+  CP-INFRA-019, doble confirmación, rechazo controlado si ya aplicada,
+  post-verificación 24 checks, sondas no mutantes) + registro en
+  `writers.manifest.json`. Probado en los 3 modos (bloqueo / --check 24/24 /
+  rechazo controlado).
+- **LÍNEA B — CERTIFICADA POST-MERGE**: revisión técnica del código
+  fusionado (cubre el hueco del bot Codex — sin revisión por límites de uso,
+  0 threads inline): 13 invariantes verificados (useProducts/useMasterCatalog
+  sin Supabase residual, 25 rutas, RPC canónicas del maestro solo server-side,
+  bulk price transaccional, deshacer por gateway, SKU inmutable por tipo,
+  anti-duplicados, GC server-side, precio/coste/stock por tienda).
+- **LÍNEA C — PR #1799 FUSIONADO** (`2911cabdf`): rebase limpio sobre
+  `0e61019d5` (head `44d2db312`, diff exacto 8 archivos +397/−49);
+  validación: unit 10/10 · material requests 8/8 MODO CI (efímera; C7
+  persistencia real; C8 RLS) · **filtro CI COMPLETO 141/141** (0 fail/0
+  flaky/0 skipped) · net-zero · typecheck/eslint 0 · 8 gates. Checks del
+  HEAD: **8/8 SUCCESS**. El spec de Solicitudes de Materiales corre AHORA en
+  el filtro automático de CI (no manual).
+- **LÍNEA D — PR #1800 FUSIONADO** (`fc042175f5c3`): commit D aislado por
+  `rebase --onto` (sin el C duplicado) sobre main post-C (head `568cb2563`,
+  diff exacto 4 archivos +171/−25); reejecutadas las pruebas sobre la rama
+  final: 58/58 (diviza 29 + havana-rules 29) + API de tasas 33/33 ·
+  fronteras 2026f/2027/2028/fail-closed PASS · 4 gates · 0 secretos. Checks
+  del HEAD `568cb2563`: **8/8 SUCCESS**.
+- **LÍNEA E — RECERTIFICADA POST-MERGE**: métricas sobre main final
+  `fc042175f5c3`: **319 puntos / 111 archivos / 443 entradas allowlist**
+  (baseline PILOT-006: 360 / 122 / 512 → Δ −41 / −11 / −69 CONFIRMADO
+  post-merge). 39 escrituras residuales re-confirmadas con misma
+  clasificación (0 críticas · 2 altas · 5 medias · 3 bajas). Excepciones
+  legítimas intactas.
+- **VERIFICACIÓN FINAL §9**: 0 PRs de PILOT-007 abiertos · checks por HEAD
+  exacto verificados (#1798 6/6 · #1799 8/8 · #1800 8/8) · main `fc042175f5c3`
+  3/3 checks SUCCESS · Vercel Production READY para `fc042175f5c3` ·
+  CostproE2E net-zero · CostproBD sin alteración de datos comerciales ·
+  AMBAS migraciones aplicadas y verificadas por objetos/contratos (no solo
+  ledger) · funciones desplegadas = repositorio · AST/allowlist recalculados
+  sobre el SHA final.
+- **DICTAMEN**: **PILOT-007 CERRADO Y CERTIFICADO** — frontera de escritura
+  crítica CUBIERTA (cero escrituras críticas directas desde navegador); la
+  arquitectura COMPLETA conserva 39 escrituras residuales clasificadas con
+  plan: PILOT-008 (Permisos+Auditoría server-side — deuda ALTA),
+  PILOT-009 (Transferencias + POS post-venta + Maestro de Partes),
+  PILOT-010 (Recepciones FIX-04 + plantillas FC + deuda baja). Nada de esto
+  se implementó en PILOT-007.
