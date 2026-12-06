@@ -76,6 +76,10 @@ export const CreateProductModal = () => {
         if (categories) {
           setExistingCategories(categories);
         }
+      })
+      .catch(() => {
+        // No bloquea el alta: el datalist de categorías queda vacío (mismo
+        // comportamiento de resiliencia que el flujo anterior).
       });
   }, [isCreateProductModalOpen, user?.activeStoreId]);
   const [compressedSize, setCompressedSize] = useState<number | null>(null);

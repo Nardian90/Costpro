@@ -273,14 +273,185 @@ local: L1–L11 + soporte) · `maestro.ts` (M1–M17) · `http.ts` (compartido).
   preexistentes) · Writers ✓ (pilot005-apply-prod guardProtected +
   pilot007-apply-e2e isolationProtected) · tsc 0 errores · ESLint 0 errores.
 
-## 4. LÍNEA C — E2E Auth + cobertura Material Requests
+## 4. LÍNEA C — E2E Auth + cobertura de Solicitudes de Materiales (completada)
 
-(en curso)
+### 4.1 Diagnóstico del flake
+- `signInRunUser` (run-env) YA tenía reintentos acotados (fix PR #1738).
+- La deuda de PILOT-006 estaba en los OTROS TRES puntos de sign-in:
+  `session.fixture.signIn` (sin reintento, lanza), `auth.fixture.freshAuthHeaders`
+  (sin reintento; devolvía null → **skip silencioso del test** = flake enmascarado)
+  y `global-setup.supabaseSignIn` (modo legacy, sin reintento).
+- Errores transitorios documentados: 400 `invalid_credentials` (propagación del
+  usuario recién creado), 5xx, red. Permanentes: user_not_found/banned/
+  email_not_confirmed/validation_failed, 401 invalid_grant, 429.
 
-## 5. LÍNEA D — diviza-scraper
+### 4.2 Implementación
+- **`e2e/fixtures/signin-retry.ts`**: clasificador PURO + `signInWithRetry`
+  (máx 3 intentos · backoff 500/1500ms · log por intento con kind/latencia).
+  Solo reintenta lo demostrablemente transitorio; permanente = fallo inmediato
+  con diagnóstico. NUNCA se reintentán tests completos.
+- Aplicado a los 3 puntos. En `freshAuthHeaders`: un transitorio AGOTADO en
+  run aislado **LANZA** (fin del skip silencioso); en entornos sin el usuario
+  mantiene null/skip (user_not_found).
+- **`createTestStore/deleteTestStore {ephemeral:true}`**: tienda PROPIA del
+  spec también en modo reuse — SIN consumir slots del alternador A/B de
+  pilotos (el desplazamiento de paridad rompía specs posteriores — hallazgo
+  PILOT-003). Fail-closed fuera del run aislado.
+- `warehouse-material-request.spec.ts` integrado al FILTRO CI del workflow
+  e2e-isolated (C7 persistencia real por gateway + C8 aislamiento RLS +
+  assertIsolatedDb + net-zero).
 
-(en curso)
+### 4.3 Resultado
+- Unit clasificador: **10/10** (transitorios/permanentes/agotado/red).
+- Spec material requests en modo CI (reuse+ephemeral): **8/8** + net-zero.
+- Regresión auth/inventory/isolation-proof/health/sentinel: **39/39**.
+- El spec ya NO depende de workflow manual: corre en cada PR del filtro.
 
-## 6. LÍNEA E — Auditoría global de cierre
+## 5. LÍNEA D — diviza-scraper con la autoridad temporal versionada (completada)
 
-(en curso)
+### 5.1 Diagnóstico
+- Runtime: workflow GitHub «Exchange rates capture (BCC + Diviza)» 2×/día →
+  MISMO adaptador compartido que la captura manual (`src/lib/exchange-capture.ts`).
+- Zona temporal: `parseDivizaUpdatedAt` calculaba el offset con la regla
+  manual «2.º domingo de marzo → 1.º domingo de noviembre» (isCubaDST/
+  nthSundayOfMonth) — **EQUIVOCADA desde el 2026-11-01**: la excepción
+  IANA 2026f ANULÓ el retroceso (Cuba mantiene UTC−4 hasta 2027-11-07), así
+  que el metadato `sourceUpdatedAt` (fecha de PUBLICACIÓN del proveedor,
+  semántica distinta de la fecha operativa de documentos) quedaba **1h
+  desfasado** desde noviembre de 2026.
+- La fecha de captura (`capturedAt`) usa `new Date().toISOString()` (UTC) —
+  sin problema. Los consumidores (exchange-capture → BD) usan sourceUpdatedAt
+  solo como metadato de frescura.
+
+### 5.2 Corrección (sin alterar la semántica del scraper)
+- `havana-rules.ts` (autoridad PILOT-005): **+`havanaOffsetMinutesAtLocalWallTime()`**
+  — offset de la MISMA tabla versionada para una hora local de pared (períodos
+  delimitados por rangos de pared [T_k+O_k, T_{k+1}+O_{k+1}); hora repetida →
+  período posterior, documentado). Extensión ADITIVA, sin cambios de
+  comportamiento existente. Fail-closed fuera de [FLOOR−24h, HORIZON+24h).
+- `diviza-scraper.ts`: `parseDivizaUpdatedAt` usa la autoridad (misma tabla
+  que la BD `app_time` y el contrato `/api/business-date`). La regla manual
+  queda ELIMINADA (no sustituida por otro valor fijo). Fail-closed → null
+  (metadato: la captura NO falla — contrato original preservado).
+- La fecha operativa de documentos NO se usa para la publicación del
+  proveedor (semánticas distintas, preservadas).
+
+### 5.3 Pruebas de frontera (58/58 + 39/39 de la API de tasas)
+- **1-nov-2026 SIGUE en UTC−4** (retroceso anulado — la regla manual daba
+  −05:00: LA regresión clave) · 15-dic-2026 UTC−4 · 14-mar-2027 UTC−4
+  (adelanto anulado) · retroceso REAL 2027-11-07 (6-nov 23:59 → −04:00;
+  7-nov 01:00 → −05:00; hora repetida → período posterior) · adelanto
+  2026-03-08 (7-mar −05 / 8-mar −04) · regla estándar 2028 (nov −05) ·
+  fail-closed 2042/2023 → null.
+
+## 6. LÍNEA E — Auditoría global de cierre arquitectónico (completada)
+
+### 6.1 Métricas recalculadas (rama de la misión; se recertifican sobre main tras merge)
+
+| Métrica | Baseline PILOT-006 (main 50514ea0a) | TRAS PILOT-007 | Δ |
+|---|---:|---:|---:|
+| Puntos AST detectados | 360 | **319** | **−41** |
+| Archivos con acceso | 122 | **111** | **−11** |
+| Entradas allowlist | 512 | **443** | **−69** |
+| Dominio Catálogo (productos local + maestro) | 39 puntos autorizados | **0** | puerta completa |
+
+Gates: UI Supabase Gate **PASSED** (deuda ≤ línea base, sin nuevos accesos);
+ninguna excepción eliminada que no correspondiera a código migrado (prune
+oficial de 69 entradas del dominio catálogo + store-tenant.ts eliminado por
+código muerto).
+
+### 6.2 Matriz por dominio (misión §8.2) — medida sobre el árbol de la misión
+
+| Dominio | Archivos | Puntos AST | Lecturas dir. | Escrituras dir. | Gateway | Deuda | Riesgo |
+|---|---:|---:|---:|---:|---|---|---|
+| Productos/Catálogo (local + Maestro) | 3 | 9 | 10 | **0** | `/api/pos/products` + `/api/catalog/**` (PILOT-005/007) | RESUELTA | Bajo |
+| Inventario (visibilidad/ajustes/vales) | 6 | 13 | 12 | **0** | `/api/inventory/stock/**` (PILOT-002/003/004) | RESUELTA | Bajo |
+| Recepciones | — | — | — | — | `/api/inventory/receptions/**` | **1 write residual** (useReceptionState UPDATE products.price — efecto colateral FIX-04) | Medio |
+| Solicitudes de Materiales | 0 | 0 | 0 | **0** | `/api/material-requests/**` (PILOT-006) | RESUELTA | Bajo |
+| POS y ventas (checkout) | 3 | 9 | 6 | **0** | `/api/pos/checkout` (server-side) | Residual: void_transaction/update_transaction_taxes/duplicar/reversar llamados directo | Medio-Alto |
+| Transferencias | 1 | 6 | 5 | **2** (create/confirm_transfer RPC directas) | PENDIENTE | Puerta pendiente | Medio |
+| Finanzas / CxP-CxC | 7 | 16 | 11 | **0** | Rutas propias (cp-fin) | Lecturas allowlistadas | Bajo |
+| Usuarios y permisos | 9 | 40 | 18 | **18** (useRoles insert/update/delete; useUserPreferences upsert; audit-service 18 inserts) | PENDIENTE | **Puerta pendiente (permisos + auditoría)** | Alto |
+| Maestro de Partes (clientes/proveedores) | 2 | ~15 | ~10 | **6** (RPC certificadas *_master_party/connect/disconnect llamadas directo) | PENDIENTE | Mismo patrón que el maestro de productos ANTES de PILOT-007 | Medio |
+| Fichas de costo (FC) | ~6 | ~15 | ~15 | **6** (cost-sheet-template-service CRUD + CostAnalyticsView delete) | Rutas `/api/product-cost-sheets/*` parciales | CRUD de plantillas directo | Medio |
+| Reportes y dashboards | 2 | 15 | 14 | **0** (+ report-service 1 insert) | Servicios de dominio | Lecturas allowlistadas | Bajo |
+| Configuración de tiendas | 3 | 12 | 15 | **0** (+ CreateStoreQuickModal/StoreEditForm lecturas; `/api/stores` existe) | Parcial | Lecturas | Bajo |
+| Servicios Recibidos / OT / Devoluciones / Nómina / Legal / Tasas | ~10 | ~30 | ~35 | **0** | Dominios con RPC propias | Lecturas allowlistadas | Bajo |
+| Auth/identidad | 3 | ~10 | ~10 | 0 (RegisterForm lectura) | Patrón oficial (supabase.auth) | Excepción legítima | Bajo |
+| Sync offline / infra | 9 | 21 | 15 | **0** | offlineStorage local + delegación a RPC | Excepción legítima (snapshots locales) | Bajo |
+
+**TOTAL residual: 39 escrituras directas desde UI** (de ~100+ al inicio de la
+etapa), NINGUNA sobre documentos de venta/inventario/solicitudes de los
+dominios migrados (esos corren 100% por puertas con RPC transaccionales).
+
+### 6.3 Clasificación de la deuda restante
+
+**Crítica: NINGUNA** — no queda ninguna escritura de documento comercial
+crítico (venta, movimiento de inventario, solicitud, vale, ajuste) hecha
+directa desde el navegador: esos dominios corren íntegramente por puertas con
+RPC transaccionales y RLS.
+
+**Alta (2):**
+1. **Usuarios y permisos** — `useRoles` escribe roles desde el navegador
+   (RLS protege, pero la operación de permisos merece puerta con validación
+   de rol + auditoría server-side; 40 puntos AST del dominio).
+2. **Auditoría distribuida** — `audit-service` inserta 18 tipos de eventos
+   de auditoría desde el navegador (best-effort: se pierden en silencio ante
+   fallos de red; PILOT-002 ya movió el suyo al servidor). Consolidar la
+   auditoría server-side en cada puerta.
+
+**Media (5):**
+3. POS post-venta: void_transaction / update_transaction_taxes / duplicar /
+   reversar llamados directo (RPC certificadas, pero fuera de puerta).
+4. Transferencias: create/confirm_transfer directas (siguiente dominio
+   logístico natural — misma receta PILOT-004/006).
+5. Maestro de Partes: 6 RPC certificadas llamadas directo (réplica exacta
+   del estado del maestro de productos antes de PILOT-007 — la receta de
+   `/api/catalog/master/**` aplica 1:1).
+6. Recepciones: UPDATE products.price de FIX-04 (efecto colateral del
+   registro de recepción — mover a la puerta de recepciones).
+7. FC plantillas: CRUD directo de cost-sheet-template-service.
+
+**Baja (3):** useUserPreferences upsert · report-service insert · lecturas
+allowlistadas de dashboards/reportes (excepciones legítimas de lectura).
+
+**Excepciones legítimas (mantener):** patrón oficial supabase.auth
+(LoginForm/RegisterForm/auth-recovery) · snapshots offlineStorage (sin I/O
+remota) · lecturas de storefront público (CP-SEC-027) · legal/gaceta.
+
+### 6.4 Riesgos separados
+
+| Categoría | Estado |
+|---|---|
+| Seguridad | Sin service_role en UI; RLS en todas las tablas; RPC nuevas INVOKER + ACL sin anon. Deuda alta: useRoles/audit-service (arriba). |
+| Transaccional | Los flujos multi-paso críticos (ajustes, vales, solicitudes, precios masivos) son RPC transaccionales. Residual: recepciones FIX-04 (2 pasos). |
+| Multitienda | Todas las puertas revalidan membresía/tienda REAL del recurso; BOLA probado por E2E (403/404). |
+| Arquitectura | 39 writes residuales (arriba), 319 puntos de lectura (mostly dashboards/informes). |
+| Pruebas | E2E smoke set + specs de dominio; warehouse-material-request ahora en CI. Deuda: specs de recepciones/transferencias fuera del filtro. |
+| Mantenimiento | allowlist 443 entradas auditada (prune oficial); tsconfig de misión; scripts de aplicación gobernados. |
+| Refactor no crítico | Lecturas de dashboards; limpieza de hooks heredados (useInventory et al.). |
+
+### 6.5 Dictamen de cierre
+
+**La etapa de Arquitectura (PILOT-001 → PILOT-007) PUEDE DECLARARSE CERRADA
+en su objetivo declarado — la frontera de escritura crítica** — con las
+condiciones siguientes:
+
+1. ✅ Lecturas+escrituras del Catálogo (local + maestro) por puerta completa.
+2. ✅ Inventario (visibilidad, ajustes, vales), Solicitudes de Materiales,
+   recepciones (documental) y POS checkout por puerta.
+3. ✅ Catálogo Maestro preservado (identidad compartida, precio/coste/stock
+   por tienda, SKU inmutable, reactivación, sin huérfanos) — E2E 16/16.
+4. ✅ Autoridad temporal DESPLEGADA Y VERIFICADA en producción (2 capas).
+5. ✅ PILOT-001…006 íntegros (regresión E2E 52/52 + 39/39 + 8/8).
+6. ✅ E2E Auth con reintentos acotados + spec de Solicitudes en CI.
+7. ✅ diviza-scraper con la autoridad versionada (fronteras 2026f probadas).
+8. ⚠️ Deuda alta documentada (permisos + auditoría) SIN riesgo crítico
+   activo: **plan recomendado** = PILOT-008 (Permisos+Auditoría server-side)
+   y PILOT-009 (Transferencias + POS post-venta + Maestro de Partes con la
+   receta PILOT-004/006/007).
+
+**La meta de «una puerta de datos por dominio y control consistente de
+operaciones» está CUMPLIDA para los dominios operativos críticos**; los
+dominios restantes tienen deuda clasificada, sin escrituras críticas
+desprotegidas (RLS + RPC certificadas en todos los casos).

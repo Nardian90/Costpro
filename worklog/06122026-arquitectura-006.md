@@ -7,7 +7,7 @@
 > Convención de nombres: `DDMMAAAA-<tema>.md` (sexto de la serie arquitectura — sufijo
 > `-006`, continuación de `05122026-arquitectura-005.md` de PILOT-006).
 
-## Estado de la misión: EN CURSO
+## Estado de la misión: EN CURSO — Líneas A/C/D/E completadas; PRs de B/C/D en CI; pendientes: merge, migración de catálogo a producción y cierre documental
 
 | Campo | Valor |
 |---|---|
@@ -52,4 +52,65 @@
   `--target prod --confirm-prod` + `ALLOW_PROD`/`ALLOW_PROD_WRITE`; aborta si hay estado
   parcial; captura definición ANTES/DESPUÉS del gate; post-verificación completa).
   `--check` ejecutado: condiciones correctas para aplicar.
-- **LÍNEA A — APLICACIÓN EN PRODUCCIÓN**: (en curso — resultado en la próxima actualización)
+- **LÍNEA A — APLICACIÓN EN PRODUCCIÓN COMPLETADA (2026-12-06T13:19Z)**:
+  `scripts/pilot005-apply-prod.mjs --target prod --confirm-prod` (Management
+  API, guard CP-INFRA-019 doble flag, autorización expresa §0.1). HTTP 201 +
+  pgrst reload 201. **POST-VERIFICACIÓN COMPLETA**: 33 transiciones · reglas
+  2026f · RLS policies · ACL anon+authenticated · gate SIN AT TIME ZONE y CON
+  `app_time.current_business_date` · **10/10 vectores de paridad EN
+  PRODUCCIÓN** · fail-closed horizonte (2042→ERR_TIME_RULES_UNCOVERED) ·
+  pre-piso→NULL · **gate comportamiento real**: hoy pasa, +1d→ERR_FUTURE,
+  −7m→ERR_BACKDATED, −5m pasa · **contrato**: `get_business_date_info()` por
+  PostgREST anon (vía EXACTA del endpoint) → HTTP 200 `businessDate
+  2026-12-06, rulesVersion 2026f` · endpoint productivo 401 sin sesión
+  (withAuth) · **cero escrituras comerciales**. Definiciones ANTES/DESPUÉS
+  del gate guardadas (rollback). **La corrección temporal queda DESPLEGADA en
+  las DOS capas; la ventana de riesgo 04:00–05:00 UTC queda ELIMINADA.**
+- **LÍNEA B — DIAGNÓSTICO COMPLETO** (expediente §3): matriz de 11 operaciones
+  de producto LOCAL + 17 del CATÁLOGO MAESTRO + lecturas residuales + 5
+  piezas clasificadas fuera de alcance. Estado vivo verificado (RLS products/
+  product_variants/price_change_history/storage, 9 RPC de maestro certificadas).
+- **LÍNEA B — GATEWAY IMPLEMENTADO**: dominio `src/server/productos/`
+  (contracts+service+maestro+http) + **25 rutas** `/api/catalog/**`
+  (withAuth por-recurso / withStoreAccess por-tienda). RPC transaccional nueva
+  `bulk_update_product_prices` (migración `20261206120000`, SECURITY INVOKER,
+  ACL sin anon) — corrige 2 defectos reales: historial de precios masivos
+  PERDIDO (RLS rechazaba el insert sin tenant) y auditoría old==new.
+  Consumidores migrados: useProducts (9 mutaciones), useMasterCatalog (todo),
+  catalog-service (imágenes+GC server-side), CatalogView (bulk categoría/
+  visibilidad), 5 modales de catálogo/maestro/gobernanza, BulkPriceIncrement
+  (deshacer). **Cero acceso Supabase residual en el dominio.**
+- **LÍNEA B — PRUEBAS**: +29 unit gateway · suites actualizadas (hooks 296 ·
+  components 1388 · services+server 280) · **E2E catalog-write-gateway 16/16**
+  (401×8 · 400 · 403 storeId manipulado · 404 ajeno rol no-admin · round-trip
+  real create→update→bulk-price→toggle→delete→ausencia · lecturas maestro)
+  · regresión inventory-integrity+pos-checkout **52/52** · net-zero PASS.
+  Gates: AST **prune 512→443 entradas (360→319 puntos)** · SEC-TS · SEC-003 ·
+  BOLA · Contract · SQL static · SQL live contra PRODUCCIÓN TODO PASS ·
+  Writers · tsc 0 · eslint 0.
+- **LÍNEA B — PR #1798 ABIERTO** (rama feat/catalogo-write-gateway-20261206):
+  1ª tanda CI: TypeCheck falló por 3 errores TS en el test del gateway
+  (storeId de bulk-category + null en findMasterBySku) y el workflow E2E por
+  deriva del manifiesto de replay (migración nueva) → **corregidos**
+  (afbcbc53e: tests + firma string|null + manifiesto regenerado 11b1aa90…).
+- **LÍNEA C — COMPLETADA**: `e2e/fixtures/signin-retry.ts` (clasificador +
+  reintentos acotados 3×, backoff 500/1500ms) aplicado a los 3 puntos de la
+  deuda (session.fixture.signIn, freshAuthHeaders — agotado en run aislado
+  LANZA en vez de skip —, global-setup). `createTestStore/deleteTestStore
+  {ephemeral:true}` (sin consumir paridad A/B de pilotos, fail-closed).
+  `warehouse-material-request.spec.ts` **integrado al filtro CI** — 8/8 en
+  modo reuse+ephemeral + regresión 39/39 + unit clasificador 10/10.
+- **LÍNEA D — COMPLETADA**: `parseDivizaUpdatedAt` del scraper usa la
+  AUTORIDAD VERSIONADA (nuevo helper `havanaOffsetMinutesAtLocalWallTime` en
+  havana-rules.ts, extensión aditiva). Regla manual DST eliminada (estaba
+  1h desfasada desde 2026-11-01 por la excepción 2026f). Fronteras probadas
+  (1-nov-2026 SIGUE UTC−4 = regresión clave; 2027-11-07 real; fail-closed).
+  58/58 + 39/39 API de tasas.
+- **LÍNEA E — COMPLETADA** (expediente §6): matriz por dominios medida
+  (319 puntos/111 archivos/443 entradas) · **39 escrituras residuales**
+  clasificadas (0 críticas; 2 altas: permisos useRoles + auditoría
+  audit-service; 5 medias: POS post-venta, transferencias, maestro de
+  partes, recepciones FIX-04, FC plantillas) · **dictamen: la etapa de
+  Arquitectura puede declararse CERRADA en su objetivo (frontera de
+  escritura crítica), con plan recomendado PILOT-008 (permisos+auditoría) y
+  PILOT-009 (transferencias + POS post-venta + maestro de partes)**.
