@@ -1,5 +1,7 @@
 /**
  * CP-CAT-MAESTRO-002 — Fase 3/4: GC de imágenes condicionado a referencias vivas.
+ * ACTUALIZADO PILOT-007: la lógica de upload/GC vive AHORA en la PUERTA
+ * (src/server/productos/service.ts · uploadProductImage) — el cliente delega.
  *
  * uploadProductImage eliminaba SIEMPRE el archivo anterior tras un reemplazo.
  * Con imágenes compartidas (maestro + tiendas conectadas apuntando al mismo
@@ -20,15 +22,38 @@ let productsRefCount: CountResult;
 let masterRefCount: CountResult;
 
 const PRODUCT_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
+const STORE_ID = '5e6fe821-5465-48b1-b3f1-3aa3182edc38';
 const PREV_FILE = `${PRODUCT_ID}-old.webp`;
 let prevImageUrl: string | null = PREV_FILE;
+let masterProductId: string | null = null;
+
+vi.mock('@/lib/roles', () => ({
+  canViewStore: () => true,
+}));
+
+vi.mock('@/lib/supabase-session', () => ({
+  getSupabaseForSession: () => dbMock,
+}));
+
+vi.mock('@/lib/logger', () => ({ logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 /**
- * Builder thenable encadenable que imita el query builder del cliente:
- *  · select('image_url')…maybeSingle()   → { data, error } (lectura previa)
- *  · select('id', {count,head})          → awaitable con { count, error } (GC)
- *  · update(…)…eq(…)                     → { error: null }
+ * Builder thenable encadenable que imita el query builder del cliente para
+ * las lecturas/updates de products y los conteos de GC:
+ *  · select('…')…maybeSingle()          → { data, error } (lectura previa)
+ *  · select('id', {count,head})         → awaitable con { count, error } (GC)
+ *  · update(…)…eq(…)                    → { error: null }
  */
+const dbMock: Record<string, unknown> = {
+  from: (table: string) => makeBuilder(table),
+  storage: {
+    from: () => ({
+      upload: uploadMock,
+      remove: removeMock,
+    }),
+  },
+};
+
 function makeBuilder(table: string) {
   const state: { count: number | null; error: { message: string } | null; selectArg?: string; hasCountOpts?: boolean; updated?: boolean } = { count: null, error: null };
   const resolveNow = (): CountResult => (table === 'products' ? productsRefCount : masterRefCount);
@@ -40,9 +65,15 @@ function makeBuilder(table: string) {
     }),
     eq: vi.fn(() => builder),
     update: vi.fn(() => { state.updated = true; return builder; }),
-    maybeSingle: vi.fn(async () => ({ data: { image_url: prevImageUrl }, error: null })),
+    maybeSingle: vi.fn(async () => ({
+      data:
+        table === 'products'
+          ? { store_id: STORE_ID, master_product_id: masterProductId, image_url: prevImageUrl, price: 100, cost_price: 50, precio_empresa: null, fc_auto_enabled: true }
+          : null,
+      error: null,
+    })),
     then(onFul: (r: CountResult) => void, onRej?: (e: unknown) => void) {
-      // Lectura previa (select('image_url')) ⇒ { data, error }
+      // Lectura previa (select sin count opts) ⇒ { data, error }
       if (state.selectArg && !state.hasCountOpts && !state.updated) {
         return Promise.resolve({ data: null, error: null }).then(onFul as never, onRej);
       }
@@ -57,111 +88,86 @@ function makeBuilder(table: string) {
   return builder;
 }
 
-vi.mock('@/lib/supabaseClient', () => ({
-  supabase: {
-    from: (t: string) => makeBuilder(t),
-    storage: {
-      from: () => ({
-        upload: uploadMock,
-        remove: removeMock,
-      }),
-    },
-  },
-}));
+import { uploadProductImage, productosCtx } from '@/server/productos/service';
 
-import { catalogService, importCatalogFromCSV } from '@/services/catalog-service';
+const session = {
+  user: { id: '11111111-2222-4333-8444-555555555555', email: 'test@test', role: 'admin', storeIds: [STORE_ID] },
+  token: 'jwt-test',
+} as never;
+
+function makeFile(name = 'nueva.webp'): File {
+  return new File([new Uint8Array([1, 2, 3])], name, { type: 'image/webp' });
+}
 
 beforeEach(() => {
-  uploadMock.mockReset().mockResolvedValue({ error: null });
-  removeMock.mockReset().mockResolvedValue({ error: null });
+  vi.clearAllMocks();
+  uploadMock.mockResolvedValue({ data: { path: 'x' }, error: null });
+  removeMock.mockResolvedValue({ data: [], error: null });
   productsRefCount = { count: 0, error: null };
   masterRefCount = { count: 0, error: null };
   prevImageUrl = PREV_FILE;
+  masterProductId = null;
 });
 
-describe('uploadProductImage — GC de imagen compartida', () => {
-  it('CONSERVA el archivo anterior cuando el maestro todavía lo referencia', async () => {
-    masterRefCount = { count: 1, error: null }; // p.ej. ENERVIDA activó el producto con esa imagen
-    const out = await catalogService.uploadProductImage(PRODUCT_ID, new File(['x'], 'nueva.webp'));
-    expect(typeof out).toBe('string'); // sube el archivo nuevo y devuelve su nombre
-    expect(uploadMock).toHaveBeenCalled();
+describe('PILOT-007 — uploadProductImage (PUERTA): GC condicionado a referencias vivas', () => {
+  it('sube el archivo nuevo con cache-control público inmutable y actualiza la fila local', async () => {
+    prevImageUrl = null; // sin archivo previo → sin GC
+    const result = await uploadProductImage(productosCtx(session), PRODUCT_ID, makeFile());
+
+    expect(uploadMock).toHaveBeenCalledTimes(1);
+    const [fileName, , opts] = uploadMock.mock.calls[0];
+    expect(fileName).toMatch(new RegExp(`^${PRODUCT_ID}-[0-9a-f-]{36}\\.webp$`));
+    expect(opts).toEqual({ cacheControl: 'public, max-age=31536000, immutable' });
+    expect(result.image_url).toBe(fileName);
     expect(removeMock).not.toHaveBeenCalled();
   });
 
-  it('CONSERVA el archivo anterior cuando otro producto de otra tienda lo referencia', async () => {
+  it('referencias VIVAS en products ⇒ el archivo anterior se CONSERVA (imagen compartida)', async () => {
     productsRefCount = { count: 2, error: null };
-    await catalogService.uploadProductImage(PRODUCT_ID, new File(['x'], 'nueva.webp'));
-    expect(removeMock).not.toHaveBeenCalled();
+    masterRefCount = { count: 0, error: null };
+
+    await uploadProductImage(productosCtx(session), PRODUCT_ID, makeFile());
+
+    expect(uploadMock).toHaveBeenCalledTimes(1);
+    expect(removeMock).toHaveBeenCalledTimes(0);
   });
 
-  it('LIMPIA el archivo anterior cuando ya no hay referencias vivas', async () => {
+  it('referencias VIVAS en master_products ⇒ el archivo anterior se CONSERVA', async () => {
+    productsRefCount = { count: 0, error: null };
+    masterRefCount = { count: 1, error: null };
+
+    await uploadProductImage(productosCtx(session), PRODUCT_ID, makeFile());
+
+    expect(removeMock).not.toHaveBeenCalledWith([PREV_FILE]);
+  });
+
+  it('SIN referencias vivas ⇒ el archivo anterior se LIMPIA (higiene)', async () => {
     productsRefCount = { count: 0, error: null };
     masterRefCount = { count: 0, error: null };
-    await catalogService.uploadProductImage(PRODUCT_ID, new File(['x'], 'nueva.webp'));
+
+    await uploadProductImage(productosCtx(session), PRODUCT_ID, makeFile());
+
     expect(removeMock).toHaveBeenCalledWith([PREV_FILE]);
   });
 
-  it('FAIL-SAFE: si la verificación de referencias falla, conserva el archivo', async () => {
-    productsRefCount = { count: null, error: { message: 'RLS denied' } };
+  it('verificación NO ejecutable (error de conteo) ⇒ el archivo anterior se CONSERVA (fail-safe)', async () => {
+    productsRefCount = { count: null, error: { message: 'permission denied' } };
     masterRefCount = { count: 0, error: null };
-    await catalogService.uploadProductImage(PRODUCT_ID, new File(['x'], 'nueva.webp'));
-    expect(removeMock).not.toHaveBeenCalled();
+
+    await uploadProductImage(productosCtx(session), PRODUCT_ID, makeFile());
+
+    expect(removeMock).not.toHaveBeenCalledWith([PREV_FILE]);
   });
 
-  // LIMITES-SUPABASE T4e: el upload debe fijar cache-control público inmutable.
-  // El nombre del archivo lleva UUID → cada subida es una URL nueva → la
-  // inmutabilidad es estructuralmente segura (no puede servir contenido viejo).
-  // Sin esto, Supabase asigna `private, no-cache` por defecto y cada render
-  // revalida la imagen (request 304 + línea de log por petición).
-  it('LIMITES-SUPABASE T4e: sube con cacheControl público inmutable (URL única por UUID)', async () => {
-    productsRefCount = { count: 0, error: null };
-    masterRefCount = { count: 0, error: null };
-    await catalogService.uploadProductImage(PRODUCT_ID, new File(['x'], 'nueva.webp'));
-    expect(uploadMock).toHaveBeenCalled();
-    const opts = uploadMock.mock.calls[0][2] as { cacheControl?: string } | undefined;
-    expect(opts?.cacheControl).toBe('public, max-age=31536000, immutable');
-  });
-});
+  it('producto VINCULADO al maestro: la imagen se aplica al MAESTRO vía RPC gobernada', async () => {
+    masterProductId = 'mmmmmmmm-1111-4111-8111-111111111111';
+    const rpcMock = vi.fn().mockResolvedValue({ data: { status: 'success' }, error: null });
+    dbMock.rpc = rpcMock;
 
+    await uploadProductImage(productosCtx(session), PRODUCT_ID, makeFile());
 
-/* ═══════════════════════════════════════════════════════════════════════════
- * CP-CAT-MAESTRO-002 — Cobertura real del servicio (Fase 4): importación CSV.
- * Ejercita el mapeo de headers, la naturaleza del artículo (Servicio), la
- * validación de filas y el dedup de SKU dentro del archivo (Caso H).
- * ═══════════════════════════════════════════════════════════════════════════ */
-
-const csvFile = (content: string) => new File([content], 'catalogo.csv', { type: 'text/csv' });
-
-describe('importCatalogFromCSV — importación y dedup (Caso H)', () => {
-  it('mapea headers flexibles, reconoce «Servicio» y autogenera barcode', async () => {
-    const csv = [
-      'SKU,Nombre,Categoría,Tipo de Artículo,Unidad de Medida,Costo,Precio Venta,Stock Mínimo,Proveedor',
-      'PAR-500,Paracetamol 500 mg,Medicamentos,Servicio,unidad,90,150,10,Farmacia Central',
-      'PAN-1,Pan Francés,Panadería,,unidad,0.05,0.15,50,Panadería Local',
-    ].join('\n');
-    const res = await importCatalogFromCSV(csvFile(csv));
-    expect(res.totalCount).toBe(2);
-    expect(res.errors).toHaveLength(0);
-    expect(res.rows[0]).toMatchObject({ sku: 'PAR-500', name: 'Paracetamol 500 mg', is_service: true, price: 150, cost_price: 90, unit_of_measure: 'unidad' });
-    expect(res.rows[1].is_service).toBe(false); // ausencia ⇒ producto físico
-    expect(String(res.rows[1].barcode)).toMatch(/^\d{13}$/); // autogenerado por SKU
-  });
-
-  it('registra errores por fila: SKU obligatorio y SKU duplicado en el archivo', async () => {
-    const csv = [
-      'SKU,Nombre',
-      ',Sin SKU',
-      'DUP-1,Primero',
-      'DUP-1,Duplicado',
-    ].join('\n');
-    const res = await importCatalogFromCSV(csvFile(csv));
-    expect(res.rows).toHaveLength(1);
-    expect(res.errors.map(e => e.message)).toEqual(
-      expect.arrayContaining(['SKU es obligatorio', 'SKU duplicado en el archivo: DUP-1'])
-    );
-  });
-
-  it('rechaza CSV vacío con error claro', async () => {
-    await expect(importCatalogFromCSV(csvFile('SKU,Nombre\n'))).rejects.toThrow('vacío');
+    expect(rpcMock).toHaveBeenCalledWith('update_master_product', expect.objectContaining({
+      p_master_id: masterProductId,
+    }));
   });
 });

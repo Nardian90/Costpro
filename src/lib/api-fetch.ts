@@ -20,7 +20,9 @@ export async function apiFetch<T = any>(
   const res = await fetch(url, {
     ...options,
     headers: {
-      'Content-Type': 'application/json',
+      // FormData: el navegador fija multipart boundary — NO forzar JSON
+      // (PILOT-007: subida de imágenes por la puerta del catálogo).
+      ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options?.headers,
     },

@@ -1,0 +1,60 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { withAuth, withStoreAccess, AuthenticatedSession } from '@/lib/auth-middleware';
+import { withTracing } from '@/lib/observability';
+import { rateLimit } from '@/lib/rate-limit';
+// ADNEGOCIO-ARCH-INVENTORY-PILOT-007 — puerta de escritura del Catálogo
+// (mutaciones por-recurso: withAuth + autorización contra la tienda REAL del
+//  recurso en el servicio — loadProductRow/RLS + assertStoreAccess; el cliente
+//  NO provee storeId para estas operaciones)
+import { productosCtx, addVariant } from '@/server/productos/service';
+import { createVariantGatewaySchema } from '@/server/productos/contracts';
+import { productosErrorResponse } from '@/server/productos/http';
+import { uuidLoose } from '@/validation/api-schemas';
+
+/**
+ * POST /api/catalog/products/[productId]/variants
+ * Body: contrato de useAddVariant (sin product_id — viene de la URL).
+ * RLS member-access vía producto padre intacta.
+ */
+async function postHandler(
+  request: NextRequest,
+  session: AuthenticatedSession,
+  productId: string,
+) {
+  try {
+    const parsedId = uuidLoose.safeParse(productId);
+    if (!parsedId.success) {
+      return NextResponse.json({ error: 'productId inválido', code: 'ERR_VALIDATION' }, { status: 400 });
+    }
+    const clientId = request.headers.get('x-forwarded-for') || session.user.id;
+    const { allowed } = await rateLimit(clientId);
+    if (!allowed) {
+      return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
+    }
+
+    const body = await request.json().catch(() => null);
+    const parsed = createVariantGatewaySchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Parámetros inválidos', code: 'ERR_VALIDATION', details: parsed.error.issues.slice(0, 3).map((i) => `${i.path.join('.')}: ${i.message}`) },
+        { status: 400 },
+      );
+    }
+    const result = await addVariant(productosCtx(session), productId, parsed.data);
+    return NextResponse.json(result, { status: 201 });
+  } catch (e) {
+    return productosErrorResponse(e);
+  }
+}
+
+type RouteContext = { params: Promise<{ productId: string }> };
+
+export async function POST(req: NextRequest, ctx: RouteContext) {
+  const { productId } = await ctx.params;
+  return withTracing(
+    withAuth((r: NextRequest, s: AuthenticatedSession) => postHandler(r, s, productId) as any) as any,
+    'POST /api/catalog/products/[productId]/variants',
+  )(req);
+}
+
+export const dynamic = 'force-dynamic';

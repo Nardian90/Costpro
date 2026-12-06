@@ -36,7 +36,6 @@ import { Button } from '@/components/ui/button';
 import { PrimaryButton, SecondaryButton } from '@/components/ui/atomic';
 import { getSupabaseUrl, getProductImageUrl } from '@/lib/utils';
 import { compressImage, validateImageFile } from '@/lib/image-compress';
-import { supabase } from '@/lib/supabaseClient';
 import { useMasterProductIdentity, useUpdateMasterProduct, useProposeMasterChange, type MasterChanges } from '@/hooks/api/useMasterCatalog';
 import { toast } from 'sonner';
 import type { Product } from '@/types';
@@ -130,19 +129,6 @@ export const MasterIdentityEditModal: React.FC<MasterIdentityEditModalProps> = (
     setImagePreview(persisted);
   }, [identity.data, imagePreview]);
 
-  /** Sube la imagen nueva al bucket product-images (nombre único por UUID). */
-  const uploadMasterImage = useCallback(async (): Promise<string> => {
-    if (!masterId || !imageFile) throw new Error('Sin imagen seleccionada');
-    const compressed = await compressImage(imageFile);
-    const fileExt = (imageFile.name.split('.').pop() || 'webp').toLowerCase();
-    const fileName = `master-${masterId}-${crypto.randomUUID()}.${fileExt}`;
-    const { error: uploadError } = await supabase.storage
-      .from('product-images')
-      .upload(fileName, compressed, { cacheControl: 'public, max-age=31536000, immutable' });
-    if (uploadError) throw uploadError;
-    return fileName;
-  }, [masterId, imageFile]);
-
   const handleSave = useCallback(async () => {
     if (!masterId) return;
     // Validación ANTES de cualquier escritura: el diálogo NO se cierra si
@@ -158,7 +144,6 @@ export const MasterIdentityEditModal: React.FC<MasterIdentityEditModalProps> = (
       return;
     }
     setIsSaving(true);
-    let uploadedFileName: string | null = null;
     try {
       const changes: MasterChanges = {};
       if (nextName !== (identity.data?.name ?? '')) {
@@ -168,36 +153,35 @@ export const MasterIdentityEditModal: React.FC<MasterIdentityEditModalProps> = (
       if (nextDescription !== (identity.data?.description ?? '')) {
         changes.description = nextDescription || null;
       }
+      // PILOT-007: la imagen comprimida viaja CON los cambios por la puerta
+      // (FormData) — la subida al storage y la aplicación RPC corren juntas
+      // server-side; si la RPC falla, la puerta elimina el archivo subido.
+      let compressedImage: Blob | null = null;
       if (imageFile) {
-        uploadedFileName = await uploadMasterImage();
-        changes.image_path = uploadedFileName;
+        compressedImage = await compressImage(imageFile);
       }
-      if (Object.keys(changes).length === 0) {
+      if (Object.keys(changes).length === 0 && !compressedImage) {
         toast.info('No hay cambios que guardar');
         setIsSaving(false);
         return;
       }
 
       if (isGovernor) {
-        await updateMaster.mutateAsync({ masterId, changes });
+        await updateMaster.mutateAsync({ masterId, changes, file: compressedImage });
         toast.success('Identidad compartida actualizada (nombre, imagen o descripción; se refleja en las tiendas vinculadas)');
       } else {
         if (!storeId) throw new Error('Sin tienda activa');
-        await proposeMaster.mutateAsync({ masterId, changes });
+        await proposeMaster.mutateAsync({ masterId, changes, file: compressedImage });
         toast.success('Propuesta creada: quedará pendiente de aprobación por el gobernador del catálogo');
       }
       onClose();
     } catch (e) {
-      // Sin aplicar: limpiar el archivo subido para no dejar huérfanos.
-      if (uploadedFileName) {
-        try { await supabase.storage.from('product-images').remove([uploadedFileName]); } catch { /* best-effort */ }
-      }
       const msg = e instanceof Error ? e.message : 'Error al guardar la identidad compartida';
       toast.error(translateMasterError(msg));
     } finally {
       setIsSaving(false);
     }
-  }, [masterId, name, description, imageFile, identity.data, isGovernor, storeId, updateMaster, proposeMaster, uploadMasterImage, onClose]);
+  }, [masterId, name, description, imageFile, identity.data, isGovernor, storeId, updateMaster, proposeMaster, onClose]);
 
   const productName = product?.name ?? identity.data?.name ?? '';
   const productSku = product?.sku ?? identity.data?.sku ?? '';

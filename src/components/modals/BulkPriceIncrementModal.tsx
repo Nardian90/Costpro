@@ -287,19 +287,19 @@ export const BulkPriceIncrementModal: React.FC<BulkPriceIncrementModalProps> = (
             label: 'Deshacer',
             onClick: async () => {
               try {
-                // Restaurar precios previos
-                const { supabase } = await import('@/lib/supabaseClient');
+                // PILOT-007: restauración de precios previos por la puerta
+                // PATCH /api/catalog/products/:id (mismo N updates que antes,
+                // ahora server-side con JWT y auditoría real ANTES/DESPUÉS).
+                const { apiFetch } = await import('@/lib/api-fetch');
                 await Promise.all(
                   priceSnapshot.map(p =>
-                    supabase
-                      .from('products')
-                      .update({ price: p.price, precio_empresa: p.precio_empresa })
-                      .eq('id', p.id)
+                    apiFetch(`/api/catalog/products/${p.id}`, {
+                      method: 'PATCH',
+                      body: JSON.stringify({ price: p.price, precio_empresa: p.precio_empresa }),
+                    })
                   )
                 );
                 toast.success('Precios restaurados a valores anteriores');
-                // Invalidar cache
-                const { useQueryClient } = await import('@tanstack/react-query');
               } catch {
                 toast.error('No se pudieron restaurar los precios');
               }

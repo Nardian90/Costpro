@@ -173,9 +173,14 @@ describe('Cableado estático — integración en la aplicación', () => {
     expect(s).toMatch(/id="master-edit-name"/);
   });
 
-  it('catalog-service no elimina archivos aún referenciados (GC compartido)', () => {
-    const s = readFileSync(resolve(process.cwd(), 'src/services/catalog-service.ts'), 'utf8');
+  it('la PUERTA del catálogo no elimina archivos aún referenciados (GC compartido) — PILOT-007', () => {
+    // El GC compartido (verificación de referencias en products.image_url +
+    // master_products.image_path antes de borrar) vive AHORA server-side.
+    const s = readFileSync(resolve(process.cwd(), 'src/server/productos/service.ts'), 'utf8');
     expect(s).toMatch(/master_products'\)\.select\('id', \{ count: 'exact', head: true \}\)\.eq\('image_path', previousFileName\)/);
-    expect(s).toMatch(/imagen compartida/);
+    expect(s).toMatch(/imagen compartida|CATALOG_IMAGE_GC/);
+    // El cliente ya NO accede al bucket: catalog-service delega en la puerta.
+    const svc = readFileSync(resolve(process.cwd(), 'src/services/catalog-service.ts'), 'utf8');
+    expect(svc).toContain('/api/catalog/products/');
   });
 });

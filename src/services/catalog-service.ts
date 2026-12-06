@@ -1,6 +1,6 @@
 import { toast } from 'sonner';
 import { Product } from '@/types';
-import { supabase } from '@/lib/supabaseClient';
+import { apiFetch } from '@/lib/api-fetch';
 import { createWorkbook } from '@/lib/export/lazy-excel';
 import { generateEAN13FromSKU, needsBarcodeAutogeneration } from '@/lib/barcode-utils';
 import { parseOperationalClassCell, operationalClassLabel } from '@/lib/product-operational-class';
@@ -353,130 +353,21 @@ export const catalogService = {
    * @returns the new filename stored in products.image_url
    */
   async uploadProductImage(productId: string, file: File) {
-    // The compression pipeline (compressImage) already ensures the file is
-    // under 200KB and max 1024px. We keep a generous 5MB safety net in case
-    // someone calls this directly bypassing compression, but the primary
-    // enforcement happens at validation time (validateImageFile: 10MB max).
-    const MAX_UPLOAD_MB = 5;
-    if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
-      throw new Error(
-        `La imagen comprimida sigue siendo mayor a ${MAX_UPLOAD_MB} MB. ` +
-        'Intenta con una imagen más pequeña o con menos resolución.'
-      );
-    }
-
-    // Audit defect #1 (orphan files): fetch previous image_url BEFORE upload
-    // so we can delete it from storage after a successful UPDATE.
-    // CATALOG-MASTER-002: también la vinculación al maestro — la imagen de un
-    // producto vinculado es un atributo GLOBAL del maestro (fuente única).
-    const { data: prevProduct, error: prevErr } = await supabase
-      .from('products')
-      .select('image_url, master_product_id, store_id')
-      .eq('id', productId)
-      .maybeSingle();
-    if (prevErr) throw prevErr;
-    const previousFileName = prevProduct?.image_url || null;
-    const masterId = prevProduct?.master_product_id || null;
-
-    const fileExt = (file.name.split('.').pop() || 'webp').toLowerCase();
-    const fileName = `${productId}-${crypto.randomUUID()}.${fileExt}`;
-
-    // Step 1: upload new file to storage
-    // LIMITES-SUPABASE T4e: el nombre lleva un UUID → la URL de cada archivo
-    // es inmutable por construcción (una subida = un objeto nuevo; el archivo
-    // anterior se borra y la BD apunta al nuevo). Por eso se sirve con
-    // cache-control público de 1 año: el navegador/CDN deja de revalidar en
-    // cada render y cada imagen deja de generar una request 304 + línea de
-    // log asociada. Antes: Supabase asignaba por defecto
-    // `cache-control: private, no-cache` [MEDIDO 2026-11-01 contra un objeto
-    // real del bucket product-images → revalidación en cada uso].
-    const { error: uploadError } = await supabase.storage
-      .from('product-images')
-      .upload(fileName, file, {
-        cacheControl: 'public, max-age=31536000, immutable',
-      });
-
-    if (uploadError) throw uploadError;
-
-    // CATALOG-MASTER-002 (misión §3.2): si la fila está vinculada al maestro,
-    // la imagen se actualiza EN EL MAESTRO vía la RPC gobernada
-    // (update_master_product — solo gobernador del catálogo). Todas las
-    // tiendas conectadas lo reflejan sin generar copias por tienda.
-    // Sin permiso: se descarta el archivo subido y se informa (misión §3.3).
-    if (masterId) {
-      const { error: masterErr } = await supabase.rpc('update_master_product', {
-        p_master_id: masterId,
-        p_changes: { image_path: fileName },
-        p_origin_store_id: prevProduct?.store_id ?? null,
-      });
-      if (masterErr) {
-        try {
-          await supabase.storage.from('product-images').remove([fileName]);
-        } catch { /* best-effort: no dejar el archivo huérfano */ }
-        throw new Error(
-          'Este producto pertenece al catálogo maestro: solo el gobernador del catálogo puede cambiar su imagen. ' +
-          `Detalle: ${masterErr.message}`
-        );
-      }
-    }
-
-    // Step 2: UPDATE products.image_url to point to the new file
-    const { error: updateError } = await supabase
-      .from('products')
-      .update({ image_url: fileName })
-      .eq('id', productId);
-
-    if (updateError) {
-      // Rollback the upload — the DB is the source of truth, so if UPDATE
-      // fails we must remove the just-uploaded file to avoid orphans.
-      try {
-        await supabase.storage.from('product-images').remove([fileName]);
-      } catch (cleanupErr) {
-        console.warn('[uploadProductImage] failed to cleanup orphan after UPDATE failure:', cleanupErr);
-      }
-      throw updateError;
-    }
-
-    // Step 3: garbage-collect the previous file (if any).
-    // Best-effort: don't fail the whole operation if cleanup fails.
-    // CP-CAT-MAESTRO-002 (Fase 3): el archivo anterior PUEDE seguir siendo la
-    // imagen compartida del maestro o estar referenciado por productos de otras
-    // tiendas conectadas. Solo se elimina si NINGUNA referencia viva lo usa
-    // (products.image_url o master_products.image_path). Si la verificación no
-    // puede ejecutarse, se conserva el archivo (fail-safe: nunca se rompen
-    // referencias ajenas por una limpieza).
-    if (previousFileName && previousFileName !== fileName) {
-      try {
-        let sharedCount = -1; // -1 = no se pudo verificar ⇒ conservar
-        try {
-          const [prodRef, masterRef] = await Promise.all([
-            supabase.from('products').select('id', { count: 'exact', head: true }).eq('image_url', previousFileName),
-            supabase.from('master_products').select('id', { count: 'exact', head: true }).eq('image_path', previousFileName),
-          ]);
-          sharedCount = (prodRef.count ?? 0) + (masterRef.count ?? 0);
-          if (prodRef.error || masterRef.error) sharedCount = -1;
-        } catch (countErr) {
-          console.warn('[uploadProductImage] shared-reference check failed, keeping previous file:', countErr);
-          sharedCount = -1;
-        }
-        if (sharedCount > 0) {
-          console.info(`[uploadProductImage] previous file ${previousFileName} still referenced by ${sharedCount} row(s) — kept (imagen compartida).`);
-        } else if (sharedCount === 0) {
-          const { error: removeErr } = await supabase.storage
-            .from('product-images')
-            .remove([previousFileName]);
-          if (removeErr) {
-            console.warn(`[uploadProductImage] orphan cleanup failed for ${previousFileName}:`, removeErr.message);
-          }
-        } else {
-          console.warn(`[uploadProductImage] could not verify references for ${previousFileName} — file kept.`);
-        }
-      } catch (cleanupErr) {
-        console.warn('[uploadProductImage] orphan cleanup threw:', cleanupErr);
-      }
-    }
-
-    return fileName;
+    // PILOT-007 (Catalog Write Gateway): el flujo compensado completo (upload
+    // storage con nombre inmutable por UUID → si la fila está vinculada al
+    // maestro, RPC gobernada update_master_product (imagen compartida, solo
+    // gobernador) → UPDATE products.image_url → GC del archivo anterior solo
+    // si NINGUNA referencia viva lo usa) corre AHORA en la puerta
+    // POST /api/catalog/products/:id/image — misma semántica, mismo
+    // cache-control público de 1 año (LIMITES-SUPABASE T4e), sin acceso
+    // Supabase desde el navegador.
+    const form = new FormData();
+    form.append('file', file);
+    const { image_url } = await apiFetch<{ image_url: string }>(
+      `/api/catalog/products/${productId}/image`,
+      { method: 'POST', body: form },
+    );
+    return image_url;
   },
 
   /**
@@ -487,41 +378,10 @@ export const catalogService = {
    * @throws if either the storage delete or the DB update fails.
    */
   async deleteProductImage(productId: string): Promise<void> {
-    // Fetch current image_url BEFORE we null it (so we know which file to remove)
-    const { data: product, error: fetchErr } = await supabase
-      .from('products')
-      .select('image_url')
-      .eq('id', productId)
-      .maybeSingle();
-    if (fetchErr) throw fetchErr;
-    const fileName = product?.image_url || null;
-
-    if (!fileName) {
-      // No image to delete — nothing to do. Idempotent.
-      return;
-    }
-
-    // Step 1: null out products.image_url FIRST.
-    // If storage delete fails after this, we have an orphan file but the DB
-    // is consistent (image_url=null). That's preferable to the inverse
-    // (DB still points to a file that no longer exists → broken image).
-    const { error: updateError } = await supabase
-      .from('products')
-      .update({ image_url: null })
-      .eq('id', productId);
-    if (updateError) throw updateError;
-
-    // Step 2: remove the file from storage (best-effort, log on failure)
-    try {
-      const { error: removeErr } = await supabase.storage
-        .from('product-images')
-        .remove([fileName]);
-      if (removeErr) {
-        console.warn(`[deleteProductImage] storage remove failed for ${fileName}:`, removeErr.message);
-      }
-    } catch (removeErr) {
-      console.warn('[deleteProductImage] storage remove threw:', removeErr);
-    }
+    // PILOT-007: misma semántica compensada (null PRIMERO, storage después;
+    // idempotente sin imagen) — ahora en la puerta
+    // DELETE /api/catalog/products/:id/image.
+    await apiFetch(`/api/catalog/products/${productId}/image`, { method: 'DELETE' });
   },
 };
 

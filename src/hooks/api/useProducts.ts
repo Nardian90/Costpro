@@ -1,5 +1,4 @@
 import { useQuery, useMutation, useQueryClient, useSuspenseQuery, type QueryClient } from '@tanstack/react-query';
-import { supabase } from '@/lib/supabaseClient';
 import { uuidRegex as isUuidRegex } from '@/validation/schemas';
 import { validateRPCArrayResponse } from '@/lib/rpc-validator';
 import {
@@ -11,12 +10,8 @@ import {
 } from '@/validation/schemas';
 import { apiFetch } from '@/lib/api-fetch';
 import { getSupabaseUrl } from '@/lib/utils';
-import { withLogging, withTableLogging, getCleanStoreId } from './base';
-import { resolveStoreTenantId } from '@/lib/store-tenant';
+import { getCleanStoreId } from './base';
 import { z } from 'zod';
-// R2-4: imports para auditoría
-import { useAuthStore } from '@/store';
-import { auditService } from '@/services/audit-service';
 import { offlineStorage } from '@/lib/sync/offline-storage';
 
 /**
@@ -141,60 +136,43 @@ export async function prefetchProducts(queryClient: QueryClient, storeId: string
 export function useCreateProduct() {
   const queryClient = useQueryClient();
   return useMutation({
+    // PILOT-007 (Catalog Write Gateway): el INSERT directo de products desde
+    // el navegador pasa por la puerta POST /api/catalog/products — la puerta
+    // resuelve tenant_id DEL SERVIDOR (stores + RLS; antes
+    // resolveStoreTenantId en el cliente), valida con el MISMO schema Zod y
+    // ejecuta el INSERT con el JWT del usuario (RLS products_tenant_insert
+    // intacta). Devuelve el id creado (antes se buscaba después por nombre).
     mutationFn: async (rawProduct: z.input<typeof createProductInputSchema>) => {
       const newProduct = createProductInputSchema.parse(rawProduct);
-      // FIX CP-CAT-004 (productos): la policy products_tenant_insert exige
-      // tenant_id = current_user_tenant_id() AND store_id ∈ current_user_store_ids().
-      // El insert anterior omitía tenant_id (columna nullable sin default) → 42501
-      // «new row violates row-level security policy» que la UI mostraba como
-      // «No autorizado» aunque el admin tuviera permisos correctos. El tenant se
-      // resuelve leyendo stores.tenant_id con el JWT del usuario (fail-closed):
-      // stores_tenant_select solo devuelve tiendas del propio tenant, así que el
-      // valor queda validado contra la identidad autenticada y no es dato del cliente.
       if (!newProduct.store_id) {
         throw new Error('No hay una tienda activa seleccionada para crear el producto.');
       }
-      const verifiedTenantId = await resolveStoreTenantId(newProduct.store_id);
-      return await withTableLogging('insert', 'products', () => supabase
-        .from('products')
-        .insert([{ ...newProduct, tenant_id: verifiedTenantId }]));
+      const { product } = await apiFetch<{ product: { id: string } }>('/api/catalog/products', {
+        method: 'POST',
+        body: JSON.stringify(newProduct),
+      });
+      return product;
     },
-    onSuccess: async (_data, variables) => {
+    onSuccess: async (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['inventory'] });
 
       // FC Automatizada: auto-generate cost sheet for new product
       // Only if fc_auto_enabled is not explicitly false and product has store_id
       const storeId = variables.store_id;
-      if (storeId && variables.fc_auto_enabled !== false) {
-        try {
-          // Fetch the newly created product to get its ID
-          const { data: newProducts } = await supabase
-            .from('products')
-            .select('id')
-            .eq('store_id', storeId)
-            .eq('name', variables.name)
-            .order('created_at', { ascending: false })
-            .limit(1);
-
-          const newProductId = newProducts?.[0]?.id;
-          if (newProductId) {
-            // Fire-and-forget: auto-generate FC in background
-            fetch('/api/product-cost-sheets/auto-generate', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                product_id: newProductId,
-                store_id: storeId,
-              }),
-            }).catch((err) => {
-              // Silent fail — FC generation is best-effort, not blocking
-              console.warn('[FC Auto] Background generation failed:', err);
-            });
-          }
-        } catch {
-          // Non-blocking: product creation succeeds even if FC generation fails
-        }
+      if (storeId && variables.fc_auto_enabled !== false && data?.id) {
+        // Fire-and-forget: auto-generate FC in background (id REAL de la puerta)
+        fetch('/api/product-cost-sheets/auto-generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            product_id: data.id,
+            store_id: storeId,
+          }),
+        }).catch((err) => {
+          // Silent fail — FC generation is best-effort, not blocking
+          console.warn('[FC Auto] Background generation failed:', err);
+        });
       }
     },
   });
@@ -202,14 +180,26 @@ export function useCreateProduct() {
 
 export function useUpdateProduct() {
   const queryClient = useQueryClient();
-  const { user } = useAuthStore.getState();
   return useMutation({
+    // PILOT-007: PATCH por la puerta /api/catalog/products/:id. La puerta
+    // verifica fila+membresía, actualiza con JWT del usuario y registra la
+    // auditoría de precios server-side con valores ANTES/DESPUÉS reales (el
+    // flujo anterior leía tras el update y logueaba old==new; además el log
+    // podía fallar en silencio). Devuelve store_id/fc_auto_enabled/previos.
     mutationFn: async ({ id, ...rawUpdates }: { id: string } & z.input<typeof updateProductInputSchema>) => {
       const updates = updateProductInputSchema.parse(rawUpdates);
-      return await withTableLogging('update', 'products', () => supabase
-        .from('products')
-        .update(updates)
-        .eq('id', id));
+      const result = await apiFetch<{
+        product: {
+          id: string;
+          store_id: string | null;
+          previous: { price: number | null; cost_price: number | null };
+          fc_auto_enabled: boolean | null;
+        };
+      }>(`/api/catalog/products/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(updates),
+      });
+      return result.product;
     },
     // HARDENING-CATALOG-EDIT: optimistic update to prevent stale-cache UX bug.
     //
@@ -325,7 +315,7 @@ export function useUpdateProduct() {
         }
       }
     },
-    onSuccess: async (_data, variables) => {
+    onSuccess: async (data, variables) => {
       // Invalidate ALL affected query families so the background refetch
       // confirms consistency with the BD. The optimistic update already
       // shows the new values immediately; this just validates.
@@ -334,60 +324,28 @@ export function useUpdateProduct() {
       queryClient.invalidateQueries({ queryKey: ['catalog-products-v2'] });
       queryClient.invalidateQueries({ queryKey: ['product-cost-sheets'] });
 
-      // R2-4 (M7): log price change if price or cost changed
-      if (user?.id && (variables.price !== undefined || variables.cost_price !== undefined)) {
-        try {
-          const { data: product } = await supabase
-            .from('products')
-            .select('store_id, price, cost_price')
-            .eq('id', variables.id)
-            .single();
-
-          if (product) {
-            await auditService.logPriceChange({
-              userId: user.id,
-              productId: variables.id,
-              storeId: product.store_id || '',
-              oldPrice: product.price || 0,
-              newPrice: (variables.price ?? product.price) || 0,
-              oldCost: product.cost_price || 0,
-              newCost: (variables.cost_price ?? product.cost_price) || 0,
-            });
-          }
-        } catch { /* non-blocking */ }
-      }
+      // R2-4 (M7): la auditoría del cambio de precio la registra AHORA la
+      // puerta (server-side, con valores ANTES/DESPUÉS reales y actor de la
+      // sesión) — antes se insertaba desde el navegador leyendo DESPUÉS del
+      // update (old==new) y podía fallar en silencio.
 
       // FC Automatizada: if cost_price changed, trigger FC recalculation
-      // via the dedicated recalculate-on-price-change service
-      if (variables.cost_price !== undefined && variables.id) {
-        try {
-          // Fetch product to get store_id and fc_auto_enabled
-          const { data: product } = await supabase
-            .from('products')
-            .select('store_id, fc_auto_enabled, cost_price')
-            .eq('id', variables.id)
-            .single();
-
-          if (product?.store_id && product.fc_auto_enabled !== false) {
-            // Fire-and-forget: recalculate FC via dedicated service endpoint
-            // forceRecalculation=true because we already know cost_price changed
-            fetch('/api/product-cost-sheets/recalculate', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                productId: variables.id,
-                storeId: product.store_id,
-                oldCostPrice: product.cost_price,
-                newCostPrice: variables.cost_price ?? product.cost_price,
-                forceRecalculation: true,
-              }),
-            }).catch((err) => {
-              console.warn('[FC Auto] Background recalculation failed:', err);
-            });
-          }
-        } catch {
-          // Non-blocking: update succeeds even if FC recalculation fails
-        }
+      // via the dedicated recalculate-on-price-change service (fire-and-forget
+      // con los datos devueltos por la puerta: store/fc_auto_enabled/previos).
+      if (variables.cost_price !== undefined && variables.id && data?.store_id && data.fc_auto_enabled !== false) {
+        fetch('/api/product-cost-sheets/recalculate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            productId: variables.id,
+            storeId: data.store_id,
+            oldCostPrice: data.previous?.cost_price ?? variables.cost_price,
+            newCostPrice: variables.cost_price,
+            forceRecalculation: true,
+          }),
+        }).catch((err) => {
+          console.warn('[FC Auto] Background recalculation failed:', err);
+        });
       }
     },
   });
@@ -396,13 +354,11 @@ export function useUpdateProduct() {
 export function useDeleteProduct() {
   const queryClient = useQueryClient();
   return useMutation({
+    // PILOT-007: la RPC certificada managed_delete_product se invoca AHORA por
+    // la puerta DELETE /api/catalog/products/:id (JWT del usuario; mismos
+    // guards, pre-chequeos FK y auditoría).
     mutationFn: async (productId: string) => {
-      const rpcName = 'managed_delete_product';
-      const data = await withLogging(rpcName, { p_product_id: productId }, () =>
-        supabase.rpc(rpcName, { p_product_id: productId })
-      );
-      if (data?.error) throw new Error(data.error.message || 'Error al eliminar producto');
-      return data;
+      return await apiFetch(`/api/catalog/products/${productId}`, { method: 'DELETE' });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
@@ -415,13 +371,13 @@ export function useDeleteProduct() {
 export function useToggleProductActive() {
   const queryClient = useQueryClient();
   return useMutation({
+    // PILOT-007: RPC certificada managed_toggle_product_active por la puerta
+    // POST /api/catalog/products/:id/toggle-active.
     mutationFn: async ({ productId, isActive }: { productId: string, isActive: boolean }) => {
-      const rpcName = 'managed_toggle_product_active';
-      const data = await withLogging(rpcName, { p_product_id: productId, p_is_active: isActive }, () =>
-        supabase.rpc(rpcName, { p_product_id: productId, p_is_active: isActive })
-      );
-      if (data?.error) throw new Error(data.error.message || 'Error al cambiar estado');
-      return data;
+      return await apiFetch(`/api/catalog/products/${productId}/toggle-active`, {
+        method: 'POST',
+        body: JSON.stringify({ isActive }),
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
@@ -433,37 +389,14 @@ export function useToggleProductActive() {
 export function useBulkUpdateProducts() {
   const queryClient = useQueryClient();
   return useMutation({
+    // PILOT-007: upsert masivo por la puerta POST /api/catalog/products/bulk
+    // (misma semántica onConflict sku,store_id; tenant resuelto DEL SERVIDOR).
     mutationFn: async (rawInput: z.infer<typeof bulkUpdateProductsInputSchema>) => {
       const input = bulkUpdateProductsInputSchema.parse(rawInput);
-      // Direct Supabase upsert (RPC bulk_update_products does not exist)
-      // FIX CP-CAT-004 (productos): resolver tenant_id verificado por tienda
-      // (fail-closed) — las filas nuevas del upsert también pasan por
-      // products_tenant_insert y las actualizadas por products_tenant_update,
-      // que exigen tenant_id = current_user_tenant_id().
-      const tenantByStore = new Map<string, string>();
-      for (const storeId of new Set(input.products.map(p => p.store_id))) {
-        tenantByStore.set(storeId, await resolveStoreTenantId(storeId));
-      }
-      const rows = input.products.map(p => ({
-        store_id: p.store_id,
-        tenant_id: tenantByStore.get(p.store_id),
-        sku: p.sku,
-        name: p.name,
-        cost_price: p.cost_price,
-        price: p.price,
-        image_url: p.image_url ?? null,
-        category: p.category ?? null,
-        unit_of_measure: p.unit_of_measure ?? null,
-        barcode: p.barcode ?? null,
-        barcode_type: p.barcode_type ?? null,
-        min_stock: p.min_stock ?? null,
-        is_active: true,
-      }));
-      const { error } = await supabase
-        .from('products')
-        .upsert(rows, { onConflict: 'sku,store_id' });
-      if (error) throw error;
-      return { updated_count: rows.length, inserted_count: 0 };
+      return await apiFetch<{ updated_count: number; inserted_count: number }>(
+        '/api/catalog/products/bulk',
+        { method: 'POST', body: JSON.stringify(input) },
+      );
     },
     onSuccess: (_data, variables) => {
       const cleanStoreId = getCleanStoreId(variables.storeId);
@@ -476,11 +409,13 @@ export function useBulkUpdateProducts() {
 export function useAddVariant() {
   const queryClient = useQueryClient();
   return useMutation({
+    // PILOT-007: variantes por la puerta POST /api/catalog/products/:id/variants.
     mutationFn: async ({ product_id, ...rawVariant }: { product_id: string } & z.input<typeof createProductVariantInputSchema>) => {
-      const variant = createProductVariantInputSchema.parse(rawVariant);
-      return await withTableLogging('insert', 'product_variants', () => supabase
-        .from('product_variants')
-        .insert([{ product_id, ...variant }]));
+      createProductVariantInputSchema.parse(rawVariant);
+      return await apiFetch(`/api/catalog/products/${product_id}/variants`, {
+        method: 'POST',
+        body: JSON.stringify(rawVariant),
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
@@ -494,10 +429,7 @@ export function useDeleteVariant() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (variantId: string) => {
-      return await withTableLogging('delete', 'product_variants', () => supabase
-        .from('product_variants')
-        .delete()
-        .eq('id', variantId));
+      return await apiFetch(`/api/catalog/variants/${variantId}`, { method: 'DELETE' });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
@@ -514,11 +446,11 @@ export function useUpdateVariant() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, ...rawUpdates }: { id: string } & z.input<typeof updateProductVariantInputSchema>) => {
-      const updates = updateProductVariantInputSchema.parse(rawUpdates);
-      return await withTableLogging('update', 'product_variants', () => supabase
-        .from('product_variants')
-        .update(updates)
-        .eq('id', id));
+      updateProductVariantInputSchema.parse(rawUpdates);
+      return await apiFetch(`/api/catalog/variants/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(rawUpdates),
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
@@ -548,83 +480,36 @@ const bulkPriceUpdateParamsSchema = z.object({
 export function useBulkPriceUpdate() {
   const queryClient = useQueryClient();
   return useMutation({
+    // PILOT-007 (Catalog Write Gateway): el flujo de 4 pasos NO atómicos desde
+    // el navegador (SELECT → UPSERT products → UPSERS variantes → INSERT
+    // historial, con el CÁLCULO de precios en el cliente y el historial
+    // perdiéndose por RLS al viajar sin tenant_id) pasa a la RPC TRANSACCIONAL
+    // bulk_update_product_prices por la puerta POST /api/catalog/products/bulk-price:
+    //  · cálculo del precio EN EL SERVIDOR (misma fórmula y redondeo),
+    //  · products + product_variants + price_change_history en UNA transacción
+    //    (sin actualizaciones parciales),
+    //  · historial con tenant resuelto del servidor y actor auth.uid().
     mutationFn: async (rawParams: z.input<typeof bulkPriceUpdateParamsSchema>) => {
       const params = bulkPriceUpdateParamsSchema.parse(rawParams);
       const { productIds, variantIds, storeId, field, method, value, logEntry } = params;
-
-      // Fetch current prices and calculate new values client-side
-      // FIX I9: Add store_id filter to prevent modifying products from other stores
-      const { data: currentProducts } = await supabase
-        .from('products')
-        .select('id, price, precio_empresa, store_id')
-        .in('id', productIds)
-        .eq('store_id', storeId);
-
-      if (!currentProducts || currentProducts.length === 0) {
-        throw new Error('No se encontraron productos');
-      }
-
-      // Calculate new prices
-      const updateRows = currentProducts.map(p => {
-        const row: { price?: number; precio_empresa?: number } = {};
-        if (field === 'price' || field === 'both') {
-          row.price = method === 'markup'
-            ? Math.round(p.price * (1 + value / 100) * 100) / 100
-            : Math.round((p.price + value) * 100) / 100;
-        }
-        if (field === 'precio_empresa' || field === 'both') {
-          const currentEnterprisePrice = p.precio_empresa ?? p.price;
-          row.precio_empresa = method === 'markup'
-            ? Math.round(currentEnterprisePrice * (1 + value / 100) * 100) / 100
-            : Math.round((currentEnterprisePrice + value) * 100) / 100;
-        }
-        return { id: p.id, ...row };
-      });
-
-      // Batch update products
-      const { error } = await supabase
-        .from('products')
-        .upsert(updateRows, { onConflict: 'id' });
-
-      if (error) throw error;
-
-      // Update variants too — only variants whose products belong to the current store
-      if (variantIds && variantIds.length > 0) {
-        const { data: currentVariants } = await supabase
-          .from('product_variants')
-          .select('id, price, precio_empresa, products!inner(store_id)')
-          .in('id', variantIds)
-          .eq('products.store_id', storeId);
-
-        if (currentVariants && currentVariants.length > 0) {
-          const variantUpdates = currentVariants.map(v => {
-            const row: { price?: number; precio_empresa?: number } = {};
-            if (field === 'price' || field === 'both') {
-              row.price = method === 'markup'
-                ? Math.round(v.price * (1 + value / 100) * 100) / 100
-                : Math.round((v.price + value) * 100) / 100;
-            }
-            if (field === 'precio_empresa' || field === 'both') {
-              const currentVP = v.precio_empresa ?? v.price;
-              row.precio_empresa = method === 'markup'
-                ? Math.round(currentVP * (1 + value / 100) * 100) / 100
-                : Math.round((currentVP + value) * 100) / 100;
-            }
-            return { id: v.id, ...row };
-          });
-
-          await supabase
-            .from('product_variants')
-            .upsert(variantUpdates, { onConflict: 'id' });
-        }
-      }
-
-      // Log the change
-      if (logEntry) {
-        await supabase.from('price_change_history').insert([logEntry]);
-      }
-
-      return { updatedCount: updateRows.length };
+      // logEntry.change_params viaja como metadatos del operador (scope,
+      // categoría, conteos) — la RPC registra el historial completo.
+      const result = await apiFetch<{ updatedCount: number; updated_products: number; updated_variants: number }>(
+        '/api/catalog/products/bulk-price',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            productIds,
+            variantIds: variantIds ?? [],
+            storeId,
+            field,
+            method,
+            value,
+            ...(logEntry?.change_params ? { logParams: logEntry.change_params } : {}),
+          }),
+        },
+      );
+      return { updatedCount: result.updatedCount };
     },
     onSuccess: (_data, variables) => {
       const cleanStoreId = getCleanStoreId(variables.storeId);

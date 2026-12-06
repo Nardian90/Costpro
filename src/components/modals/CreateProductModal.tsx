@@ -12,7 +12,7 @@ import { compressImage, validateImageFile } from '@/lib/image-compress';
 import { generateEAN13FromSKU } from '@/lib/barcode-utils';
 import { findMasterBySku, useActivateMasterProduct, useCatalogStoreLink, useCreateMasterProduct } from '@/hooks/api/useMasterCatalog';
 import { useDialogs } from '@/components/ui/dialogs';
-import { supabase } from '@/lib/supabaseClient';
+import { apiFetch } from '@/lib/api-fetch';
 import type { ProductOperationalClass } from '@/types';
 import { OPERATIONAL_CLASS_OPTIONS, operationalClassLabel } from '@/lib/product-operational-class';
 
@@ -68,16 +68,13 @@ export const CreateProductModal = () => {
   const [existingCategories, setExistingCategories] = useState<string[]>([]);
   useEffect(() => {
     if (!isCreateProductModalOpen || !user?.activeStoreId) return;
-    supabase
-      .from('products')
-      .select('category')
-      .eq('store_id', user.activeStoreId)
-      .not('category', 'is', null)
-      .neq('category', '')
-      .then(({ data }) => {
-        if (data) {
-          const unique = Array.from(new Set(data.map(d => d.category).filter(Boolean))) as string[];
-          setExistingCategories(unique.sort());
+    // PILOT-007: categorías por la puerta GET /api/catalog/products/categories.
+    apiFetch<{ categories: string[] }>(
+      `/api/catalog/products/categories?storeId=${encodeURIComponent(user.activeStoreId)}`,
+    )
+      .then(({ categories }) => {
+        if (categories) {
+          setExistingCategories(categories);
         }
       });
   }, [isCreateProductModalOpen, user?.activeStoreId]);
@@ -481,10 +478,10 @@ export const CreateProductModal = () => {
                     if (!user?.activeStoreId) return;
                     // Generar SKU secuencial: contar productos existentes + 1
                     try {
-                      const { count } = await supabase
-                        .from('products')
-                        .select('*', { count: 'exact', head: true })
-                        .eq('store_id', user.activeStoreId);
+                      // PILOT-007: contador por la puerta GET /api/catalog/products/count.
+                      const { count } = await apiFetch<{ count: number }>(
+                        `/api/catalog/products/count?storeId=${encodeURIComponent(user.activeStoreId)}`,
+                      );
                       const nextNum = (count ?? 0) + 1;
                       // Formato: PROD-0001, PROD-0002, etc.
                       const generatedSku = `PROD-${String(nextNum).padStart(4, '0')}`;
