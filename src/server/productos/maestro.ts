@@ -93,7 +93,7 @@ export async function searchMasterProducts(
 
 export async function findMasterBySku(
   ctx: ProductosCtx,
-  storeId: string,
+  storeId: string | null,
   sku: string,
 ): Promise<MasterProductRow | null> {
   // Fail-open ANTES de la validación estricta (contrato del hook original):

@@ -45,6 +45,13 @@
     "src/components/views/terminal/views/catalog/EditProductModal.tsx",
     "src/components/views/terminal/views/catalog/MasterIdentityEditModal.tsx",
     "src/components/views/terminal/views/catalog/CreateMasterProductModal.tsx",
-    "src/components/views/terminal/views/organizations/CatalogGovernanceSection.tsx"
+    "src/components/views/terminal/views/organizations/CatalogGovernanceSection.tsx",
+    "src/__tests__/server/productos-catalog-write-gateway.test.ts",
+    "src/__tests__/services/catalog-image-gc-compartida.test.ts",
+    "src/__tests__/hooks/useCreateProduct-tenant-rls.test.tsx",
+    "src/__tests__/hooks/useMasterCatalog-catalogo.test.tsx",
+    "src/__tests__/hooks/useMasterCatalog-catalogo-m002.test.tsx",
+    "src/__tests__/components/master-identity-edit-modal.test.tsx",
+    "src/__tests__/components/catalog-governance-wiring.test.tsx"
   ]
 }

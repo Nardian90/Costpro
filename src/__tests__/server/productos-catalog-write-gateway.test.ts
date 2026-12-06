@@ -413,6 +413,7 @@ describe('bulkAssignCategory — todas las filas accesibles', () => {
     });
 
     const result = await bulkAssignCategory(productosCtx(memberSession()), {
+      storeId: STORE_A,
       productIds: [PRODUCT_1],
       category: 'Ferretería',
     });
@@ -422,7 +423,7 @@ describe('bulkAssignCategory — todas las filas accesibles', () => {
 
   it('lote vacío → 400 ERR_VALIDATION', async () => {
     await expect(
-      bulkAssignCategory(productosCtx(memberSession()), { productIds: [], category: 'X' }),
+      bulkAssignCategory(productosCtx(memberSession()), { storeId: STORE_A, productIds: [], category: 'X' }),
     ).rejects.toMatchObject({ status: 400, code: 'ERR_VALIDATION' });
   });
 });
