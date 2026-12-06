@@ -6,7 +6,7 @@ import { useInventory } from '@/hooks/api/useInventory';
 import { useCatalogProductsInfinite, useCatalogProductsPage } from '@/hooks/api/useCatalogProducts';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { useAuthStore, useUIStore } from '@/store';
-import { supabase } from '@/lib/supabaseClient';
+import { apiFetch } from '@/lib/api-fetch';
 import { ChevronDown, AlertCircle, RefreshCw, Building2 } from 'lucide-react';
 // GESTIÓN-MAESTRO (2026-11-11): activación en esta tienda + identidad compartida.
 import { useActivateMasterProduct, useCatalogStoreLink, useIsCatalogGovernor, useProposeMasterChange, useUpdateMasterProduct } from '@/hooks/api/useMasterCatalog';
@@ -354,18 +354,17 @@ export default function CatalogView() {
     queryKey: ['product-variants-batch', productIds],
     queryFn: async () => {
       if (productIds.length === 0) return [];
-      // FIX-BUG: manejar error silenciosamente si la tabla no existe o RLS bloquea
-      const { data, error } = await supabase
-        .from('product_variants')
-        .select('*')
-        .in('product_id', productIds)
-        .eq('is_active', true);
-      if (error) {
-        // Tabla no existe o RLS bloquea — retornar vacío sin romper
-        console.warn('[CatalogView] product_variants query failed:', error.message);
+      // PILOT-007: lectura por la puerta GET /api/catalog/variants (la puerta
+      // preserva el FIX-BUG: ante error devuelve vacío sin romper).
+      try {
+        const { variants } = await apiFetch<{ variants: ProductVariant[] }>(
+          `/api/catalog/variants?productIds=${encodeURIComponent(productIds.join(','))}`,
+        );
+        return variants ?? [];
+      } catch (err) {
+        console.warn('[CatalogView] product_variants query failed:', err instanceof Error ? err.message : err);
         return [];
       }
-      return (data || []) as ProductVariant[];
     },
     enabled: productIds.length > 0,
     staleTime: 30 * 1000,
@@ -412,15 +411,15 @@ export default function CatalogView() {
     queryKey: ['catalog-categories', user?.activeStoreId],
     queryFn: async () => {
       if (!user?.activeStoreId) return [];
-      const { data, error } = await supabase
-        .from('products')
-        .select('category')
-        .eq('store_id', user.activeStoreId)
-        .not('category', 'is', null)
-        .neq('category', '');
-      if (error) return [];
-      const unique = Array.from(new Set(data.map(d => d.category).filter(Boolean))) as string[];
-      return unique.sort();
+      // PILOT-007: lectura por la puerta GET /api/catalog/products/categories.
+      try {
+        const { categories } = await apiFetch<{ categories: string[] }>(
+          `/api/catalog/products/categories?storeId=${encodeURIComponent(user.activeStoreId)}`,
+        );
+        return categories ?? [];
+      } catch {
+        return [];
+      }
     },
     enabled: !!user?.activeStoreId,
     staleTime: 60_000,
@@ -803,11 +802,11 @@ export default function CatalogView() {
     if (selectedIds.size === 0 || !category) return;
     const ids = Array.from(selectedIds);
     try {
-      const { error } = await supabase
-        .from('products')
-        .update({ category })
-        .in('id', ids);
-      if (error) throw error;
+      // PILOT-007: escritura masiva por la puerta POST /api/catalog/products/bulk-category.
+      await apiFetch('/api/catalog/products/bulk-category', {
+        method: 'POST',
+        body: JSON.stringify({ storeId: user?.activeStoreId, productIds: ids, category }),
+      });
       toast.success(`${ids.length} producto(s) asignados a "${category}"`);
       invalidateAndRefetch();
     } catch (err) {
@@ -821,11 +820,17 @@ export default function CatalogView() {
     if (selectedIds.size === 0) return;
     const ids = Array.from(selectedIds);
     try {
-      const { error } = await supabase
-        .from('products')
-        .update({ visible_en_tienda: visible })
-        .in('id', ids);
-      if (error) throw error;
+      // PILOT-007: reutiliza la puerta de visibilidad de PILOT-002
+      // (POST /api/inventory/stock/products/visibility/bulk — misma operación
+      // que ya usa InventoryView; antes este toggle escribía directo).
+      await apiFetch('/api/inventory/stock/products/visibility/bulk', {
+        method: 'POST',
+        body: JSON.stringify({
+          storeId: user?.activeStoreId,
+          productIds: ids,
+          flags: { visible_en_tienda: visible },
+        }),
+      });
       toast.success(`${ids.length} producto(s) ${visible ? 'visibles' : 'ocultos'} en tienda pública`);
       invalidateAndRefetch();
     } catch (err) {

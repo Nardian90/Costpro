@@ -34,7 +34,8 @@ import { useAuthStore } from '@/store';
 import { toast } from 'sonner';
 import { useDialogs } from '@/components/ui/dialogs';
 import { getSupabaseUrl } from '@/lib/utils';
-import { supabase } from '@/lib/supabaseClient';
+import { apiFetch } from '@/lib/api-fetch';
+import { compressImage } from '@/lib/image-compress';
 import {
   useConnectStoreCatalog,
   useDisconnectStoreCatalog,
@@ -302,9 +303,14 @@ export function CatalogGovernanceSection({ orgId, stores }: CatalogGovernanceSec
         <EditMasterIdentityDialog
           master={editing}
           onClose={() => setEditing(null)}
-          onSave={async changes => {
+          onSave={async (changes, opts) => {
             try {
-              const res = await updateMaster.mutateAsync({ masterId: editing.id, changes });
+              const res = await updateMaster.mutateAsync({
+                masterId: editing.id,
+                changes,
+                file: opts?.file ?? null,
+                naming: opts?.naming,
+              });
               const aplicados = (res as { applied?: Array<{ field: string }> }).applied ?? [];
               toast.success(aplicados.length > 0
                 ? `Identidad actualizada (${aplicados.map(a => a.field).join(', ')}) y propagada a las tiendas vinculadas`
@@ -330,7 +336,10 @@ function EditMasterIdentityDialog({
 }: {
   master: MasterProductOrgRow;
   onClose: () => void;
-  onSave: (changes: Record<string, string>) => Promise<void>;
+  onSave: (
+    changes: Record<string, string>,
+    opts?: { file?: Blob | null; naming?: 'master' | 'linked-product' },
+  ) => Promise<void>;
 }) {
   // CATÁLOGO-IDENTIDAD (2026-11-12): el SKU ya no es editable aquí — es
   // compartido e INMUTABLE tras la creación (ERR_SKU_IMMUTABLE en el
@@ -343,15 +352,13 @@ function EditMasterIdentityDialog({
   const [uploading, setUploading] = useState(false);
   const currentImage = getSupabaseUrl('product-images', master.image_path);
 
-  // Imágenes locales ya asociadas a este maestro (promoción de imagen compartida).
+  // Imágenes locales ya asociadas a este maestro (promoción de imagen compartida)
+  // — PILOT-007: lectura por la puerta GET /api/catalog/master/:id/linked-images.
   React.useEffect(() => {
     let alive = true;
-    supabase
-      .from('products')
-      .select('id, name, image_url, store_id')
-      .eq('master_product_id', master.id)
-      .limit(20)
-      .then(({ data }) => { if (alive) setLinked((data ?? []) as LinkedImageRow[]); });
+    apiFetch<{ linked: LinkedImageRow[] }>(`/api/catalog/master/${master.id}/linked-images`)
+      .then(({ linked }) => { if (alive) setLinked(linked ?? []); })
+      .catch(() => { if (alive) setLinked([]); });
     return () => { alive = false; };
   }, [master.id]);
 
@@ -361,21 +368,18 @@ function EditMasterIdentityDialog({
   );
 
   const handleUpload = async (file: File) => {
-    // La política de Storage exige filename prefijado con el UUID (36 chars) de
-    // un producto de una tienda accesible. Reutilizamos el id de un producto
-    // vinculado; sin filas vinculadas accesibles no se puede subir.
-    const base = (linked ?? []).find(p => !!p.id);
-    if (!base) {
+    // PILOT-007: subida + aplicación por la puerta (FormData). La estrategia
+    // de nombre del panel se PRESERVA (naming='linked-product': prefijo con el
+    // id de un producto vinculado — pasa la política de storage también con
+    // tienda desconectada). Sin filas vinculadas accesibles no se puede subir.
+    if (!(linked ?? []).some(p => !!p.id)) {
       toast.error('Activa primero el producto en una tienda para poder subir una imagen compartida.');
       return;
     }
-    const ext = (file.name.split('.').pop() || 'webp').toLowerCase();
-    const fileName = `${base.id}-${crypto.randomUUID()}.${ext}`;
     setUploading(true);
     try {
-      const { error: upErr } = await supabase.storage.from('product-images').upload(fileName, file, { cacheControl: 'public, max-age=31536000, immutable' });
-      if (upErr) throw upErr;
-      await onSave({ image_path: fileName });
+      const compressed = await compressImage(file);
+      await onSave({}, { file: compressed, naming: 'linked-product' });
     } catch (e) {
       toast.error(translateCatalogError(e instanceof Error ? e.message : 'Error al subir la imagen'));
     } finally {

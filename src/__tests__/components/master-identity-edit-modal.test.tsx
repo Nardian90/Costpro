@@ -148,6 +148,7 @@ describe('MasterIdentityEditModal — gobernador (aplicación inmediata)', () =>
     expect(updateMutate).toHaveBeenCalledWith({
       masterId: MASTER.id,
       changes: { name: 'Nombre nuevo compartido' },
+      file: null,
     });
     expect(proposeMutate).not.toHaveBeenCalled();
   });
@@ -164,6 +165,7 @@ describe('MasterIdentityEditModal — gobernador (aplicación inmediata)', () =>
     expect(updateMutate).toHaveBeenCalledWith({
       masterId: MASTER.id,
       changes: { name: 'Nombre combinado', description: 'Descripción combinada' },
+      file: null,
     });
   });
 
@@ -195,6 +197,7 @@ describe('MasterIdentityEditModal — gobernador (aplicación inmediata)', () =>
     expect(updateMutate).toHaveBeenCalledWith({
       masterId: MASTER.id,
       changes: { description: 'Nueva descripción compartida' },
+      file: null,
     });
     // El gobernador JAMÁS usa la cola de propuestas.
     expect(proposeMutate).not.toHaveBeenCalled();
@@ -224,6 +227,7 @@ describe('MasterIdentityEditModal — no gobernador (propuesta pendiente)', () =
     expect(proposeMutate).toHaveBeenCalledWith({
       masterId: MASTER.id,
       changes: { description: 'Descripción propuesta por la tienda' },
+      file: null,
     });
     expect(updateMutate).not.toHaveBeenCalled();
     // El aviso explica el flujo pendiente de aprobación.
@@ -241,6 +245,7 @@ describe('MasterIdentityEditModal — no gobernador (propuesta pendiente)', () =
     expect(proposeMutate).toHaveBeenCalledWith({
       masterId: MASTER.id,
       changes: { name: 'Nombre propuesto por tienda' },
+      file: null,
     });
   });
 });

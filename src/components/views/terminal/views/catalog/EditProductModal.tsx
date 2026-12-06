@@ -16,7 +16,6 @@ import { cn, getProductImageUrl } from '@/lib/utils';
 // Accessibility-Fix: helper para detectar campos faltantes del producto.
 import { getIncompleteReasons } from '@/lib/product-completeness';
 import { generateEAN13FromSKU } from '@/lib/barcode-utils';
-import { supabase } from '@/lib/supabaseClient';
 import { toast } from 'sonner';
 import type { Product, ProductVariant, ProductFCStatus, ProductOperationalClass } from '@/types';
 import { OPERATIONAL_CLASS_OPTIONS, operationalClassLabel, UNCLASSIFIED_LABEL } from '@/lib/product-operational-class';
@@ -118,24 +117,10 @@ export default function EditProductModal({
   // CatalogView.handleSaveEdit vía update_master_product / propose_master_
   // change). El servidor coacciona SKU/nombre al maestro (trigger
   // trg_products_master_identity_guard); esta UI refleja el contrato.
-  const [identityLocked, setIdentityLocked] = useState(false);
-  const productId = product?.id ?? null;
-  useEffect(() => {
-    let alive = true;
-    setIdentityLocked(false);
-    if (!productId) return;
-    supabase
-      .from('products')
-      .select('master_product_id')
-      .eq('id', productId)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (alive && data?.master_product_id) setIdentityLocked(true);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [productId]);
+  // PILOT-007: la fila del listado (get_products_for_pos) YA trae
+  // master_product_id — se usa la prop en lugar de una lectura directa
+  // redundante a products desde el navegador.
+  const identityLocked = !!product?.master_product_id;
 
   // CORRECCIÓN FUNCIONAL (2026-11-12) §2: el SKU es INMUTABLE después de la
   // creación del producto — en CUALQUIER interfaz (brief §8.7: «no existe esa

@@ -37,7 +37,6 @@ import { BaseModal } from '@/components/ui/BaseModal';
 import { Button } from '@/components/ui/button';
 import { PrimaryButton, SecondaryButton } from '@/components/ui/atomic';
 import { compressImage, validateImageFile } from '@/lib/image-compress';
-import { supabase } from '@/lib/supabaseClient';
 import {
   findMasterBySku,
   useActivateMasterProduct,
@@ -123,20 +122,6 @@ export const CreateMasterProductModal: React.FC<CreateMasterProductModalProps> =
     setImagePreview(null);
   }, [imagePreview]);
 
-  /** Sube la imagen al bucket product-images con el prefijo compartido del
-   *  maestro recién creado (política 20261112120000: master-{id}-…). */
-  const uploadSharedImage = useCallback(async (masterId: string): Promise<string> => {
-    if (!imageFile) throw new Error('Sin imagen seleccionada');
-    const compressed = await compressImage(imageFile);
-    const fileExt = (imageFile.name.split('.').pop() || 'webp').toLowerCase();
-    const fileName = `master-${masterId}-${crypto.randomUUID()}.${fileExt}`;
-    const { error: uploadError } = await supabase.storage
-      .from('product-images')
-      .upload(fileName, compressed, { cacheControl: 'public, max-age=31536000, immutable' });
-    if (uploadError) throw uploadError;
-    return fileName;
-  }, [imageFile]);
-
   const handleClose = useCallback(() => {
     if (isSaving || isUploadingImage) return;
     if (imagePreview && imagePreview.startsWith('blob:')) URL.revokeObjectURL(imagePreview);
@@ -219,20 +204,18 @@ export const CreateMasterProductModal: React.FC<CreateMasterProductModalProps> =
       // las tiendas vinculadas), no gobernador propone (aprobación posterior).
       if (imageFile && res.master_product_id) {
         setIsUploadingImage(true);
-        let uploadedFileName: string | null = null;
         try {
-          uploadedFileName = await uploadSharedImage(res.master_product_id);
+          // PILOT-007: la imagen comprimida viaja por la puerta (FormData) —
+          // subida + RPC gobernada JUNTAS server-side; si la RPC falla, la
+          // puerta elimina el archivo subido (sin huérfanos desde el cliente).
+          const compressed = await compressImage(imageFile);
           if (isGovernor) {
-            await updateMaster.mutateAsync({ masterId: res.master_product_id, changes: { image_path: uploadedFileName } });
+            await updateMaster.mutateAsync({ masterId: res.master_product_id, changes: {}, file: compressed });
           } else {
-            await proposeMaster.mutateAsync({ masterId: res.master_product_id, changes: { image_path: uploadedFileName } });
+            await proposeMaster.mutateAsync({ masterId: res.master_product_id, changes: {}, file: compressed });
           }
         } catch (imgError) {
-          // Sin aplicar: limpiar el archivo para no dejar huérfanos. El
-          // producto YA está creado — se informa y se continúa sin imagen.
-          if (uploadedFileName) {
-            try { await supabase.storage.from('product-images').remove([uploadedFileName]); } catch { /* best-effort */ }
-          }
+          // El producto YA está creado — se informa y se continúa sin imagen.
           const msg = imgError instanceof Error ? imgError.message : 'Error al guardar la imagen compartida';
           toast.warning(`Producto creado, pero la imagen no se pudo aplicar: ${translateCreateError(msg)}`);
         } finally {
@@ -251,7 +234,7 @@ export const CreateMasterProductModal: React.FC<CreateMasterProductModalProps> =
     } finally {
       setIsSaving(false);
     }
-  }, [storeId, sku, name, description, imageFile, createMaster, activateMaster, updateMaster, proposeMaster, uploadSharedImage, isGovernor, onClose, dialogs]);
+  }, [storeId, sku, name, description, imageFile, createMaster, activateMaster, updateMaster, proposeMaster, isGovernor, onClose, dialogs]);
 
   const saving = isSaving || isUploadingImage;
 

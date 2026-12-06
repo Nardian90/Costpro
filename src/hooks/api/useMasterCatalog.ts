@@ -1,20 +1,27 @@
 /**
- * useMasterCatalog — MISIÓN CATÁLOGO MAESTRO (PR 4).
+ * useMasterCatalog — MISIÓN CATÁLOGO MAESTRO (PR 4) · PILOT-007.
  *
  * Hooks de cliente para el catálogo maestro por organización. Toda escritura
  * pasa por las RPC certificadas (SECURITY DEFINER con guard en servidor);
  * el cliente nunca escribe las tablas del maestro directamente.
  *
- * RPCs usadas (migraciones 20261028112000/12100):
- *  - search_master_products(p_store_id, p_search, p_limit, p_offset)
- *  - activate_master_product(p_master_id, p_store_id)
- *  - connect_store_catalog / disconnect_store_catalog(p_store_id[, p_reason])
- *  - update_master_product(p_master_id, p_changes, p_origin_store_id)
- *  - propose_master_change / review_master_proposal
+ * PILOT-007 (Catalog Write Gateway): las llamadas PostgREST directas desde el
+ * navegador pasan por la puerta /api/catalog/** — la puerta invoca las MISMAS
+ * RPC con el JWT del usuario (guard en servidor intacto). QueryKeys,
+ * invalidaciones y staleTime PRESERVADOS.
+ *
+ * Operaciones (puerta → RPC):
+ *  - GET  /api/catalog/master            → search_master_products
+ *  - POST /api/catalog/master            → create_master_product
+ *  - POST /api/catalog/master/:id/activate → activate_master_product
+ *  - PATCH /api/catalog/master/:id       → update_master_product
+ *  - POST /api/catalog/master/:id/propose → propose_master_change
+ *  - POST /api/catalog/master/proposals/:id/review → review_master_proposal
+ *  - POST /api/catalog/store-link        → connect/disconnect_store_catalog
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ProductOperationalClass } from '@/types';
-import { supabase } from '@/lib/supabaseClient';
+import { apiFetch } from '@/lib/api-fetch';
 import { logger } from '@/lib/logger';
 
 export interface MasterProductRow {
@@ -60,16 +67,10 @@ export function useCatalogStoreLink(storeId?: string | null) {
     queryKey: ['catalog-store-link', storeId],
     queryFn: async (): Promise<CatalogStoreLink | null> => {
       if (!storeId) return null;
-      const { data, error } = await supabase
-        .from('catalog_store_links')
-        .select('id, tenant_id, store_id, status, connected_at, disconnected_at, reason')
-        .eq('store_id', storeId)
-        .maybeSingle();
-      if (error) {
-        logger.error('DATABASE', 'useCatalogStoreLink: fallo de lectura', { error: error.message });
-        throw error;
-      }
-      return (data as CatalogStoreLink) ?? null;
+      const { link } = await apiFetch<{ link: CatalogStoreLink | null }>(
+        `/api/catalog/store-link?storeId=${encodeURIComponent(storeId)}`,
+      );
+      return link ?? null;
     },
     enabled: !!storeId,
     staleTime: 30_000,
@@ -82,15 +83,10 @@ export function useSearchMasterProducts(storeId?: string | null, search = '', on
     queryKey: ['master-products', storeId, search, onlyAvailable],
     queryFn: async (): Promise<MasterProductRow[]> => {
       if (!storeId) return [];
-      const { data, error } = await supabase.rpc('search_master_products', {
-        p_store_id: storeId,
-        p_search: search,
-        p_limit: 200,
-        p_offset: 0,
-      });
-      if (error) throw error;
-      const rows = (data ?? []) as MasterProductRow[];
-      return onlyAvailable ? rows.filter(r => r.status === 'active' && !r.activated) : rows;
+      const { products } = await apiFetch<{ products: MasterProductRow[] }>(
+        `/api/catalog/master?storeId=${encodeURIComponent(storeId)}&search=${encodeURIComponent(search)}&onlyAvailable=${onlyAvailable ? 'true' : 'false'}`,
+      );
+      return products ?? [];
     },
     enabled: !!storeId,
     staleTime: 15_000,
@@ -123,14 +119,17 @@ export function useActivateMasterProduct(storeId?: string | null) {
       // CP-PRODUCT-COMMISSION-001 TAREA 1: sin clasificación explícita se
       // OMITE la clave — la RPC aplica su DEFAULT 'venta' (enviar null
       // explícito lo anularía y violaría el NOT NULL de 20261110090000).
-      const rpcArgs: Record<string, unknown> = {
-        p_master_id: masterId,
-        p_store_id: storeId,
-      };
-      if (operationalClass !== null) rpcArgs.p_operational_class = operationalClass;
-      const { data, error } = await supabase.rpc('activate_master_product', rpcArgs as any);
-      if (error) throw error;
-      return data as { status: string; already_active: boolean; product_id: string };
+      const result = await apiFetch<{ status: string; already_active: boolean; product_id: string }>(
+        `/api/catalog/master/${masterId}/activate`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            storeId,
+            ...(operationalClass !== null ? { operational_class: operationalClass } : {}),
+          }),
+        },
+      );
+      return result;
     },
     onSuccess: () => invalidateCatalog(qc),
   });
@@ -141,9 +140,10 @@ export function useConnectStoreCatalog() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (storeId: string) => {
-      const { data, error } = await supabase.rpc('connect_store_catalog', { p_store_id: storeId });
-      if (error) throw error;
-      return data as { status: string; already_connected?: boolean };
+      return await apiFetch<{ status: string; already_connected?: boolean }>('/api/catalog/store-link', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'connect', storeId }),
+      });
     },
     onSuccess: () => invalidateCatalog(qc),
   });
@@ -154,12 +154,10 @@ export function useDisconnectStoreCatalog() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ storeId, reason }: { storeId: string; reason?: string }) => {
-      const { data, error } = await supabase.rpc('disconnect_store_catalog', {
-        p_store_id: storeId,
-        p_reason: reason ?? '',
+      return await apiFetch<{ status: string }>('/api/catalog/store-link', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'disconnect', storeId, reason: reason ?? '' }),
       });
-      if (error) throw error;
-      return data as { status: string };
     },
     onSuccess: () => invalidateCatalog(qc),
   });
@@ -185,16 +183,10 @@ export function useMasterProductIdentity(masterId?: string | null, enabled = tru
     queryKey: ['master-product-identity', masterId],
     queryFn: async (): Promise<MasterIdentityData | null> => {
       if (!masterId) return null;
-      const { data, error } = await supabase
-        .from('master_products')
-        .select('id, sku, name, description, image_path')
-        .eq('id', masterId)
-        .maybeSingle();
-      if (error) {
-        logger.error('DATABASE', 'useMasterProductIdentity: fallo de lectura', { error: error.message });
-        throw error;
-      }
-      return (data as MasterIdentityData) ?? null;
+      const { identity } = await apiFetch<{ identity: MasterIdentityData | null }>(
+        `/api/catalog/master/${masterId}`,
+      );
+      return identity ?? null;
     },
     enabled: !!masterId && enabled,
     staleTime: 15_000,
@@ -218,18 +210,46 @@ export interface MasterChanges {
   is_service?: boolean;
 }
 
-/** Editar identidad compartida (gobernador) — propaga nombre/imagen y audita por campo. */
+/**
+ * Editar identidad compartida (gobernador) — propaga nombre/imagen y audita
+ * por campo. Con `file` (imagen comprimida del cliente) la subida y la
+ * aplicación corren JUNTAS en la puerta (FormData): un solo viaje, una sola
+ * llamada RPC, compensación del archivo subido server-side si la RPC falla.
+ * `naming='linked-product'` conserva la estrategia del panel de gobernanza
+ * (prefijo con el id de un producto vinculado, para tiendas desconectadas).
+ */
 export function useUpdateMasterProduct(originStoreId?: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ masterId, changes }: { masterId: string; changes: MasterChanges }) => {
-      const { data, error } = await supabase.rpc('update_master_product', {
-        p_master_id: masterId,
-        p_changes: changes,
-        p_origin_store_id: originStoreId ?? null,
-      });
-      if (error) throw error;
-      return data as { status: string; applied: Array<{ field: string; old: string | null; new: string | null }> };
+    mutationFn: async ({
+      masterId,
+      changes,
+      file,
+      naming,
+    }: {
+      masterId: string;
+      changes: MasterChanges;
+      file?: Blob | File | null;
+      naming?: 'master' | 'linked-product';
+    }) => {
+      if (file) {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('changes', JSON.stringify(changes));
+        if (originStoreId) form.append('originStoreId', originStoreId);
+        if (naming) form.append('naming', naming);
+        return await apiFetch<{ status: string; applied: Array<{ field: string; old: string | null; new: string | null }> }>(
+          `/api/catalog/master/${masterId}`,
+          { method: 'PATCH', body: form },
+        );
+      }
+      return await apiFetch<{ status: string; applied: Array<{ field: string; old: string | null; new: string | null }> }>(
+        `/api/catalog/master/${masterId}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ originStoreId: originStoreId ?? null, changes }),
+        },
+      );
     },
     onSuccess: () => invalidateCatalog(qc),
   });
@@ -239,15 +259,36 @@ export function useUpdateMasterProduct(originStoreId?: string | null) {
 export function useProposeMasterChange(originStoreId?: string | null) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ masterId, changes }: { masterId: string; changes: MasterChanges }) => {
+    mutationFn: async ({
+      masterId,
+      changes,
+      file,
+      naming,
+    }: {
+      masterId: string;
+      changes: MasterChanges;
+      file?: Blob | File | null;
+      naming?: 'master' | 'linked-product';
+    }) => {
       if (!originStoreId) throw new Error('Sin tienda de origen');
-      const { data, error } = await supabase.rpc('propose_master_change', {
-        p_master_id: masterId,
-        p_changes: changes,
-        p_origin_store_id: originStoreId,
-      });
-      if (error) throw error;
-      return data as { status: string; proposal_id: string };
+      if (file) {
+        const form = new FormData();
+        form.append('file', file);
+        form.append('changes', JSON.stringify(changes));
+        form.append('originStoreId', originStoreId);
+        if (naming) form.append('naming', naming);
+        return await apiFetch<{ status: string; proposal_id: string }>(
+          `/api/catalog/master/${masterId}/propose`,
+          { method: 'POST', body: form },
+        );
+      }
+      return await apiFetch<{ status: string; proposal_id: string }>(
+        `/api/catalog/master/${masterId}/propose`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ originStoreId, changes }),
+        },
+      );
     },
     onSuccess: () => invalidateCatalog(qc),
   });
@@ -269,14 +310,10 @@ export function useMasterProposals(tenantId?: string | null) {
     queryKey: ['master-proposals', tenantId],
     queryFn: async (): Promise<MasterProposal[]> => {
       if (!tenantId) return [];
-      const { data, error } = await supabase
-        .from('master_change_proposals')
-        .select('id, master_product_id, tenant_id, changes, status, review_note, created_at')
-        .eq('tenant_id', tenantId)
-        .order('created_at', { ascending: false })
-        .limit(50);
-      if (error) throw error;
-      return (data ?? []) as MasterProposal[];
+      const { proposals } = await apiFetch<{ proposals: MasterProposal[] }>(
+        `/api/catalog/master/proposals?tenantId=${encodeURIComponent(tenantId)}`,
+      );
+      return proposals ?? [];
     },
     enabled: !!tenantId,
     staleTime: 15_000,
@@ -288,13 +325,13 @@ export function useReviewMasterProposal() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ proposalId, decision, note }: { proposalId: string; decision: 'approved' | 'rejected'; note?: string }) => {
-      const { data, error } = await supabase.rpc('review_master_proposal', {
-        p_proposal_id: proposalId,
-        p_decision: decision,
-        p_note: note ?? '',
-      });
-      if (error) throw error;
-      return data as { status: string; decision?: string };
+      return await apiFetch<{ status: string; decision?: string }>(
+        `/api/catalog/master/proposals/${proposalId}/review`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ decision, note: note ?? '' }),
+        },
+      );
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['master-proposals'] });
@@ -317,15 +354,10 @@ export function useOrgCatalogLinks(tenantId?: string | null) {
     queryKey: ['catalog-org-links', tenantId],
     queryFn: async (): Promise<CatalogStoreLink[]> => {
       if (!tenantId) return [];
-      const { data, error } = await supabase
-        .from('catalog_store_links')
-        .select('id, tenant_id, store_id, status, connected_at, disconnected_at, reason')
-        .eq('tenant_id', tenantId);
-      if (error) {
-        logger.error('DATABASE', 'useOrgCatalogLinks: fallo de lectura', { error: error.message });
-        throw error;
-      }
-      return (data ?? []) as CatalogStoreLink[];
+      const { links } = await apiFetch<{ links: CatalogStoreLink[] }>(
+        `/api/catalog/org-links?tenantId=${encodeURIComponent(tenantId)}`,
+      );
+      return links ?? [];
     },
     enabled: !!tenantId,
     staleTime: 15_000,
@@ -340,20 +372,11 @@ export function useOrgMasterProducts(tenantId?: string | null, search = '') {
     queryKey: ['master-products-org', tenantId, search],
     queryFn: async (): Promise<MasterProductOrgRow[]> => {
       if (!tenantId) return [];
-      let q = supabase
-        .from('master_products')
-        .select('id, sku, name, image_path, barcode, unit_of_measure, is_service, status, created_at')
-        .eq('tenant_id', tenantId)
-        .order('sku')
-        .limit(200);
       const clean = (search || '').trim();
-      if (clean) q = q.or(`sku.ilike.${clean}*,name.ilike.%${clean}%`);
-      const { data, error } = await q;
-      if (error) {
-        logger.error('DATABASE', 'useOrgMasterProducts: fallo de lectura', { error: error.message });
-        throw error;
-      }
-      return (data ?? []) as MasterProductOrgRow[];
+      const { products } = await apiFetch<{ products: MasterProductOrgRow[] }>(
+        `/api/catalog/master-products-org?tenantId=${encodeURIComponent(tenantId)}&search=${encodeURIComponent(clean)}`,
+      );
+      return products ?? [];
     },
     enabled: !!tenantId,
     staleTime: 15_000,
@@ -367,12 +390,14 @@ export function useIsCatalogGovernor(tenantId?: string | null, userId?: string |
     queryKey: ['catalog-governor', tenantId, userId],
     queryFn: async (): Promise<boolean> => {
       if (!tenantId || !userId) return false;
-      const { data, error } = await supabase.rpc('is_catalog_governor', {
-        p_tenant_id: tenantId,
-        p_user_id: userId,
-      });
-      if (error) return false; // fail-closed: sin capacidad no hay acciones de gobierno
-      return data === true;
+      try {
+        const { governor } = await apiFetch<{ governor: boolean }>(
+          `/api/catalog/is-governor?tenantId=${encodeURIComponent(tenantId)}`,
+        );
+        return governor === true;
+      } catch {
+        return false; // fail-closed: sin capacidad no hay acciones de gobierno
+      }
     },
     enabled: !!tenantId && !!userId,
     staleTime: 30_000,
@@ -414,31 +439,34 @@ export function useCreateMasterProduct(storeId?: string | null) {
   return useMutation({
     mutationFn: async (payload: CreateMasterProductPayload) => {
       if (!storeId) throw new Error('Sin tienda activa');
-      const { data, error } = await supabase.rpc('create_master_product', {
-        p_store_id: storeId,
-        p_sku: payload.sku,
-        p_name: payload.name,
-        p_description: payload.description ?? null,
-        p_image_path: null,
-        p_barcode: payload.barcode ?? null,
-        p_barcode_type: payload.barcode_type ?? null,
-        p_unit_of_measure: payload.unit_of_measure || 'unidad',
-        p_is_service: payload.is_service === true,
-        // CP-OPERATIONAL-CLASS-002 §6 (misma transacción) + TAREA 1
-        // (CP-PRODUCT-COMMISSION-001): sin clasificación explícita se omite
-        // la clave — la RPC aplica su DEFAULT 'venta'.
-        ...(payload.operational_class ? { p_operational_class: payload.operational_class } : {}),
-        p_local: {
-          price: payload.local?.price != null ? String(payload.local.price) : '',
-          price_currency: payload.local?.price_currency || 'CUP',
-          cost_price: payload.local?.cost_price != null ? String(payload.local.cost_price) : '',
-          min_stock: payload.local?.min_stock != null ? String(payload.local.min_stock) : '',
-          category: payload.local?.category || '',
-          supplier: payload.local?.supplier || '',
+      // La puerta construye los argumentos de la MISMA RPC transaccional
+      // create_master_product (maestro + fila local atómicos; sin
+      // clasificación explícita se omite la clave — DEFAULT 'venta').
+      return await apiFetch<{ status: string; master_product_id: string; product_id: string; sku: string }>(
+        '/api/catalog/master',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            storeId,
+            sku: payload.sku,
+            name: payload.name,
+            description: payload.description ?? null,
+            barcode: payload.barcode ?? null,
+            barcode_type: payload.barcode_type ?? null,
+            unit_of_measure: payload.unit_of_measure || 'unidad',
+            is_service: payload.is_service === true,
+            ...(payload.operational_class ? { operational_class: payload.operational_class } : {}),
+            local: {
+              price: payload.local?.price ?? null,
+              price_currency: payload.local?.price_currency || 'CUP',
+              cost_price: payload.local?.cost_price ?? null,
+              min_stock: payload.local?.min_stock ?? null,
+              category: payload.local?.category || '',
+              supplier: payload.local?.supplier || '',
+            },
+          }),
         },
-      });
-      if (error) throw error;
-      return data as { status: string; master_product_id: string; product_id: string; sku: string };
+      );
     },
     onSuccess: () => invalidateCatalog(qc),
   });
@@ -455,16 +483,11 @@ export async function findMasterBySku(storeId: string | null | undefined, sku: s
   const cleanSku = (sku || '').trim();
   if (!storeId || !cleanSku) return null;
   try {
-    const { data, error } = await supabase.rpc('search_master_products', {
-      p_store_id: storeId,
-      p_search: cleanSku,
-      p_limit: 10,
-      p_offset: 0,
-    });
-    if (error) return null; // p.ej. ERR_STORE_NOT_CONNECTED → tienda no conectada
-    const exact = ((data ?? []) as MasterProductRow[]).find(r => r.sku.toLowerCase() === cleanSku.toLowerCase());
-    return exact ?? null;
+    const { master } = await apiFetch<{ master: MasterProductRow | null }>(
+      `/api/catalog/master/by-sku?storeId=${encodeURIComponent(storeId)}&sku=${encodeURIComponent(cleanSku)}`,
+    );
+    return master ?? null;
   } catch {
-    return null;
+    return null; // p.ej. ERR_STORE_NOT_CONNECTED → tienda no conectada
   }
 }
