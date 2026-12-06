@@ -8,6 +8,8 @@
  * en flujo). Sin PII: nada de credenciales ni datos de usuarios.
  *
  * Puntos cubiertos (misión §12.1-14):
+ *  0. CONSISTENCIA-005: el menú superior está en la primera pantalla y navega
+ *     desde ella (un solo menú, sin duplicación).
  *  1. Primera presentación: solo modelo 3D + Iniciar + Conocer.
  *  2. Ausencia del texto comercial en el primer viewport.
  *  3. Iniciar abre el flujo de autenticación existente (modal de login real).
@@ -58,6 +60,25 @@ async function scrollToTarget(page: import('@playwright/test').Page, getTarget: 
 }
 
 test.describe('ADN-LANDING-LOCK-002 · primera presentación minimalista', () => {
+  /* CONSISTENCIA-005 (§2): el menú superior es el MISMO componente en toda la
+     experiencia — presente desde la primera pantalla y funcional DESDE ella. */
+  test('0 · el menú superior está en la primera pantalla y navega desde ella (sin scroll previo)', async ({ page }) => {
+    await waitForLanding(page);
+    // El header canónico existe y es alcanzable SIN desplazarse
+    const nav = page.locator('nav[aria-label="Navegación principal"]');
+    await expect(nav).toBeVisible();
+    await expect(nav.getByTestId('nav-novedades')).toBeVisible();
+    await expect(nav.getByRole('button', { name: 'Iniciar en ADNegocio' })).toBeVisible();
+    // Navegación REAL desde la primera pantalla: Funcionalidades, sin scroll previo
+    await nav.locator('a[href="#features"]').click();
+    const section = page.locator('#features').first();
+    await expect(section).toBeVisible({ timeout: 20000 });
+    await expect(page).toHaveURL(/#features$/);
+    // y el header sigue presente sobre la escena destino (un solo menú, no duplicado)
+    await expect(nav).toBeVisible();
+    await expect(nav.locator('a[href="#features"]')).toHaveCount(1); // sin duplicación del menú
+  });
+
   test('1-2 · solo 3D + Iniciar + Conocer; la frase comercial NO está en el primer viewport', async ({ page }) => {
     await waitForLanding(page);
     await expect(page.getByTestId('hero-iniciar')).toBeVisible();

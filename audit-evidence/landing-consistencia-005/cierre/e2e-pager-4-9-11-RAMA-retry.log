@@ -1,0 +1,84 @@
+◇ injected env (22) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+◇ injected env (0) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+◇ injected env (0) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+[global-setup] destino validado por el guard de aislamiento (CP-INFRA-011)
+[run-env] Run aislado provisionado — runId=E2E-20261205-AD3E03 tenant=0ad113e0… admin=e2e-e2e20261205ad3e03-adm@costpro.test (id 17a441f3…) pilotA=a6816a15… pilotB=0ca7db6a…
+
+Running 3 tests using 1 worker
+
+(node:5978) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+
+[1/3] [core] › e2e/landing-pager.spec.ts:110:3 › ADN-LANDING-HERO-AND-PAGER-FIX-004 — paginador lateral (escritorio, escenario ADN-006) › 4. el punto activo se sincroniza al hacer scroll manual (rueda real)
+[2/3] [core] › e2e/landing-pager.spec.ts:216:3 › ADN-LANDING-TRUE-FULLPAGE-EXPERIENCE-006 — escenario persistente › 9. los 5 dots son clicables y el contador avanza capítulo a capítulo
+  1) [core] › e2e/landing-pager.spec.ts:216:3 › ADN-LANDING-TRUE-FULLPAGE-EXPERIENCE-006 — escenario persistente › 9. los 5 dots son clicables y el contador avanza capítulo a capítulo 
+
+    Test timeout of 60000ms exceeded.
+
+    Error: locator.click: Test timeout of 60000ms exceeded.
+    Call log:
+      - waiting for locator('div.fixed.right-3 button').nth(1)
+
+
+      217 |     await openLanding(page);
+      218 |     for (let idx = 1; idx < 5; idx++) {
+    > 219 |       await page.locator('div.fixed.right-3 button').nth(idx).click();
+          |                                                               ^
+      220 |       await expect
+      221 |         .poll(() => activeDotIndex(page), { timeout: 10000, intervals: [250, 400, 600] })
+      222 |         .toBe(idx);
+        at /home/z/my-project/Costpro/e2e/landing-pager.spec.ts:219:63
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/landing-pager-ADN-LANDING--80c5a--avanza-capítulo-a-capítulo-core/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/landing-pager-ADN-LANDING--80c5a--avanza-capítulo-a-capítulo-core/error-context.md
+
+
+(node:6103) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+[3/3] [core] › e2e/landing-pager.spec.ts:241:3 › ADN-LANDING-TRUE-FULLPAGE-EXPERIENCE-006 — escenario persistente › 11. la barra nativa está oculta visualmente y el scroll nativo sigue vivo
+  2) [core] › e2e/landing-pager.spec.ts:241:3 › ADN-LANDING-TRUE-FULLPAGE-EXPERIENCE-006 — escenario persistente › 11. la barra nativa está oculta visualmente y el scroll nativo sigue vivo 
+
+    Error: la rueda sigue desplazando el documento
+
+    expect(received).toBeGreaterThan(expected)
+
+    Expected: > 400
+    Received:   0
+
+      251 |     await page.waitForTimeout(900);
+      252 |     const y = await page.evaluate(() => window.scrollY);
+    > 253 |     expect(y, 'la rueda sigue desplazando el documento').toBeGreaterThan(400);
+          |                                                          ^
+      254 |   });
+      255 |
+      256 |   test('12. reduced-motion: sin escenario cinematográfico (flujo nativo) y todo alcanzable', async ({ page }) => {
+        at /home/z/my-project/Costpro/e2e/landing-pager.spec.ts:253:58
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/landing-pager-ADN-LANDING--4d2b1-el-scroll-nativo-sigue-vivo-core/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/landing-pager-ADN-LANDING--4d2b1-el-scroll-nativo-sigue-vivo-core/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/landing-pager-ADN-LANDING--4d2b1-el-scroll-nativo-sigue-vivo-core/error-context.md
+
+
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+[run-env] Barrido residual del run: 0 tiendas, 4 usuarios
+[run-env] Teardown del run E2E-20261205-AD3E03 completado — stores del run HARD-deleted, usuarios del run eliminados de Auth (net zero).
+[global-teardown] Guardrail PASS — net delta = 0
+  2 failed
+    [core] › e2e/landing-pager.spec.ts:216:3 › ADN-LANDING-TRUE-FULLPAGE-EXPERIENCE-006 — escenario persistente › 9. los 5 dots son clicables y el contador avanza capítulo a capítulo 
+    [core] › e2e/landing-pager.spec.ts:241:3 › ADN-LANDING-TRUE-FULLPAGE-EXPERIENCE-006 — escenario persistente › 11. la barra nativa está oculta visualmente y el scroll nativo sigue vivo 
+  1 passed (4.9m)

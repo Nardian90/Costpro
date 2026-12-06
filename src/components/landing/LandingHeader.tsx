@@ -12,6 +12,14 @@
  * chrome persistente de TODO el recorrido (no del hero), vive en la raíz de
  * LandingPage, fuera de cualquier escena.
  *
+ * MISIÓN ADN-LANDING-CONSISTENCIA-005 (§2): el header está SIEMPRE visible —
+ * incluida la primera pantalla. La navegación canónica (Novedades /
+ * Funcionalidades / Plataforma / Ayuda + Iniciar) acompaña desde el primer
+ * pantallazo EXACTAMENTE igual que en el resto del recorrido (decisión del
+ * propietario, revierte el ocultamiento de LOCK-002 §3.1/§5). La identidad
+ * visual se conserva: transparente sobre el hero y con blur al desplazarse
+ * (ADN-BRAND-HERO-REFINEMENT-002).
+ *
  * Marca ÚNICA con el MISMO tratamiento del menú lateral autenticado
  * (ADN-LANDING-FINAL-POLISH-003 §3): wordmark «ADN» verde + «egocio» blanco,
  * bold tracking-tight — nunca un icono genérico.
@@ -24,6 +32,7 @@ import { motion } from 'framer-motion';
 import { useReducedMotion } from 'framer-motion';
 import { entrarACostpro } from '@/lib/auth-recovery';
 import { BrandWordmark } from '@/components/landing/BrandWordmark';
+import LandingCta from '@/components/landing/LandingCta';
 
 export interface LandingHeaderProps {
   showMobileNav: boolean;
@@ -35,10 +44,6 @@ export interface LandingHeaderProps {
      escenario pineado del modo cine): delega en el orquestador, que resuelve
      gotoChapter (cine) o scrollIntoView por id (flujo) y mantiene el hash. */
   onNavigate?: (sectionIdx: number) => void;
-  /* ADN-LANDING-LOCK-002 (§3.1/§5): la navegación principal NO aparece en la
-     primera presentación minimalista — entra con una transición suave a partir
-     de la segunda presentación. */
-  visible?: boolean;
 }
 
 /* Índice canónico de cada ancla (data.ts sectionIds:
@@ -57,7 +62,6 @@ export default function LandingHeader({
   setShowLoginModal,
   setLoginDefaultTab,
   onNavigate,
-  visible = true,
 }: LandingHeaderProps) {
   const reduceMotion = useReducedMotion();
   const [navScrolled, setNavScrolled] = React.useState(false);
@@ -105,9 +109,6 @@ export default function LandingHeader({
         navScrolled
           ? 'bg-[#05070A]/85 backdrop-blur-md border-b border-white/[0.06] shadow-[0_1px_0_rgba(255,255,255,0.02)]'
           : 'bg-transparent border-b border-transparent'
-      } ${
-        /* ADN-LANDING-LOCK-002: invisible en la primera presentación minimalista */
-        visible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-full pointer-events-none'
       }`}
       aria-label="Navegación principal"
     >
@@ -174,15 +175,17 @@ export default function LandingHeader({
       <div className="flex items-center gap-2">
         {/* Iniciar — ÚNICA acción de autenticación del landing (misión
             FINAL-POLISH-004 §4/§7: una denominación coherente con el hero —
-            el header ya no compite con «Acceder»/«Entrar»). */}
-        <button
-          type="button"
+            el header ya no compite con «Acceder»/«Entrar»). CONSISTENCIA-005:
+            mismo sistema LandingCta que el hero y el resto del landing. */}
+        <LandingCta
+          variant="primary"
+          size="sm"
+          ariaLabel="Iniciar en ADNegocio"
           onClick={handleEntrar}
-          className="hidden sm:inline-flex items-center min-h-[38px] px-5 rounded-full bg-[#22c55e] text-[#05070A] text-[13px] font-bold tracking-tight transition-all hover:bg-[#4ade80] hover:-translate-y-px motion-reduce:transform-none active:bg-[#16a34a] shadow-[0_6px_20px_rgba(34,197,94,0.22)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070A]"
-          aria-label="Iniciar en ADNegocio"
+          className="hidden sm:inline-flex"
         >
           Iniciar
-        </button>
+        </LandingCta>
         {/* Mobile hamburger (abre el drawer de navegación único) */}
         <button
           type="button"

@@ -3,6 +3,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { fadeUp } from './animations';
+import LandingCta from './LandingCta';
 import { enterFichaDeCosto } from '@/lib/fcEntry';
 
 /**
@@ -184,17 +185,18 @@ export default function FeaturesSection({
               resolución oficial con tu cuenta de Google o como invitado.
             </p>
           </div>
-          <a
+          <LandingCta
             href="/fc/"
+            size="md"
+            ariaLabel="Crear una ficha de costo gratis"
+            className="shrink-0"
             onClick={(e) => {
               e.preventDefault();
               enterFichaDeCosto(() => window.dispatchEvent(new CustomEvent('open-login')));
             }}
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full bg-[#22c55e] px-6 text-sm font-bold text-[#05070A] transition-all hover:bg-[#4ade80] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22c55e]/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05070A]"
-            aria-label="Crear una ficha de costo gratis"
           >
             Crear ficha gratis
-          </a>
+          </LandingCta>
         </motion.div>
 
       </div>
