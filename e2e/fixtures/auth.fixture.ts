@@ -19,6 +19,8 @@
  * Los specs que firman sesión propia al arrancar son inmunes. Este helper
  * proporciona tokens frescos verificados con re-sign-in ante 401.
  */
+import { signInWithRetry } from './signin-retry';
+
 const freshCache: Record<'user' | 'admin', { token: string; ts: number }> = {
   user: { token: '', ts: 0 },
   admin: { token: '', ts: 0 },
@@ -36,17 +38,35 @@ export async function freshAuthHeaders(role: 'user' | 'admin' = 'user'): Promise
     const pass = role === 'admin'
       ? (process.env.E2E_ADMIN_PASS || 'costpro123')
       : (process.env.E2E_USER_PASS || 'demo123');
-    const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-      method: 'POST',
-      headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password: pass }),
+    // PILOT-007 · Línea C — reintentos ACOTADOS con clasificación (deuda de
+    // PILOT-006): transitorios (5xx/red/invalid_credentials del PR #1738) se
+    // reintegran; permanentes fallan ya. En el run AISLADO (usuarios del run
+    // garantizados por run-env) un fallo agotado LANZA en vez de devolver
+    // null — antes el flake se convertía en skip silencioso del test.
+    const result = await signInWithRetry({
+      supabaseUrl: SUPABASE_URL,
+      anonKey: ANON_KEY,
+      email,
+      password: pass,
+      context: `auth.fixture.freshAuthHeaders(${role})`,
     });
-    if (!res.ok) return null;
-    const data = await res.json();
-    freshCache[role] = { token: data.access_token, ts: Date.now() };
+    if (!result.ok || !result.session) {
+      const isIsolated = process.env.E2E_ISOLATION === '1';
+      const detail = `[${result.failure?.kind ?? '?'} · ${result.failure?.code ?? ''}] ${result.failure?.message ?? ''}`;
+      if (isIsolated && result.failure?.kind === 'transient') {
+        // Flake de infraestructura agotado: NO enmascarar como skip.
+        throw new Error(
+          `freshAuthHeaders(${role}): sign-in agotado tras ${result.attempts} intentos — ${detail}`,
+        );
+      }
+      // Entorno sin el usuario (p.ej. local sin run) → null preserva el skip.
+      console.error(`[auth.fixture] freshAuthHeaders(${role}) falló (${detail}) — devolviendo null (skip path)`);
+      return null;
+    }
+    freshCache[role] = { token: result.session.access_token, ts: Date.now() };
     // También refrescar la env para los helpers que la leen
-    if (role === 'admin') process.env.E2E_TEST_ADMIN_TOKEN = data.access_token;
-    else process.env.E2E_TEST_USER_TOKEN = data.access_token;
+    if (role === 'admin') process.env.E2E_TEST_ADMIN_TOKEN = result.session.access_token;
+    else process.env.E2E_TEST_USER_TOKEN = result.session.access_token;
   }
   const token = freshCache[role].token;
   if (!token) return null;

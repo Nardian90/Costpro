@@ -25,6 +25,9 @@
  * Tienda sintética equivalente a Puertopadre: `E2E80 <runId> PUERTOPADRE <suf>`
  * (nunca la tienda real de producción). Ejecutar con:
  *   E2E_STORE_FIXTURE_MODE=create bunx playwright test --project=core e2e/warehouse-material-request.spec.ts
+ *   (PILOT-007: integrado al filtro CI del workflow e2e-isolated — usa tienda
+ *    EFÍMERA propia {ephemeral:true} también en modo reuse, sin tocar la
+ *    paridad A/B de los pilotos; fail-closed fuera del run aislado.)
  * ============================================================================
  */
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
@@ -56,7 +59,11 @@ test.beforeAll(async ({ playwright }) => {
   adminId = admin.userId;
   // Tienda sintética "Puertopadre" SOLO dentro del proyecto aislado (nunca la
   // real de producción). El nombre lleva el patrón E2E80 → higiene garantizada.
-  store = await createTestStore(api, adminToken, 'PUERTOPADRE');
+  // PILOT-007 · Línea C — {ephemeral:true}: tienda PROPIA del spec también en
+  // modo reuse (CI): sin consumir slots del alternador A/B de pilotos (el
+  // desplazamiento de paridad rompe specs posteriores — hallazgo PILOT-003).
+  // Fail-closed: exige run aislado.
+  store = await createTestStore(api, adminToken, 'PUERTOPADRE', { ephemeral: true });
   await sb.update('profiles', `id=eq.${adminId}`, { active_store_id: store.id });
 
   // Productos sintéticos del dato 5 (descripción/código/UM los snapshot-ea el servidor).
@@ -101,7 +108,7 @@ test.afterAll(async () => {
     if (productos.length) await cleanupProducts(store.id, productos.map(p => p.id));
   } catch { /* best-effort */ }
   try {
-    if (store?.id) await deleteTestStore(api, adminToken, store.id);
+    if (store?.id) await deleteTestStore(api, adminToken, store.id, { ephemeral: true });
   } catch { /* el teardown del run hace el barrido final por tenant */ }
   await api?.dispose().catch(() => {});
 });

@@ -21,6 +21,7 @@
  */
 import { type Page } from '@playwright/test';
 import { PILOT_A_NAME, PILOT_B_NAME, getPilotEnv, type PilotEnv } from './pilot-env';
+import { signInWithRetry } from './signin-retry';
 import { getRunId, getRunTenantId, isIsolatedRun } from './run-env';
 import { hardDeleteTestStore } from './hard-cleanup';
 import { isProtectedStore } from './protected-resources';
@@ -150,21 +151,34 @@ export function testSuffix(): string {
 
 export interface Session { token: string; userId: string; email: string; refreshToken?: string; }
 
-/** Inicia sesión real contra Supabase Auth (password grant) */
+/**
+ * Inicia sesión real contra Supabase Auth (password grant).
+ *
+ * PILOT-007 · Línea C — REINTENTOS ACOTADOS con clasificación de errores
+ * (deuda de PILOT-006): solo se reintentan los fallos demostrablemente
+ * TRANSITORIOS (HTTP 5xx, red, 400 invalid_credentials del flake PR #1738);
+ * los PERMANENTES (usuario inexistente/baneado, validación, 429) fallan
+ * inmediatamente con diagnóstico. Máx. 3 intentos · backoff 500/1500ms.
+ * Los tests NUNCA se reintentan completos — solo esta operación.
+ */
 export async function signIn(email: string, password: string): Promise<Session> {
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-    method: 'POST',
-    headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
+  const result = await signInWithRetry({
+    supabaseUrl: SUPABASE_URL,
+    anonKey: ANON_KEY,
+    email,
+    password,
+    context: 'session.fixture.signIn',
   });
-  if (!res.ok) {
-    throw new Error(`signIn falló para ${email}: ${res.status} ${await res.text()}`);
+  if (!result.ok || !result.session) {
+    throw new Error(
+      `signIn falló para ${email} tras ${result.attempts} intento(s) ` +
+      `[${result.failure?.kind ?? 'desconocido'} · ${result.failure?.code ?? ''}]: ${result.failure?.message ?? 'sin respuesta'}`,
+    );
   }
-  const data = await res.json();
   // SEC-TS-10: conservar el refresh_token REAL para que la sesión inyectada
-  // en el browser pueda auto-sanarse vía supabase-js si el access_token es
+  // en el browser pueda auto-sanearse vía supabase-js si el access_token es
   // revocado a mitad de corrida (signOut global de un spec UI previo).
-  return { token: data.access_token, userId: data.user.id, email, refreshToken: data.refresh_token };
+  return { token: result.session.access_token, userId: result.session.user_id, email, refreshToken: result.session.refresh_token };
 }
 
 /** Headers para llamadas API autenticadas (Bearer + Origin para CSRF) */
@@ -297,12 +311,32 @@ export interface TestStore { id: string; name: string; slug: string; }
  * create_store_with_membership → membership admin automática).
  * Cleanup en modo create: hard delete vía DELETE /api/stores en afterAll.
  */
+export interface CreateTestStoreOpts {
+  /**
+   * PILOT-007 · Línea C — tienda EFÍMERA propia del spec (modo reuse incluido).
+   * Para specs que necesitan SU tienda sin consumir slots del alternador
+   * A/B (el desplazamiento de paridad rompe specs posteriores — PILOT-003).
+   * Fail-closed: SOLO en run aislado (E2E_ISOLATION=1) — nunca contra la BD
+   * compartida. En modo create ya es el comportamiento por defecto.
+   */
+  ephemeral?: boolean;
+}
+
 export async function createTestStore(
   request: import('@playwright/test').APIRequestContext,
   adminToken: string,
   label: string,
+  opts?: CreateTestStoreOpts,
 ): Promise<TestStore> {
-  if (STORE_FIXTURE_MODE === 'reuse') {
+  if (opts?.ephemeral && STORE_FIXTURE_MODE === 'reuse') {
+    if (!isIsolatedRun()) {
+      throw new Error(
+        '[fixture:ephemeral] createTestStore({ephemeral:true}) exige run AISLADO (E2E_ISOLATION=1) — ' +
+          'fail-closed: nunca se crean tiendas contra la BD compartida.',
+      );
+    }
+    // Caer al flujo de creación real (abajo) sin tocar el alternador.
+  } else if (STORE_FIXTURE_MODE === 'reuse') {
     const pilot = await getReusePilotEnv();
     const pick = reuseAlternate++ % 2 === 0 ? pilot.storeA : pilot.storeB;
     // Fail-closed: si la gobernanza de protegidos rotara y el piloto dejara
@@ -571,8 +605,10 @@ export async function deleteTestStore(
   request: import('@playwright/test').APIRequestContext,
   adminToken: string,
   storeId: string,
+  opts?: { ephemeral?: boolean },
 ): Promise<void> {
-  if (STORE_FIXTURE_MODE === 'reuse') {
+  // PILOT-007: la tienda efímera del spec se borra SIEMPRE (higiene propia).
+  if (!opts?.ephemeral && STORE_FIXTURE_MODE === 'reuse') {
     console.log(`[fixture:reuse] deleteTestStore(${storeId}) → no-op (tienda piloto persistente, gobernanza protegida)`);
     return;
   }

@@ -38,6 +38,7 @@ import { config as loadEnv } from 'dotenv';
 import { getPilotEnv } from './fixtures/pilot-env';
 import { isIsolatedRun, provisionRunEnv } from './fixtures/run-env';
 import { assertIsolatedDb } from './fixtures/assert-isolated-db';
+import { signInWithRetry } from './fixtures/signin-retry';
 
 loadEnv({ path: './.env' });
 
@@ -61,16 +62,22 @@ export interface SupabaseSession {
 }
 
 async function supabaseSignIn(email: string, password: string): Promise<SupabaseSession> {
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-    method: 'POST',
-    headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
+  // PILOT-007 · Línea C — reintentos acotados con clasificación (deuda de
+  // PILOT-006; mismo tratamiento que session.fixture/auth.fixture/run-env).
+  const result = await signInWithRetry({
+    supabaseUrl: SUPABASE_URL,
+    anonKey: ANON_KEY,
+    email,
+    password,
+    context: 'global-setup.supabaseSignIn',
   });
-  if (!res.ok) {
-    throw new Error(`[global-setup] Login falló para ${email}: ${res.status} ${await res.text()}`);
+  if (!result.ok || !result.session) {
+    throw new Error(
+      `[global-setup] Login falló para ${email} tras ${result.attempts} intento(s) ` +
+      `[${result.failure?.kind ?? '?'} · ${result.failure?.code ?? ''}]: ${result.failure?.message ?? ''}`,
+    );
   }
-  const data = await res.json();
-  return { token: data.access_token, userId: data.user.id, email };
+  return { token: result.session.access_token, userId: result.session.user_id, email };
 }
 
 export default async function globalSetup(): Promise<void> {
