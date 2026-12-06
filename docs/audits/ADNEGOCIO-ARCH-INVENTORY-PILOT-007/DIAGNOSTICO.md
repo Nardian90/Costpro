@@ -455,3 +455,196 @@ condiciones siguientes:
 operaciones» está CUMPLIDA para los dominios operativos críticos**; los
 dominios restantes tienen deuda clasificada, sin escrituras críticas
 desprotegidas (RLS + RPC certificadas en todos los casos).
+
+---
+
+## 7. CERTIFICACIÓN POST-MERGE Y CIERRE (sesión 3 — continuación 06/12/2026)
+
+> Continúa desde la interrupción exacta de la sesión 2: «la migración del
+> Catálogo se reportó aplicada en CostproBD; las sondas fallaron por falta de
+> casts explícitos de arrays». Los datos históricos de §1–§6 se PRESERVAN
+> (medidos sobre la rama/estado de entonces); esta sección certifica sobre el
+> `main` real fusionado. Bitácora completa: `WORKLOG.md` (mismo directorio).
+
+### 7.1 Estado real de continuidad (verificado, no asumido)
+
+| Elemento | Estado verificado |
+|---|---|
+| `main` al reanudar | `0e61019d51c5e24588b3a0ccbc129beea0bc76fd` = merge del PR #1798 (Catalog Write Gateway) — coincide con el encargo |
+| PR #1798 | **FUSIONADO**; checks del head `914ea0d8c` SUCCESS (CI · E2E Aislado · SQL Security · Security CI · Test Coverage · Vercel Preview READY); checks post-merge de main SUCCESS; 0 threads inline; bot Codex sin revisión por límites de uso (hecho, no finding) |
+| Rama C `test/e2e-reliability-20261206` | head `25e7c2b24`, basada en `914ea0d8c` (pre-merge de #1798), sin integrar |
+| Rama D `fix/diviza-autoridad-temporal-20261206` | head `6c4dd32be` = commit D + commit C DUPLICADO (`a4f75eed5`, árbol IDÉNTICO a `25e7c2b24`, SHA distinto), sin integrar |
+| Árbol de trabajo | Limpio (sin commits pendientes, sin stashes con trabajo) |
+| PRs abiertos al reanudar | 0 |
+
+### 7.2 Línea A (Catálogo) — migración `20261206120000` en CostproBD: **CASO A — APLICADA Y VERIFICADA**
+
+Aplicada en la sesión 2 (2026-12-06) mediante mecanismo gobernado (patrón
+`pilot005-apply-prod`: Management API `/database/query` + `NOTIFY pgrst,
+'reload schema'`). Las sondas de entonces fallaron por resolución de tipos de
+arrays (`ARRAY[]` sin cast) — defecto de la CONSULTA, no del objeto.
+Re-verificación read-only con casts explícitos (`ARRAY[]::uuid[]`,
+`::uuid[]`) — **24/24 PASS**:
+
+| Comprobación | Resultado |
+|---|---|
+| Función presente / sobrecargas | 1 función (OID 173389), SIN sobrecargas, duplicados ni versiones parciales |
+| Firma exacta | `bulk_update_product_prices(uuid, uuid[], uuid[], text, text, numeric, jsonb)` — `p_store_id uuid, p_product_ids uuid[], p_variant_ids uuid[], p_field text, p_method text, p_value numeric, p_change_params jsonb` → `jsonb` |
+| SECURITY INVOKER | `pg_proc.prosecdef = false` (catálogo autoritativo; `pg_get_functiondef` no emite la cláusula por ser el default) |
+| `search_path` | `search_path=public, pg_temp` (acotado, igual que el SQL aprobado) |
+| Definición desplegada vs `supabase/migrations/20261206120000…` (sha256 `d36d94fbd017cfc2…`) | Semánticamente idéntica: 20/20 fragmentos clave (guards ERR_*, WITH matched/FOR UPDATE, GET DIAGNOSTICS, INSERT price_change_history con tenant del servidor + `auth.uid()`, fórmula round markup/fixed_increment idéntica al cliente) |
+| ACL | `authenticated` EXECUTE ✓ · `service_role` EXECUTE ✓ · `anon` SIN EXECUTE ✓ · `PUBLIC` SIN EXECUTE ✓ · `proacl` explícito no-NULL (`{postgres=X,authenticated=X,service_role=X}`) |
+| RLS intacta | `products`, `product_variants`, `price_change_history` con RLS activo y políticas |
+| PostgREST (vía exacta del gateway) | anon → **401 `permission denied`** (la función ES visible para el schema cache — si estuviera desactualizado daría 404 PGRST202) |
+| Schema cache operativo | `get_business_date_info` vía PostgREST anon → 200 (`rulesVersion 2026f`) |
+| **Guards no mutantes (7/7)** | storeId NULL · campo inválido · método inválido · valor 99999 (>1000) · lotes vacíos · 501 elementos · tienda inexistente → TODOS rechazados con los `ERR_VALIDATION`/`ERR_NOT_FOUND` esperados (ERRCODE 23514/P0002) ANTES de cualquier UPDATE/INSERT |
+| Datos comerciales | Snapshot sin alteración: `products` 452 filas (max updated_at 2026-12-05, ANTERIOR a la misión) · `product_variants` 0 · `price_change_history` 0 (la RPC nunca se ejecutó contra datos reales — las pruebas funcionales completas viven en CostproE2E, 16/16) |
+
+**Decisión (§2.6 del encargo): CASO A.** Migración declarada aplicada y
+verificada; NO se re-aplicó el SQL ni se re-ejecutó aplicación productiva
+alguna. Evidencia: `.pilot007-linea-b-evidence/bulk-prices-prod-verify.json`
+(local, no versionada) + definición desplegada
+`bulk_update_product_prices-PROD.sql`.
+
+**Mecanismo gobernado versionado**: la aplicación usó un script transitorio
+(no sobrevivió al reciclaje del sandbox). Para reproducibilidad y gobernanza
+se integra `scripts/pilot007-apply-prod.mjs` (guard CP-INFRA-019 con
+projectRef real en cada llamada · doble confirmación `--target prod
+--confirm-prod` + `ALLOW_PROD=read-only` + `ALLOW_PROD_WRITE=I_UNDERSTAND` ·
+identificación inequívoca `wthkddeleylijmonclxg` · pre-verificación · rechazo
+controlado si ya aplicada (verificado en vivo: «RECHAZO CONTROLADO… no se
+re-aplica») · post-verificación completa de 24 checks · sondas no mutantes
+con casts explícitos · sin secretos versionados · registrado en
+`scripts/lib/writers.manifest.json` → `guardProtected`).
+
+### 7.3 Línea B — certificación post-merge del código fusionado (PR #1798)
+
+Revisión técnica interna del árbol de `main` `0e61019d5` (cubre la revisión
+que el bot Codex no pudo completar por límites de uso — 0 threads inline, sin
+findings que atender):
+
+| Invariante | Verificado en |
+|---|---|
+| `useProducts` sin escrituras directas residuales | 0 `.from()` · 0 `.insert/.update/.delete/.upsert/.rpc` — 9 mutaciones por `/api/catalog/**` |
+| `useMasterCatalog` sin acceso Supabase residual | 0 referencias supabase/from/rpc |
+| `catalog-service` por la puerta | `/api/catalog/products/:id/image` (upload/delete) |
+| 25 rutas `/api/catalog/**` | 25 `route.ts` presentes |
+| Catálogo Maestro con RPC canónicas | invocadas SOLO desde `src/server/productos/maestro.ts` (create/activate/update_master_product, propose_master_change, review_master_proposal, connect/disconnect_store_catalog) |
+| Imagen y GC server-side | `uploadProductImage`/`deleteProductImage` con `storage.remove` compensado y log `CATALOG_IMAGE_GC_FAILED` |
+| `CatalogView` sin escrituras directas | los `.delete(` son `Set.delete()` de JS (selección UI); 0 Supabase |
+| Bulk categoría y visibilidad por gateway | `/api/catalog/products/bulk-category`, `/api/catalog/products/bulk` |
+| Bulk price transaccional | RPC `bulk_update_product_prices` vía `POST /api/catalog/products/bulk-price` (`service.ts:391`) |
+| Deshacer por gateway | toast 30 s → `PATCH /api/catalog/products/:id` con snapshot previo de precios |
+| Precio/coste/stock por tienda | `updateProduct` local (price/cost_price/min_stock + auditoría old/new con store_id); `createMasterProduct` con `p_local` por tienda |
+| SKU maestro inmutable | `masterChangesSchema` SIN `sku` («excluido por tipo — inmutable») |
+| Sin duplicados ni huérfanos | `findMasterBySku` (anti-duplicado M2) + RPC transaccional maestro↔local; `deleteProduct` por `managed_delete_product` certificada; compensación de imágenes subidas |
+
+### 7.4 Línea C — PR #1799 (integrado)
+
+- Rebase sobre `main` `0e61019d5` → head `44d2db312` (diff EXACTO del
+  alcance: 8 archivos, +397/−49; sin duplicar #1798; tsconfig de misión =
+  superconjunto ordenado de 58 includes con todos los archivos presentes).
+- Validación local: unit clasificador **10/10** · material requests **8/8 en
+  MODO CI** (reuse + tienda efímera; C7 persistencia real PostgreSQL aislado;
+  C8 aislamiento RLS) · **filtro CI COMPLETO del workflow 141/141** (0 fail ·
+  0 flaky · 0 skipped · 738 s — incluye regresión auth/inventory/isolation y
+  el spec YA en el filtro automático) · net-zero PASS · typecheck misión 0
+  errores · ESLint 0 errores · 8 gates PASS.
+- Checks del HEAD exacto `44d2db312`: **8/8 SUCCESS** (Vercel Preview
+  Comments · TypeScript Security · UI Supabase Gate · Allowlist Review ·
+  Security Audit · **E2E Aislado** · TypeCheck+Lint+Unit+Build · Unit &
+  Integration).
+- **Fusionado**: merge SHA `2911cabdf` (PR #1799).
+
+### 7.5 Línea D — PR #1800 (integrado)
+
+- Grafo reconstruido: el head `6c4dd32be` contenía el commit C duplicado
+  (`a4f75eed5`, árbol idéntico a `25e7c2b24`); se aisló el commit D con
+  `git rebase --onto` sobre el main post-C → head final `568cb2563`, diff
+  EXACTO del alcance D (4 archivos, +171/−25: `diviza-scraper.ts`,
+  `havana-rules.ts` + sus tests). Cero parches duplicados de C.
+- Validación sobre la rama final rebasada: diviza-scraper **29/29** +
+  havana-rules **29/29** (= **58/58**) · API de tasas **33/33**
+  (`exchange-rates-refresh` 7 + `exchange-rates-get` 26) · fronteras probadas
+  01/11/2026 (SIGUE UTC−4 — regresión clave) · 14/03/2027 · retroceso real
+  07/11/2027 (hora repetida → período posterior) · adelanto 08/03/2026 ·
+  regla estándar 2028 · fail-closed 2042 → null · typecheck misión 0 errores
+  · 4 gates PASS · 0 secretos en el diff.
+- Checks del HEAD exacto `568cb2563`: **8/8 SUCCESS**.
+- **Fusionado**: merge SHA `fc042175f5c36820f93b348a2f19e10a552bcaf6`
+  (PR #1800).
+
+### 7.6 Línea E — métricas POST-MERGE recalculadas sobre `main` final
+
+| Métrica | Baseline PILOT-006 | Rama (§6.1) | **main final (`fc042175f`) post C+D** |
+|---|---:|---:|---:|
+| Puntos AST detectados | 360 | 319 | **319** |
+| Archivos con acceso | 122 | 111 | **111** |
+| Entradas allowlist (sum count) | 512 | 443 | **443** |
+| Escrituras residuales directas | — | 39 | **39** (misma clasificación: 0 críticas · 2 altas · 5 medias · 3 bajas) |
+
+Las 39 escrituras residuales y su clasificación (§6.3) se RE-CONFIRMAN sobre
+la base fusionada (auditoría re-ejecutada sobre `fc042175f`: 111 archivos /
+319 AST / 243 lecturas / 39 escrituras): Usuarios y permisos 18 (useRoles 3 +
+audit-service 16 + useUserPreferences 1 — nota: el conteo por dominio del
+script agrupa useRoles en «Otros», la clasificación por severidad del §6.3
+prevalece) · POS post-venta + Maestro de Partes (6 RPC) + FC plantillas (6) +
+report-service (1) + CostAnalyticsView (1) · Transferencias 2 · Recepciones
+FIX-04 (1). Excepciones legítimas SIN tocar.
+
+### 7.7 Verificación final de GitHub y producción (checklist §9 del encargo)
+
+1. PRs de PILOT-007 abiertos al cierre: **0** (#1798, #1799 y #1800
+   fusionados; el PR documental queda como único trámite de cierre).
+2. Checks del HEAD exacto de cada PR: #1798 `914ea0d8c` 6/6 SUCCESS ·
+   #1799 `44d2db312` 8/8 SUCCESS · #1800 `568cb2563` 8/8 SUCCESS.
+3. Checks post-merge de `main` (HEAD funcional final
+   `fc042175f5c36820f93b348a2f19e10a552bcaf6`, post C+D; el PR documental
+   posterior no altera código): **3/3 SUCCESS** (Security Audit · Unit &
+   Integration · TypeCheck+Lint+Unit+Build; el workflow E2E aislado es manual
+   sobre main y quedó verificado en el HEAD de cada PR).
+4. Vercel Production: **READY para `fc042175f5c3`** (costpro-clvqv0pqr;
+   también READY para `2911cabdf6f1` y `0e61019d51c`).
+5. CostproE2E net-zero: PASS (guardrail `net delta = 0` en cada corrida;
+   data-hygiene-guard `stores=0 users=0`).
+6. Datos comerciales de CostproBD: SIN alteración (snapshot §7.2; las sondas
+   de guards abortan antes de cualquier UPDATE/INSERT; cero ejecuciones de la
+   RPC sobre datos reales).
+7. Migraciones aplicadas en CostproBD: `20261205000000` (autoridad temporal —
+   §2.3) y `20261206120000` (RPC bulk prices — §7.2) — AMBAS verificadas por
+   objetos y contratos, no solo por ledger.
+8. Funciones desplegadas = repositorio: `bulk_update_product_prices` 20/20
+   fragmentos clave idénticos (§7.2); `validate_operation_date` sin `AT TIME
+   ZONE` y con `app_time.current_business_date` (§2.3);
+   `get_business_date_info` viva por PostgREST (200, `rulesVersion 2026f`).
+9. Worklog raíz + expedientes integrados en `main` por el PR documental
+   (este documento + `WORKLOG.md` + `worklog/06122026-arquitectura-006.md`).
+10. AST/allowlist recalculados sobre el SHA final: §7.6.
+
+### 7.8 Dictamen final de PILOT-007
+
+**PILOT-007 CERRADO Y CERTIFICADO** con las siguientes precisiones (el cierre
+del incremento NO es la eliminación de toda la deuda arquitectónica):
+
+- **PILOT-007 cerrado:** SÍ — las cinco líneas (A temporal, B catálogo,
+  C E2E, D diviza, E auditoría) fusionadas y certificadas; producción
+  comprobada por objetos y contratos, no solo por Vercel READY.
+- **Frontera de escritura crítica cubierta:** SÍ — cero escrituras críticas
+  directas (venta, movimiento de inventario, solicitud, vale, ajuste,
+  precios de catálogo) desde el navegador; los dominios operativos críticos
+  corren 100% por puertas con RPC transaccionales, RLS y auditoría.
+- **Toda la arquitectura sin escrituras directas pendientes:** NO — quedan
+  39 escrituras residuales clasificadas (2 altas, 5 medias, 3 bajas) con plan
+  PILOT-008/009/010 (§7.9).
+
+### 7.9 Mapa de continuación (fuera del alcance de PILOT-007)
+
+| Misión | Alcance recomendado | Deuda que ataca |
+|---|---|---|
+| **PILOT-008** | Permisos + Auditoría server-side: puerta `/api/roles` (validación de rol + auditoría server-side; los 40 puntos AST del dominio usuarios) y consolidación de los 16 inserts de `audit-service` al servidor (hoy best-effort desde el navegador — se pierden en silencio ante fallos de red) | Alta 1+2 |
+| **PILOT-009** | Transferencias (create/confirm_transfer → puerta; misma receta PILOT-004/006) + POS post-venta (void_transaction, update_transaction_taxes, duplicar, reversar) + Maestro de Partes (6 RPC certificadas → puerta; la receta de `/api/catalog/master/**` aplica 1:1) | Media 3+4+5 |
+| **PILOT-010** | Recepciones FIX-04 (UPDATE products.price de useReceptionState → puerta de recepciones) + CRUD de plantillas FC (cost-sheet-template-service) + deuda baja restante (useUserPreferences, report-service) según el diagnóstico actualizado | Media 6+7 + Baja |
+
+Prioridad: PILOT-008 primero (deuda ALTA: permisos y auditoría son
+transversales a todos los dominios ya migrados). Nada de esto se implementa
+dentro de PILOT-007.
