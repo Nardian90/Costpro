@@ -159,6 +159,65 @@ export function havanaOffsetMinutesAt(instantMs: number): number {
 }
 
 /**
+ * Offset (minutos) de America/Havana para una HORA LOCAL DE PARED dada como
+ * instante "tal cual UTC" (p. ej. Date.UTC(2026, 10, 25, 17, 30) para el
+ * texto "25/10/2026 5:30 p. m." de un proveedor).
+ *
+ * PILOT-007 · Línea D (diviza-scraper): sustituye la aproximación manual
+ * «2.º domingo de marzo → 1.º de noviembre» — EQUIVOCADA desde el 2026-11-01
+ * (excepción 2026f: Cuba SIN retroceso hasta 2027-11-07).
+ *
+ * Semántica: el período k cubre horas de pared
+ *   [T_k + O_k , T_{k+1} + O_{k+1})
+ * (la pared salta de T_{k+1}+O_k a T_{k+1}+O_{k+1}). En la hora repetida del
+ * retroceso (solapamiento) se atribuye al período POSTERIOR; en el hueco del
+ * adelanto (hora inexistente) al período ANTERIOR — decisión documentada para
+ * un metadato de frescura (minute-granularity).
+ *
+ * Fail-closed: fuera de [FLOOR, HORIZON) lanza TimeRulesUncoveredError
+ * (el llamador decide; en diviza-scraper el metadato queda null, la captura
+ * NO falla — mismo contrato que parseDivizaUpdatedAt).
+ */
+export function havanaOffsetMinutesAtLocalWallTime(localWallMs: number): number {
+  if (!Number.isFinite(localWallMs)) {
+    throw new TimeRulesUncoveredError('hora local no finita: no se puede determinar el offset de negocio');
+  }
+  if (localWallMs >= HORIZON_MS + 24 * 60 * 60 * 1000) {
+    throw new TimeRulesUncoveredError(
+      `la hora local ${new Date(localWallMs).toISOString()} supera el horizonte de las reglas temporales (${RULES_HORIZON_UTC}, versión ${HAVANA_RULES_VERSION})`,
+    );
+  }
+  if (localWallMs < FLOOR_MS - 24 * 60 * 60 * 1000) {
+    throw new TimeRulesUncoveredError(
+      `la hora local ${new Date(localWallMs).toISOString()} es anterior al piso de las reglas (${RULES_FLOOR_UTC})`,
+    );
+  }
+  // Período 0 = base (EST −300) antes de la primera transición; el margen de
+  // ±24h cubre la imprecisión de tratar la pared "tal cual UTC".
+  let lo = FLOOR_MS - 24 * 60 * 60 * 1000;
+  let loOffset = BASE_OFFSET_MINUTES;
+  for (let i = 0; i < TRANSITION_MS.length; i++) {
+    const t = TRANSITION_MS[i];
+    const hi = i + 1 < TRANSITION_MS.length ? TRANSITION_MS[i + 1].ms : HORIZON_MS;
+    // Rango de pared del período i.
+    const wallStart = t.ms + t.offsetMinutes * 60_000;
+    const hiOffset = TRANSITION_MS[i + 1]?.offsetMinutes ?? t.offsetMinutes;
+    const wallEnd = hi + hiOffset * 60_000;
+    if (localWallMs >= wallStart && localWallMs < wallEnd) {
+      return t.offsetMinutes;
+    }
+    lo = t.ms;
+    loOffset = t.offsetMinutes;
+  }
+  // Antes de la primera transición (pared < primera transición + su offset).
+  const first = TRANSITION_MS[0];
+  if (localWallMs < first.ms + first.offsetMinutes * 60_000) {
+    return BASE_OFFSET_MINUTES;
+  }
+  return loOffset;
+}
+
+/**
  * Día de negocio (YYYY-MM-DD) de un instante (ms) según la autoridad versionada.
  */
 export function havanaBusinessDayAt(instantMs: number): string {

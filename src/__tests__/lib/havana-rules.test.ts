@@ -11,6 +11,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   havanaOffsetMinutesAt,
+  havanaOffsetMinutesAtLocalWallTime,
   havanaBusinessDayAt,
   currentHavanaBusinessDay,
   nextHavanaTransitionAfter,
@@ -153,5 +154,43 @@ describe('paridad estructural con la migración SQL (app_time.havana_transitions
       expect(t.at.endsWith('T05:00:00Z')).toBe(true);
       expect([-240, -300]).toContain(t.offsetMinutes);
     }
+  });
+});
+
+
+// ── PILOT-007 · Línea D — offset por HORA LOCAL DE PARED ────────────────────
+describe('havanaOffsetMinutesAtLocalWallTime — autoridad para horas de pared', () => {
+  const wall = (y: number, mo: number, d: number, h = 12, mi = 0) => Date.UTC(y, mo - 1, d, h, mi);
+
+  it('excepción 2026f: 1 de noviembre de 2026 sigue UTC−4 (retroceso anulado)', () => {
+    expect(havanaOffsetMinutesAtLocalWallTime(wall(2026, 11, 1, 0, 30))).toBe(-240);
+    expect(havanaOffsetMinutesAtLocalWallTime(wall(2026, 12, 15, 8))).toBe(-240);
+    expect(havanaOffsetMinutesAtLocalWallTime(wall(2027, 3, 14, 9))).toBe(-240);
+  });
+
+  it('retroceso real 2027-11-07: pared 23:59 (6 nov) → −240; la hora repetida [00:00–01:00) → −300 (semántica documentada: período posterior)', () => {
+    // La pared salta de 01:00 (UTC−4) a 00:00 (UTC−5) a las 05:00Z; las horas
+    // de pared [00:00, 01:00) del 7-nov existen DOS veces — se atribuyen al
+    // período POSTERIOR (decisión documentada para un metadato de frescura).
+    expect(havanaOffsetMinutesAtLocalWallTime(wall(2027, 11, 6, 23, 59))).toBe(-240);
+    expect(havanaOffsetMinutesAtLocalWallTime(wall(2027, 11, 7, 0, 30))).toBe(-300);
+    expect(havanaOffsetMinutesAtLocalWallTime(wall(2027, 11, 7, 0, 59))).toBe(-300);
+    expect(havanaOffsetMinutesAtLocalWallTime(wall(2027, 11, 7, 1, 0))).toBe(-300);
+  });
+
+  it('adelanto 2026-03-08: 7 de marzo → −300; 8 de marzo → −240', () => {
+    expect(havanaOffsetMinutesAtLocalWallTime(wall(2026, 3, 7, 23))).toBe(-300);
+    expect(havanaOffsetMinutesAtLocalWallTime(wall(2026, 3, 8, 3))).toBe(-240);
+  });
+
+  it('invierno estándar 2026: enero → −300', () => {
+    expect(havanaOffsetMinutesAtLocalWallTime(wall(2026, 1, 15, 15))).toBe(-300);
+  });
+
+  it('fail-closed fuera del horizonte y bajo el piso (margen 24h)', () => {
+    expect(() => havanaOffsetMinutesAtLocalWallTime(wall(2042, 1, 15))).toThrow(TimeRulesUncoveredError);
+    expect(() => havanaOffsetMinutesAtLocalWallTime(wall(2023, 1, 15))).toThrow(TimeRulesUncoveredError);
+    // Dentro del margen de 24h del piso: resuelve con la base.
+    expect(havanaOffsetMinutesAtLocalWallTime(Date.UTC(2024, 0, 1, 12))).toBe(-300);
   });
 });

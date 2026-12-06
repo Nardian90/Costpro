@@ -47,6 +47,14 @@
  *   - Failure → null (sin lanzar; el caller decide carry-forward).
  */
 
+// PILOT-007 · Línea D — AUTORIDAD TEMPORAL VERSIONADA compartida
+// (src/lib/time/havana-rules.ts, IANA 2026f — misma tabla que la BD vía
+// app_time y que el contrato /api/business-date). Sustituye la aproximación
+// manual «2.º domingo de marzo → 1.º de noviembre», que aplicaba el retroceso
+// del 2026-11-01 ANULADO por la normativa vigente: desde esa fecha hasta el
+// 2027-11-07 Cuba mantiene UTC−4 y el offset manual quedaba 1h desfasado.
+import { havanaOffsetMinutesAtLocalWallTime, TimeRulesUncoveredError } from '@/lib/time/havana-rules';
+
 /** Shape devuelto por el adaptador cuando la captura es exitosa. */
 export interface DivizaRates {
   /** Tasa informal USD → CUP (obligatoria; sin ella la captura falla). */
@@ -183,32 +191,29 @@ export function parseDivizaUpdatedAt(text: string): string | null {
     if (hour !== 12) hour += 12;
   }
 
-  // Cuba (America/Havana): UTC-5 (nov–mar) / UTC-4 (mar–nov). Aproximación
-  // estándar DST del hemisferio norte: segundo domingo de marzo → primer
-  // domingo de noviembre.
-  const isDST = isCubaDST(year, month, day);
-  const offset = isDST ? '-04:00' : '-05:00';
+  // PILOT-007 · Línea D: offset por la AUTORIDAD VERSIONADA (misma tabla que
+  // la BD y el contrato /api/business-date). La hora local de pared se pasa
+  // «tal cual UTC» y la autoridad resuelve el período correcto — incluye la
+  // excepción 2026f (SIN retroceso 2026-11-01; UTC−4 continuo hasta
+  // 2027-11-07) que la regla manual anterior no conocía.
+  // Fail-closed → null: es un METADATO de frescura del proveedor; la captura
+  // NO falla por esto (mismo contrato documentado del adaptador).
+  try {
+    const localWallMs = Date.UTC(year, month - 1, day, hour, minute);
+    const offsetMinutes = havanaOffsetMinutesAtLocalWallTime(localWallMs);
+    const sign = offsetMinutes <= 0 ? '-' : '+';  // −240 min = UTC−4 → «-04:00»
+    const abs = Math.abs(offsetMinutes);
+    const offsetStr = `${sign}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
 
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${year}-${pad(month)}-${pad(day)}T${pad(hour)}:${pad(minute)}:00${offset}`;
-}
-
-/** ¿Está la fecha en horario de verano de Cuba (2º dom. marzo → 1º dom. noviembre)? */
-function isCubaDST(year: number, month: number, day: number): boolean {
-  const secondSundayMarch = nthSundayOfMonth(year, 3, 2);
-  const firstSundayNovember = nthSundayOfMonth(year, 11, 1);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  const march = new Date(Date.UTC(year, 2, secondSundayMarch));
-  const november = new Date(Date.UTC(year, 10, firstSundayNovember));
-  return date >= march && date < november;
-}
-
-/** Día del mes del N-ésimo domingo de un mes (1-indexado). */
-function nthSundayOfMonth(year: number, month: number, n: number): number {
-  // getUTCDay() del día 1 del mes; 0=domingo
-  const first = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
-  const firstSunday = first === 0 ? 1 : 8 - first;
-  return firstSunday + (n - 1) * 7;
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${year}-${pad(month)}-${pad(day)}T${pad(hour)}:${pad(minute)}:00${offsetStr}`;
+  } catch (e) {
+    if (e instanceof TimeRulesUncoveredError) {
+      console.warn(`[diviza-scraper] sourceUpdatedAt fuera del horizonte de reglas: ${e.message}`);
+      return null;
+    }
+    throw e;
+  }
 }
 
 /**
