@@ -368,35 +368,36 @@ Resultados numéricos en WORKLOG.md.
 
 | Migración | Contenido | E2E aislado | Producción (CostproBD) |
 |---|---|---|---|
-| `20261207120000_b8_policy_c_pos_undo_300s.sql` | Ventana 300 s + guard fecha futura + mensaje de política | **APLICADA y certificada** (replay idempotente por hash; manifiesto `audit-evidence/INFRA-011/e2e-migrations-manifest.json` regenerado — `--check` MATCH) | **NO APLICADA** — requiere autorización expresa del propietario |
-| `20261207120100_b8_close_direct_void_transaction.sql` | `REVOKE EXECUTE void_transaction FROM PUBLIC, anon, authenticated` (+ `GRANT service_role` explícito) | **APLICADA y certificada** (probes directos denegados) | **NO APLICADA** — requiere autorización expresa del propietario |
+| `20261207120000_b8_policy_c_pos_undo_300s.sql` | Ventana 300 s + guard fecha futura + mensaje de política | **APLICADA y certificada** (replay idempotente por hash; manifiesto `audit-evidence/INFRA-011/e2e-migrations-manifest.json` regenerado — `--check` MATCH) | **APLICADA 2026-12-07 11:12 UTC y VERIFICADA 19/19 PASS** (script gobernado `scripts/b8-apply-prod.mjs`, autorización expresa del propietario §1/§9; libro §11g fila 93) |
+| `20261207120100_b8_close_direct_void_transaction.sql` | `REVOKE EXECUTE void_transaction FROM PUBLIC, anon, authenticated` (+ `GRANT service_role` explícito) | **APLICADA y certificada** (probes directos denegados) | **APLICADA 2026-12-07 11:50 UTC y VERIFICADA 14/14 PASS** tras el deploy del PR #1804 (merge `a72dcf757`, Vercel Production READY; libro §11g fila 94) |
 
-- Revisión de producción en modo **exclusivamente lectura**: NO se realizó
-  ninguna escritura, sonda de escritura ni prueba con datos comerciales.
+- **Aplicación productiva realizada con el mecanismo gobernado del
+  repositorio** (Management API + `NOTIFY pgrst reload`, guard CP-INFRA-019
+  con doble flag, pre-verificación del estado EXACTO esperado con rechazo
+  controlado, post-verificación con privilegios EFECTIVOS y sondas no
+  mutantes). Evidencia: `audit-evidence/ADNEGOCIO-SEC-B8-VOID-POLICY-C/prod-apply/`.
+- Revisión de producción en modo **exclusivamente lectura** ANTES de la
+  ejecución: NO se realizó ninguna escritura, sonda de escritura ni prueba
+  con datos comerciales en ninguna fase de la misión.
 - Migraciones **idempotentes** (`CREATE OR REPLACE` + `REVOKE`/`GRANT`),
   sin DDL destructivo, permisos mínimos.
 - ACL y definiciones ANTES/DESPUÉS capturadas en este expediente (§2 y
   comentarios de la migración 2: proacl
-  `{postgres,authenticated,service_role}` → `{postgres,service_role}`).
+  `{postgres,authenticated,service_role}` → `{postgres,service_role}` —
+  verificado EN VIVO con `has_function_privilege`).
 - Aplicación y rollback probados en la base E2E aislada (replay + los
   propios specs; rollback = re-emitir cuerpos de `20261027120000` §3 y
   `20261020000001` §PARTE 4 + `GRANT EXECUTE … TO authenticated`).
-- **SIN la aplicación de `20261207120000` en producción, la ventana
-  productiva sigue siendo 30 s** (la UI nueva dirá «5 minutos»): por eso el
-  PR queda PREPARADO y NO se fusiona hasta que el propietario autorice la
-  aplicación de la migración de ventana (o decida el orden) — no se expone
-  una combinación código/esquema que presente un contrato que la DB no
-  cumple (§8: prohibido fusionar una combinación que rompa el flujo
-  productivo por falta de migración).
 
-## 8. RIESGOS RESIDUALES
+## 8. RIESGOS RESIDUALES (ACTUALIZADO tras el cierre productivo)
 
-1. **Producción sin migrar** (principal): hasta aplicar
-   `20261207120000`, la ventana productiva es 30 s (la política de
-   autorización de roles/propiedad YA está activa desde septiembre); hasta
-   aplicar `20261207120100`, la RPC sigue siendo invocable directamente por
-   JWT de usuario (bloqueada por el cuerpo, no por ACL). Ninguna ventana de
-   seguridad: todo fallo es cerrado.
+1. ~~**Producción sin migrar**~~ — **RESUELTO (07/12/2026):** ambas
+   migraciones aplicadas y verificadas en CostproBD (ventana 300 s efectiva
+   con sonda conductual; ACL cerrada con PUBLIC/anon/authenticated sin
+   EXECUTE efectivo y probe PostgREST 42501). Los clientes con bundles JS
+   obsoletos en caché que aún intenten la RPC directa reciben una denegación
+   segura sin efectos; al recargar obtienen el flujo nuevo por
+   `/api/pos/undo`.
 2. **Ventana exacta 300.000 s:** inherentemente racica frente a latencia;
    definida inclusiva y certificada por bracketing (299 ✓/301 ✗) contra el
    reloj de la DB.
