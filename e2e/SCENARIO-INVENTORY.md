@@ -188,7 +188,7 @@ los tests citados viven en `e2e/` (prefijo `flows/` = nuevos de esta fase).
 | E2E-RG-007 | PATCH de rol inexistente → 404 | P0 | ✓ | flows/roles-gateway RG-007 (PILOT-008) |
 | E2E-RG-008 | DELETE de rol en uso → 409 ERR_ROLE_IN_USE | P0 | ✓ | flows/roles-gateway RG-008 (PILOT-008) |
 | E2E-RG-009 | DELETE sin uso → 200 {success, deletedId} + ausencia | P0 | ✓ | flows/roles-gateway RG-009 (PILOT-008) |
-| E2E-RG-010 | DELETE con clerk → 403 | P1 | ✓ | flows/roles-gateway RG-010 (PILOT-008) |
+| E2E-RG-010 | DELETE con usuario sin nivel admin (warehouse) → 403 | P1 | ✓ | flows/roles-gateway RG-010 (PILOT-008) |
 | E2E-RG-011 | Trigger tr_audit_role_changes registra actor real | P1 | ✓ | flows/roles-gateway RG-011 (PILOT-008) |
 | E2E-AE-001 | POST /api/audit/events sin sesión → 401 | P0 | ✓ | flows/roles-gateway AE-001 (PILOT-008) |
 | E2E-AE-002 | rates_confirmed válido → 201 + fila con actor de sesión | P0 | ✓ | flows/roles-gateway AE-002 (PILOT-008) |

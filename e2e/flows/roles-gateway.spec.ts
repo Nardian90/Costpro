@@ -32,12 +32,14 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import {
   ADMIN_EMAIL, ADMIN_PASS, CLERK_EMAIL, CLERK_PASS,
+  WAREHOUSE_EMAIL, WAREHOUSE_PASS,
   signIn, apiHeaders, sb, createTestStore, deleteTestStore, TestStore,
 } from '../fixtures/session.fixture';
 
 let api: APIRequestContext;
 let adminToken: string;
 let clerkToken: string;
+let warehouseToken: string;
 let adminUserId: string;
 let clerkUserId: string;
 let clerkOriginal: { role_id: string | null; role: string } | null = null;
@@ -54,6 +56,13 @@ test.beforeAll(async ({ playwright }) => {
   const clerk = await signIn(CLERK_EMAIL, CLERK_PASS);
   clerkToken = clerk.token;
   clerkUserId = clerk.userId;
+  // RG-010 usa el warehouse: su bucket de rate-limit (almacén Postgres
+  // COMPARTIDO por todo el run — 30/60s) llega limpio a este spec, a
+  // diferencia del clerk que los specs previos del filtro (pos-checkout…)
+  // ya han saturado (hallazgo de la corrida CI 47725288364: RG-010 recibió
+  // 429 por acumulación ajena). Mismo contrato: warehouse NO es admin.
+  const warehouse = await signIn(WAREHOUSE_EMAIL, WAREHOUSE_PASS);
+  warehouseToken = warehouse.token;
 
   // Tienda efímera PROPIA del spec (patrón PILOT-007 {ephemeral:true}:
   // sin consumir paridad A/B de pilotos; fail-closed contra run aislado).
@@ -198,9 +207,9 @@ test.describe('PILOT-008 · Puerta /api/roles — autorización server-side', ()
     ephemeralRoleId = null; // net-zero alcanzado dentro del propio spec
   });
 
-  test('E2E-RG-010 · DELETE con clerk → 403', async () => {
+  test('E2E-RG-010 · DELETE con usuario sin nivel admin → 403', async () => {
     const res = await api.delete('/api/roles/00000000-0000-4000-8000-0000000000ff', {
-      headers: apiHeaders(clerkToken),
+      headers: apiHeaders(warehouseToken),
     });
     expect(res.status()).toBe(403);
   });
