@@ -165,7 +165,7 @@ los tests citados viven en `e2e/` (prefijo `flows/` = nuevos de esta fase).
 | E2E-PRD-004 | Consumo / vale de salida → stock | P1 | ⏳ flujo multi-paso (ver reporte) |
 | E2E-PRD-005 | Producción terminada / retiro | P1 | ⏳ idem |
 
-## 11. Roles y permisos (10 escenarios)
+## 11. Roles y permisos (25 escenarios)
 
 | ID | Escenario | Riesgo | Estado | Tests |
 |----|-----------|--------|--------|-------|
@@ -179,6 +179,20 @@ los tests citados viven en `e2e/` (prefijo `flows/` = nuevos de esta fase).
 | E2E-RBAC-008 | Usuario creado por admin inicia sesión | P1 | ✓ | flows/roles RBAC-008 [DEFECT-003] |
 | E2E-RBAC-009 | Anti-spoofing p_user_id | P0 | ✓ | security.spec |
 | E2E-RBAC-010 | Vistas restringidas por rol (costo) | P1 | ⏳ sin usuario costo con credenciales conocidas (ver reporte) |
+| E2E-RG-001 | GET /api/roles sin sesión → 401 | P0 | ✓ | flows/roles-gateway RG-001 (PILOT-008) |
+| E2E-RG-002 | GET /api/roles con clerk → 200 (lectura histórica) | P0 | ✓ | flows/roles-gateway RG-002 (PILOT-008) |
+| E2E-RG-003 | POST /api/roles con clerk → 403 (autorización server-side) | P0 | ✓ | flows/roles-gateway RG-003 (PILOT-008) |
+| E2E-RG-004 | POST /api/roles con admin → 201 + persistencia | P0 | ✓ | flows/roles-gateway RG-004 (PILOT-008) |
+| E2E-RG-005 | POST con vista inválida o user_id inyectado → 400 | P0 | ✓ | flows/roles-gateway RG-005 (PILOT-008) |
+| E2E-RG-006 | PATCH /api/roles/:id con admin → 200 + persistencia | P0 | ✓ | flows/roles-gateway RG-006 (PILOT-008) |
+| E2E-RG-007 | PATCH de rol inexistente → 404 | P0 | ✓ | flows/roles-gateway RG-007 (PILOT-008) |
+| E2E-RG-008 | DELETE de rol en uso → 409 ERR_ROLE_IN_USE | P0 | ✓ | flows/roles-gateway RG-008 (PILOT-008) |
+| E2E-RG-009 | DELETE sin uso → 200 {success, deletedId} + ausencia | P0 | ✓ | flows/roles-gateway RG-009 (PILOT-008) |
+| E2E-RG-010 | DELETE con clerk → 403 | P1 | ✓ | flows/roles-gateway RG-010 (PILOT-008) |
+| E2E-RG-011 | Trigger tr_audit_role_changes registra actor real | P1 | ✓ | flows/roles-gateway RG-011 (PILOT-008) |
+| E2E-AE-001 | POST /api/audit/events sin sesión → 401 | P0 | ✓ | flows/roles-gateway AE-001 (PILOT-008) |
+| E2E-AE-002 | rates_confirmed válido → 201 + fila con actor de sesión | P0 | ✓ | flows/roles-gateway AE-002 (PILOT-008) |
+| E2E-AE-003 | rates_confirmed de tienda ajena → 403 | P0 | ✓ | flows/roles-gateway AE-003 (PILOT-008) |
 
 ## 12. Seguridad transversal (12 escenarios)
 
