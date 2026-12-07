@@ -8,12 +8,14 @@
 > sufijo `-007`, continuación de `06122026-arquitectura-006.md` de PILOT-007;
 > fecha de ejecución: 07/12/2026).
 
-## Estado de la misión: IMPLEMENTACIÓN COMPLETA — PR pendiente de fusión
+## Estado de la misión: CERRADA Y CERTIFICADA — PR #1802 fusionado (merge `1bbcf3549a`); Vercel Production READY; dictamen: PILOT-008 CERRADO Y CERTIFICADO (deuda ALTA 1+2 de PILOT-007 ELIMINADA; quedan 19 escrituras clasificadas → PILOT-009/010)
 
 | Campo | Valor |
 |---|---|
 | Misión | ADNEGOCIO-ARCH-INVENTORY-PILOT-008 — Gateway server-side de Roles + Consolidación de Auditoría (riesgo CRITICAL transversal) |
 | SHA inicial de `main` | `5c3eecbfbd2b6a723d421d83c12ec4cbaca503c9` (merge PR #1801, cierre PILOT-007; verificado contra GitHub API; 0 PRs abiertos; 3/3 checks SUCCESS; Vercel READY) |
+| **SHA final de `main`** | **`1bbcf3549a7702cbd77cb796fd0b37caf16da5a5`** (merge PR #1802) |
+| PR | **#1802 FUSIONADO** (merge commit) · HEAD certificado `0f2550323` con **8/8 check-runs SUCCESS** (incl. E2E Aislado con el filtro ampliado +roles-gateway) + Test Coverage SUCCESS + Vercel Preview READY (`costpro-nydx3n8j9`) |
 | Rama | `feat/pilot008-roles-audit-gateway-20261206` |
 | Commits | `ba4385942` (implementación B+C) · `336084d3c` (prune allowlist 443→401) · `d249cf653` (E2E roles-gateway + filtro CI) · + docs |
 | Migraciones SQL | **NINGUNA** (cero DDL: RLS/policies/triggers existentes; prioridad «sin DDL nuevo» del encargo §8 cumplida) |
@@ -73,15 +75,32 @@
    in-memory del dev server se satura tras corridas E2E sucesivas (429 en
    cascada) — pm2 restart lo limpia; el CI corre fresco.
 
-## Pendiente exacto al cierre de esta sesión
+## CERTIFICACIÓN FINAL (post-merge, 2026-12-07)
 
-1. Commit de documentación (expediente + este worklog).
-2. Abrir PR `feat/pilot008-roles-audit-gateway-20261206` con declaración
-   CP-BRA-001 (reglas aplicables y RESPETADAS: SEC-001/SEC-002/SEC-003/
-   SEC-004, TEN-001/TEN-002, SYS-001/SYS-003 — el diff NO toca dominios
-   críticos, verificado con el matching real del gate).
-3. Checks del HEAD exacto (CI · E2E Aislado con roles-gateway en el filtro ·
-   Test Coverage · Security Audit · TS Security · UI Supabase Gate ·
-   Allowlist · Vercel Preview READY) → fusión → verificación post-merge
-   (SHA real, CI, Vercel Production, worklog en main, 0 PRs abiertos) →
-   dictamen final.
+| Campo | Valor |
+|---|---|
+| Merge en `main` | **`1bbcf3549a7702cbd77cb796fd0b37caf16da5a5`** (PR #1802, método merge) |
+| Checks del HEAD exacto del PR (`0f2550323`) | **8/8 SUCCESS** — TypeCheck+Lint+Unit+Build · Unit & Integration · Security Audit · TypeScript Security · UI Supabase Gate · Allowlist Review · **E2E Aislado SUCCESS** (filtro ampliado con roles-gateway: 155/155) + **Test Coverage SUCCESS** |
+| Incidencia 1 (resuelta) | 1ª corrida CI del E2E (run 47725288364): RG-010 recibió 429 — el clerk del run comparte bucket de rate-limit (Postgres, 30/60s) con los specs previos del filtro. Corregido con el usuario warehouse (bucket limpio, mismo contrato); el HEAD final pasó 155/155 |
+| Incidencia 2 (resuelta) | Fallo post-merge del job Unit & Integration (1 test de vales-salida-crear-flujo — flake con cobertura, ajeno al cambio, pasó en el HEAD del PR) → re-ejecución SUCCESS |
+| Incidencia 3 (resuelta) | Deploy de producción inicial del merge SHA: crash transitorio del builder (subprocess Turbopack/PostCSS — mismo patrón que PILOT-007 en 5c3eecbfbd) → relanzado vía API: **READY `costpro-grj6uyjrx`** |
+| Checks post-merge de `main` @ `1bbcf3549` | **7/7 SUCCESS** + workflows CI/Test Coverage/Security CI Gate SUCCESS |
+| Vercel Production | **READY para `1bbcf3549`** (`costpro-grj6uyjrx-nardian90s-projects.vercel.app`) |
+| PRs abiertos al cierre | **0** |
+| Worklog raíz + expediente | En `main` por el PR #1802 (este archivo + docs/audits/ADNEGOCIO-ARCH-INVENTORY-PILOT-008/) |
+| Datos productivos | **CERO ESCRITURAS** en CostproBD durante TODA la misión (solo sondas read-only con ALLOW_PROD=read-only) |
+| Migraciones | **NINGUNA** (cero DDL; CostproE2E net-zero PASS) |
+
+## Dictamen final
+
+**PILOT-008 CERRADO Y CERTIFICADO** — las dos deudas ALTA de PILOT-007 quedan
+ELIMINADAS: (1) la administración de roles tiene autoridad server-side real
+(/api/roles con la política efectiva is_admin() preservada, RLS como segunda
+barrera y auditoría por trigger con actor real); (2) la auditoría ya no
+depende del navegador (0 inserts desde UI; servicio canónico server-only;
+ruta estrecha para los eventos de interacción; 5 duplicados de RPC
+eliminados; presentación del visor preservada). Métricas: 311/109/401 y
+**19 escrituras residuales** (0 críticas, 0 altas). Lo que permanece
+(POS post-venta ~4, Maestro de Partes 6, transferencias 2 → PILOT-009;
+FC plantillas ~5, FIX-04 1, useUserPreferences 1 → PILOT-010) NO se
+implementó aquí. **B-8 sigue PENDIENTE DE DECISIÓN DE PRODUCTO**, intacto.
