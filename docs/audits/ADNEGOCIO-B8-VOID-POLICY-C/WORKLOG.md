@@ -1,7 +1,8 @@
 # ADNEGOCIO-SEC-B8-VOID-POLICY-C — WORKLOG del expediente
 
-> Registro cronológico de la ejecución. Estado: **EN CURSO** (se actualiza
-> durante toda la misión; el dictamen final se añade al cierre).
+> Registro cronológico de la ejecución. Estado: **IMPLEMENTADA — PR #1804**
+> (HEAD `efe6966fb`) abierto SIN fusionar: pendiente la autorización del
+> propietario para aplicar las migraciones a producción.
 
 ## 2026-12-07 — Fase 0: recuperación de contexto
 
@@ -131,6 +132,8 @@ Incidencias reales de la corrida (resueltas):
 1. El test UI exigía chromium-headless-shell 1255 (el caché tenía 1200) → `bunx playwright install chromium` → resuelto.
 2. Primera corrida del spec: REV-004 capturaba stock tras la venta (aserción mal planteada) y REV-005 perdía el estado del setup al reiniciarse el worker (setup vivía en un `beforeAll` de un solo describe) → setup movido a `beforeAll` **a nivel de archivo** (re-ejecutable ante reinicios) + stock capturado antes de la venta → 21/21.
 3. El build local muere por OOM del sandbox (4 GB) — validación delegada al check del PR (patrón PILOT-008).
+4. **Iteración CI #1 (HEAD `efe6966fb`)**: 175/176 del E2E Aislado — único fallo B8-UI-001 por un defecto del PROPIO test: identificaba «la última venta del admin» con `order=created_at.desc`, pero la venta futura (+60 s) del test B8-VOID-009 ordena siempre como «más reciente»; en el runner rápido de CI (venta UI a +42 s de la de VOID-009) el poll leía la venta futura (completed) en lugar de la del flujo UI, aunque el undo muy probablemente SÍ se ejecutó. Localmente (dev más lento, venta UI a +150 s) no se manifestaba. Fix: capturar la venta EXACTA por su respuesta de `/api/pos/checkout` (`waitForResponse`) + capturar la respuesta de `/api/pos/undo` para diagnóstico inmediato. Re-verificado local: 21/21.
+5. **Fallo unitario preexistente (NO de esta misión)**: `adn008-create-service-modal.test.tsx` («Fecha del pago» default HOY Habana) falla en la ventana 00:00–05:00 UTC en que la fecha UTC ≠ fecha Habana (la corrida CI#1 fue a las 04:26 UTC). Demostración A/B: el test y el componente son **byte-idénticos a `main`** (el diff de esta misión no los toca) y el fallo se reproduce localmente en esa ventana con ambos TZ=UTC y TZ=America/Havana (`expected '2026-12-07' to be '2026-12-06'`). Documentado en el PR; su corrección queda FUERA del alcance B-8 (§9).
 
 ## Dictamen final del expediente
 

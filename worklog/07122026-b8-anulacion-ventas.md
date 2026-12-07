@@ -7,7 +7,7 @@
 > Convención de nombres: `DDMMAAAA-<tema>.md` (primer worklog del tema B-8;
 > fecha de ejecución: 07/12/2026).
 
-## Estado de la misión: EN CURSO (ver dictamen al final)
+## Estado de la misión: IMPLEMENTADA — PR #1804 ABIERTO SIN FUSIONAR (pendiente autorización de migración de producción)
 
 | Campo | Valor |
 |---|---|
@@ -68,7 +68,7 @@ FUSIONAR (pendiente autorización de migración de producción).**
 
 | Campo | Valor |
 |---|---|
-| PR | (número al abrirse — ver abajo) · rama `feat/b8-void-policy-c-20261207` |
+| PR | **#1804** · rama `feat/b8-void-policy-c-20261207` · HEAD `efe6966fb` |
 | Gates locales | tsc 0 · eslint 0 (1717 warnings = A/B idéntico a main) · vitest **~7 405/0** por bloques · UI Supabase Gate PASS (**prune 401→400**) · TS-SEC · SEC-003 · BOLA 5/5 · contract estático (baseline sot `void_transaction/4`) · writers · CP-BRA-001 · SQL estático — todos ✅ |
 | E2E aislado | **Filtro CI completo 176/176 PASSED** (incl. **b8-void-policy 21/21** nuevo: matriz de roles, 299/301 s por reloj DB, futuro, doble ejecución, integridad de stock, auditoría con actor real, cross-store, membership revocada, RPC directa denegada por ACL, UI del toast de 5 min) · net-zero PASS en todas las corridas |
 | Base aislada | replay 249/249 (2 migraciones B-8 aplicadas) · ACL verificada: `void_transaction` anon → 42501 |

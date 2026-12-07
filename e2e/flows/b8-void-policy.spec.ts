@@ -533,7 +533,19 @@ test.describe('B-8 MODELO C — UI del POS (ventana de 5 minutos)', () => {
       await cobrar.click({ force: true });
       await expect(confirm).toBeVisible({ timeout: 15_000 });
     }
+
+    // Capturar la respuesta del checkout para identificar la venta EXACTA
+    // del flujo UI (order=created_at.desc no sirve: la venta futura +60 s del
+    // test B8-VOID-009 siempre ordena como «más reciente» en runs rápidos).
+    const checkoutRespPromise = page.waitForResponse(
+      (r) => r.url().includes('/api/pos/checkout') && r.request().method() === 'POST',
+      { timeout: 60_000 },
+    );
     await confirm.click();
+    const checkoutResp = await checkoutRespPromise;
+    expect(checkoutResp.status(), `checkout UI: ${await checkoutResp.text()}`).toBe(200);
+    const uiSaleId: string = (await checkoutResp.json()).transaction_id;
+    expect(uiSaleId, 'la venta del flujo UI debe tener id').toBeTruthy();
 
     await expect(page.locator('#sale-success-content')).toBeVisible({ timeout: 60_000 });
 
@@ -544,16 +556,22 @@ test.describe('B-8 MODELO C — UI del POS (ventana de 5 minutos)', () => {
     const stockAfterSale = num((await getInventory(storeA.id, productA.id))?.quantity);
     expect(stockAfterSale).toBe(stockBefore - 1);
 
-    // Clic en «Deshacer» → ruta /api/pos/undo → venta voided + stock
+    // Clic en «Deshacer» → ruta /api/pos/undo → venta voided + stock.
+    // Se captura la respuesta de la ruta para diagnóstico preciso (si el
+    // clic no dispara la llamada, waitForResponse lo delata de inmediato).
+    const undoRespPromise = page
+      .waitForResponse(
+        (r) => r.url().includes('/api/pos/undo') && r.request().method() === 'POST',
+        { timeout: 30_000 },
+      )
+      .catch(() => null);
     await page.getByRole('button', { name: 'Deshacer' }).click();
+    const undoResp = await undoRespPromise;
+    expect(undoResp, 'el clic en Deshacer debe despachar /api/pos/undo').not.toBeNull();
+    expect(undoResp!.status(), `undo UI: ${await undoResp!.text()}`).toBe(200);
 
-    const rows = await sb.select<{ id: string; status: string }>(
-      'transactions',
-      `store_id=eq.${storeA.id}&seller_id=eq.${adminId}&select=id,status&order=created_at.desc&limit=1`,
-    );
-    expect(rows[0], 'venta del admin en A').toBeTruthy();
     await expect
-      .poll(async () => txStatus(rows[0].id), { timeout: 30_000 })
+      .poll(async () => txStatus(uiSaleId), { timeout: 30_000 })
       .toBe('voided');
     await expect
       .poll(async () => num((await getInventory(storeA.id, productA.id))?.quantity), { timeout: 30_000 })
