@@ -8,7 +8,8 @@ import { createApiError } from '@/lib/api-errors';
 import { upsertStoreCostTemplateSchema, getStoreCostTemplateSchema } from '@/validation/api-schemas';
 import { mapStoreCostTemplateToContract } from '@/contracts/store-cost-template';
 import { getAdminClient } from '@/lib/supabase-admin';
-import { auditService } from '@/services/audit-service';
+// PILOT-008: auditoría server-side canónica (src/server/audit) — actor = sesión.
+import { logFCTemplateUpdated } from '@/server/audit/service';
 
 /**
  * GET /api/store-cost-templates?store_id=xxx
@@ -121,8 +122,7 @@ async function putHandler(req: NextRequest, session: AuthenticatedSession) {
     }
 
     // Audit log
-    await auditService.logFCTemplateUpdated({
-      userId: session.user.id,
+    await logFCTemplateUpdated(session.user.id, {
       storeId: validated.data.store_id,
       templateId: validated.data.template_id,
       modalidad: validated.data.modalidad,
@@ -187,8 +187,7 @@ async function deleteHandler(req: NextRequest, session: AuthenticatedSession) {
     }
 
     // Audit log
-    await auditService.logFCTemplateUpdated({
-      userId: session.user.id,
+    await logFCTemplateUpdated(session.user.id, {
       storeId: validated.data.store_id,
       templateId: existing.template_id || '',
       modalidad: 'delete',

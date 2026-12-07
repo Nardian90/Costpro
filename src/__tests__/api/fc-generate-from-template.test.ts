@@ -29,8 +29,9 @@ vi.mock('@/lib/api-errors', () => ({
 vi.mock('@/lib/fc-pdf-cache', () => ({
   invalidateCache: vi.fn().mockResolvedValue(0),
 }));
-vi.mock('@/services/audit-service', () => ({
-  auditService: { logFCGenerated: vi.fn().mockResolvedValue(undefined) },
+// PILOT-008: servicio canónico server-side (actor como 1er arg).
+vi.mock('@/server/audit/service', () => ({
+  logFCGenerated: vi.fn().mockResolvedValue({ ok: true }),
 }));
 
 // ── Mock supabase admin con cadenas por tabla ──
@@ -434,10 +435,10 @@ describe('POST /api/product-cost-sheets/generate-from-template (FC-USR-TEMPLATE)
       template_id: TEMPLATE_ID,
     }) as any);
 
-    const { auditService } = await import('@/services/audit-service');
-    expect(auditService.logFCGenerated).toHaveBeenCalledWith(
+    const { logFCGenerated } = await import('@/server/audit/service');
+    expect(logFCGenerated).toHaveBeenCalledWith(
+      USER_ID,
       expect.objectContaining({
-        userId: USER_ID,
         productId: PRODUCT_ID,
         storeId: STORE_A,
         templateId: TEMPLATE_ID,

@@ -39,7 +39,9 @@ import type { AuditLogEntry } from '@/hooks/api/useAuditLogs';
 // Títulos de negocio por acción conocida
 // ─────────────────────────────────────────────────────────────────
 
-/** Acciones registradas por src/services/audit-service.ts y triggers de BD. */
+/** Acciones registradas por los servicios de auditoría (hoy server-side:
+ *  src/server/audit + triggers/RPC de BD; antes también por el retirado
+ *  audit-service de cliente — PILOT-008) y por triggers de BD. */
 export const AUDIT_EVENT_TITLES: Record<string, string> = {
   // audit-service.ts — control y regulatory
   invoice_without_price:    'Venta con producto sin precio',
@@ -51,12 +53,21 @@ export const AUDIT_EVENT_TITLES: Record<string, string> = {
   store_reset_completed:    'Reinicio de tienda completado',
   reception_voided:         'Recepción anulada',
   reception_created:        'Recepción de mercancía registrada',
+  // PILOT-008: la RPC register_reception escribe REGISTER_RECEPTION (actor
+  // auth.uid(), snapshot server-side) — tras eliminar el duplicado del
+  // navegador (reception_created), esta es la acción que queda por operación.
+  REGISTER_RECEPTION:       'Recepción de mercancía registrada',
   fc_template_updated:      'Plantilla de ficha de costo actualizada',
   fc_generated:             'Ficha de costo generada',
   fc_auto_generated:        'Ficha de costo generada automáticamente',
   fc_pdf_exported:          'Documento de ficha de costo exportado',
   cash_closure_finalized:   'Cierre de caja finalizado',
   sale_voided:              'Venta anulada',
+  // PILOT-008: void_transaction (POS Undo / anulación canónica) escribe
+  // VOID_SALE con auth.uid() — mismo hecho de negocio que sale_voided (el
+  // evento duplicado del navegador se retiró). Sin este mapeo el evento
+  // perdería el título de negocio y el botón «Ver documento».
+  VOID_SALE:                'Venta anulada',
   // REMEDIACIÓN (fix/audit-sale-document-link): la anulación V2 (RPC
   // reverse_transaction_v2) escribe REVERSE_TRANSACTION_V2 — mismo hecho de
   // negocio que sale_voided. Sin este mapeo el evento se humanizaría como
@@ -155,7 +166,7 @@ export type AuditDocumentRef =
  * id) nunca obtienen botón documental.
  */
 const SALE_CREATED_ACTIONS: ReadonlySet<string> = new Set(['CREATE_SALE', 'CREATE_SALE_V2', 'SALE_PAYMENT_INCIDENT']);
-const SALE_VOIDED_ACTIONS: ReadonlySet<string> = new Set(['sale_voided', 'REVERSE_TRANSACTION_V2']);
+const SALE_VOIDED_ACTIONS: ReadonlySet<string> = new Set(['sale_voided', 'REVERSE_TRANSACTION_V2', 'VOID_SALE']);
 
 function getDocumentRef(entry: AuditLogEntry): AuditDocumentRef {
   if (entry.table_name === 'transactions' && entry.record_id) {
@@ -256,11 +267,13 @@ function buildDescription(entry: AuditLogEntry): string | undefined {
 
   switch (entry.action) {
     case 'sale_voided':
+    case 'VOID_SALE':
     case 'REVERSE_TRANSACTION_V2': {
       if (meta.reason) parts.push(`Motivo registrado: ${String(meta.reason)}`);
       break;
     }
-    case 'reception_created': {
+    case 'reception_created':
+    case 'REGISTER_RECEPTION': {
       if (meta.supplier) parts.push(`Proveedor: ${String(meta.supplier)}`);
       if (meta.invoice_number) parts.push(`Factura: ${String(meta.invoice_number)}`);
       if (Number.isFinite(Number(meta.items_count))) parts.push(`${Number(meta.items_count)} artículo(s)`);
@@ -269,7 +282,8 @@ function buildDescription(entry: AuditLogEntry): string | undefined {
       break;
     }
     case 'transfer_created':
-    case 'transfer_confirmed': {
+    case 'transfer_confirmed':
+    case 'CREATE_TRANSFER': {
       if (Number.isFinite(Number(meta.total_units_moved ?? meta.total_units))) {
         parts.push(`${Number(meta.total_units_moved ?? meta.total_units)} unidad(es) movidas`);
       }
@@ -402,6 +416,8 @@ export const AUDIT_FILTER_OPTIONS: AuditFilterOption[] =
       // dos eras técnicas — misma etiqueta de negocio, mismos datos).
       if (value === 'CREATE_SALE') return false;         // agrupado en CREATE_SALE_V2
       if (value === 'sale_voided') return false;         // agrupado en REVERSE_TRANSACTION_V2
+      if (value === 'VOID_SALE') return false;           // agrupado en REVERSE_TRANSACTION_V2 (PILOT-008)
+      if (value === 'reception_created') return false;   // agrupado en REGISTER_RECEPTION (PILOT-008)
       if (value === 'CONFIRM_TRANSFER') return false;    // agrupado en transfer_confirmed (duplicado preexistente del mismo patrón)
       return true;
     })
@@ -410,7 +426,10 @@ export const AUDIT_FILTER_OPTIONS: AuditFilterOption[] =
         return { value, label, actions: ['CREATE_SALE_V2', 'CREATE_SALE'] };
       }
       if (value === 'REVERSE_TRANSACTION_V2') {
-        return { value, label, actions: ['REVERSE_TRANSACTION_V2', 'sale_voided'] };
+        return { value, label, actions: ['REVERSE_TRANSACTION_V2', 'sale_voided', 'VOID_SALE'] };
+      }
+      if (value === 'REGISTER_RECEPTION') {
+        return { value, label, actions: ['REGISTER_RECEPTION', 'reception_created'] };
       }
       if (value === 'transfer_confirmed') {
         return { value, label, actions: ['transfer_confirmed', 'CONFIRM_TRANSFER'] };

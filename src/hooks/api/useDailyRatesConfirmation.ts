@@ -54,7 +54,10 @@ import {
   type RatesConfirmationNeededReason,
 } from '@/lib/pos/rates-confirmation';
 import { fetchStoreRatesFresh } from '@/lib/pos/rates-freshness';
-import { auditService } from '@/services/audit-service';
+// PILOT-008: la constancia de confirmación de tasas se registra por la
+// ruta autenticada /api/audit/events (actor = sesión, tienda validada,
+// shape de monedas/tasas validado) — el módulo de cliente fue retirado.
+import { apiFetch } from '@/lib/api-fetch';
 import { canManageStore } from '@/lib/roles';
 
 /** Clave de «ya presentado hoy» (memoria de SESIÓN, nunca persistente). */
@@ -158,14 +161,21 @@ export function useDailyRatesConfirmation(storeId: string | undefined) {
     try {
       await update(buildRatesConfirmationRecord(storeId, businessDay, globalRates));
       // Doble-write defensivo: si el upsert de preferencia falla, el estado
-      // local ya lo refleja; la auditoría se intenta siempre (nunca lanza).
-      void auditService.logRatesConfirmed({
-        userId: user?.id || '',
-        storeId,
-        businessDay,
-        rates: { ...globalRates },
-        reason: null,
-      });
+      // local ya lo refleja; la auditoría se intenta siempre (la ruta
+      // responde 500 si el evento NO quedó registrado — sin confirmación
+      // falsa; un fallo de red no revierte la confirmación ya persistida).
+      try {
+        await apiFetch('/api/audit/events', {
+          method: 'POST',
+          body: JSON.stringify({
+            type: 'rates_confirmed',
+            storeId,
+            businessDay,
+            rates: { ...globalRates },
+            reason: null,
+          }),
+        });
+      } catch { /* la confirmación ya está persistida; la auditoría fallida queda observable server-side */ }
       setSessionDismissed(false);
       markSeen();
       return true;
@@ -173,7 +183,7 @@ export function useDailyRatesConfirmation(storeId: string | undefined) {
       confirmingRef.current = false;
       setConfirming(false);
     }
-  }, [storeId, businessDay, globalRates, update, user?.id, markSeen]);
+  }, [storeId, businessDay, globalRates, update, markSeen]);
 
   /** Cerrar sin confirmar (no persiste confirmación; reaparece mañana o ante cambio). */
   const dismiss = useCallback(() => {

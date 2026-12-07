@@ -8,7 +8,8 @@ import { createApiError } from '@/lib/api-errors';
 import { quickPdfSchema } from '@/validation/api-schemas';
 import { autoGenerateFC, type FCGenerationResult, type FCGenerationError } from '@/lib/integration/fc-generator-service';
 import { getAdminClient } from '@/lib/supabase-admin';
-import { auditService } from '@/services/audit-service';
+// PILOT-008: auditoría server-side canónica (src/server/audit) — actor = sesión.
+import { logFCGenerated } from '@/server/audit/service';
 import { invalidateCache } from '@/lib/fc-pdf-cache';
 import { resolveEffectiveTemplate, type EffectiveTemplate } from '@/lib/integration/fc-template-resolution';
 import type { FCStoreTemplateInput, FCExistingCostSheetInput } from '@/lib/integration/fc-automation';
@@ -257,8 +258,7 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
     const saveData = csData;
 
     // 9. Audit log
-    await auditService.logFCGenerated({
-      userId: session.user.id,
+    await logFCGenerated(session.user.id, {
       productId: product_id,
       storeId: resolvedStoreId,
       templateId: result.template_id,

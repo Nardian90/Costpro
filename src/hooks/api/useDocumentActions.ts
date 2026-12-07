@@ -4,11 +4,8 @@ import { logger } from '@/lib/logger';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabaseClient';
 import { apiFetch } from '@/lib/api-fetch';
-import { useAuthStore } from '@/store';
 import { toast } from 'sonner';
 import { withTableLogging } from './base';
-// R2-M7: import para auditoría de anulación de ventas
-import { auditService } from '@/services/audit-service';
 
 interface DocumentActionProps {
   type: 'sale' | 'reception';
@@ -21,7 +18,6 @@ interface DocumentActionProps {
 
 export function useInvertDocument() {
   const queryClient = useQueryClient();
-  const { user } = useAuthStore();
 
   return useMutation({
     mutationFn: async (props: DocumentActionProps) => {
@@ -100,25 +96,19 @@ export function useInvertDocument() {
 
       return { success: true, result };
     },
-    onSuccess: async (_, variables) => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
       queryClient.invalidateQueries({ queryKey: ['receptions'] });
       queryClient.invalidateQueries({ queryKey: ['stock-movements'] });
       queryClient.invalidateQueries({ queryKey: ['inventory'] });
       toast.success('Documento invertido y existencias actualizadas correctamente.');
 
-      // R2-M7: auditar anulación de venta
-      if (variables.type === 'sale' && user?.id) {
-        try {
-          await auditService.logSaleVoided({
-            userId: user.id,
-            transactionId: variables.id,
-            storeId: variables.storeId || user.activeStoreId || '',
-            reason: 'Inversion de documento (venta anulada)',
-            oldStatus: 'completed',
-          });
-        } catch { /* non-blocking */ }
-      }
+      // PILOT-008: la anulación YA queda auditada por las capas server-side
+      // — void_transaction escribe VOID_SALE con auth.uid() y
+      // /api/reverse escribe REVERSE_TRANSACTION_V2 — el insert del
+      // navegador (sale_voided) estaba DUPLICADO (dos entradas por
+      // anulación en Auditoría). La presentación de VOID_SALE se añadió a
+      // eventPresentation para preservar el botón «Ver documento».
     },
     onError: (error: unknown) => {
       console.error('Error inverting document:', error);

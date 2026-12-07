@@ -38,9 +38,6 @@ vi.mock('@/components/views/terminal/views/pos/usePOSCheckout', () => ({
     updateRateFromModal: vi.fn(), lastSale: null, setLastSale: vi.fn(),
   }),
 }));
-vi.mock('@/services/audit-service', () => ({
-  auditService: { logSaleBelowCost: vi.fn() },
-}));
 vi.mock('@/hooks/ui/useMobile', () => ({ useIsMobile: () => false }));
 // Superficies laterales no relacionadas al contador (aíslan el foco del test)
 vi.mock('@/components/views/terminal/views/pos/OfflineStatusIndicator', () => ({

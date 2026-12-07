@@ -43,8 +43,9 @@ vi.mock('@/lib/supabase-session', () => ({
   getSupabaseForSession: () => ({ from: h.fromMock, rpc: h.rpcMock }),
 }));
 
-vi.mock('@/services/audit-service', () => ({
-  auditService: { logReceptionCreated: vi.fn(async () => {}) },
+vi.mock('@/server/audit/service', () => ({
+  logReceptionCreated: vi.fn(async () => {}),
+  logReceptionUpdated: vi.fn(async () => {}),
 }));
 
 import {

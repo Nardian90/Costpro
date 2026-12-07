@@ -34,6 +34,8 @@ import { getSupabaseForSession } from '@/lib/supabase-session';
 import { canViewStore } from '@/lib/roles';
 import { getSupabaseAdminSafe } from '@/lib/supabase-admin';
 import { logger } from '@/lib/logger';
+// PILOT-008: auditoría server-side canónica (actor = sesión) para el ajuste rápido.
+import { logStockAdjustment } from '@/server/audit/service';
 import {
   InventarioError,
   listPaginatedProductsSchema,
@@ -1103,6 +1105,13 @@ interface PerformAdjustmentResult {
  * para callers authenticated la RPC siempre usa auth.uid() desde v2_12_9 —
  * el valor no altera el actor efectivo). La fecha de operación viaja íntegra
  * para el forward-only locking.
+ *
+ * PILOT-008: el evento de auditoría `stock_adjustment` se registra AQUÍ
+ * (server-side, actor = sesión) con los valores REALES de la RPC. Antes lo
+ * insertaba el hook useInventory desde el navegador con placeholders
+ * oldStock=0/newStock=0 — el visor de Auditoría mostraba «De 0 a 0 unidades».
+ * Política de fallo: no bloqueante (el ajuste ya está confirmado), con
+ * observabilidad server-side del error de auditoría.
  */
 export async function quickAdjustStock(
   ctx: InventarioCtx,
@@ -1133,6 +1142,21 @@ export async function quickAdjustStock(
   if (!result) {
     throw new InventarioError(500, 'ERR_QUERY', 'La RPC de ajuste no devolvió resultado');
   }
+
+  // PILOT-008: auditoría server-side del ajuste con los valores reales
+  // (old = new − Δ). No bloqueante — el ajuste ya está confirmado.
+  try {
+    await logStockAdjustment(ctx.session.user.id, {
+      productId: p.productId,
+      storeId: p.storeId,
+      oldStock: Number(result.new_stock) - p.quantityDelta,
+      newStock: Number(result.new_stock),
+      reason: p.reason,
+    });
+  } catch (auditErr) {
+    console.error('[inventario-gateway] stock_adjustment audit failed (no bloqueante):', auditErr);
+  }
+
   return {
     success: Boolean(result.success),
     new_stock: Number(result.new_stock),

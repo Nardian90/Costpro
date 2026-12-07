@@ -300,15 +300,81 @@ describe('AUDIT_FILTER_OPTIONS — FASE 13 (etiquetas de negocio)', () => {
     expect(AUDIT_FILTER_OPTIONS.some(o => o.value === 'CREATE_SALE')).toBe(false);
   });
 
-  it('REMEDIACIÓN: "Venta anulada" agrupa REVERSE_TRANSACTION_V2 + sale_voided', () => {
+  it('REMEDIACIÓN: "Venta anulada" agrupa REVERSE_TRANSACTION_V2 + sale_voided + VOID_SALE (PILOT-008)', () => {
     const opt = AUDIT_FILTER_OPTIONS.find(o => o.value === 'REVERSE_TRANSACTION_V2');
     expect(opt?.label).toBe('Venta anulada');
-    expect(opt?.actions).toEqual(['REVERSE_TRANSACTION_V2', 'sale_voided']);
+    expect(opt?.actions).toEqual(['REVERSE_TRANSACTION_V2', 'sale_voided', 'VOID_SALE']);
     expect(AUDIT_FILTER_OPTIONS.some(o => o.value === 'sale_voided')).toBe(false);
+    expect(AUDIT_FILTER_OPTIONS.some(o => o.value === 'VOID_SALE')).toBe(false);
   });
 
   it('resolveAuditFilterActions: opción sin grupo resuelve a su acción única (compatibilidad)', () => {
     const opt = AUDIT_FILTER_OPTIONS.find(o => o.value === 'UPDATE_STORE_CONFIG');
     expect(resolveAuditFilterActions(opt!)).toEqual(['UPDATE_STORE_CONFIG']);
+  });
+
+  it('PILOT-008: "Recepción de mercancía registrada" agrupa REGISTER_RECEPTION + reception_created', () => {
+    const opt = AUDIT_FILTER_OPTIONS.find(o => o.value === 'REGISTER_RECEPTION');
+    expect(opt?.label).toBe('Recepción de mercancía registrada');
+    expect(opt?.actions).toEqual(['REGISTER_RECEPTION', 'reception_created']);
+    expect(AUDIT_FILTER_OPTIONS.some(o => o.value === 'reception_created')).toBe(false);
+  });
+
+  it('PILOT-008: sin etiquetas duplicadas tras los nuevos grupos', () => {
+    const labels = AUDIT_FILTER_OPTIONS.map(o => o.label);
+    const duplicates = labels.filter((l, i) => labels.indexOf(l) !== i);
+    expect(duplicates).toEqual([]);
+  });
+});
+
+describe('PILOT-008 — presentación de las acciones RPC que quedan como registro único', () => {
+  it('VOID_SALE → "Venta anulada" + documento voided-sale (botón preservado tras retirar el duplicado del navegador)', () => {
+    const p = getAuditEventPresentation(makeEntry({
+      action: 'VOID_SALE',
+      table_name: 'transactions',
+      record_id: 'bd247564-1111-4222-8333-000000000000',
+      metadata: { reason: 'POS Undo' },
+    }));
+    expect(p.title).toBe('Venta anulada');
+    expect(p.severity).toBe('warning');
+    expect(p.document).toEqual({
+      kind: 'sale',
+      recordId: 'bd247564-1111-4222-8333-000000000000',
+      intent: 'voided-sale',
+    });
+    expect(p.description).toContain('POS Undo');
+  });
+
+  it('REGISTER_RECEPTION → título de negocio + descripción con datos REALES de la metadata RPC', () => {
+    const p = getAuditEventPresentation(makeEntry({
+      action: 'REGISTER_RECEPTION',
+      table_name: 'receipts',
+      record_id: 'bd247564-2222-4222-8333-000000000000',
+      metadata: { supplier: 'Prov SA', items_count: 5, total_cost: 320.5 },
+    }));
+    expect(p.title).toBe('Recepción de mercancía registrada');
+    expect(p.description).toContain('Prov SA');
+    expect(p.description).toContain('5 artículo(s)');
+    expect(p.document).toBeNull(); // la terna documental de ventas NO aplica
+  });
+
+  it('CREATE_TRANSFER → descripción con items_count de la metadata RPC (paridad con transfer_created)', () => {
+    const p = getAuditEventPresentation(makeEntry({
+      action: 'CREATE_TRANSFER',
+      table_name: 'transfers',
+      record_id: 'bd247564-3333-4222-8333-000000000000',
+      metadata: { items_count: 4, total_cost: 100 },
+    }));
+    expect(p.title).toBe('Transferencia iniciada');
+    expect(p.description).toContain('4 producto(s)');
+  });
+
+  it('VOID_SALE sobre otra tabla → sin documento (la terna exige transactions)', () => {
+    const p = getAuditEventPresentation(makeEntry({
+      action: 'VOID_SALE',
+      table_name: 'receipts',
+      record_id: 'bd247564-4444-4222-8333-000000000000',
+    }));
+    expect(p.document).toBeNull();
   });
 });

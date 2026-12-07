@@ -245,9 +245,6 @@ vi.mock('@/components/views/terminal/views/pos/usePOSCheckout', async () => {
     },
   };
 });
-vi.mock('@/services/audit-service', () => ({
-  auditService: { logSaleBelowCost: vi.fn() },
-}));
 vi.mock('@/hooks/ui/useMobile', () => ({ useIsMobile: () => false }));
 vi.mock('@/components/views/terminal/views/pos/OfflineStatusIndicator', () => ({
   default: () => null, OfflineStatusIndicator: () => null,

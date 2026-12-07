@@ -4,7 +4,9 @@ import { CashClosure } from '@/types';
 import { toast } from 'sonner';
 import { getCleanStoreId } from './base';
 import { useAuthStore } from '@/store';
-import { auditService } from '@/services/audit-service';
+// PILOT-008: import de audit-service retirado (el módulo de cliente fue
+// eliminado; el cierre de caja audita atómicamente en la RPC desde la
+// Iteración 11.4 y este import estaba huérfano).
 import { supabase } from '@/lib/supabaseClient';
 
 export function useCashClosures(storeId?: string | null, isAdmin = false) {

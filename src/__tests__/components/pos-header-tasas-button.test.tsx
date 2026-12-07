@@ -47,9 +47,6 @@ vi.mock('@/components/views/terminal/views/pos/usePOSCheckout', () => ({
     updateRateFromModal: vi.fn(), lastSale: null, setLastSale: vi.fn(),
   }),
 }));
-vi.mock('@/services/audit-service', () => ({
-  auditService: { logSaleBelowCost: vi.fn(), logRatesConfirmed: vi.fn() },
-}));
 // Móvil controlable por prueba (TDZ resuelto: la factoría solo se evalúa al
 // importar el módulo mockado; useIsMobile() se llama en render, ya inicializado).
 let isMobileMock = false;

@@ -27,7 +27,11 @@ import { effectiveImportName } from '@/lib/receptions/name-authority';
 import { useApplyWorkDateDefault } from '@/hooks/ui/useWorkDateDefault';
 import { toast } from 'sonner';
 import { supabase } from '@/lib/supabaseClient';
-import { auditService } from '@/services/audit-service';
+import { logger } from '@/lib/logger';
+// PILOT-008: la auditoría de la recepción la escribe la RPC register_reception
+// (acción REGISTER_RECEPTION con auth.uid() + snapshot server-side) — el
+// insert del navegador (reception_created) estaba DUPLICADO. El módulo
+// audit-service de cliente fue retirado por la consolidación server-side.
 import type { Product } from '@/types';
 // CP-LOG-RECEPTIONS-SERVICES-POS-UNIFICATION-001 (§3): liquidación al
 // confirmar — el MISMO editor unificado de pagos que Servicios Recibidos
@@ -1870,20 +1874,11 @@ export function useReceptionState({ preselectedProduct, onCancel }: UseReception
         }
       }
 
-      // FIX-05: Audit log
-      try {
-        await auditService.logReceptionCreated({
-          userId: user!.id,
-          receiptId: receiptId as string,
-          storeId: user!.activeStoreId,
-          supplier: supplier.trim(),
-          invoiceNumber: invoiceNumber.trim(),
-          itemCount: finalItems.length,
-          totalCost,
-          autoCreatedSkus,
-          priceUpdatedSkus,
-        });
-      } catch { /* audit failure is non-blocking */ }
+      // FIX-05 / PILOT-008: el registro de auditoría lo emite la RPC
+      // register_reception dentro de su transacción (REGISTER_RECEPTION,
+      // actor auth.uid()) — el duplicado desde el navegador se eliminó.
+      // (Los metadatos client-only de FIX-04 — precios actualizados — volverán
+      // a auditarse cuando PILOT-010 mude ese flujo a la puerta de recepciones.)
 
       const msgs: string[] = ['Recepcion registrada con exito'];
       if (autoCreatedSkus.length > 0) msgs.push(`${autoCreatedSkus.length} producto(s) creado(s) automaticamente`);

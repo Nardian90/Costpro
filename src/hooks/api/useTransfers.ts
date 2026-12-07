@@ -2,7 +2,6 @@ import { useMutation, useQueryClient, useQuery, useInfiniteQuery } from '@tansta
 import { transferService, TransfersPage } from '@/services/transfer-service';
 import { useSyncContext } from '@/components/providers/SyncProvider';
 import { getCleanStoreId } from './base';
-import { auditService } from '@/services/audit-service';
 import { useAuthStore } from '@/store';
 import { TransferStatus, Transfer } from '@/types';
 
@@ -83,21 +82,10 @@ export function useCreateTransfer() {
       }
       return transferService.createTransfer(params);
     },
-    onSuccess: async (data, variables) => {
-      const { user } = useAuthStore.getState();
-      if (user?.id) {
-        await auditService.logTransferCreated({
-          userId: user.id,
-          transferId: data?.id || (data as { transfer_id?: string })?.transfer_id || '',
-          originStoreId: variables.origin_store_id,
-          destinationStoreId: variables.destination_store_id,
-          items: (variables.items || []).map((i) => ({
-            productId: i.product_id,
-            quantity: i.quantity,
-            unitCost: i.unit_cost || 0,
-          })),
-        });
-      }
+    onSuccess: async () => {
+      // PILOT-008: el evento de auditoría lo escribe la RPC create_transfer
+      // (acción CREATE_TRANSFER con auth.uid()) — el insert desde el
+      // navegador estaba DUPLICADO (dos entradas por operación en Auditoría).
       queryClient.invalidateQueries({ queryKey: ['transfers'] });
       // FIX-LOG-008: Toast duplicado eliminado — se maneja únicamente en CreateTransferModal.handleCreate
     },
@@ -109,25 +97,10 @@ export function useConfirmTransfer() {
   return useMutation({
     mutationFn: ({ transferId, userId, operationDate }: { transferId: string; userId: string; operationDate?: string }) =>
       transferService.confirmTransfer(transferId, userId, operationDate),
-    onSuccess: async (_data, variables) => {
-      const { user } = useAuthStore.getState();
-      const transfer = queryClient.getQueryData<Transfer>(
-        ['transfers', 'details', variables.transferId]
-      );
-
-      if (user?.id) {
-        await auditService.logTransferConfirmed({
-          userId: user.id,
-          transferId: variables.transferId,
-          originStoreId: transfer?.origin_store_id || '',
-          destinationStoreId: transfer?.destination_store_id || '',
-          items: (transfer?.items || []).map((i) => ({
-            productId: i.product_id,
-            quantity: i.quantity,
-            unitCost: i.unit_cost || 0,
-          })),
-        });
-      }
+    onSuccess: async () => {
+      // PILOT-008: el evento lo escribe la RPC confirm_transfer (acción
+      // transfer_confirmed con auth.uid()) — el insert del navegador estaba
+      // DUPLICADO (misma acción, dos filas por confirmación).
       queryClient.invalidateQueries({ queryKey: ['transfers'] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['inventory'] });
@@ -142,18 +115,9 @@ export function useCancelTransfer() {
   return useMutation({
     mutationFn: ({ transferId, userId }: { transferId: string; userId: string }) =>
       transferService.cancelTransfer(transferId, userId),
-    onSuccess: async (_data, variables) => {
-      const { user } = useAuthStore.getState();
-      const transfer = queryClient.getQueryData<Transfer>(
-        ['transfers', 'details', variables.transferId]
-      );
-      if (user?.id) {
-        await auditService.logTransferCancelled({
-          userId: user.id,
-          transferId: variables.transferId,
-          storeId: transfer?.origin_store_id || user.activeStoreId || '',
-        });
-      }
+    onSuccess: async () => {
+      // PILOT-008: el evento lo escribe la RPC cancel_transfer (acción
+      // transfer_cancelled con motivo y auth.uid()) — duplicado eliminado.
       queryClient.invalidateQueries({ queryKey: ['transfers'] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['inventory'] });
