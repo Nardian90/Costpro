@@ -19,7 +19,7 @@
     { "id": "POS-002", "severity": "CRITICA", "tests": [] },
     { "id": "POS-004", "severity": "CRITICA", "tests": ["e2e/flows"] },
     { "id": "POS-005", "severity": "CRITICA", "tests": [] },
-    { "id": "POS-007", "severity": "ALTA", "tests": ["src/lib/roles.ts"] },
+    { "id": "POS-007", "severity": "ALTA", "tests": ["src/lib/roles.ts", "src/app/api/pos/undo/route.ts", "supabase/migrations/20261207120000_b8_policy_c_pos_undo_300s.sql", "src/__tests__/integration/iteration-14-b8-modelo-c.test.ts", "src/__tests__/api/pos-undo-route.test.ts", "e2e/flows/b8-void-policy.spec.ts"] },
     { "id": "INV-001", "severity": "CRITICA", "tests": [] },
     { "id": "INV-003", "severity": "CRITICA", "tests": [] },
     { "id": "INV-005", "severity": "CRITICA", "tests": [] },

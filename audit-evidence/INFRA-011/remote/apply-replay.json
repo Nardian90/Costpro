@@ -2,48 +2,47 @@
   "modo": "--apply-replay",
   "transporte": "api",
   "ref": "lguovmvrozxgssupkwpf",
-  "inicio": "2026-12-03T21:27:21.479Z",
+  "inicio": "2026-12-07T03:34:09.582Z",
   "pasos": [
     {
       "nombre": "guard-identidad-replay",
       "ok": true,
       "detalle": "identidad validada (centinela diferido al final del replay: desviación documentada)",
-      "ts": "2026-12-03T21:27:21.480Z"
+      "ts": "2026-12-07T03:34:09.583Z"
     },
     {
       "nombre": "tabla-estado-replay",
       "ok": true,
       "detalle": "e2e_infra.e2e_migrations_replay_state (IF NOT EXISTS)",
-      "ts": "2026-12-03T21:27:27.290Z"
+      "ts": "2026-12-07T03:34:15.193Z"
     },
     {
       "nombre": "baseline-ya-aplicado",
       "ok": true,
       "detalle": "sha coincide — reanudación",
-      "ts": "2026-12-03T21:27:29.325Z"
+      "ts": "2026-12-07T03:34:17.255Z"
     },
     {
       "nombre": "replay-completo",
       "ok": true,
-      "detalle": "baseline OK + tramo: 1 aplicadas en esta corrida + 244 reanudadas = 245/245",
-      "ts": "2026-12-03T21:27:33.977Z"
+      "detalle": "baseline OK + tramo: 4 aplicadas en esta corrida + 245 reanudadas = 249/249",
+      "ts": "2026-12-07T03:34:33.743Z"
     },
     {
       "nombre": "centinela-rest-instalado",
-      "ok": false,
-      "detalle": "HTTP 401 — public.e2e_is_isolated_db() === true",
-      "ts": "2026-12-03T21:27:36.119Z"
+      "ok": true,
+      "detalle": "HTTP 200 — public.e2e_is_isolated_db() === true",
+      "ts": "2026-12-07T03:34:37.014Z"
     },
     {
-      "nombre": "resultado",
-      "ok": false,
-      "detalle": "[assert-isolated-db] E_SENTINEL_ERROR: El centinela respondió HTTP 401.",
-      "ts": "2026-12-03T21:27:36.162Z"
+      "nombre": "guard-normal-final",
+      "ok": true,
+      "detalle": "estado final: guard normal acepta el destino",
+      "ts": "2026-12-07T03:34:37.862Z"
     }
   ],
-  "manifest_sha256": "d5f041a1dc2103b7a243a6f163098924f55c48f689913d2f9d541715c54d18b2",
-  "manifest_total_tramo": 245,
-  "aplicadas_esta_corrida": 1,
-  "omitidas_reanudacion": 244,
-  "error": "[assert-isolated-db] E_SENTINEL_ERROR: El centinela respondió HTTP 401."
+  "manifest_sha256": "d5f1b1ffe2d5e3073fe42dd63c8d838a0965607c025f6c21fa08083297589278",
+  "manifest_total_tramo": 249,
+  "aplicadas_esta_corrida": 4,
+  "omitidas_reanudacion": 245
 }

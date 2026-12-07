@@ -268,7 +268,7 @@ Para revisar las ventas realizadas:
 
 Si necesitas deshacer una venta ya procesada:
 
-- **Inmediatamente después de cobrar**: el propio cajero puede usar **Deshacer** (ventana de 30 segundos, solo ventas propias recién hechas) y la venta se revierte completa.
+- **Inmediatamente después de cobrar**: el propio cajero puede usar **Deshacer** (ventana de 5 minutos, solo ventas propias recién hechas) y la venta se revierte completa.
 - **Después**: un admin/manager/encargado usa **Revertir venta** desde el Historial de Ventas:
 
 1. Selecciona la venta y haz clic en **Revertir**

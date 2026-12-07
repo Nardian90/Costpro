@@ -54,7 +54,7 @@ Arriba verá los **indicadores del período** y puede alternar entre las vistas 
 2. Escriba el **motivo** (texto libre, obligatorio; ej.: *"Venta registrada por error"*).
 3. Confirme. La venta queda **Anulada**, el stock vuelve al inventario y el movimiento queda en auditoría.
 
-No existe ventana de 24 horas: el control es por rol. Para el error del propio cajero inmediato después de cobrar, use **Deshacer** en la pantalla de venta (30 segundos, solo ventas propias recién hechas).
+No existe ventana de 24 horas: el control es por rol. Para el error del propio cajero inmediato después de cobrar, use **Deshacer** en la pantalla de venta (5 minutos, solo ventas propias recién hechas).
 
 ## Paso 6 — Exportar el historial
 
@@ -89,4 +89,4 @@ Para reportes PDF use el **Generador de Reportes** (ANÁLISIS → Reportes).
 
 **¿Puedo editar una venta después de hacerla?**
 - No. Las ventas son inmutables.
-- Si necesita cambiar algo: **Deshacer** (30 s) o **Revertir** (roles de gestión) y volver a cobrar. Los impuestos sí se ajustan post-venta con el Ajuste de Impuestos.
+- Si necesita cambiar algo: **Deshacer** (5 min) o **Revertir** (roles de gestión) y volver a cobrar. Los impuestos sí se ajustan post-venta con el Ajuste de Impuestos.

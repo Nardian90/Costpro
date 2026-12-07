@@ -138,7 +138,7 @@ Después de confirmar el pago:
    - Si tiene impresora térmica conectada, haga clic en **Imprimir** (formato térmico de 55 u 80 mm).
    - Si no tiene impresora, haga clic en **Enviar por WhatsApp** y escriba el número del cliente.
    - Si el cliente no quiere recibo, cierre la pantalla.
-3. Acaba de cobrar y se arrepintió porque fue un error suyo: pulse **Deshacer** durante los primeros 30 segundos (solo para ventas propias y recién hechas); la venta se revierte completa.
+3. Acaba de cobrar y se arrepintió porque fue un error suyo: pulse **Deshacer** durante los primeros 5 minutos (solo para ventas propias y recién hechas); la venta se revierte completa.
 
 > ⚠️ **Importante**: Aunque el cliente no quiera recibo, la venta **ya quedó registrada** en el sistema. El inventario se descontó automáticamente. No necesita hacer nada más.
 
@@ -153,7 +153,7 @@ Puede seguir vendiendo así todo el día. Al final del día, recuerde hacer el *
 ## Preguntas frecuentes
 
 **¿Y si me equivoco y cobro de menos?**
-- Si pasa inmediatamente después, use **Deshacer** (30 segundos) y vuelva a cobrar bien.
+- Si pasa inmediatamente después, use **Deshacer** (5 minutos) y vuelva a cobrar bien.
 - Pasado ese momento, la venta no se edita: anote la diferencia y coméntelo con el encargado al cierre.
 - El encargado o administrador puede **revertir** la venta desde el Historial de Ventas indicando el motivo, y se vuelve a cobrar.
 
