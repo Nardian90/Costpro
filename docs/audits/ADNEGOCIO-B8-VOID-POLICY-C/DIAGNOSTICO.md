@@ -437,7 +437,7 @@ Resultados numéricos en WORKLOG.md.
 - Tests: `src/__tests__/api/pos-undo-route.test.ts` (nuevo),
   `src/__tests__/integration/iteration-14-b8-modelo-c.test.ts`
   (actualizado: PT-B8.7/8/9 nuevas),
-  `e2e/flows/b8-void-policy.spec.ts` (nuevo, 22 escenarios), filtro CI
+  `e2e/flows/b8-void-policy.spec.ts` (nuevo, 21 escenarios), filtro CI
   `.github/workflows/e2e-isolated.yml` (+`b8-void-policy`).
 - Docs: `STATE-MACHINES.md` §4, catálogo POS-007, manifiesto
   (`business-rules-manifest.json`), `knowledge/help/04-configuracion/roles-y-permisos.md`,

@@ -7,7 +7,7 @@
 > Convención de nombres: `DDMMAAAA-<tema>.md` (primer worklog del tema B-8;
 > fecha de ejecución: 07/12/2026).
 
-## Estado de la misión: IMPLEMENTADA — PR #1804 ABIERTO SIN FUSIONAR (pendiente autorización de migración de producción)
+## Estado de la misión: EN EJECUCIÓN PRODUCTIVA (07/12/2026) — autorización EXPRESA del propietario concedida (encargo «EJECUCIÓN DEFINITIVA Y LIBERACIÓN EN PRODUCCIÓN»: migraciones, ACL, merge del PR #1804 y certificación); orden gobernado: migración 300 s → deploy → cierre ACL
 
 | Campo | Valor |
 |---|---|
@@ -15,7 +15,7 @@
 | SHA inicial de `main` | `6cae398beec5630bedd30f612a203fbe071b426c` (merge PR #1803, cierre PILOT-008; verificado contra GitHub API; 0 PRs abiertos; 3/3 checks SUCCESS; Vercel Production READY) |
 | Rama | `feat/b8-void-policy-c-20261207` |
 | Decisión de producto | **MODELO C aprobado por el propietario**: gestión (admin/manager/encargado) + excepción del cajero restringida a sus PROPIAS ventas durante un máximo de **5 minutos (300 s)** validado server-side |
-| Migraciones | `20261207120000_b8_policy_c_pos_undo_300s.sql` (ventana 300 s + guard fecha futura) · `20261207120100_b8_close_direct_void_transaction.sql` (ACL: REVOKE a PUBLIC/anon/authenticated) — **VERSIONADAS, certificadas en E2E aislado; NO aplicadas a producción (pendiente autorización expresa)** |
+| Migraciones | `20261207120000_b8_policy_c_pos_undo_300s.sql` (ventana 300 s + guard fecha futura) · `20261207120100_b8_close_direct_void_transaction.sql` (ACL: REVOKE a PUBLIC/anon/authenticated) — versionadas, certificadas en E2E aislado; **aplicación a producción AUTORIZADA EXPRESAMENTE por el propietario (07/12/2026)** vía script gobernado `scripts/b8-apply-prod.mjs` (CP-INFRA-019) |
 
 ## Resumen técnico esencial (lo que la siguiente sesión necesita saber)
 
@@ -48,7 +48,7 @@
    minutos para deshacerla» + errores claros en `usePOSCheckout.ts`.
 6. **Pruebas:** iteration-14 actualizado (PT-B8.7/8/9 nuevas) + nuevo
    `pos-undo-route.test.ts` (handler real, 14 casos) + nuevo E2E
-   `e2e/flows/b8-void-policy.spec.ts` (22 escenarios: matriz de roles real,
+   `e2e/flows/b8-void-policy.spec.ts` (21 escenarios: matriz de roles real,
    299/301 s contra el reloj de la DB, futuro, doble ejecución, integridad de
    stock, auditoría con actor real, cross-store, membership revocada, RPC
    directa denegada, UI del toast) + filtro CI ampliado
@@ -72,14 +72,14 @@ FUSIONAR (pendiente autorización de migración de producción).**
 | Gates locales | tsc 0 · eslint 0 (1717 warnings = A/B idéntico a main) · vitest **~7 405/0** por bloques · UI Supabase Gate PASS (**prune 401→400**) · TS-SEC · SEC-003 · BOLA 5/5 · contract estático (baseline sot `void_transaction/4`) · writers · CP-BRA-001 · SQL estático — todos ✅ |
 | E2E aislado | **Filtro CI completo 176/176 PASSED** (incl. **b8-void-policy 21/21** nuevo: matriz de roles, 299/301 s por reloj DB, futuro, doble ejecución, integridad de stock, auditoría con actor real, cross-store, membership revocada, RPC directa denegada por ACL, UI del toast de 5 min) · net-zero PASS en todas las corridas |
 | Base aislada | replay 249/249 (2 migraciones B-8 aplicadas) · ACL verificada: `void_transaction` anon → 42501 |
-| Migraciones | `20261207120000` (300 s + futuro) · `20261207120100` (ACL) — **NO aplicadas a producción: requieren autorización expresa del propietario** |
-| Producción | CERO escrituras. Ventana productiva actual: 30 s (política de roles/propiedad activa desde 20260905000001). Con el merge SIN migrar, la UI diría «5 minutos» pero la DB denegaría a los 30 s → **combinación prohibida (§8): el PR NO se fusiona hasta autorizar la aplicación de la migración de ventana** (o el propietario decide el orden) |
+| Migraciones | `20261207120000` (300 s + futuro) · `20261207120100` (ACL) — **aplicación a producción AUTORIZADA EXPRESAMENTE (07/12/2026)**; ejecución con `scripts/b8-apply-prod.mjs` (registro en `audit-evidence/ADNEGOCIO-SEC-B8-VOID-POLICY-C/prod-apply/`) |
+| Producción | Ejecución autorizada en curso (orden gobernado: migración 300 s ANTES del merge → la UI «5 minutos» nunca se expone contra una DB de 30 s). Estado previo verificado: ventana 30 s, ACL histórica (`authenticated` EXECUTE), funciones adyacentes hasheadas ANTES para integridad |
 | Métricas de arquitectura | allowlist UI 401→**400** (deuda retirada: la RPC directa de `useDocumentActions`); 1 escritura directa UI menos; sin nuevos puntos de acceso |
 
-**Para la siguiente sesión:** si el propietario autoriza la aplicación de
-las migraciones a CostproBD → aplicar (procedimiento de
-`docs/e2e/E2E_AISLADO.md` análogo en producción con ALLOW_PROD y doble flag
-CP-INFRA-019), re-certificar surface, fusionar el PR, verificar CI post-merge
-del SHA exacto + Vercel Production, y cerrar este worklog con la
-certificación. Sin autorización → el PR permanece abierto con esta
-explicación.
+**Para la siguiente sesión:** el propietario CONCEDIÓ la autorización expresa
+(07/12/2026): aplicar las migraciones con el script gobernado
+`scripts/b8-apply-prod.mjs` (orden: 300 s → merge+deploy → cierre ACL),
+re-certificar surface, fusionar el PR #1804, verificar CI post-merge del SHA
+exacto + Vercel Production, y cerrar este worklog con la certificación
+completa. La certificación productiva final queda registrada en este worklog
+y en el expediente por PR documental de cierre (patrón PILOT-007/008).

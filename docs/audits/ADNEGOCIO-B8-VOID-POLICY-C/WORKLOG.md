@@ -65,7 +65,7 @@
 
 ## Fase 3: E2E aislado
 
-- Nuevo `e2e/flows/b8-void-policy.spec.ts` (22 escenarios: 16 Nivel 1
+- Nuevo `e2e/flows/b8-void-policy.spec.ts` (21 escenarios: 15 Nivel 1
   + 5 Nivel 2 + 1 UI) con presupuesto de rate-limit documentado (≤4 llamadas
   por bucket de usuario). Filtro CI ampliado
   (`.github/workflows/e2e-isolated.yml` + `b8-void-policy`).
