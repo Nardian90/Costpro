@@ -1805,36 +1805,6 @@
         }
       ]
     },
-    "src/hooks/api/useRoles.ts": {
-      "layer": "population",
-      "reason": "Deuda técnica preexistente — línea base CP-ARCH-DATA-GATE-CI-001 (hardening R1: población UI-alcanzable + métodos extraídos + HTTP directo)",
-      "added_by": "cp-arch-data-gate-ci-001",
-      "points": [
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "from",
-          "resource": "profiles",
-          "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:profiles",
-          "count": 1
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "from",
-          "resource": "roles",
-          "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:roles",
-          "count": 4
-        },
-        {
-          "type": "import-static",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "supabase",
-          "fingerprint": "import-static:src/lib/supabaseClient.ts#supabase:as:supabase",
-          "count": 1
-        }
-      ]
-    },
     "src/hooks/api/useSalesDashboard.ts": {
       "layer": "population",
       "reason": "Deuda técnica preexistente — línea base CP-ARCH-DATA-GATE-CI-001 (hardening R1: población UI-alcanzable + métodos extraídos + HTTP directo)",
@@ -2901,49 +2871,6 @@
           "method": "storage.from",
           "resource": "<dinámico>",
           "fingerprint": "call:storage.from:src/lib/supabaseClient.ts#supabase:<dinámico>",
-          "count": 1
-        },
-        {
-          "type": "import-static",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "supabase",
-          "fingerprint": "import-static:src/lib/supabaseClient.ts#supabase:as:supabase",
-          "count": 1
-        }
-      ]
-    },
-    "src/services/audit-service.ts": {
-      "layer": "ui-reachable",
-      "reason": "Deuda técnica preexistente — línea base CP-ARCH-DATA-GATE-CI-001 (hardening R1: población UI-alcanzable + métodos extraídos + HTTP directo)",
-      "added_by": "cp-arch-data-gate-ci-001",
-      "points": [
-        {
-          "type": "call-unclassified",
-          "origin": "<expr>",
-          "method": "from",
-          "resource": "audit_logs",
-          "fingerprint": "call-unclassified:from:<expr>:audit_logs",
-          "count": 14
-        },
-        {
-          "type": "call-unclassified",
-          "origin": "client",
-          "method": "from",
-          "resource": "audit_logs",
-          "fingerprint": "call-unclassified:from:client:audit_logs",
-          "count": 3
-        },
-        {
-          "type": "factory-call",
-          "origin": "src/lib/supabase-admin.ts#getSupabaseAdminSafe",
-          "fingerprint": "factory-call:src/lib/supabase-admin.ts#getSupabaseAdminSafe",
-          "count": 17
-        },
-        {
-          "type": "import-static",
-          "origin": "src/lib/supabase-admin.ts#getSupabaseAdminSafe",
-          "method": "getAdminClientSync",
-          "fingerprint": "import-static:src/lib/supabase-admin.ts#getSupabaseAdminSafe:as:getAdminClientSync",
           "count": 1
         },
         {
