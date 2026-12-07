@@ -1,11 +1,18 @@
 /**
  * W9.5 — B-8 · MODELO C — Iteración 14
+ * (+ ADNEGOCIO-SEC-B8-VOID-POLICY-C, 2026-12-07: ventana 300 s + vía
+ * server-side /api/pos/undo + cierre de ACL de void_transaction)
  *
  * Política de autorización diferenciada para anulaciones/reversiones de ventas:
  *
- *   NIVEL 1 — POS Undo ("Deshacer", ventana 30s, venta propia, flujo POS):
- *     DB:  void_transaction + can_pos_undo_transaction
- *     UI:  usePOSCheckout (toast gated con canUndoSaleInStore)
+ *   NIVEL 1 — POS Undo ("Deshacer", ventana 300 s = 5 min, venta propia,
+ *     flujo POS vía /api/pos/undo server-side):
+ *     DB:  void_transaction + can_pos_undo_transaction (migración
+ *          20261207120000: 30 s → 300 s + guard de fecha futura)
+ *     API: POST /api/pos/undo (withAuth + CSRF + rate-limit + boundary
+ *          can_pos_undo_transaction + service_role con actor de la sesión)
+ *     UI:  usePOSCheckout (toast gated con canUndoSaleInStore,
+ *          duración POS_UNDO_WINDOW_MS = 300 000 ms)
  *     RBAC: canUndoSales = admin/manager/encargado/clerk
  *
  *   NIVEL 2 — Reversión administrativa ("Revertir", sin ventana, venta ajena OK):
@@ -15,6 +22,8 @@
  *     RBAC: canReverseSales = admin/manager/encargado
  *
  * Fuente normativa: audit-evidence/20260905-w9-b8-impl/01-policy-matrix.md
+ * (original 30 s) + docs/audits/ADNEGOCIO-B8-VOID-POLICY-C/ (decisión del
+ * propietario: MODELO C con ventana de cajero de 300 s).
  * Este test congela la política: si alguien la rompe en cualquiera de las
  * capas, la suite falla.
  */
@@ -22,9 +31,12 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { describe, it, expect } from 'vitest';
 import { canUndoSaleInStore, canAdminReverseSaleInStore } from '@/lib/roles';
+import { posUndoSaleSchema } from '@/server/pos-undo/contracts';
 import { ROLE_PERMISSIONS } from '@/types';
 
 const MIGRATION = '20260905000001_w9_b8_modelo_c_undo_reverse_authorization.sql';
+const MIGRATION_300S = '20261207120000_b8_policy_c_pos_undo_300s.sql';
+const MIGRATION_ACL = '20261207120100_b8_close_direct_void_transaction.sql';
 const MIGRATIONS_DIR = join(process.cwd(), 'supabase', 'migrations');
 
 const readSrc = (p: string) => readFileSync(join(process.cwd(), p), 'utf-8');
@@ -148,9 +160,8 @@ describe('PT-B8.4 — Migración DB: helpers normativos + guards en los RPC', ()
     expect(sql).toContain('CREATE OR REPLACE FUNCTION public.can_admin_reverse_transaction(p_actor uuid, p_store_id uuid)');
   });
 
-  it('Nivel 1: ownership + ventana 30s + estado completed + rol POS por membership', () => {
+  it('Nivel 1: ownership + ventana (histórica 30 s en 20260905000001 — sustituida por 300 s en 20261207120000) + estado completed + rol POS por membership', () => {
     expect(sql).toContain("v_tx.seller_id <> p_actor");
-    expect(sql).toContain("INTERVAL '30 seconds'");
     expect(sql).toContain("v_tx.status <> 'completed'");
     expect(sql).toContain("IN ('admin','manager','encargado','clerk')");
   });
@@ -236,10 +247,20 @@ describe('PT-B8.6 — UI: un solo flujo por operación, sin gates muertos', () =
     expect(view).toContain('canReverseTx && canAdminReverseTx');
   });
 
-  it('usePOSCheckout: toast Deshacer gated por rol POS (30s, venta propia)', () => {
+  it('usePOSCheckout: toast Deshacer gated por rol POS (5 min, venta propia)', () => {
     const pos = readSrc('src/components/views/terminal/views/pos/usePOSCheckout.ts');
     expect(pos).toContain('canUndoSaleInStore(user, storeIdForUndo)');
-    expect(pos).toContain('duration: 30000');
+    // B-8 POLICY C: la presentación usa la MISMA ventana normativa (300 s)
+    // vía POS_UNDO_WINDOW_MS — nunca un número mágico divergente.
+    expect(pos).toContain('duration: POS_UNDO_WINDOW_MS');
+    expect(pos).not.toContain('duration: 30000');
+    expect(pos).toContain('5 minutos');
+  });
+
+  it('roles.ts exporta la ventana normativa única (300 s) y su espejo en ms', () => {
+    const roles = readSrc('src/lib/roles.ts');
+    expect(roles).toContain('export const POS_UNDO_WINDOW_SECONDS = 300;');
+    expect(roles).toContain('POS_UNDO_WINDOW_MS = POS_UNDO_WINDOW_SECONDS * 1000');
   });
 
   it('documentación vigente describe MODELO C y la histórica está supersesada', () => {
@@ -249,5 +270,146 @@ describe('PT-B8.6 — UI: un solo flujo por operación, sin gates muertos', () =
     expect(vigente).toContain('MODELO C');
     const historica = readSrc('knowledge/help/03-referencia/02-roles-permisos.md');
     expect(historica).toContain('SUPERSEDADO');
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// PT-B8.7 — ADNEGOCIO-SEC-B8-VOID-POLICY-C: ventana 300 s server-side
+// ═══════════════════════════════════════════════════════════════════
+describe('PT-B8.7 — B-8 POLICY C: ventana del cajero 300 s (migración 20261207120000)', () => {
+  const sql = readFileSync(join(MIGRATIONS_DIR, MIGRATION_300S), 'utf-8');
+  // El cuerpo de la FUNCIÓN (sin comentarios de cabecera/rollback, que
+  // documentan el cambio histórico 30 s → 300 s).
+  const helperBody = sql.slice(sql.indexOf('CREATE OR REPLACE FUNCTION public.can_pos_undo_transaction'));
+
+  it('can_pos_undo_transaction: ventana 300 s con reloj de servidor (now())', () => {
+    expect(helperBody).toContain("INTERVAL '300 seconds'");
+    expect(helperBody).not.toContain("INTERVAL '30 seconds'");
+  });
+
+  it('límite inclusivo documentado: created_at >= now() - 300 s', () => {
+    expect(sql).toContain("v_tx.created_at < now() - INTERVAL '300 seconds'");
+  });
+
+  it('guard de fecha futura: created_at > now() → denegado (dato inconsistente)', () => {
+    expect(sql).toContain('v_tx.created_at > now()');
+  });
+
+  it('conserva ownership estricto + estado completed + is_admin_check + roles membership', () => {
+    expect(sql).toContain("v_tx.seller_id <> p_actor");
+    expect(sql).toContain("v_tx.status <> 'completed'");
+    expect(sql).toContain('public.is_admin_check(p_actor)');
+    expect(sql).toContain("IN ('admin','manager','encargado','clerk')");
+  });
+
+  it('void_transaction: mensaje de política actualizado a 5 minutos y cuerpo funcional intacto', () => {
+    const voidBody = sql.slice(sql.indexOf('public.void_transaction(p_transaction_id'));
+    expect(voidBody).toContain('ventana de 5 minutos');
+    expect(voidBody).not.toContain('ventana de 30s');
+    // Invariantes GATE 14: lock primero, guards de estado, stock con
+    // conversion_factor, exclusión de servicios, auditoría POS_UNDO.
+    expect(voidBody.indexOf('FOR UPDATE')).toBeGreaterThan(-1);
+    expect(voidBody).toContain('ERR_ALREADY_VOIDED');
+    expect(voidBody).toContain('ERR_INVALID_TRANSITION');
+    expect(voidBody).toContain('conversion_factor');
+    expect(voidBody).toContain("'operation', 'POS_UNDO'");
+    expect(voidBody).toContain('register_stock_movement');
+  });
+
+  it('NO redefine la reversión administrativa (Nivel 2 intacto)', () => {
+    expect(sql).not.toContain('CREATE OR REPLACE FUNCTION public.reverse_transaction_v2');
+    expect(sql).not.toContain('CREATE OR REPLACE FUNCTION public.can_admin_reverse_transaction');
+  });
+
+  it('sin DROP destructivos', () => {
+    expect(sql).not.toMatch(/DROP\s+(TABLE|FUNCTION|VIEW|TRIGGER)[^;]*CASCADE/i);
+    expect(sql).not.toContain('DROP TABLE');
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// PT-B8.8 — Cierre del acceso directo del navegador a void_transaction
+// ═══════════════════════════════════════════════════════════════════
+describe('PT-B8.8 — ACL: REVOKE EXECUTE void_transaction a PUBLIC/anon/authenticated (migración 20261207120100)', () => {
+  const sql = readFileSync(join(MIGRATIONS_DIR, MIGRATION_ACL), 'utf-8');
+
+  it('revoca EXECUTE a PUBLIC, anon y authenticated', () => {
+    expect(sql).toMatch(/REVOKE EXECUTE ON FUNCTION public\.void_transaction\(uuid, text, timestamp with time zone, uuid\) FROM PUBLIC;/);
+    expect(sql).toMatch(/REVOKE EXECUTE ON FUNCTION public\.void_transaction\(uuid, text, timestamp with time zone, uuid\) FROM anon;/);
+    expect(sql).toMatch(/REVOKE EXECUTE ON FUNCTION public\.void_transaction\(uuid, text, timestamp with time zone, uuid\) FROM authenticated;/);
+  });
+
+  it('conserva el permiso mínimo del proceso server-side (service_role)', () => {
+    expect(sql).toMatch(/GRANT EXECUTE ON FUNCTION public\.void_transaction\(uuid, text, timestamp with time zone, uuid\) TO service_role;/);
+  });
+
+  it('sin GRANT a roles de navegador ni DDL destructivo', () => {
+    // Solo sentencias ejecutables (los comentarios documentan el ROLLBACK
+    // con los GRANT históricos — no son estados vigentes).
+    const executable = sql
+      .split('\n')
+      .filter((l) => !l.trimStart().startsWith('--'))
+      .join('\n');
+    expect(executable).not.toMatch(/GRANT EXECUTE[^;]*TO\s+(authenticated|anon|PUBLIC)/);
+    expect(executable).not.toMatch(/DROP\s+(TABLE|FUNCTION|VIEW|TRIGGER)/i);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// PT-B8.9 — Ruta server-side /api/pos/undo: única vía del POS Undo
+// ═══════════════════════════════════════════════════════════════════
+describe('PT-B8.9 — /api/pos/undo: puerta server-side del POS Undo', () => {
+  const route = readSrc('src/app/api/pos/undo/route.ts');
+  const service = readSrc('src/server/pos-undo/service.ts');
+  const hook = readSrc('src/hooks/api/useDocumentActions.ts');
+
+  it('la ruta aplica withAuth + CSRF + rate-limit y es delgada', () => {
+    expect(route).toContain('withAuth');
+    expect(route).toContain('validateOrigin');
+    expect(route).toContain('rateLimit');
+    expect(route).toContain('posUndoSale');
+  });
+
+  it('el contrato Zod es estricto: sin user_id/seller_id/store_id/created_at del cliente', () => {
+    const valid = posUndoSaleSchema.safeParse({
+      transactionId: '0b6bb8cc-2d47-4d72-9bdb-1d4ad9d50c47',
+      reason: 'Anulación de prueba',
+    });
+    expect(valid.success).toBe(true);
+    // Un body con identidad/tienda/fecha forjadas se RECHAZA (400) — el
+    // actor y el ámbito nunca pueden venir del cliente.
+    const forged = posUndoSaleSchema.safeParse({
+      transactionId: '0b6bb8cc-2d47-4d72-9bdb-1d4ad9d50c47',
+      reason: 'Anulación de prueba',
+      user_id: '00000000-0000-0000-0000-000000000001',
+      seller_id: '00000000-0000-0000-0000-000000000002',
+      store_id: '00000000-0000-0000-0000-000000000003',
+      created_at: '2020-01-01T00:00:00Z',
+      role: 'admin',
+    });
+    expect(forged.success).toBe(false);
+  });
+
+  it('la decisión la toma can_pos_undo_transaction ANTES de ejecutar void_transaction', () => {
+    const boundaryPos = service.indexOf("'can_pos_undo_transaction'");
+    const execPos = service.indexOf("'void_transaction'");
+    expect(boundaryPos).toBeGreaterThan(-1);
+    expect(execPos).toBeGreaterThan(boundaryPos);
+  });
+
+  it('el actor SIEMPRE es la sesión: p_user_id = session.user.id en la ejecución', () => {
+    expect(service).toContain('p_user_id: actorId');
+    expect(service).toContain("ctx.session.user.id");
+  });
+
+  it('useInvertDocument ya NO invoca la RPC directa: despacha a /api/pos/undo', () => {
+    expect(hook).toContain("apiFetch('/api/pos/undo'");
+    expect(hook).not.toContain("rpc('void_transaction'");
+    expect(hook).not.toMatch(/supabase\.rpc\(\s*'void_transaction/);
+  });
+
+  it('guard server-only del servicio (anti-import desde navegador)', () => {
+    expect(service).toContain("typeof window !== 'undefined'");
+    expect(service).toContain('server-side');
   });
 });

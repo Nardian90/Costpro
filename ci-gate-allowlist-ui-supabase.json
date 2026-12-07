@@ -1471,14 +1471,6 @@
           "count": 2
         },
         {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "rpc",
-          "resource": "void_transaction",
-          "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:void_transaction",
-          "count": 1
-        },
-        {
           "type": "import-static",
           "origin": "src/lib/supabaseClient.ts#supabase",
           "method": "supabase",

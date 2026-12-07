@@ -50,17 +50,17 @@ draft ──set_received_service_status(active)──▶ active ──void (with
 ## 4. VENTA (transactions — status completed)
 
 ```
-(completed al confirmar) ──void_transaction (30s, propia)──▶ voided
+(completed al confirmar) ──/api/pos/undo → void_transaction (300 s, propia)──▶ voided
 (completed) ──reverse_transaction_v2 (admin/manager/encargado)──▶ reversed
 ```
 
 | Transición | Actor | Precondiciones |
 |---|---|---|
-| completed→voided (undo 30s) | vendedor propio con rol POS (`canUndoSaleInStore`, Modelo C Nivel 1) | ventana 30 s; `invertSale` |
+| completed→voided (undo 5 min) | vendedor propio con rol POS (`canUndoSaleInStore`, Modelo C Nivel 1) | ventana 300 s con reloj del servidor (`can_pos_undo_transaction`, migración `20261207120000` — B-8 POLICY C); vía server-side `/api/pos/undo`; RPC directa cerrada a navegadores (`20261207120100`) |
 | completed→reversed | matriz `DOCUMENT_REVERSE_ROLES` | comisiones se revierten (trigger); inventario repuesto |
 
 **Prohibido:** completed→completed (re-confirmar), voided→completed (resucitar), editar `total_amount` (`protect_transactions_total_amount`).
-**Evidencia:** `src/lib/roles.ts:172-230`; `usePOSCheckout.ts:578-613`; `fn_audit_transaction_voiding`.
+**Evidencia:** `src/lib/roles.ts` (`canUndoSaleInStore`, `POS_UNDO_WINDOW_SECONDS`); `src/app/api/pos/undo/route.ts`; `usePOSCheckout.ts` (toast POS_UNDO_WINDOW_MS); `fn_audit_transaction_voiding`; E2E `e2e/flows/b8-void-policy.spec.ts`.
 
 ## 5. PAGO (payment_transactions)
 

@@ -264,10 +264,10 @@ Método de construcción (resumen; detalle en STANDARD-CP-BRA-001.md §1):
 - **Remediación (2026-11-25, CP-BRA-REMEDIATION-001):** 20261126150000 — cada incidencia debe ser objeto tipado (enum + importes no negativos + coherencia difference = received − expected) y el descuadre real (Σpagos − total) debe estar EXPLICADO por una incidencia con esa diferencia exacta (ERR_INCIDENT_INVALID_STRUCTURE / ERR_INCIDENT_ARITHMETIC_MISMATCH / ERR_INCIDENT_DOES_NOT_EXPLAIN_DIFFERENCE). Compatibilidad probada: las 3 ventas históricas y el payload del checkout cumplen el contrato (E2E aislado POS-015b PASS).
 - **Evidencia:** `20261126150000` (reemisión verbatim de create_sale_v2 con §11.6/§18 validados); R-11 CRÍTICO RESUELTO.
 
-### POS-007 · Undo de venta: 30 s, propia, con rol POS (Modelo C Nivel 1)
+### POS-007 · Undo de venta: 5 minutos (300 s), propia, con rol POS (Modelo C Nivel 1)
 - **Estado:** CONFIRMADA · **Severidad:** ALTA · **Cumplimiento:** CUMPLE
-- **Descripción:** `void_transaction` (w9_b8) — propia + ventana 30 s + rol; reversión administrativa por `reverse_transaction_v2` con matriz de roles `DOCUMENT_REVERSE_ROLES`; comisiones se revierten al anular venta (trigger `reverse_commissions_on_sale_void`).
-- **Evidencia:** `src/lib/roles.ts:172-230,197-203`; `usePOSCheckout.ts:578-613`; trigger de comisiones.
+- **Descripción:** `void_transaction` (B-8 POLICY C, decisión de producto del propietario 2026-12-07) — venta propia + ventana **300 s** (5 minutos, límite inclusivo) con reloj del servidor (`can_pos_undo_transaction`, migración `20261207120000`) + fecha futura rechazada + rol POS por membership; única vía de aplicación `POST /api/pos/undo` (withAuth + CSRF + rate-limit + boundary + service_role con actor de la sesión); RPC directa cerrada a navegadores (ACL `20261207120100`). Reversión administrativa intacta por `reverse_transaction_v2` con matriz de roles `DOCUMENT_REVERSE_ROLES`; comisiones se revierten al anular venta (trigger `reverse_commissions_on_sale_void`).
+- **Evidencia:** `src/lib/roles.ts` (`canUndoSaleInStore`, `POS_UNDO_WINDOW_SECONDS=300`); `src/app/api/pos/undo/route.ts`; `usePOSCheckout.ts` (toast `POS_UNDO_WINDOW_MS`); E2E `e2e/flows/b8-void-policy.spec.ts`; expediente `docs/audits/ADNEGOCIO-B8-VOID-POLICY-C/`.
 
 ### POS-008 · Caja no física: el dinero vive en payment_transactions
 - **Estado:** TÉCNICA · **Severidad:** ALTA · **Cumplimiento:** CUMPLE (decisión de diseño documentada)

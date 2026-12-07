@@ -161,13 +161,28 @@ const POS_UNDO_ROLES = ['admin', 'manager', 'encargado', 'clerk'];
 const ADMIN_REVERSE_ROLES = ['admin', 'manager', 'encargado'];
 
 /**
+ * B-8 POLICY C (ADNEGOCIO-SEC-B8-VOID-POLICY-C) — ventana del cajero en
+ * SEGUNDOS: 300 (5 minutos), decisión de producto aprobada por el
+ * propietario. Fuente normativa: can_pos_undo_transaction (migración
+ * 20261207120000) evalúa esta MISMA ventana con el reloj del servidor
+ * (now() de PostgreSQL); este constante solo alinea la PRESENTACIÓN del
+ * POS (duración del toast «Deshacer»). La validación efectiva es
+ * server-side — nunca la hora del navegador.
+ */
+export const POS_UNDO_WINDOW_SECONDS = 300;
+
+/** Ventana en milisegundos para duración de UI (toast del POS). */
+export const POS_UNDO_WINDOW_MS = POS_UNDO_WINDOW_SECONDS * 1000;
+
+/**
  * MODELO C Nivel 1 — el usuario puede deshacer (POS undo) una venta en la
  * tienda indicada si es operador POS: admin global transversal, o membership
  * activa con rol admin/manager/encargado/clerk EN ESA TIENDA.
  *
- * La ventana (30s) y la propiedad (venta propia) las aplica el toast del POS
- * por construcción (solo ofrece la última venta de la sesión) y las re-valida
- * server-side void_transaction + can_pos_undo_transaction.
+ * La ventana (300 s — POS_UNDO_WINDOW_SECONDS) y la propiedad (venta
+ * propia) las ofrece el toast del POS por construcción (solo ofrece la
+ * última venta de la sesión) y las re-valida server-side la ruta
+ * /api/pos/undo → void_transaction + can_pos_undo_transaction.
  */
 export const canUndoSaleInStore = (user: StoreAccessUser | null, storeId: string): boolean => {
   if (!user || !storeId) return false;

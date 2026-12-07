@@ -175,7 +175,9 @@ jobs:
             # financiero pagos→reversiones→monedas→conciliación, integrada al smoke set.
             # PILOT-008: puerta /api/roles + ruta /api/audit/events (autorización y
             # auditoría server-side — riesgo CRITICAL transversal).
-            FILTER='health-api|isolated-db-sentinel|auth.spec.ts|data-hygiene-probe|isolation-proof|inventory.spec.ts|pos-checkout|inventory-integrity|fc-template-picker|cpfin-reconciliation-tab|fin011-financial-cycle|catalog-write-gateway|warehouse-material-request|roles-gateway'
+            # B-8 POLICY C (ADNEGOCIO-SEC-B8-VOID-POLICY-C): política diferenciada
+            # de anulación/reversión de ventas (POS Undo 300 s server-side + ACL).
+            FILTER='health-api|isolated-db-sentinel|auth.spec.ts|data-hygiene-probe|isolation-proof|inventory.spec.ts|pos-checkout|inventory-integrity|fc-template-picker|cpfin-reconciliation-tab|fin011-financial-cycle|catalog-write-gateway|warehouse-material-request|roles-gateway|b8-void-policy'
           fi
           echo "Filtro: $FILTER"
           bunx playwright test --project=core --reporter=line,json --retries=0 "$FILTER"

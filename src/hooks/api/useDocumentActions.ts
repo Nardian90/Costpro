@@ -12,7 +12,9 @@ interface DocumentActionProps {
   id: string;
   items?: any[];
   storeId?: string;
-  /** Política forward-only locking: fecha de operación efectiva (ISO). Si se omite, usa NOW(). */
+  /** Política forward-only locking: fecha de operación efectiva (ISO). Si se
+   *  omite, usa NOW(). (No usada por la rama sale: /api/pos/undo fija la fecha
+   *  efectiva server-side — B-8.) */
   operationDate?: string;
 }
 
@@ -21,14 +23,16 @@ export function useInvertDocument() {
 
   return useMutation({
     mutationFn: async (props: DocumentActionProps) => {
-      const { type, id, items: providedItems, operationDate } = props;
+      const { type, id, items: providedItems } = props;
 
       logger.info('DATABASE', `[Invert] Starting inversion for ${type} ${id}`);
 
       // 0. Fetch document to verify existence + status (errores tempranos amigables;
-      //    el pipeline V2 re-valida todo server-side). REM-V2-1 P-3: storeId ya no se
-      //    usa en cliente — /api/reverse resuelve la tienda del documento server-side
-      //    (boundary can_reverse_document B-10).
+      //    el pipeline server-side re-valida todo). REM-V2-1 P-3 / B-8: el
+      //    storeId y la fecha del cliente NO participan en la autorización —
+      //    /api/pos/undo y /api/reverse resuelven tienda, propietario y edad
+      //    del documento server-side (boundaries can_pos_undo_transaction /
+      //    can_reverse_document).
       const docTable = type === 'sale' ? 'transactions' : 'receipts';
       const { data: docData, error: docError } = await supabase
         .from(docTable)
@@ -63,20 +67,24 @@ export function useInvertDocument() {
 
       logger.info('DATABASE', `[Invert] Inverting ${items.length} items`);
 
-      // FIX F2-06: Para ventas, usar void_transaction RPC que restaura stock + audita server-side
+      // FIX F2-06 + ADNEGOCIO-SEC-B8-VOID-POLICY-C: para ventas, la anulación
+      // POS Undo (venta propia, ventana 300 s) va por la puerta server-side
+      // /api/pos/undo (withAuth + CSRF + rate-limit + boundary
+      // can_pos_undo_transaction + ejecución service_role con actor de la
+      // sesión). La vía RPC directa del navegador quedó CERRADA (migración
+      // 20261207120100). El stock se restaura y la operación se audita
+      // (VOID_SALE / POS_UNDO) íntegramente server-side.
       if (type === 'sale') {
         const reason = `Anulación de venta ${id.split('-')[0]}`;
-        logger.info('DATABASE', `[Invert] Calling void_transaction RPC for sale ${id}`);
+        logger.info('DATABASE', `[Invert] Dispatching POS undo for sale ${id} to /api/pos/undo`);
 
-        const { data: voidResult, error: voidError } = await supabase.rpc('void_transaction', {
-          p_transaction_id: id,
-          p_reason: reason,
-          p_operation_date: operationDate,
+        const result = await apiFetch('/api/pos/undo', {
+          method: 'POST',
+          body: JSON.stringify({ transactionId: id, reason }),
         });
 
-        if (voidError) throw voidError;
-        logger.info('DATABASE', `[Invert] void_transaction result: ${JSON.stringify(voidResult)}`);
-        return { success: true, result: voidResult };
+        logger.info('DATABASE', `[Invert] POS undo result: ${JSON.stringify(result)}`);
+        return { success: true, result };
       }
 
       // REM-V2-1 P-3: la inversión de recepciones migra al pipeline canónico

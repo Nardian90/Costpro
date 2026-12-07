@@ -7,7 +7,7 @@ import { useCartStore } from "@/store/cart";
 import { effectiveUnitPrice } from "@/store/cart";
 import { useAuthStore } from "@/store";
 import { useInvertDocument } from "@/hooks/api/useDocumentActions";
-import { canUndoSaleInStore } from "@/lib/roles";
+import { canUndoSaleInStore, POS_UNDO_WINDOW_MS } from "@/lib/roles";
 import { PaymentMethod } from "@/types";
 import { getSupervisorAuth, clearSupervisorAuth } from "./supervisor-auth-store";
 import type { LastSale } from "./POSCart.types";
@@ -594,19 +594,21 @@ export function usePOSCheckout() {
             : "Venta completada con éxito",
         );
 
-        // POS-2 MM-9: Toast con acción "Deshacer" (30s).
-        // Si el usuario hace clic, llamamos a useInvertDocument con los items
-        // snapshotados (evita un round-trip extra al servidor).
+        // POS-2 MM-9 / B-8 POLICY C: toast con acción "Deshacer" durante la
+        // ventana aprobada de 5 minutos (300 s, POS_UNDO_WINDOW_MS — decisión
+        // de producto ADNEGOCIO-SEC-B8-VOID-POLICY-C). Si el usuario hace
+        // clic, el hook useInvertDocument despacha a la puerta server-side
+        // /api/pos/undo (venta propia + ventana + rol re-validados contra
+        // can_pos_undo_transaction con reloj del servidor).
         // W9.5 B-8 (MODELO C Nivel 1): el toast "Deshacer" solo se ofrece a
-        // operadores POS (admin/manager/encargado/clerk en la tienda). La DB
-        // re-valida ownership + ventana 30s + rol en void_transaction.
+        // operadores POS (admin/manager/encargado/clerk en la tienda).
         if (undoToastIdRef.current !== null) {
           toast.dismiss(undoToastIdRef.current);
         }
         if (canUndoSaleInStore(user, storeIdForUndo)) {
           undoToastIdRef.current = toast("Venta registrada", {
-            description: "¿Te equivocaste? Tienes 30s para deshacerla.",
-            duration: 30000,
+            description: "¿Te equivocaste? Tienes 5 minutos para deshacerla.",
+            duration: POS_UNDO_WINDOW_MS,
             action: {
               label: "Deshacer",
               onClick: async () => {
@@ -624,9 +626,15 @@ export function usePOSCheckout() {
                 } catch (err: unknown) {
                   toast.dismiss("undo-loading");
                   const rawMsg = err instanceof Error ? err.message : "error desconocido";
-                  const friendly = rawMsg.includes("ERR_UNAUTHORIZED")
-                    ? "No puedes deshacer esta venta: debe ser propia, dentro de los 30s y con rol de operador POS."
-                    : rawMsg;
+                  const friendly = rawMsg.includes("ERR_UNDO_WINDOW_EXPIRED")
+                    ? "El plazo de 5 minutos para deshacer la venta ya expiró."
+                    : rawMsg.includes("ERR_NOT_SELLER")
+                      ? "Solo puedes deshacer tus propias ventas."
+                      : rawMsg.includes("ERR_POS_ROLE_REQUIRED")
+                        ? "Necesitas rol de operador POS (admin, manager, encargado o cajero) en esta tienda."
+                        : rawMsg.includes("ERR_UNAUTHORIZED")
+                          ? "No puedes deshacer esta venta: debe ser propia, estar dentro de los 5 minutos y tener rol de operador POS."
+                          : rawMsg;
                   toast.error(
                     "No se pudo deshacer: " + friendly,
                     { duration: 6000 },
