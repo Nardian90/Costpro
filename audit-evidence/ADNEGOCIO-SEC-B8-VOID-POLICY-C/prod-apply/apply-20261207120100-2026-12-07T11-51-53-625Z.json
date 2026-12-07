@@ -1,0 +1,163 @@
+{
+  "fecha": "2026-12-07T11:51:38.712Z",
+  "proyecto": "wthkddeleylijmonclxg",
+  "migracion": "supabase/migrations/20261207120100_b8_close_direct_void_transaction.sql",
+  "sha256": "ebb1239c6e99611bea4f288b74eedc37741dfa6120ca50bc8ce55398c8e39c3d",
+  "aplicada_por": "certificación read-only (aplicación previa por scripts/b8-apply-prod.mjs — Management API gobernada)",
+  "pre": {
+    "can_pos_undo": {
+      "sha": "78b6e5ba9e3e734c9fed58246be80049213ca44a73610d6ef37914df6d75e884",
+      "ventana_300s": true,
+      "ventana_30s": false,
+      "guard_futuro": true
+    },
+    "void_transaction": {
+      "sha": "bda088f38ddf9f4316d12e2794c30826dd67db1d0c2cf8953d9ed7f48941207b",
+      "mensaje_5min": true,
+      "mensaje_30s": false
+    },
+    "acl": {
+      "grants": [
+        {
+          "grantee": "postgres",
+          "privilege_type": "EXECUTE"
+        },
+        {
+          "grantee": "service_role",
+          "privilege_type": "EXECUTE"
+        }
+      ],
+      "priv": {
+        "pub": false,
+        "anon": false,
+        "auth": false,
+        "svc": true
+      },
+      "proacl": "{postgres=X/postgres,service_role=X/postgres}"
+    }
+  },
+  "postgrest_anon_directo": {
+    "http": 401,
+    "body": "{\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function void_transaction\"}"
+  },
+  "postgrest_rpc_conocida": {
+    "http": 200,
+    "body": "{\"timezone\": \"America/Havana\", \"businessDate\": \"2026-12-07\", \"rulesVersion\": \"2026f\", \"serverInstant\": \"2026-12-07T11:51:47Z\", \"nextTransitionUtc\": \"2027-11-07T05:00:00Z\"}"
+  },
+  "rls": [
+    {
+      "relname": "audit_logs",
+      "rls": true
+    },
+    {
+      "relname": "stock_movements",
+      "rls": true
+    },
+    {
+      "relname": "transaction_items",
+      "rls": true
+    },
+    {
+      "relname": "transactions",
+      "rls": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "acl_solo_postgres_service",
+      "ok": true,
+      "detalle": "[\"postgres\",\"service_role\"]"
+    },
+    {
+      "id": "acl_public_sin_execute",
+      "ok": true,
+      "detalle": "PUBLIC=false"
+    },
+    {
+      "id": "acl_anon_sin_execute",
+      "ok": true,
+      "detalle": "anon=false"
+    },
+    {
+      "id": "acl_authenticated_sin_execute",
+      "ok": true,
+      "detalle": "authenticated=false"
+    },
+    {
+      "id": "acl_service_role_execute",
+      "ok": true,
+      "detalle": "service_role=true"
+    },
+    {
+      "id": "proacl_objetivo",
+      "ok": true,
+      "detalle": "[\"postgres=X/postgres\",\"service_role=X/postgres\"]"
+    },
+    {
+      "id": "void_cuerpo_intacto_tras_acl",
+      "ok": true,
+      "detalle": "bda088f38ddf → bda088f38ddf"
+    },
+    {
+      "id": "can_pos_undo_300s_mantuvo",
+      "ok": true,
+      "detalle": "ventana 300 s viva"
+    },
+    {
+      "id": "postgrest_anon_directo_denegado",
+      "ok": true,
+      "detalle": "HTTP 401"
+    },
+    {
+      "id": "schema_cache_operativo",
+      "ok": true,
+      "detalle": "get_business_date_info → HTTP 200"
+    },
+    {
+      "id": "funciones_adyacentes_intactas",
+      "ok": true,
+      "detalle": "6 funciones idénticas (sha)"
+    },
+    {
+      "id": "conteo_funciones_public_igual",
+      "ok": true,
+      "detalle": "677 → 677 (sin altas/bajas)"
+    },
+    {
+      "id": "rls_activa_tablas_criticas",
+      "ok": true,
+      "detalle": "audit_logs=true stock_movements=true transaction_items=true transactions=true"
+    }
+  ],
+  "post": {
+    "can_pos_undo": {
+      "sha": "78b6e5ba9e3e734c9fed58246be80049213ca44a73610d6ef37914df6d75e884",
+      "ventana_300s": true,
+      "guard_futuro": true
+    },
+    "void_transaction": {
+      "sha": "bda088f38ddf9f4316d12e2794c30826dd67db1d0c2cf8953d9ed7f48941207b",
+      "mensaje_5min": true
+    },
+    "acl": {
+      "grants": [
+        {
+          "grantee": "postgres",
+          "privilege_type": "EXECUTE"
+        },
+        {
+          "grantee": "service_role",
+          "privilege_type": "EXECUTE"
+        }
+      ],
+      "priv": {
+        "pub": false,
+        "anon": false,
+        "auth": false,
+        "svc": true
+      },
+      "proacl": "{postgres=X/postgres,service_role=X/postgres}"
+    }
+  },
+  "resultado": "TODO PASS"
+}

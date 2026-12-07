@@ -1,0 +1,190 @@
+{
+  "fecha": "2026-12-07T11:52:22.786Z",
+  "proyecto": "wthkddeleylijmonclxg",
+  "migracion": "supabase/migrations/20261207120000_b8_policy_c_pos_undo_300s.sql",
+  "sha256": "602f31227a53c461d3102768ff549880ac6d0cd99642804f59a15fc2f1ba3d10",
+  "aplicada_por": "certificación read-only (aplicación previa por scripts/b8-apply-prod.mjs — Management API gobernada)",
+  "pre": {
+    "can_pos_undo": {
+      "sha": "78b6e5ba9e3e734c9fed58246be80049213ca44a73610d6ef37914df6d75e884",
+      "ventana_300s": true,
+      "ventana_30s": false,
+      "guard_futuro": true
+    },
+    "void_transaction": {
+      "sha": "bda088f38ddf9f4316d12e2794c30826dd67db1d0c2cf8953d9ed7f48941207b",
+      "mensaje_5min": true,
+      "mensaje_30s": false
+    },
+    "acl": {
+      "grants": [
+        {
+          "grantee": "postgres",
+          "privilege_type": "EXECUTE"
+        },
+        {
+          "grantee": "service_role",
+          "privilege_type": "EXECUTE"
+        }
+      ],
+      "priv": {
+        "pub": false,
+        "anon": false,
+        "auth": false,
+        "svc": true
+      },
+      "proacl": "{postgres=X/postgres,service_role=X/postgres}"
+    }
+  },
+  "sonda_ventana": {
+    "id": "86fe5622-034e-493c-83c4-e9232f7038f1",
+    "edad": "1 day 15:46:00.930818",
+    "puede": false
+  },
+  "rls": [
+    {
+      "relname": "audit_logs",
+      "rls": true
+    },
+    {
+      "relname": "stock_movements",
+      "rls": true
+    },
+    {
+      "relname": "transaction_items",
+      "rls": true
+    },
+    {
+      "relname": "transactions",
+      "rls": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "can_pos_undo_ventana_300s",
+      "ok": true,
+      "detalle": "ventana en definición"
+    },
+    {
+      "id": "can_pos_undo_guard_futuro",
+      "ok": true,
+      "detalle": "created_at > now() → false"
+    },
+    {
+      "id": "can_pos_undo_firma",
+      "ok": true,
+      "detalle": "p_transaction_id uuid, p_actor uuid"
+    },
+    {
+      "id": "can_pos_undo_security_definer",
+      "ok": true,
+      "detalle": "prosecdef=true"
+    },
+    {
+      "id": "can_pos_undo_search_path",
+      "ok": true,
+      "detalle": "search_path endurecido"
+    },
+    {
+      "id": "void_mensaje_5min",
+      "ok": true,
+      "detalle": "mensaje de política actualizado"
+    },
+    {
+      "id": "void_firma_4",
+      "ok": true,
+      "detalle": "p_transaction_id uuid, p_reason text, p_operation_date timestamp with time zone, p_user_id uuid"
+    },
+    {
+      "id": "void_for_update_primera_lectura",
+      "ok": true,
+      "detalle": "lock FOR UPDATE"
+    },
+    {
+      "id": "void_llama_politica",
+      "ok": true,
+      "detalle": "boundary normativa"
+    },
+    {
+      "id": "void_restaura_stock",
+      "ok": true,
+      "detalle": "restauración stock"
+    },
+    {
+      "id": "void_audita",
+      "ok": true,
+      "detalle": "auditoría VOID_SALE/POS_UNDO"
+    },
+    {
+      "id": "void_security_definer",
+      "ok": true,
+      "detalle": "prosecdef=true"
+    },
+    {
+      "id": "sonda_ventana_deniega_antigua",
+      "ok": true,
+      "detalle": "venta admin de 1 day 15:46:00.930818 → can_pos_undo=false (denegada por ventana)"
+    },
+    {
+      "id": "sonda_inexistente_false",
+      "ok": true,
+      "detalle": "can_pos_undo(inexistente)=false"
+    },
+    {
+      "id": "acl_intacta_tras_m1",
+      "ok": false,
+      "detalle": "authenticated=false (histórica; cierre en migración 2)"
+    },
+    {
+      "id": "reverse_v2_intacta",
+      "ok": true,
+      "detalle": "definición idéntica (sha)"
+    },
+    {
+      "id": "funciones_adyacentes_intactas",
+      "ok": true,
+      "detalle": "6 funciones idénticas (sha)"
+    },
+    {
+      "id": "conteo_funciones_public_igual",
+      "ok": true,
+      "detalle": "677 → 677 (sin altas/bajas)"
+    },
+    {
+      "id": "rls_activa_tablas_criticas",
+      "ok": true,
+      "detalle": "audit_logs=true stock_movements=true transaction_items=true transactions=true"
+    }
+  ],
+  "post": {
+    "can_pos_undo": {
+      "sha": "78b6e5ba9e3e734c9fed58246be80049213ca44a73610d6ef37914df6d75e884",
+      "ventana_300s": true,
+      "guard_futuro": true
+    },
+    "void_transaction": {
+      "sha": "bda088f38ddf9f4316d12e2794c30826dd67db1d0c2cf8953d9ed7f48941207b",
+      "mensaje_5min": true
+    },
+    "acl": {
+      "grants": [
+        {
+          "grantee": "postgres",
+          "privilege_type": "EXECUTE"
+        },
+        {
+          "grantee": "service_role",
+          "privilege_type": "EXECUTE"
+        }
+      ],
+      "priv": {
+        "pub": false,
+        "anon": false,
+        "auth": false,
+        "svc": true
+      },
+      "proacl": "{postgres=X/postgres,service_role=X/postgres}"
+    }
+  },
+  "resultado": "FALLAS: acl_intacta_tras_m1"
+}

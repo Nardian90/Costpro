@@ -1,0 +1,24 @@
+{
+  "fecha": "2026-12-07T11:54:01.170Z",
+  "tipo": "comprobaciones productivas SEGURAS (solo lectura / denegación esperada)",
+  "health_200": {
+    "http": 200,
+    "body": "{\"status\":\"ok\",\"service\":\"costpro-enterprise\",\"timestamp\":\"2026-12-07T11:54:03.236Z\",\"responseTime\":2}"
+  },
+  "pos_undo_401_sin_sesion": {
+    "http": 401,
+    "body": "{\"error\":\"No autorizado\",\"message\":\"Se requiere sesión activa\"}"
+  },
+  "reverse_401_sin_sesion": {
+    "http": 401,
+    "body": "{\"error\":\"No autorizado\",\"message\":\"Se requiere sesión activa\"}"
+  },
+  "rpc_directa_anon_denegada": {
+    "http": 401,
+    "body": "{\"code\":\"42501\",\"details\":null,\"hint\":null,\"message\":\"permission denied for function void_transaction\"}"
+  },
+  "rpc_conocida_operativa": {
+    "http": 200,
+    "body": "{\"timezone\": \"America/Havana\", \"businessDate\": \"2026-12-07\", \"rulesVersion\": \"2026f\", \"serverInstant\": \"2026-12-07T11:54:05Z\", \"nextTransitionUtc\": \"2027-11-07T05:00:00Z\"}"
+  }
+}

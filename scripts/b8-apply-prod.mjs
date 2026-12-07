@@ -179,14 +179,14 @@ if (!wantsApply) process.exit(0);
 
 // ═════════════════ CONDICIONES DE SEGURIDAD PARA APLICAR ═══════════════════
 let estadoEsperado;
+let certificarSinAplicar = false;
 if (migArg === '20261207120000') {
   if (pre.can_pos_undo.ventana_300s && pre.can_pos_undo.guard_futuro && pre.void_transaction.mensaje_5min) {
-    console.log('\nRECHAZO CONTROLADO: la migración 20261207120000 YA está aplicada en producción (ventana 300 s + guard futuro + mensaje 5 min). NO se re-aplica.');
-    console.log('Para certificar el estado: ALLOW_PROD=read-only node scripts/b8-apply-prod.mjs --check');
-    process.exit(0);
+    console.log('\nRECHAZO CONTROLADO: la migración 20261207120000 YA está aplicada en producción (ventana 300 s + guard futuro + mensaje 5 min). NO se re-aplica → CERTIFICACIÓN read-only del estado.');
+    certificarSinAplicar = true;
   }
-  estadoEsperado = pre.can_pos_undo.ventana_30s && !pre.can_pos_undo.guard_futuro
-    && pre.void_transaction.mensaje_30s && pre.can_pos_undo.presente && pre.void_transaction.presente;
+  estadoEsperado = certificarSinAplicar || (pre.can_pos_undo.ventana_30s && !pre.can_pos_undo.guard_futuro
+    && pre.void_transaction.mensaje_30s && pre.can_pos_undo.presente && pre.void_transaction.presente);
   if (!estadoEsperado) {
     console.error('\nABORTADO: el estado previo NO es el esperado para 20261207120000 (ventana 30 s sin guard futuro + mensaje 30 s). Revisar manualmente.');
     process.exit(3);
@@ -195,10 +195,10 @@ if (migArg === '20261207120000') {
   const authExec = pre.acl.grants.some(g => g.grantee === 'authenticated' && g.privilege_type === 'EXECUTE');
   const closed = !authExec && !pre.acl.priv.pub && !pre.acl.priv.anon && !pre.acl.priv.auth && pre.acl.priv.svc;
   if (closed) {
-    console.log('\nRECHAZO CONTROLADO: la migración 20261207120100 YA está aplicada (ACL cerrada: PUBLIC/anon/authenticated sin EXECUTE, service_role con EXECUTE). NO se re-aplica.');
-    process.exit(0);
+    console.log('\nRECHAZO CONTROLADO: la migración 20261207120100 YA está aplicada (ACL cerrada: PUBLIC/anon/authenticated sin EXECUTE, service_role con EXECUTE). NO se re-aplica → CERTIFICACIÓN read-only del estado.');
+    certificarSinAplicar = true;
   }
-  estadoEsperado = authExec && pre.void_transaction.presente;
+  estadoEsperado = certificarSinAplicar || (authExec && pre.void_transaction.presente);
   if (!estadoEsperado) {
     console.error('\nABORTADO: el estado previo NO es el esperado para 20261207120100 (ACL histórica con authenticated EXECUTE). Revisar manualmente.');
     process.exit(3);
@@ -209,6 +209,9 @@ if (migArg === '20261207120000') {
 const migFile = MIGRATIONS[migArg];
 const migSql = readFileSync(join(ROOT, migFile), 'utf8');
 const migSha = sha256(migSql);
+if (certificarSinAplicar) {
+  console.log(`\nCERTIFICACIÓN read-only de ${migFile} (sha256 ${migSha.slice(0, 16)}…) — la aplicación previa ES la evidencia; se ejecuta la batería de post-verificación sobre el estado vigente.`);
+} else {
 console.log(`\nAplicando ${migFile} (sha256 ${migSha.slice(0, 16)}…) → PRODUCCIÓN ${PROD_REF} …`);
 assertNotProduction({ mode: 'write', projectRef: PROD_REF, context: 'scripts/b8-apply-prod.mjs' });
 const applyRes = await fetch(`https://api.supabase.com/v1/projects/${PROD_REF}/database/query`, {
@@ -232,11 +235,15 @@ const reload = await fetch(`https://api.supabase.com/v1/projects/${PROD_REF}/dat
   body: JSON.stringify({ query: "NOTIFY pgrst, 'reload schema'" }),
 });
 console.log('pgrst reload: HTTP', reload.status);
+} // fin del bloque de aplicación (else de certificarSinAplicar)
 
 // ═══════════════ POST-VERIFICACIÓN COMPLETA (read-only) ════════════════════
 const out = {
   fecha: new Date().toISOString(), proyecto: PROD_REF, migracion: migFile,
-  sha256: migSha, aplicada_por: 'scripts/b8-apply-prod.mjs (Management API gobernada)',
+  sha256: migSha,
+  aplicada_por: certificarSinAplicar
+    ? 'certificación read-only (aplicación previa por scripts/b8-apply-prod.mjs — Management API gobernada)'
+    : 'scripts/b8-apply-prod.mjs (Management API gobernada)',
   pre: { can_pos_undo: { sha: pre.can_pos_undo.sha, ventana_300s: pre.can_pos_undo.ventana_300s, ventana_30s: pre.can_pos_undo.ventana_30s, guard_futuro: pre.can_pos_undo.guard_futuro },
          void_transaction: { sha: pre.void_transaction.sha, mensaje_5min: pre.void_transaction.mensaje_5min, mensaje_30s: pre.void_transaction.mensaje_30s },
          acl: { grants: pre.acl.grants, priv: pre.acl.priv, proacl: pre.acl.proacl } },
@@ -298,9 +305,15 @@ if (migArg === '20261207120000') {
     check('sonda_inexistente_false', p[0].puede === false, `can_pos_undo(inexistente)=${p[0].puede}`);
   } catch (e) { check('sonda_inexistente_false', false, e.message); }
 
-  // 5) ACL SIN CAMBIOS por esta migración (se cierra en la 20261207120100)
-  check('acl_intacta_tras_m1', postAcl.priv.auth === true && postAcl.priv.svc === true && postAcl.priv.anon === false,
-    `authenticated=${postAcl.priv.auth} (histórica; cierre en migración 2)`);
+  // 5) ACL SIN CAMBIOS por esta migración (M1 no contiene GRANT/REVOKE —
+  //    solo CREATE OR REPLACE). En modo certificación posterior a M2, el
+  //    estado objetivo final (cerrada) también acredita que M1 no la tocó.
+  const histAcl = postAcl.priv.auth === true && postAcl.priv.svc === true && postAcl.priv.anon === false;
+  const cerradaAcl = postAcl.priv.pub === false && postAcl.priv.anon === false && postAcl.priv.auth === false && postAcl.priv.svc === true;
+  check('acl_intacta_tras_m1', certificarSinAplicar ? (histAcl || cerradaAcl) : histAcl,
+    certificarSinAplicar && cerradaAcl
+      ? 'ACL cerrada por M2 (estado objetivo final) — M1 no modifica ACL (solo CREATE OR REPLACE FUNCTION)'
+      : `authenticated=${postAcl.priv.auth} (histórica; cierre en migración 2)`);
 
   // 6) Nivel 2 intacto
   const r2 = await fnDefs(['reverse_transaction_v2']);
@@ -316,7 +329,10 @@ if (migArg === '20261207120000') {
   check('acl_anon_sin_execute', postAcl.priv.anon === false, `anon=${postAcl.priv.anon}`);
   check('acl_authenticated_sin_execute', postAcl.priv.auth === false, `authenticated=${postAcl.priv.auth}`);
   check('acl_service_role_execute', postAcl.priv.svc === true, `service_role=${postAcl.priv.svc}`);
-  check('proacl_objetivo', JSON.stringify(postAcl.proacl) === JSON.stringify(['postgres=X/postgres', 'service_role=X/postgres']), JSON.stringify(postAcl.proacl));
+  const proaclArr = typeof postAcl.proacl === 'string'
+    ? postAcl.proacl.replace(/[{}"\s]/g, '').split(',').filter(Boolean)
+    : (postAcl.proacl || []);
+  check('proacl_objetivo', JSON.stringify(proaclArr) === JSON.stringify(['postgres=X/postgres', 'service_role=X/postgres']), JSON.stringify(proaclArr));
 
   // 2) El CUERPO de void_transaction NO cambió (solo permisos)
   check('void_cuerpo_intacto_tras_acl', postVoid?.sha === pre.void_transaction.sha, `${pre.void_transaction.sha?.slice(0, 12)} → ${postVoid?.sha?.slice(0, 12)}`);

@@ -1,0 +1,185 @@
+{
+  "wthkddeleylijmonclxg": {
+    "engine": [
+      {
+        "v": "PostgreSQL 17.6 on aarch64-unknown-linux-gnu, compiled by gcc (GCC) 13.2.0, 64-bit"
+      }
+    ],
+    "ledger_count": [
+      {
+        "n": 12
+      }
+    ],
+    "ledger_last8": [
+      {
+        "version": "20260615000003"
+      },
+      {
+        "version": "20260615000002"
+      },
+      {
+        "version": "20260615000001"
+      },
+      {
+        "version": "20260614000005"
+      },
+      {
+        "version": "20260614000004"
+      },
+      {
+        "version": "20260614000003"
+      },
+      {
+        "version": "20260614000002"
+      },
+      {
+        "version": "20260614000001"
+      }
+    ],
+    "ledger_b8": [],
+    "can_pos_undo_def": [
+      {
+        "oid": 143448,
+        "args": "p_transaction_id uuid, p_actor uuid",
+        "def": "CREATE OR REPLACE FUNCTION public.can_pos_undo_transaction(p_transaction_id uuid, p_actor uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\nDECLARE\n  v_tx RECORD;\n  v_membership_role TEXT;\nBEGIN\n  IF p_transaction_id IS NULL OR p_actor IS NULL THEN RETURN false; END IF;\n\n  SELECT * INTO v_tx FROM public.transactions WHERE id = p_transaction_id;\n  IF NOT FOUND THEN RETURN false; END IF;\n\n  IF v_tx.status <> 'completed' THEN RETURN false; END IF;\n\n  IF v_tx.seller_id IS NULL OR v_tx.seller_id <> p_actor THEN RETURN false; END IF;\n\n  IF v_tx.created_at IS NULL OR v_tx.created_at < now() - INTERVAL '30 seconds' THEN RETURN false; END IF;\n\n  -- [HSAA-20261027] Nivel administrativo de plataforma (admin|superadmin)\n  -- vía check central — antes: v_profile_role = 'admin' estricto.\n  IF public.is_admin_check(p_actor) THEN RETURN true; END IF;\n\n  SELECT m.role::text INTO v_membership_role\n    FROM public.user_store_memberships m\n   WHERE m.user_id = p_actor AND m.store_id = v_tx.store_id AND m.status = 'active'\n   LIMIT 1;\n\n  RETURN COALESCE(v_membership_role IN ('admin','manager','encargado','clerk'), false);\nEND;\n$function$\n"
+      }
+    ],
+    "resumen_ventana": "30s",
+    "resumen_guard_futuro": "NO",
+    "can_admin_reverse_def": [
+      {
+        "oid": 143447,
+        "args": "p_actor uuid, p_store_id uuid",
+        "def": "CREATE OR REPLACE FUNCTION public.can_admin_reverse_transaction(p_actor uuid, p_store_id uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\nDECLARE\n  v_membership_role TEXT;\nBEGIN\n  IF p_actor IS NULL OR p_store_id IS NULL THEN RETURN false; END IF;\n\n  -- [HSAA-20261027] Nivel administrativo de plataforma (admin|superadmin)\n  -- vía check central — antes: v_profile_role = 'admin' estricto.\n  IF public.is_admin_check(p_actor) THEN RETURN true; END IF;\n\n  SELECT m.role::text INTO v_membership_role\n    FROM public.user_store_memberships m\n   WHERE m.user_id = p_actor AND m.store_id = p_store_id AND m.status = 'active'\n   LIMIT 1;\n\n  RETURN COALESCE(v_membership_role IN ('admin','manager','encargado'), false);\nEND;\n$function$\n"
+      }
+    ],
+    "void_def": {
+      "error": "HTTP 400: {\"message\":\"Failed to run sql query: ERROR:  42883: function to_char(boolean, unknown) does not exist\\nLINE 2:     to_char(p.prosrc IS NOT NULL, 'fmMI') AS _, length(pg_get_functiondef(p.oid)) AS def_len\\n            ^\\nHINT:  No function matches the given name and argument types. You might need to add explicit type casts.\\n\"}"
+    },
+    "void_def_full": [
+      {
+        "def": "CREATE OR REPLACE FUNCTION public.void_transaction(p_transaction_id uuid, p_reason text, p_operation_date timestamp with time zone DEFAULT now(), p_user_id uuid DEFAULT NULL::uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\n\nDECLARE\n  v_tx RECORD;\n  v_item RECORD;\n  v_caller_uid UUID := CASE WHEN auth.role() = 'service_role' THEN COALESCE(p_user_id, auth.uid()) ELSE auth.uid() END;\n  v_eff TIMESTAMP WITH TIME ZONE := COALESCE(p_operation_date, NOW());\n  v_conversion_factor integer := 1;\n  v_units_to_restore numeric;\nBEGIN\n  SELECT * INTO v_tx FROM public.transactions WHERE id = p_transaction_id FOR UPDATE;\n  IF NOT FOUND THEN RAISE EXCEPTION 'ERR_TX_NOT_FOUND'; END IF;\n\n  IF v_caller_uid IS NULL OR NOT public.has_store_access_as(v_caller_uid, v_tx.store_id) THEN\n    RAISE EXCEPTION 'ERR_UNAUTHORIZED';\n  END IF;\n\n  -- W9.5 B-8 (MODELO C, Nivel 1 POS Undo): guard de estado explicito\n  -- (endurecimiento B-9a: rechaza estados distintos de completed/voided\n  -- ANTES de tocar datos; el trigger trg_validate_tx_transition sigue\n  -- siendo la segunda barrera).\n  IF v_tx.status = 'voided' THEN RAISE EXCEPTION 'ERR_ALREADY_VOIDED'; END IF;\n  IF v_tx.status <> 'completed' THEN\n    RAISE EXCEPTION 'ERR_INVALID_TRANSITION: void_transaction (POS undo) solo permite completed (status=%)', v_tx.status;\n  END IF;\n\n  -- W9.5 B-8 (MODELO C, Nivel 1 POS Undo): politica normativa UNICA\n  -- can_pos_undo_transaction: venta propia + ventana server-side 30s\n  -- + estado completed + rol operativo POS (membership por tienda o\n  -- admin global). Identidad SIEMPRE auth.uid() para no-service_role;\n  -- p_user_id del cliente no puede convertirse en actor.\n  IF NOT public.can_pos_undo_transaction(p_transaction_id, v_caller_uid) THEN\n    RAISE EXCEPTION 'ERR_UNAUTHORIZED: POS undo requiere venta propia, dentro de la ventana de 30s y rol operativo POS en la tienda';\n  END IF;\n\n  UPDATE public.transactions\n    SET status = 'voided', void_reason = p_reason, cancelled_at = v_eff, updated_at = NOW()\n    WHERE id = p_transaction_id;\n\n  -- FIX C-7: Restaurar stock considerando conversion_factor de variantes.\n  -- Si transaction_items.variant_id está poblado, buscar conversion_factor.\n  -- Si variant_id es NULL (ventas legacy), usar 1 (sin conversión) para\n  -- mantener simetría con create_sale legacy.\n  -- MISIÓN TIPO-DE-ARTÍCULO (2026-10-19):\n  --   * product_id IS NOT NULL: items sin producto (close_service_order_as_sale)\n  --     no tienen existencias que restaurar.\n  --   * is_service: los servicios intangibles nunca descontaron stock al\n  --     venderse (create_sale_v2 :736-743) → no se les restaura nada.\n  FOR v_item IN\n    SELECT ti.*\n    FROM public.transaction_items ti\n    WHERE ti.transaction_id = p_transaction_id\n      AND ti.product_id IS NOT NULL\n      AND NOT EXISTS (SELECT 1 FROM public.products pr WHERE pr.id = ti.product_id AND pr.is_service = true)\n  LOOP\n    v_conversion_factor := 1;\n    IF v_item.variant_id IS NOT NULL THEN\n      SELECT conversion_factor INTO v_conversion_factor\n        FROM public.product_variants WHERE id = v_item.variant_id;\n      v_conversion_factor := COALESCE(v_conversion_factor, 1);\n    END IF;\n\n    v_units_to_restore := v_item.quantity * v_conversion_factor;\n\n    PERFORM public.register_stock_movement(\n      p_product_id := v_item.product_id,\n      p_store_id := v_tx.store_id,\n      p_user_id := v_caller_uid,\n      p_quantity := v_units_to_restore,\n      p_movement_type := 'sale_void',\n      p_notes := p_transaction_id::text,\n      p_unit_cost := v_item.cost_at_sale,\n      p_reason := 'Void de venta',\n      p_operation_date := v_eff,\n      p_skip_access_check := TRUE\n    );\n  END LOOP;\n\n  INSERT INTO public.audit_logs (action, table_name, record_id, store_id, user_id, metadata)\n  VALUES ('VOID_SALE', 'transactions', p_transaction_id, v_tx.store_id, v_caller_uid,\n    jsonb_build_object('reason', p_reason, 'old_status', v_tx.status, 'new_status', 'voided', 'operation', 'POS_UNDO'));\n\n  RETURN jsonb_build_object('status', 'success', 'transaction_id', p_transaction_id);\nEND;\n\n$function$\n"
+      }
+    ],
+    "void_resumen": {
+      "mensaje_5min": "NO",
+      "mensaje_30s": "SI"
+    },
+    "void_acl": [
+      {
+        "grantee": "authenticated",
+        "privilege_type": "EXECUTE"
+      },
+      {
+        "grantee": "postgres",
+        "privilege_type": "EXECUTE"
+      },
+      {
+        "grantee": "service_role",
+        "privilege_type": "EXECUTE"
+      }
+    ],
+    "void_acl_raw": [
+      {
+        "proacl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+      }
+    ],
+    "void_has_priv": [
+      {
+        "pub": false,
+        "anon": false,
+        "auth": true,
+        "svc": true
+      }
+    ],
+    "reverse_v2": [
+      {
+        "oid": 138188,
+        "args": "p_transaction_id uuid, p_reason text, p_user_id uuid"
+      }
+    ],
+    "sentinel": [
+      {
+        "n": 0
+      }
+    ]
+  },
+  "lguovmvrozxgssupkwpf": {
+    "engine": [
+      {
+        "v": "PostgreSQL 17.11 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 15.2.0, 64-bit"
+      }
+    ],
+    "ledger_count": {
+      "error": "HTTP 400: {\"message\":\"Failed to run sql query: ERROR:  42P01: relation \\\"supabase_migrations.schema_migrations\\\" does not exist\\nLINE 1: SELECT count(*)::int AS n FROM supabase_migrations.schema_migrations\\n                                       ^\\n\"}"
+    },
+    "ledger_last8": {
+      "error": "HTTP 400: {\"message\":\"Failed to run sql query: ERROR:  42P01: relation \\\"supabase_migrations.schema_migrations\\\" does not exist\\nLINE 1: SELECT version FROM supabase_migrations.schema_migrations ORDER BY version DESC LIMIT 8\\n                            ^\\n\"}"
+    },
+    "ledger_b8": {
+      "error": "HTTP 400: {\"message\":\"Failed to run sql query: ERROR:  42P01: relation \\\"supabase_migrations.schema_migrations\\\" does not exist\\nLINE 1: SELECT version FROM supabase_migrations.schema_migrations WHERE version IN ('20261207120000','20261207120100') ORDER BY version\\n                            ^\\n\"}"
+    },
+    "can_pos_undo_def": [
+      {
+        "oid": 23661,
+        "args": "p_transaction_id uuid, p_actor uuid",
+        "def": "CREATE OR REPLACE FUNCTION public.can_pos_undo_transaction(p_transaction_id uuid, p_actor uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\nDECLARE\n  v_tx RECORD;\n  v_membership_role TEXT;\nBEGIN\n  IF p_transaction_id IS NULL OR p_actor IS NULL THEN RETURN false; END IF;\n\n  SELECT * INTO v_tx FROM public.transactions WHERE id = p_transaction_id;\n  IF NOT FOUND THEN RETURN false; END IF;\n\n  IF v_tx.status <> 'completed' THEN RETURN false; END IF;\n\n  IF v_tx.seller_id IS NULL OR v_tx.seller_id <> p_actor THEN RETURN false; END IF;\n\n  -- B-8 POLICY C (2026-12-07): fecha futura = dato inconsistente → denegar.\n  -- create_sale_v2 fija created_at con now() del servidor; un created_at\n  -- posterior a now() solo puede venir de manipulación/corrupción.\n  IF v_tx.created_at IS NULL OR v_tx.created_at > now() THEN RETURN false; END IF;\n\n  -- B-8 POLICY C (2026-12-07): ventana del cajero 30s → 300s (5 minutos),\n  -- SIEMPRE con reloj del servidor. Límite inclusivo: la venta de edad\n  -- exactamente 300 s aún es deshacible; >300 s → denegado.\n  IF v_tx.created_at < now() - INTERVAL '300 seconds' THEN RETURN false; END IF;\n\n  -- [HSAA-20261027] Nivel administrativo de plataforma (admin|superadmin)\n  -- vía check central — antes: v_profile_role = 'admin' estricto.\n  -- El nivel administrativo NO exime ser el vendedor (semántica POS).\n  IF public.is_admin_check(p_actor) THEN RETURN true; END IF;\n\n  SELECT m.role::text INTO v_membership_role\n    FROM public.user_store_memberships m\n   WHERE m.user_id = p_actor AND m.store_id = v_tx.store_id AND m.status = 'active'\n   LIMIT 1;\n\n  RETURN COALESCE(v_membership_role IN ('admin','manager','encargado','clerk'), false);\nEND;\n$function$\n"
+      }
+    ],
+    "resumen_ventana": "300s",
+    "resumen_guard_futuro": "SI",
+    "can_admin_reverse_def": [
+      {
+        "oid": 23660,
+        "args": "p_actor uuid, p_store_id uuid",
+        "def": "CREATE OR REPLACE FUNCTION public.can_admin_reverse_transaction(p_actor uuid, p_store_id uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\nDECLARE\n  v_membership_role TEXT;\nBEGIN\n  IF p_actor IS NULL OR p_store_id IS NULL THEN RETURN false; END IF;\n\n  -- [HSAA-20261027] Nivel administrativo de plataforma (admin|superadmin)\n  -- vía check central — antes: v_profile_role = 'admin' estricto.\n  IF public.is_admin_check(p_actor) THEN RETURN true; END IF;\n\n  SELECT m.role::text INTO v_membership_role\n    FROM public.user_store_memberships m\n   WHERE m.user_id = p_actor AND m.store_id = p_store_id AND m.status = 'active'\n   LIMIT 1;\n\n  RETURN COALESCE(v_membership_role IN ('admin','manager','encargado'), false);\nEND;\n$function$\n"
+      }
+    ],
+    "void_def": {
+      "error": "HTTP 400: {\"message\":\"Failed to run sql query: ERROR:  42883: function to_char(boolean, unknown) does not exist\\nLINE 2:     to_char(p.prosrc IS NOT NULL, 'fmMI') AS _, length(pg_get_functiondef(p.oid)) AS def_len\\n            ^\\nHINT:  No function matches the given name and argument types. You might need to add explicit type casts.\\n\"}"
+    },
+    "void_def_full": [
+      {
+        "def": "CREATE OR REPLACE FUNCTION public.void_transaction(p_transaction_id uuid, p_reason text, p_operation_date timestamp with time zone DEFAULT now(), p_user_id uuid DEFAULT NULL::uuid)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public'\nAS $function$\n\nDECLARE\n  v_tx RECORD;\n  v_item RECORD;\n  v_caller_uid UUID := CASE WHEN auth.role() = 'service_role' THEN COALESCE(p_user_id, auth.uid()) ELSE auth.uid() END;\n  v_eff TIMESTAMP WITH TIME ZONE := COALESCE(p_operation_date, NOW());\n  v_conversion_factor integer := 1;\n  v_units_to_restore numeric;\nBEGIN\n  SELECT * INTO v_tx FROM public.transactions WHERE id = p_transaction_id FOR UPDATE;\n  IF NOT FOUND THEN RAISE EXCEPTION 'ERR_TX_NOT_FOUND'; END IF;\n\n  IF v_caller_uid IS NULL OR NOT public.has_store_access_as(v_caller_uid, v_tx.store_id) THEN\n    RAISE EXCEPTION 'ERR_UNAUTHORIZED';\n  END IF;\n\n  -- W9.5 B-8 (MODELO C, Nivel 1 POS Undo): guard de estado explicito\n  -- (endurecimiento B-9a: rechaza estados distintos de completed/voided\n  -- ANTES de tocar datos; el trigger trg_validate_tx_transition sigue\n  -- siendo la segunda barrera).\n  IF v_tx.status = 'voided' THEN RAISE EXCEPTION 'ERR_ALREADY_VOIDED'; END IF;\n  IF v_tx.status <> 'completed' THEN\n    RAISE EXCEPTION 'ERR_INVALID_TRANSITION: void_transaction (POS undo) solo permite completed (status=%)', v_tx.status;\n  END IF;\n\n  -- B-8 POLICY C (2026-12-07): politica normativa UNICA\n  -- can_pos_undo_transaction: venta propia + ventana server-side de\n  -- 5 minutos (300 s) + estado completed + rol operativo POS (membership\n  -- por tienda o admin global). Identidad SIEMPRE auth.uid() para\n  -- no-service_role; p_user_id del cliente no puede convertirse en actor\n  -- (bajo service_role solo lo inyecta la ruta server-side /api/pos/undo\n  -- desde la sesión autenticada).\n  IF NOT public.can_pos_undo_transaction(p_transaction_id, v_caller_uid) THEN\n    RAISE EXCEPTION 'ERR_UNAUTHORIZED: POS undo requiere venta propia, dentro de la ventana de 5 minutos y rol operativo POS en la tienda';\n  END IF;\n\n  UPDATE public.transactions\n    SET status = 'voided', void_reason = p_reason, cancelled_at = v_eff, updated_at = NOW()\n    WHERE id = p_transaction_id;\n\n  -- FIX C-7: Restaurar stock considerando conversion_factor de variantes.\n  -- Si transaction_items.variant_id está poblado, buscar conversion_factor.\n  -- Si variant_id es NULL (ventas legacy), usar 1 (sin conversión) para\n  -- mantener simetría con create_sale legacy.\n  -- MISIÓN TIPO-DE-ARTÍCULO (2026-10-19):\n  --   * product_id IS NOT NULL: items sin producto (close_service_order_as_sale)\n  --     no tienen existencias que restaurar.\n  --   * is_service: los servicios intangibles nunca descontaron stock al\n  --     venderse (create_sale_v2 :736-743) → no se les restaura nada.\n  FOR v_item IN\n    SELECT ti.*\n    FROM public.transaction_items ti\n    WHERE ti.transaction_id = p_transaction_id\n      AND ti.product_id IS NOT NULL\n      AND NOT EXISTS (SELECT 1 FROM public.products pr WHERE pr.id = ti.product_id AND pr.is_service = true)\n  LOOP\n    v_conversion_factor := 1;\n    IF v_item.variant_id IS NOT NULL THEN\n      SELECT conversion_factor INTO v_conversion_factor\n        FROM public.product_variants WHERE id = v_item.variant_id;\n      v_conversion_factor := COALESCE(v_conversion_factor, 1);\n    END IF;\n\n    v_units_to_restore := v_item.quantity * v_conversion_factor;\n\n    PERFORM public.register_stock_movement(\n      p_product_id := v_item.product_id,\n      p_store_id := v_tx.store_id,\n      p_user_id := v_caller_uid,\n      p_quantity := v_units_to_restore,\n      p_movement_type := 'sale_void',\n      p_notes := p_transaction_id::text,\n      p_unit_cost := v_item.cost_at_sale,\n      p_reason := 'Void de venta',\n      p_operation_date := v_eff,\n      p_skip_access_check := TRUE\n    );\n  END LOOP;\n\n  INSERT INTO public.audit_logs (action, table_name, record_id, store_id, user_id, metadata)\n  VALUES ('VOID_SALE', 'transactions', p_transaction_id, v_tx.store_id, v_caller_uid,\n    jsonb_build_object('reason', p_reason, 'old_status', v_tx.status, 'new_status', 'voided', 'operation', 'POS_UNDO'));\n\n  RETURN jsonb_build_object('status', 'success', 'transaction_id', p_transaction_id);\nEND;\n\n$function$\n"
+      }
+    ],
+    "void_resumen": {
+      "mensaje_5min": "SI",
+      "mensaje_30s": "NO"
+    },
+    "void_acl": [
+      {
+        "grantee": "postgres",
+        "privilege_type": "EXECUTE"
+      },
+      {
+        "grantee": "service_role",
+        "privilege_type": "EXECUTE"
+      }
+    ],
+    "void_acl_raw": [
+      {
+        "proacl": "{postgres=X/postgres,service_role=X/postgres}"
+      }
+    ],
+    "void_has_priv": [
+      {
+        "pub": false,
+        "anon": false,
+        "auth": false,
+        "svc": true
+      }
+    ],
+    "reverse_v2": [
+      {
+        "oid": 22405,
+        "args": "p_transaction_id uuid, p_reason text, p_user_id uuid"
+      }
+    ],
+    "sentinel": [
+      {
+        "n": 1
+      }
+    ]
+  }
+}

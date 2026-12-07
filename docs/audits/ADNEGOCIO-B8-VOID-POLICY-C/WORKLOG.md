@@ -1,8 +1,8 @@
 # ADNEGOCIO-SEC-B8-VOID-POLICY-C — WORKLOG del expediente
 
-> Registro cronológico de la ejecución. Estado: **IMPLEMENTADA — PR #1804**
-> (HEAD `efe6966fb`) abierto SIN fusionar: pendiente la autorización del
-> propietario para aplicar las migraciones a producción.
+> Registro cronológico de la ejecución. Estado: **CERRADA Y CERTIFICADA EN
+> PRODUCCIÓN (07/12/2026)** — PR #1804 fusionado (merge `a72dcf757`), ambas
+> migraciones aplicadas y verificadas en CostproBD, Vercel Production READY.
 
 ## 2026-12-07 — Fase 0: recuperación de contexto
 
@@ -53,7 +53,7 @@
   funcional con campos forjados → rechazado, boundary antes de ejecución,
   actor = sesión, hook sin RPC directa, guard server-only).
 - Nuevo `src/__tests__/api/pos-undo-route.test.ts`: drive del handler REAL
-  (mismo patrón que reverse-route-recovery) — 14 casos: flujo autorizado
+  (mismo patrón que reverse-route-recovery) — 12 tests: flujo autorizado
   (orden boundary→ejecución, args exactos), 400 con identidad forjada,
   404/409/422, 403 diferenciados (ajena/ventana/rol/inconsistente),
   fail-closed ante error del boundary, errores de la RPC propagados sin
@@ -146,18 +146,82 @@ Fallos preexistentes demostrados (no de esta misión):
 1. **adn008-create-service-modal** («Fecha del pago» default HOY Habana): falla en la ventana en que la fecha UTC ≠ fecha Habana; archivos byte-idénticos a `main` (diff de la misión no los toca) + reproducción local con TZ=UTC y TZ=America/Havana (`expected '2026-12-07' to be '2026-12-06'`). La re-ejecución tras cerrarse la ventana pasó SUCCESS.
 2. **Colisión de rate-limit entre corridas E2E paralelas** (misma BD aislada): el trigger `pull_request` + el dispatch manual corrieron el filtro completo con 5 min de separación; los buckets Postgres (ventanas largas de /api/roles y /api/audit/events) dejaron 429 en roles-gateway (RG-010/011, AE-002/003) en la segunda corrida. La primera corrida del MISMO HEAD pasó 176/176; el re-run en serie pasó SUCCESS. Lección: no despachar manualmente el workflow cuando el trigger de PR ya lo lanzó.
 
-## Dictamen final del expediente
+## Fase 7: EJECUCIÓN PRODUCTIVA Y CERTIFICACIÓN (07/12/2026, autorización expresa del propietario)
 
-**POLÍTICA C IMPLEMENTADA Y CERTIFICADA EN E2E AISLADO.** Ventana del cajero
-300 s server-side (única fuente `can_pos_undo_transaction`), POS Undo por la
-vía server-side `/api/pos/undo` (actor = sesión, contrato estricto, boundary
-normativa, service_role sin sustituir autorización), ACL de `void_transaction`
-cerrada a navegadores (versionada), Nivel 2 intacto, UI alineada al contrato
-de 5 minutos, matriz de roles/integridad/aislamiento probada 21/21 en E2E y
-filtro CI completo 176/176 local. **NO se declara protegido en producción**:
-las 2 migraciones requieren autorización expresa del propietario para
-aplicarse a CostproBD (restricción §8); hasta entonces la ventana productiva
-sigue siendo 30 s (política de roles/propiedad ya activa desde 20260905000001)
-y la RPC conserva la ACL histórica (bloqueada por el cuerpo, no por ACL). El
-PR queda PREPARADO sin fusionar mientras falte esa autorización.
+Encargo «EJECUCIÓN DEFINITIVA Y LIBERACIÓN EN PRODUCCIÓN» (§1/§9): autorización
+anticipada para aplicar las migraciones en CostproBD, fusionar el PR #1804 y
+certificar. Orden gobernado ejecutado:
+
+1. **Pre-flight:** estado real GitHub/BD verificado (PR open/clean, head
+   `6c2b73dbd` 10/10; producción en estado pre-migración: ventana 30 s, ACL
+   histórica `[postgres, authenticated, service_role]`, 677 funciones) ·
+   delta semántico LIVE↔migración verificado por comparación de cuerpos sin
+   comentarios: `void_transaction` difiere SOLO en el mensaje de política y
+   `can_pos_undo_transaction` SOLO en ventana 30→300 s + guard futuro ·
+   manifiesto replay `--check` MATCH (`d5f1b1ff…`) · base aislada PREPARADA
+   (centinela true).
+2. **Preparación de rama:** commit `5ff41ceb7` — script gobernado versionado
+   `scripts/b8-apply-prod.mjs` (guard CP-INFRA-019 con doble flag, rechazo
+   controlado ante estado inesperado, batería de post-verificación con hash
+   de funciones adyacentes y sondas no mutantes) + registro en
+   `writers.manifest.json` + unificación del conteo real de escenarios E2E
+   (21 = 15 N1 + 5 N2 + 1 UI; la cifra «22» era un error de documentación;
+   ídem pos-undo-route 14→12 tests) + worklog en modo ejecución.
+3. **ETAPA A — migración `20261207120000` aplicada (11:12 UTC):** HTTP 201 +
+   `NOTIFY pgrst reload` → **post-verificación 19/19 PASS** (ventana 300 s
+   viva, guard futuro, firma /4 SD + search_path, FOR UPDATE primera
+   lectura, sonda conductual: venta admin de >1 día → `can_pos_undo=false`,
+   6 funciones adyacentes idénticas por sha256, conteo 677→677, RLS activa
+   en transactions/transaction_items/stock_movements/audit_logs).
+4. **ETAPA B — merge + deploy:** head `5ff41ceb7` → 10/10 check-runs SUCCESS
+   (E2E Aislado SUCCESS: **176/176, 0 flaky, 0 skipped, net-zero**; 1 fallo
+   inicial del job Test Coverage por el flake PREEXISTENTE
+   `vales-salida-crear-flujo` test 9 — archivo ajeno al diff de B-8, mismo
+   caso documentado en PILOT-008 — re-run SUCCESS) → merge PR #1804 →
+   **`a72dcf757af620e1dd12866c14d03f089145fa6e`** → checks post-merge de
+   `main` **8/8 SUCCESS** → **Vercel Production READY** para `a72dcf757`
+   (`costpro-92xw6ncjg`, dominio `costpro4.vercel.app`, health 200) → ruta
+   `POST /api/pos/undo` operativa y fail-closed (401 sin sesión).
+5. **ETAPA C — migración `20261207120100` aplicada (11:50 UTC):** HTTP 201 +
+   pgrst reload → **post-verificación 14/14 PASS**: grants residuales =
+   `[postgres, service_role]`; `has_function_privilege` EFECTIVO:
+   PUBLIC/anon/authenticated **false**, service_role **true**; proacl =
+   `{postgres=X/postgres,service_role=X/postgres}`; cuerpo de
+   `void_transaction` intacto (sha `bda088f38ddf` idéntico antes/después);
+   RPC directa con clave anon vía PostgREST → **42501 permission denied**;
+   schema cache operativo. (Incidencia menor: la 1ª corrida del verificador
+   reportó una FALLA falsa en `proacl_objetivo` por comparar el literal
+   PostgreSQL string contra un array JS; codificación corregida y
+   re-certificada 14/14 — el estado real ya era el objetivo desde la
+   aplicación.)
+6. **Libro §11g:** filas 93/94 registradas en `production_migration_ledger`
+   (version + file + sha256 + mechanism `owner_authorized_management_api
+   (§11g)` + evidence → `prod-apply/`).
+7. **Comprobaciones productivas SEGURAS (solo lectura/denegación):** 5/5
+   PASS — health 200 · `/api/pos/undo` 401 · `/api/reverse` 401 (Nivel 2
+   intacto) · RPC directa anon 42501 · RPC conocida 200.
+8. **CERO escrituras comerciales en producción** durante toda la ejecución
+   (solo DDL de funciones + GRANT/REVOKE + 2 filas de libro).
+
+Evidencia completa: `audit-evidence/ADNEGOCIO-SEC-B8-VOID-POLICY-C/prod-apply/`
+(apply-20261207120000-…11-12-09Z.json 19/19 · apply-20261207120100-…11-50-12Z.json
+de la aplicación + certificación 14/14 posterior · certificaciones read-only
+finales de ambas) + `download/b8-ejecucion/` del entorno del agente.
+
+## Dictamen final del expediente (ACTUALIZADO — cierre productivo)
+
+**POLÍTICA C IMPLEMENTADA, DESPLEGADA Y CERTIFICADA EN PRODUCCIÓN
+(2026-12-07).** Ventana del cajero 300 s server-side efectiva en CostproBD
+(única fuente `can_pos_undo_transaction`, con reloj de PostgreSQL y guard de
+fecha futura), POS Undo por la vía server-side `/api/pos/undo` desplegada y
+operativa (actor = sesión, contrato estricto, boundary normativa,
+service_role sin sustituir autorización), ACL de `void_transaction` CERRADA
+en producción (PUBLIC/anon/authenticated sin EXECUTE efectivo — verificado
+por `has_function_privilege` y por probe PostgREST 42501), Nivel 2 intacto,
+UI alineada al contrato de 5 minutos, matriz de roles/integridad/
+aislamiento probada 21/21 en E2E aislado (filtro CI completo 176/176 con
+net-zero en el head fusionado). Merge `a72dcf757` en `main` con checks
+post-merge 8/8 SUCCESS y Vercel Production READY. Migraciones registradas en
+el libro §11g (filas 93/94). Rollback documentado (§9 del DIAGNOSTICO) con
+las definiciones ANTES capturadas en la evidencia.
 
