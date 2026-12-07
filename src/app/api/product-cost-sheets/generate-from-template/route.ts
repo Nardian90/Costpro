@@ -14,7 +14,8 @@ import {
 } from '@/lib/integration/fc-template-resolution';
 import { isSystemTemplateId, getSystemTemplateMeta } from '@/lib/integration/fc-system-templates';
 import { getAdminClient } from '@/lib/supabase-admin';
-import { auditService } from '@/services/audit-service';
+// PILOT-008: auditoría server-side canónica (src/server/audit) — actor = sesión.
+import { logFCGenerated } from '@/server/audit/service';
 import { invalidateCache } from '@/lib/fc-pdf-cache';
 
 export const runtime = 'nodejs';
@@ -233,8 +234,7 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
     // ── 7. Invalidar caché de PDF (la FC cambió) + auditoría ──
     await invalidateCache(resolvedStoreId, product_id);
 
-    await auditService.logFCGenerated({
-      userId: session.user.id,
+    await logFCGenerated(session.user.id, {
       productId: product_id,
       storeId: resolvedStoreId,
       templateId: result.template_id,

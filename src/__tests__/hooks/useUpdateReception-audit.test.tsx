@@ -20,7 +20,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const h = vi.hoisted(() => ({
   fromMock: vi.fn(),
   rpcMock: vi.fn(),
-  auditLogUpdated: vi.fn(async (_params: Record<string, unknown>) => {}),
+  // PILOT-008: firma del servicio canónico — (actorId, params).
+  auditLogUpdated: vi.fn(async (_actorId: string, _params: Record<string, unknown>) => {}),
   session: {
     user: {
       id: '55555555-5555-4555-8555-555555555555',
@@ -37,8 +38,8 @@ vi.mock('@/lib/supabase-session', () => ({
   getSupabaseForSession: () => ({ from: h.fromMock, rpc: h.rpcMock }),
 }));
 
-vi.mock('@/services/audit-service', () => ({
-  auditService: { logReceptionUpdated: h.auditLogUpdated },
+vi.mock('@/server/audit/service', () => ({
+  logReceptionUpdated: h.auditLogUpdated,
 }));
 
 import {
@@ -97,11 +98,12 @@ describe('updateReceiptDraft (puerta de Recepciones) — auditoría de edición 
 
     expect(headerUpdates).toHaveLength(1);
     expect(h.auditLogUpdated).toHaveBeenCalledTimes(1);
-    const call = h.auditLogUpdated.mock.calls[0][0] as {
-      userId: string; receiptId: string; storeId: string;
+    // PILOT-008: firma nueva del servicio canónico — (actorId, params).
+    const [actorId, call] = h.auditLogUpdated.mock.calls[0] as [string, {
+      receiptId: string; storeId: string;
       fields: string[]; changes: Record<string, unknown>;
-    };
-    expect(call.userId).toBe('55555555-5555-4555-8555-555555555555');
+    }];
+    expect(actorId).toBe('55555555-5555-4555-8555-555555555555');
     expect(call.receiptId).toBe(RECEIPT.id);
     expect(call.storeId).toBe(RECEIPT.store_id);
     expect(call.fields).toEqual(['supplier', 'notes']);
@@ -115,7 +117,8 @@ describe('updateReceiptDraft (puerta de Recepciones) — auditoría de edición 
     });
 
     expect(h.auditLogUpdated).toHaveBeenCalledTimes(1);
-    const call2 = h.auditLogUpdated.mock.calls[0][0] as { fields: string[]; changes: Record<string, unknown> };
+    // PILOT-008: firma nueva — (actorId, params).
+    const [, call2] = h.auditLogUpdated.mock.calls[0] as [string, { fields: string[]; changes: Record<string, unknown> }];
     expect(call2.fields).toEqual(['reference_doc']);
     expect(call2.changes.reference_doc).toBe('FAC-999');
   });
@@ -158,7 +161,7 @@ describe('updateReceiptDraft (puerta de Recepciones) — auditoría de edición 
 
     expect(headerUpdates).toHaveLength(1);
     expect(h.auditLogUpdated).toHaveBeenCalledTimes(1);
-    const call5 = h.auditLogUpdated.mock.calls[0][0] as { fields: string[] };
+    const call5 = h.auditLogUpdated.mock.calls[0][1] as { fields: string[] };
     expect(call5.fields).toEqual(['notes']);
   });
 

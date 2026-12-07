@@ -33,20 +33,13 @@ vi.mock('@/hooks/api/useDocumentActions', () => ({
   useInvertDocument: () => ({ mutateAsync: vi.fn() }),
 }));
 
-vi.mock('@/services/audit-service', () => ({
-  auditService: {
-    logNegativeSaleAttempt: vi.fn(),
-    logRatesConfirmed: vi.fn(),
-    logSaleBelowCost: vi.fn(),
-    logInvoiceWithoutPrice: vi.fn(),
-  },
-}));
+// PILOT-008: el módulo de auditoría de cliente fue retirado — la traza del
+// intento de venta negativa viaja por POST /api/audit/events (apiFetch).
 
 const fetchMock = vi.fn();
 global.fetch = fetchMock as any;
 
 import { toast } from 'sonner';
-import { auditService } from '@/services/audit-service';
 import { usePOSCheckout } from '@/components/views/terminal/views/pos/usePOSCheckout';
 import { useCartStore } from '@/store/cart';
 import { useAuthStore } from '@/store';
@@ -210,12 +203,14 @@ describe('usePOSCheckout — flexibilización de diferencias de pago (MISIÓN-FL
     // REGLA INNEGOCIABLE: no se aprueba ni se envía al servidor
     expect(checkoutBodies()).toHaveLength(0);
     expect((toast.error as any).mock.calls.some((c: any[]) => String(c[0]).includes('total negativo'))).toBe(true);
-    // Traza del intento en Auditoría (fuente cliente)
-    expect(auditService.logNegativeSaleAttempt).toHaveBeenCalledTimes(1);
-    const call = (auditService.logNegativeSaleAttempt as any).mock.calls[0][0];
-    expect(call.total).toBe(-1500);
-    expect(call.source).toBe('client');
-    expect(call.storeId).toBe(STORE);
+    // Traza del intento en Auditoría — vía /api/audit/events (PILOT-008)
+    const auditCalls = fetchMock.mock.calls.filter(c => String(c[0]).includes('/api/audit/events'));
+    expect(auditCalls).toHaveLength(1);
+    const auditBody = JSON.parse(auditCalls[0][1].body);
+    expect(auditBody.type).toBe('sale_negative_rejected');
+    expect(auditBody.total).toBe(-1500);
+    expect(auditBody.storeId).toBe(STORE);
+    expect(auditBody.itemCount).toBeGreaterThan(0);
   });
 
   it('A.5b total 0: bloqueo canónico se conserva (venta de total cero ≠ venta negativa)', async () => {
@@ -228,7 +223,8 @@ describe('usePOSCheckout — flexibilización de diferencias de pago (MISIÓN-FL
 
     expect((toast.error as any).mock.calls.some((c: any[]) => String(c[0]).includes('total de 0'))).toBe(true);
     expect(checkoutBodies()).toHaveLength(0);
-    expect(auditService.logNegativeSaleAttempt).not.toHaveBeenCalled();
+    const auditCalls = fetchMock.mock.calls.filter(c => String(c[0]).includes('/api/audit/events'));
+    expect(auditCalls).toHaveLength(0);
   });
 });
 

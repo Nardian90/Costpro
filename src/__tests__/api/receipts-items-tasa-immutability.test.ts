@@ -85,12 +85,19 @@ const mockAdminClient = {
 // aserciones de comportamiento se conservan exactamente.
 vi.mock('@/lib/supabase-session', () => ({ getSupabaseForSession: () => mockAdminClient }));
 vi.mock('@/lib/supabase-admin', () => ({ getSupabaseAdminSafe: () => mockAdminClient }));
-vi.mock('@/services/audit-service', () => ({
-  auditService: {
-    logReceptionCreated: vi.fn(async () => {}),
-    logReceptionUpdated: vi.fn(async () => {}),
-    logReceptionVoided: vi.fn(async () => {}),
-  },
+// PILOT-008: el módulo de cliente fue retirado; el servicio canónico vive
+// en src/server/audit/service.ts (exports nombrados, actor como 1er arg).
+vi.mock('@/server/audit/service', () => ({
+  logReceptionCreated: vi.fn(async () => {}),
+  logReceptionUpdated: vi.fn(async () => {}),
+  logStockAdjustment: vi.fn(async () => {}),
+  logFCTemplateUpdated: vi.fn(async () => {}),
+  logFCGenerated: vi.fn(async () => {}),
+  logFCPdfExported: vi.fn(async () => {}),
+  logSaleBelowCost: vi.fn(async () => ({ ok: true })),
+  logNegativeSaleAttempt: vi.fn(async () => ({ ok: true })),
+  logRatesConfirmed: vi.fn(async () => ({ ok: true })),
+  insertAuditEventChecked: vi.fn(async () => ({ ok: true })),
 }));
 
 import { PATCH } from '@/app/api/inventory/receptions/[id]/items/[itemId]/route';

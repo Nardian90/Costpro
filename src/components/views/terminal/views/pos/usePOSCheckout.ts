@@ -20,7 +20,11 @@ import {
   buildIncidentToastMessage,
   type PaymentIncident,
 } from "@/lib/pos/payment-incidents";
-import { auditService } from "@/services/audit-service";
+// PILOT-008: el intento de venta negativa se registra por la ruta
+// autenticada /api/audit/events (actor = sesión, tienda validada) — el
+// módulo de cliente fue retirado. El servidor (/api/pos/checkout) sigue
+// registrando sus propios rechazos con source 'server'.
+import { apiFetch } from "@/lib/api-fetch";
 import type { CartItem } from "@/store/cart";
 // MISIÓN FECHA OPERATIVA (2026-10-17): fecha económica seleccionable en Vender.
 // resolvePosOperationDate → ISO mediodía SOLO si la fecha elegida ≠ hoy (Habana);
@@ -770,13 +774,17 @@ export function usePOSCheckout() {
             `Venta con total negativo (${expectedTotalGuard.toFixed(2)} CUP) rechazada: no se aprueba ni se registra como venta. La operación quedó documentada en Auditoría.`,
             { duration: 7000 },
           );
-          void auditService.logNegativeSaleAttempt({
-            userId: user?.id || "",
-            storeId: user?.activeStoreId || "",
-            total: expectedTotalGuard < 0 ? expectedTotalGuard : total,
-            itemCount: items.length,
-            source: "client",
-          });
+          if (user?.activeStoreId) {
+            void apiFetch('/api/audit/events', {
+              method: 'POST',
+              body: JSON.stringify({
+                type: 'sale_negative_rejected',
+                storeId: user.activeStoreId,
+                total: expectedTotalGuard < 0 ? expectedTotalGuard : total,
+                itemCount: items.length,
+              }),
+            }).catch(() => { /* el rechazo ya está bloqueado; la auditoría es no bloqueante */ });
+          }
           return;
         }
         toast.error("No se puede cobrar un total de 0. Agrega productos al carrito.");

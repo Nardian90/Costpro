@@ -65,63 +65,121 @@ vi.mock('@/validation/schemas', () => ({
   profileSchema: { parse: vi.fn((d) => d) },
 }));
 
-import { auditService } from '@/services/audit-service';
+// PILOT-008: el módulo de cliente audit-service fue ELIMINADO (consolidación
+// server-side). Este describe cubre ahora el servicio canónico
+// src/server/audit/service.ts: acción/actor/tienda/metadata de cada evento
+// vivo + política de fallo (no bloqueante en puertas, checked en ruta).
+import {
+  logReceptionCreated,
+  logStockAdjustment,
+  logSaleBelowCost,
+  logNegativeSaleAttempt,
+  logRatesConfirmed,
+} from '@/server/audit/service';
 import { userService } from '@/services/user-service';
 
-describe('auditService', () => {
+describe('auditService server-side (src/server/audit/service — PILOT-008)', () => {
   beforeEach(() => {
     mockChain.chain.insert.mockResolvedValue({ data: null, error: null });
     mockChain.chain.limit.mockResolvedValue({ data: [], error: null });
   });
 
-  it('logInvoiceWithoutPrice inserts audit log', async () => {
-    await auditService.logInvoiceWithoutPrice('user-1', 'prod-1', 'store-1');
+  it('logReceptionCreated registra acción/actor/tienda y metadata histórica', async () => {
+    await logReceptionCreated('user-1', {
+      receiptId: 'r-1', storeId: 'store-1', supplier: 'Prov SA',
+      invoiceNumber: 'FAC-1', itemCount: 3, totalCost: 120.5,
+      autoCreatedSkus: ['SKU-1'], priceUpdatedSkus: [],
+    });
     expect(mockChain.chain.insert).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'invoice_without_price', user_id: 'user-1' })
+      expect.objectContaining({
+        action: 'reception_created',
+        table_name: 'receipts',
+        record_id: 'r-1',
+        store_id: 'store-1',
+        user_id: 'user-1',
+        metadata: expect.objectContaining({
+          supplier: 'Prov SA',
+          invoice_number: 'FAC-1',
+          items_count: 3,
+          total_cost: 120.5,
+          auto_created_products: ['SKU-1'],
+        }),
+      })
     );
   });
 
-  it('logInvoiceWithoutPrice does not throw on DB error', async () => {
+  it('logStockAdjustment registra valores REALES old/new (adiós placeholders 0/0)', async () => {
+    await logStockAdjustment('u', {
+      productId: 'p', storeId: 's', oldStock: 100, newStock: 90, reason: 'damaged',
+    });
+    expect(mockChain.chain.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'stock_adjustment',
+        metadata: expect.objectContaining({ old_stock: 100, new_stock: 90, difference: -10, reason: 'damaged' }),
+      })
+    );
+  });
+
+  it('logSaleBelowCost (evento reportado) marca source client', async () => {
+    const res = await logSaleBelowCost('u', { productId: 'p', storeId: 's', price: 50, cost: 80 });
+    expect(res.ok).toBe(true);
+    expect(mockChain.chain.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'sale_below_cost',
+        user_id: 'u',
+        metadata: expect.objectContaining({ price: 50, cost: 80, margin: -30, source: 'client' }),
+      })
+    );
+  });
+
+  it('logNegativeSaleAttempt registra el intento con source client (sin record_id)', async () => {
+    const res = await logNegativeSaleAttempt('u', { storeId: 's', total: -1500, itemCount: 4 });
+    expect(res.ok).toBe(true);
+    expect(mockChain.chain.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'sale_negative_rejected',
+        record_id: null,
+        metadata: expect.objectContaining({ total: -1500, item_count: 4, source: 'client' }),
+      })
+    );
+  });
+
+  it('logRatesConfirmed registra día de negocio y tasas', async () => {
+    const res = await logRatesConfirmed('u', {
+      storeId: 's', businessDay: '2026-12-06', rates: { USD: 420, MLC: 220 }, reason: null,
+    });
+    expect(res.ok).toBe(true);
+    expect(mockChain.chain.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'rates_confirmed',
+        table_name: 'store_exchange_rates',
+        metadata: expect.objectContaining({ business_day: '2026-12-06', rates: { USD: 420, MLC: 220 } }),
+      })
+    );
+  });
+
+  it('eventos de puertas NO lanzan ante error de DB (no bloqueante) y quedan observables', async () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     mockChain.chain.insert.mockResolvedValue({ data: null, error: { message: 'DB error' } });
-    await expect(auditService.logInvoiceWithoutPrice('u', 'p', 's')).resolves.not.toThrow();
+    await expect(
+      logReceptionCreated('u', {
+        receiptId: 'r', storeId: 's', supplier: 'x', invoiceNumber: 'y',
+        itemCount: 1, totalCost: 1, autoCreatedSkus: [], priceUpdatedSkus: [],
+      })
+    ).resolves.not.toThrow();
+    expect(errSpy).toHaveBeenCalled();
+    errSpy.mockRestore();
   });
 
-  it('logSaleBelowCost inserts with price/cost', async () => {
-    await auditService.logSaleBelowCost('u', 'p', 's', 50, 80);
-    expect(mockChain.chain.insert).toHaveBeenCalledWith(expect.objectContaining({ action: 'sale_below_cost' }));
-  });
-
-  it('logTransferCreated inserts transfer data', async () => {
-    await auditService.logTransferCreated({
-      userId: 'u', transferId: 't1', originStoreId: 'A', destinationStoreId: 'B',
-      items: [{ productId: 'p1', quantity: 5, unitCost: 10 }],
+  it('eventos de ruta reportan ok:false ante error de DB (sin confirmación falsa)', async () => {
+    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockChain.chain.insert.mockResolvedValue({ data: null, error: { message: 'DB error' } });
+    const res = await logRatesConfirmed('u', {
+      storeId: 's', businessDay: '2026-12-06', rates: { USD: 420 },
     });
-    expect(mockChain.chain.insert).toHaveBeenCalledWith(expect.objectContaining({ action: 'transfer_created' }));
-  });
-
-  it('logCashClosureFinalized inserts closure data', async () => {
-    await auditService.logCashClosureFinalized({
-      userId: 'u', storeId: 's', closureId: 'c1',
-      declaredCash: 100, declaredVouchers: 0,
-      systemExpectedTotal: 100, difference: -10, status: 'closed',
-    });
-    expect(mockChain.chain.insert).toHaveBeenCalledWith(expect.objectContaining({ action: 'cash_closure_finalized' }));
-  });
-
-  it('logStockAdjustment inserts adjustment', async () => {
-    await auditService.logStockAdjustment({
-      userId: 'u', storeId: 's', productId: 'p',
-      oldStock: 100, newStock: 90, reason: 'damaged',
-    });
-    expect(mockChain.chain.insert).toHaveBeenCalledWith(expect.objectContaining({ action: 'stock_adjustment' }));
-  });
-
-  it('logPriceChange inserts price change', async () => {
-    await auditService.logPriceChange({
-      userId: 'u', storeId: 's', productId: 'p',
-      oldPrice: 100, newPrice: 120,
-    });
-    expect(mockChain.chain.insert).toHaveBeenCalledWith(expect.objectContaining({ action: 'price_change' }));
+    expect(res.ok).toBe(false);
+    expect(res.error).toContain('DB error');
+    errSpy.mockRestore();
   });
 });
 

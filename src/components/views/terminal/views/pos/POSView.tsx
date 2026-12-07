@@ -22,7 +22,10 @@ import { useCartStore, setCartNotificationHandler } from '@/store/cart';
 // el control autoritativo; esto solo fija el valor inicial.
 import { usePosWorkDateDefault } from './usePosWorkDateDefault';
 import { Product, ProductVariant, PaymentMethod } from '@/types';
-import { auditService } from '@/services/audit-service';
+// PILOT-008: la advertencia de venta bajo coste se registra por la ruta
+// autenticada /api/audit/events (actor = sesión, tienda validada,
+// producto verificado server-side) — el módulo de cliente fue retirado.
+import { apiFetch } from '@/lib/api-fetch';
 import { toast } from 'sonner';
 import { AnimatePresence, useReducedMotion } from 'framer-motion';
 import SearchBar from '@/components/ui/SearchBar';
@@ -339,7 +342,12 @@ export default function POSView() {
     const cost = product.cost_price || product.cost_average || 0;
     if (cost > 0 && price < cost) {
       toast.warning(`Atención: ${product.name} tiene precio (${formatCurrency(price)}) inferior al costo (${formatCurrency(cost)})`, { duration: 5000 });
-      if (user) auditService.logSaleBelowCost(user.id, product.id, user.activeStoreId!, price, cost);
+      if (user?.activeStoreId) {
+        void apiFetch('/api/audit/events', {
+          method: 'POST',
+          body: JSON.stringify({ type: 'sale_below_cost', productId: product.id, storeId: user.activeStoreId, price, cost }),
+        }).catch(() => { /* advertencia observacional: no bloquea el POS */ });
+      }
     }
     if (product.product_variants && product.product_variants.length > 0) {
       setSelectedProductForVariants(product);
@@ -388,7 +396,12 @@ export default function POSView() {
       const variantCost = (product.cost_price || 0) * conversionFactor;
       if (variantCost > 0 && variantPrice < variantCost) {
         toast.warning(`Atención: ${product.name} (${variant.name}) precio < costo ajustado`, { duration: 5000 });
-        if (user) auditService.logSaleBelowCost(user.id, product.id, user.activeStoreId!, variantPrice, variantCost);
+        if (user?.activeStoreId) {
+          void apiFetch('/api/audit/events', {
+            method: 'POST',
+            body: JSON.stringify({ type: 'sale_below_cost', productId: product.id, storeId: user.activeStoreId, price: variantPrice, cost: variantCost }),
+          }).catch(() => { /* advertencia observacional: no bloquea el POS */ });
+        }
       }
       // FIX-FASE-D: toast honesto (solo si addItem aceptó el item)
       const accepted = addItem({

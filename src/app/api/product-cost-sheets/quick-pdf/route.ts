@@ -7,7 +7,8 @@ import { createApiError } from '@/lib/api-errors';
 import { quickPdfSchema } from '@/validation/api-schemas';
 import { getAdminClient } from '@/lib/supabase-admin';
 import { mapProductCostSheetToContract } from '@/contracts/product-cost-sheet';
-import { auditService } from '@/services/audit-service';
+// PILOT-008: auditoría server-side canónica (src/server/audit) — actor = sesión.
+import { logFCPdfExported } from '@/server/audit/service';
 import { getCachedPdf, setCachedPdf, buildCacheKey } from '@/lib/fc-pdf-cache';
 // FC-PDF-UNIFY (2026-11-13): motor compartido de 10 formatos (el mismo que la
 // sección Fichas de Costo vía CostSheetExportModal) + builder puro del body
@@ -110,8 +111,7 @@ async function getHandler(req: NextRequest, session: AuthenticatedSession) {
     const cachedPdf = await getCachedPdf(cacheKey);
     if (cachedPdf) {
       // Audit log for cached response
-      await auditService.logFCPdfExported({
-        userId: session.user.id,
+      await logFCPdfExported(session.user.id, {
         productId: product_id,
         storeId: resolvedStoreId,
         pdfFormat: pdf_format || 'res148',
@@ -143,8 +143,7 @@ async function getHandler(req: NextRequest, session: AuthenticatedSession) {
     const pdfUint8Array = new Uint8Array(doc.output('arraybuffer'));
 
     // 5. Audit log
-    await auditService.logFCPdfExported({
-      userId: session.user.id,
+    await logFCPdfExported(session.user.id, {
       productId: product_id,
       storeId: resolvedStoreId,
       pdfFormat: pdf_format || 'res148',

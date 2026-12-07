@@ -95,9 +95,6 @@ vi.mock('sonner', () => ({
   },
 }));
 
-vi.mock('@/services/audit-service', () => ({
-  auditService: { logReceptionCreated: h.logReceptionMock },
-}));
 
 import { toast } from 'sonner';
 import { useReceptionState } from '@/components/views/terminal/views/inventory/useReceptionState';

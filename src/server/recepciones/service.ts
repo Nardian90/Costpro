@@ -47,7 +47,9 @@ import {
 } from '@/lib/reception-authorization';
 import { validateReceiptItemsTasa, validateReceiptItemTasa } from '@/lib/receipt-items-validation';
 import { isAdminLevel } from '@/lib/roles';
-import { auditService } from '@/services/audit-service';
+// PILOT-008: la auditoría server-side vive en el servicio canónico exclusivamente
+// server-side src/server/audit/service.ts (actor = sesión; sin inserts desde navegador).
+import { logReceptionCreated, logReceptionUpdated } from '@/server/audit/service';
 import { logger } from '@/lib/logger';
 import type { ReceptionProductLine } from '@/lib/receptions/product-lines';
 import type {
@@ -682,8 +684,7 @@ export async function createReceiptDraft(
     await auditSafe(
       'reception_created',
       () =>
-        auditService.logReceptionCreated({
-          userId,
+        logReceptionCreated(userId, {
           receiptId: receipt.id,
           storeId: p.storeId,
           supplier: p.supplier || '(sin proveedor)',
@@ -887,7 +888,7 @@ async function auditHeaderUpdate(
   await auditSafe(
     'reception_updated',
     () =>
-      auditService.logReceptionUpdated({ userId, receiptId, storeId, fields: updated, changes }),
+      logReceptionUpdated(userId, { receiptId, storeId, fields: updated, changes }),
     { receiptId, storeId, userId, fields: updated },
   );
 }

@@ -20,9 +20,6 @@ const createClosureMock = vi.fn();
 vi.mock('@/lib/supabaseClient', () => ({
   supabase: { from: vi.fn(), rpc: vi.fn() },
 }));
-vi.mock('@/services/audit-service', () => ({
-  auditService: { logCashClosureFinalized: vi.fn(), logCashClosureCreated: vi.fn() },
-}));
 vi.mock('@/services/cash-service', () => ({
   cashService: { createClosure: (...args: unknown[]) => createClosureMock(...args) },
 }));

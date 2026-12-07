@@ -17,7 +17,9 @@ import { useUIStore } from "@/store";
 import { useReceptionProductSearch } from "@/hooks/api/useReceptionProductSearch";
 import { useRegisterReception } from "@/hooks/api/useInventory";
 import { supabase } from "@/lib/supabaseClient";
-import { auditService } from "@/services/audit-service";
+// PILOT-008: la auditoría de la recepción la escribe la RPC register_reception
+// (REGISTER_RECEPTION con auth.uid()) — el insert desde el navegador estaba
+// DUPLICADO; el módulo audit-service de cliente fue retirado.
 import { POSPortalModal } from "@/components/views/terminal/views/pos/POSPortalModal";
 import { useReceptionShortcuts } from "./useReceptionShortcuts";
 // CP-LOG-UNIFICATION-001 (§4): mismo selector de proveedores del formulario
@@ -337,20 +339,7 @@ export function ReceptionExpressMode({ onExit }: ReceptionExpressModeProps) {
         p_supplier_address: supplierDetail?.address || null,
       });
 
-      // Audit
-      try {
-        await auditService.logReceptionCreated({
-          userId: user.id,
-          receiptId: receiptId as string,
-          storeId: user.activeStoreId,
-          supplier: supplier.trim(),
-          invoiceNumber: invoiceNumber.trim(),
-          itemCount: items.length,
-          totalCost,
-          autoCreatedSkus: [],
-          priceUpdatedSkus: [],
-        });
-      } catch { /* non-blocking */ }
+      // PILOT-008: auditoría por la RPC register_reception (duplicado eliminado).
 
       // CP-LOG-UNIFICATION-001 (§3.1 paso 10): registrar la LIQUIDACIÓN solo
       // tras el éxito del registro (mismo canal atómico que el formulario

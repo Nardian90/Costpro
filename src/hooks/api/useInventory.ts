@@ -13,9 +13,8 @@ import {
 import { withLogging, getCleanStoreId } from './base';
 import { z } from 'zod';
 import { useSyncContext } from '@/components/providers/SyncProvider';
-// R2-4: imports para auditoría
-import { useAuthStore } from '@/store';
-import { auditService } from '@/services/audit-service';
+// PILOT-008: los eventos de auditoría del dominio corren server-side
+// (src/server/audit + puertas de dominio) — el módulo de cliente fue retirado.
 // F-21: validar tasa_cambio_recepcion antes de llamar a register_reception
 import { validateReceiptItemsTasa } from '@/lib/receipt-items-validation';
 // ADNEGOCIO-ARCH-INVENTORY-PILOT-001 — las LECTURAS de existencias migran a la
@@ -118,7 +117,6 @@ export function useRegisterReception() {
 export function useAdjustStock() {
   const queryClient = useQueryClient();
   const { addToQueue } = useSyncContext();
-  const { user } = useAuthStore.getState();
 
   return useMutation({
     mutationFn: async (rawInput: z.input<typeof adjustStockInputSchema>) => {
@@ -180,25 +178,16 @@ export function useAdjustStock() {
       // Misma validación Zod de defensa en profundidad que el flujo histórico.
       return inventoryAdjustmentResponseSchema.parse(result);
     },
-    onSuccess: async (_, variables) => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['inventory'] });
       queryClient.invalidateQueries({ queryKey: ['stock-movements'] });
 
-      // R2-4 (M7): log stock adjustment
-      if (user?.id) {
-        try {
-          const input = adjustStockInputSchema.parse(variables);
-          await auditService.logStockAdjustment({
-            userId: user.id,
-            productId: input.productId,
-            storeId: input.storeId,
-            oldStock: 0, // No tenemos el stock anterior en el cliente — la RPC lo maneja
-            newStock: 0, // Lo importante es el registro del evento + razón
-            reason: input.reason,
-          });
-        } catch { /* non-blocking */ }
-      }
+      // PILOT-008: el evento stock_adjustment lo registra AHORA la puerta
+      // /api/inventory/stock/adjustments/quick (src/server/inventario) con
+      // los valores REALES de la RPC (antes este insert desde el navegador
+      // escribía placeholders oldStock=0/newStock=0 y podía perderse en
+      // silencio ante fallos de red).
     },
   });
 }
