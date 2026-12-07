@@ -135,6 +135,17 @@ Incidencias reales de la corrida (resueltas):
 4. **Iteración CI #1 (HEAD `efe6966fb`)**: 175/176 del E2E Aislado — único fallo B8-UI-001 por un defecto del PROPIO test: identificaba «la última venta del admin» con `order=created_at.desc`, pero la venta futura (+60 s) del test B8-VOID-009 ordena siempre como «más reciente»; en el runner rápido de CI (venta UI a +42 s de la de VOID-009) el poll leía la venta futura (completed) en lugar de la del flujo UI, aunque el undo muy probablemente SÍ se ejecutó. Localmente (dev más lento, venta UI a +150 s) no se manifestaba. Fix: capturar la venta EXACTA por su respuesta de `/api/pos/checkout` (`waitForResponse`) + capturar la respuesta de `/api/pos/undo` para diagnóstico inmediato. Re-verificado local: 21/21.
 5. **Fallo unitario preexistente (NO de esta misión)**: `adn008-create-service-modal.test.tsx` («Fecha del pago» default HOY Habana) falla en la ventana 00:00–05:00 UTC en que la fecha UTC ≠ fecha Habana (la corrida CI#1 fue a las 04:26 UTC). Demostración A/B: el test y el componente son **byte-idénticos a `main`** (el diff de esta misión no los toca) y el fallo se reproduce localmente en esa ventana con ambos TZ=UTC y TZ=America/Havana (`expected '2026-12-07' to be '2026-12-06'`). Documentado en el PR; su corrección queda FUERA del alcance B-8 (§9).
 
+## Fase 6: iteraciones de CI sobre el PR #1804
+
+| HEAD | Checks | Resultado |
+|---|---|---|
+| `efe6966fb` (implementación) | 7/11 SUCCESS; fallos: Unit (flake adn008, ventana UTC/Habana 23:26 Habana) ×2 jobs, E2E 175/176 (B8-UI-001: defecto del propio test — la venta futura +60 s del fixture VOID-009 desplazaba `order=created_at.desc` en el runner rápido) | Diagnóstico + fix del test (captura exacta por `waitForResponse` del checkout y del undo) → `5f2a503a1` |
+| `5f2a503a1` (fix) | **11/11 SUCCESS** — Security Audit · TypeCheck+Lint+Unit+Build · Unit & Integration · E2E Aislado ×2 (dispatch manual 176/176 + re-run del trigger pull_request tras colisión de buckets 429 entre corridas paralelas del filtro — 172+4/176, re-run SUCCESS) · SQL Static/DB · TS Security · UI Supabase Gate · Allowlist · Vercel Preview Comments | **CHECKS DEL HEAD EXACTO: TODOS SUCCESS** · Vercel Preview READY (`costpro-25ko4q6m7`) · PR mergeable (clean) |
+
+Fallos preexistentes demostrados (no de esta misión):
+1. **adn008-create-service-modal** («Fecha del pago» default HOY Habana): falla en la ventana en que la fecha UTC ≠ fecha Habana; archivos byte-idénticos a `main` (diff de la misión no los toca) + reproducción local con TZ=UTC y TZ=America/Havana (`expected '2026-12-07' to be '2026-12-06'`). La re-ejecución tras cerrarse la ventana pasó SUCCESS.
+2. **Colisión de rate-limit entre corridas E2E paralelas** (misma BD aislada): el trigger `pull_request` + el dispatch manual corrieron el filtro completo con 5 min de separación; los buckets Postgres (ventanas largas de /api/roles y /api/audit/events) dejaron 429 en roles-gateway (RG-010/011, AE-002/003) en la segunda corrida. La primera corrida del MISMO HEAD pasó 176/176; el re-run en serie pasó SUCCESS. Lección: no despachar manualmente el workflow cuando el trigger de PR ya lo lanzó.
+
 ## Dictamen final del expediente
 
 **POLÍTICA C IMPLEMENTADA Y CERTIFICADA EN E2E AISLADO.** Ventana del cajero

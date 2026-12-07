@@ -68,7 +68,7 @@ FUSIONAR (pendiente autorización de migración de producción).**
 
 | Campo | Valor |
 |---|---|
-| PR | **#1804** · rama `feat/b8-void-policy-c-20261207` · HEAD `efe6966fb` |
+| PR | **#1804** · rama `feat/b8-void-policy-c-20261207` · HEAD de implementación `efe6966fb` + fix de test `5f2a503a1` (todos los checks SUCCESS en `5f2a503a1`: CI completo · Security Audit · E2E Aislado ×2 SUCCESS · Vercel Preview READY `costpro-25ko4q6m7`) |
 | Gates locales | tsc 0 · eslint 0 (1717 warnings = A/B idéntico a main) · vitest **~7 405/0** por bloques · UI Supabase Gate PASS (**prune 401→400**) · TS-SEC · SEC-003 · BOLA 5/5 · contract estático (baseline sot `void_transaction/4`) · writers · CP-BRA-001 · SQL estático — todos ✅ |
 | E2E aislado | **Filtro CI completo 176/176 PASSED** (incl. **b8-void-policy 21/21** nuevo: matriz de roles, 299/301 s por reloj DB, futuro, doble ejecución, integridad de stock, auditoría con actor real, cross-store, membership revocada, RPC directa denegada por ACL, UI del toast de 5 min) · net-zero PASS en todas las corridas |
 | Base aislada | replay 249/249 (2 migraciones B-8 aplicadas) · ACL verificada: `void_transaction` anon → 42501 |
