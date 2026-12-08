@@ -276,3 +276,59 @@
   con --write · tsc global 0 (heap 6GB) · eslint misión 0 errores · TS-SEC ·
   SEC-003 · BOLA 5/5 · CP-BRA-001 estático · SQL estático · writers OK.
 - **COMMIT + PUSH checkpoint E.**
+
+### 2026-12-08 (sesión 2 — RECUPERACIÓN de rama remota + integración + PRODUCCIÓN + E2E completo)
+
+- **Recuperación sin pérdida (regla de checkpoints remotos):** la sesión 1 fue
+  interrumpida tras el checkpoint E (todo el trabajo ya empujado). Sesión 2
+  alineó la rama local al remoto (`b975f92ae`) y continuó desde ahí.
+- **main avanzó en paralelo:** PR #1806 (docs/risk) y PR #1807 (fix recepciones
+  R-07, `20261208120000_receipts_invoice_normalized_identity.sql`). Merge
+  `main → pilot009` (`fdd2d3808`): único conflicto = manifiesto de replay,
+  resuelto REGENERÁNDOLO con el script oficial (252 migraciones, sha
+  `f74747863b…`, `--check` MATCH). Dominios disjuntos: R-07 no toca las 3
+  líneas. Sin colisión de versiones (R-07 usa 20261208**120000**).
+- **Top-up replay E2E:** apilador oficial `--apply-replay` → receipts aplicada;
+  **252/252**, centinela true.
+- **Gates post-merge (entorno fresco):** UI Supabase **PASSED** (297 puntos =
+  310 base − 13 retiradas exacto; allowlist 387) · tsc global 0 (heap 6GB) ·
+  eslint 0 errors (1717 warnings preexistentes) · SEC-TS · CP-INFRA-020 ·
+  CP-BRA-001 integridad · BOLA 5/5 · SEC-003 · writers OK.
+- **security-contract-test-static:** 1 violación CRITICAL esperada
+  (BODY_DRIFT de update_transaction_taxes: producción aún con PTxxx) →
+  resuelta por el flujo correcto del proyecto (aplicar producción →
+  re-certificar surface), ver abajo.
+- **APLICACIÓN PRODUCTIVA (CP-INFRA-019, §11g — autorización expresa del
+  propietario §4 del encargo):** script gobernado
+  `scripts/pilot009-apply-migration-prod.mjs` (guard con doble flag,
+  pre-verificación, aplicación, post-verificación, registro):
+  - PRE: GRANT manual PRESENTE y coincide con lo versionado; cuerpo vivo con
+    PTxxx (pre-corrección); **equivalencia base confirmada** (cuerpo vivo ≡
+    definición nueva + exactamente 3 cláusulas ERRCODE, 5023 chars idénticos).
+  - APLICADAS: `20261208000000` (GRANT SELECT tax_configurations → adjuster,
+    idempotente) y `20261208000100` (update_transaction_taxes sin ERRCODE
+    custom). **Ledger filas 95 y 96** (mechanism owner_authorized_management_api
+    §11g, sha256 registrados, applied_by owner).
+  - POST: cuerpo_sin_ptxxx PASS · mensajes intactos PASS · actor
+    app_actor_uid PASS · ACL espejo PASS · privilegios EFECTIVOS adjuster =
+    SELECT verificados. Cero DML comercial (GRANT + CREATE OR REPLACE).
+  - Evidencia: audit-evidence/ADNEGOCIO-ARCH-INVENTORY-PILOT-009/prod-apply/.
+- **contract-surface re-certificado** desde producción (236 funciones, sha
+  `0b8a1525…`); security-contract-test-static → **OK, 0 divergencias**.
+- **E2E FILTRO CI COMPLETO (BD aislada, 4 lotes con servidor fresco):**
+  - Lote 1 (health|sentinel|auth|hygiene|isolation): **20/20** · net-zero PASS.
+  - Lote 2 (inventory|pos-checkout|inventory-integrity|fc-template-picker):
+    primera corrida 68 pass + 4 fallos **NO funcionales** (Chromium headless
+    ausente en sandbox fresco — browserType.launch) → navegador instalado →
+    re-ejecución limpia **78/78** · net-zero PASS.
+  - Lote 3 (cpfin-reconciliation|fin011|catalog-write-gateway|warehouse-material-request):
+    **43/43** · net-zero PASS.
+  - Lote 4 (roles-gateway|b8-void-policy|**parties-gateway|transaction-taxes|transfers-flow**):
+    **65/65** · net-zero PASS.
+  - **TOTAL: 206/206 PASS.** data-hygiene-guard final: **PASS — net delta = 0**.
+- Build local: NO ejecutable en sandbox (4GB RAM, SIGKILL por OOM en dos
+  intentos con heap 4096/2600) → **certificación delegada al CI del PR**
+  (checks contra el SHA exacto, como exige el encargo §8). tsc 0 + eslint 0 ya
+  certificados localmente.
+- `.env` principal restaurado (producción) tras el E2E · PM2 health 200.
+- COMMIT + PUSH checkpoint F (surface + script aplicador + evidencias).

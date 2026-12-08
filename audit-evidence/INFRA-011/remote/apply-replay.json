@@ -2,47 +2,47 @@
   "modo": "--apply-replay",
   "transporte": "api",
   "ref": "lguovmvrozxgssupkwpf",
-  "inicio": "2026-12-08T14:00:45.163Z",
+  "inicio": "2026-12-08T15:49:06.195Z",
   "pasos": [
     {
       "nombre": "guard-identidad-replay",
       "ok": true,
       "detalle": "identidad validada (centinela diferido al final del replay: desviación documentada)",
-      "ts": "2026-12-08T14:00:45.164Z"
+      "ts": "2026-12-08T15:49:06.196Z"
     },
     {
       "nombre": "tabla-estado-replay",
       "ok": true,
       "detalle": "e2e_infra.e2e_migrations_replay_state (IF NOT EXISTS)",
-      "ts": "2026-12-08T14:00:51.202Z"
+      "ts": "2026-12-08T15:49:12.253Z"
     },
     {
       "nombre": "baseline-ya-aplicado",
       "ok": true,
       "detalle": "sha coincide — reanudación",
-      "ts": "2026-12-08T14:00:53.356Z"
+      "ts": "2026-12-08T15:49:14.341Z"
     },
     {
       "nombre": "replay-completo",
       "ok": true,
-      "detalle": "baseline OK + tramo: 1 aplicadas en esta corrida + 250 reanudadas = 251/251",
-      "ts": "2026-12-08T14:00:57.354Z"
+      "detalle": "baseline OK + tramo: 1 aplicadas en esta corrida + 251 reanudadas = 252/252",
+      "ts": "2026-12-08T15:49:18.411Z"
     },
     {
       "nombre": "centinela-rest-instalado",
       "ok": true,
       "detalle": "HTTP 200 — public.e2e_is_isolated_db() === true",
-      "ts": "2026-12-08T14:01:00.521Z"
+      "ts": "2026-12-08T15:49:21.391Z"
     },
     {
       "nombre": "guard-normal-final",
       "ok": true,
       "detalle": "estado final: guard normal acepta el destino",
-      "ts": "2026-12-08T14:01:01.322Z"
+      "ts": "2026-12-08T15:49:22.237Z"
     }
   ],
-  "manifest_sha256": "57331aa91e34344a837cee3739f6d1f8a8a8768accd8e019ee4d4ec85ad22f76",
-  "manifest_total_tramo": 251,
+  "manifest_sha256": "f74747863b28cdb02a29087f151f829d8aa0ecb67f5396034e6d490fa0021aca",
+  "manifest_total_tramo": 252,
   "aplicadas_esta_corrida": 1,
-  "omitidas_reanudacion": 250
+  "omitidas_reanudacion": 251
 }

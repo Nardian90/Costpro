@@ -126,3 +126,35 @@ storefront CP-SEC-027, telemetría usage-service).
 ## 7. Dictamen (se completará al cierre)
 
 Pendiente de ejecución.
+
+---
+
+## 10. Resultado final (sesión 2 — cierre de ejecución)
+
+| Métrica | Antes | Después |
+|---|---|---|
+| Puntos AST UI Supabase (árbol) | 310 en 109 archivos | **297 en 109 archivos** (−13 exacto) |
+| Allowlist countPoints | 400 | **387** (prune certificado) |
+| Escrituras directas navegador — Transferencias | 3 | **0** (puertas /api/transfers*) |
+| Escrituras directas navegador — Maestro de Partes | 9 | **0** (puertas /api/parties**) |
+| Escrituras directas navegador — POS post-venta | 1 | **0** (puerta /api/transactions/[id]/taxes) |
+| Producción (ledger) | fila 94 | **filas 95/96** (GRANT + errcodes, §11g) |
+| Replay E2E | posición 249 | **252/252** |
+| contract-surface | (con PTxxx en prod) | re-certificado: 236 funciones, 0 divergencias |
+
+- **E2E total: 206/206** (4 lotes, servidor fresco, net-zero PASS por lote +
+  guard final PASS). Suites de misión: parties-gateway 12/12 ·
+  transaction-taxes 7/7 · transfers-flow 11/11; regresión POS/inventario/
+  checkout/catálogo/materiales/roles/B-8 sin fallos.
+- **B-8 verificado intacto** (b8-void-policy en Lote 4: PASS; zona congelada
+  no tocada — diff sin cambios en void_transaction, reverse_transaction_v2,
+  /api/reverse, /api/pos/undo, src/server/pos-undo/, 300 s, ACL B-8).
+- **Deuda residual que pasa a PILOT-010** (excluida por encargo): Recepciones
+  FIX-04 · Plantillas de Fichas de Costo · useUserPreferences · report-service
+  · deuda menor. **Nueva deuda documentada:** 147 ERRCODE PTxxx transversales
+  (familia create_sale_v2/adjust_*/CTA) — saneamiento para misión dedicada
+  (el defecto solo se manifiesta en rutas de error de esas funciones; el
+  camino feliz responde limpio).
+- Build local no ejecutable en sandbox (OOM 4 GB, dos intentos SIGKILL) —
+  certificación delegada al CI del PR (tsc 0 y eslint 0 ya certificados
+  localmente con el árbol final).
