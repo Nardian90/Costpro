@@ -19,19 +19,19 @@
 | Métrica | Valor |
 |---|---|
 | Verificados (cerrados con evidencia) | **13** — R-01..R-06, R-10, R-11, R-14, R-15, R-18, R-25, R-26 |
-| Abiertos | **23** — 17 ALTO · 4 MEDIO · 2 BAJO |
+| Abiertos | **22** — 16 ALTO · 4 MEDIO · 2 BAJO |
+| Solucionados (PR fusionado; aplicación §11g pendiente) | **1** — R-07 |
 | Abiertos por clase | AUTO 18 · HYBRID 3 (R-19, R-35, R-36) · HUMAN 2 (R-13, R-28) |
 | Aceptados (política, no defecto) | 1 — R-31 |
 
-**Últimos movimientos (2026-12-08):** ciclo diario tras 8 días sin correr (el sandbox se recicló; el ciclo se reanudó desde el worklog). Reconciliación con evidencia: **R-10 → VERIFIED** (el PR #1742 ya incluía la puerta server-side de identidad del pagador — el registro v2.0 la atribuía solo a la capa UI) y **R-18 → VERIFIED** (PILOT-007 retiró el upsert directo de variantes en cliente — PR #1798). Sondas de regresión R-10/R-18 añadidas al escáner. **Hallazgo nuevo en R-35:** patrón de credencial Google (AIzaSy…) en el nombre de una rama remota residual y capturado en un expediente commiteado. **R-07:** evidencia reconciliada (el anchor 20260124 quedó obsoleto; gap restante = normalización de grafías). **R-36:** 404 re-verificado hoy; propuesta decision-ready publicada. Ver §GOBERNANZA.
+**Últimos movimientos (2026-12-08):** ciclo diario tras 8 días sin correr (el sandbox se recicló; el ciclo se reanudó desde el worklog). Reconciliación con evidencia: **R-10 → VERIFIED** (el PR #1742 ya incluía la puerta server-side de identidad del pagador — el registro v2.0 la atribuía solo a la capa UI) y **R-18 → VERIFIED** (PILOT-007 retiró el upsert directo de variantes en cliente — PR #1798). Sondas de regresión R-10/R-18 añadidas al escáner. **Hallazgo nuevo en R-35:** patrón de credencial Google (AIzaSy…) en el nombre de una rama remota residual y capturado en un expediente commiteado. **R-07:** evidencia reconciliada (el anchor 20260124 quedó obsoleto; gap restante = normalización de grafías). **R-36:** 404 re-verificado hoy; propuesta decision-ready publicada. **R-07 → SOLVED** (fix del día en PR separado: identidad canónica de factura con clave normalizada IMMUTABLE + índice único fail-closed; VERIFIED tras aplicación §11g). Ver §GOBERNANZA.
 
-## ABIERTOS — ALTO (17)
+## ABIERTOS — ALTO (16)
 
 | ID | Regla | Hallazgo | Evidencia | Clase | Verificación | Prioridad |
 |---|---|---|---|---|---|---|
 | R-36 | OPS-002 | Rama `main` SIN branch protection real (la API responde 404 «Branch not protected»); el SOP lo prohibe por disciplina, no por enforcement. **2026-12-08:** propuesta decision-ready publicada | `GET /repos/.../branches/main/protection` = 404 re-verificado 2026-12-08; [R-36-BRANCH-PROTECTION-PROPOSAL.md](./R-36-BRANCH-PROTECTION-PROPOSAL.md) | HYBRID | `risk-scan.mjs --probe R-36` (remota con `REMOTE_CHECK=1`) | **P1** |
 | R-35 | SEC-004 | Credenciales de larga vida (PAT, service_role, access token) sin calendario de rotación ni revocación de emergencia documentada. **Hallazgo 2026-12-08:** patrón de clave API Google (AIzaSy…) en el NOMBRE de una rama remota residual (2026-03-09) y capturado en `audit-evidence/20260911-rem-po-1-recovery/raws/03-remote-refs.txt:3`; la clave NO está en código | expediente commiteado `0b7e726fc` (2026-09-11); sonda con patrón AIzaSy añadida hoy | HYBRID | `risk-scan.mjs --probe R-35` (CERO secretos versionados; hoy señala el expediente) | P2 |
-| R-07 | PUR-002 | Dedup de factura por identidad de texto sin normalización de grafías. **Reconciliado 2026-12-08:** el anchor `20260124:117-125` ('supplier \| invoice') ya NO describe el riel vigente — el hardening v2.23.0 lo sustituyó por UNIQUE `(store_id, reference_doc)` + `ERR_INVOICE_DUPLICATE` (btrim). Gap restante: `F-100` vs `f-100` / espacios internos no se igualan en ninguna capa | `20260807000014:10-12` (B1); `20261027180000:104-113`; emisión vigente `20261128120000` | AUTO | sin sonda v1 — la sonda se añade con el fix del día | P2 |
 | R-08 | POS-002 | Σ payment_distributions por línea sin reconciliación server-side contra total/componentes | `20261125120000:435-459,787-793` | AUTO | sin sonda v1 | P2 |
 | R-09 | POS-003 | Referencia de transferencia no exigida server-side en `p_payment_components` (ledger) | `20261125120000:1138,1159-1169` vs `:453-457` | AUTO | sin sonda v1 | P2 |
 | R-16 | PRO-002 | Clientes duplicables (sin UNIQUE name/CI; alta sin dedup). Verificado 2026-11-30: `customers/route.ts` sin lógica de dedup | `20260726000002:26-28`; `customers/route.ts:57-75` | AUTO | `risk-scan.mjs --probe R-16` | P2 |
@@ -69,6 +69,12 @@
 |---|---|---|---|
 | R-31 | OPS-001 | Churn extremo de funciones (1165 CREATE vs 456 únicas) fragiliza el análisis estático | Convención DROP+CREATE+ACL por re-emisión vigente (estándar §7); el escáner vigila que se respete |
 
+## SOLVED — pendiente de aplicación §11g (1)
+
+| ID | Regla | Hallazgo (resumen) | Resolución | Fecha | Evidencia |
+|---|---|---|---|---|---|
+| R-07 | PUR-002 | Dedup de factura por identidad de texto sin normalización de grafías (gap restante tras el hardening v2.23.0: `F-100` vs `f-100` / espacios internos) | `20261208120000_receipts_invoice_normalized_identity.sql`: `normalize_invoice_key` IMMUTABLE (trim → colapso de espacios → mayúsculas; conservadora, sin plegar acentos) + UNIQUE `idx_receipts_store_invoice_normalized` (store_id, clave) con guard fail-closed `ERR_INVOICE_NORMALIZED_CONFLICTS`. Cubre todos los writers de `receipts` sin tocar RPCs vivas (PUR-001 intacta). VERIFIED tras aplicación §11g | 2026-12-08 | sonda R-07 verde · PR del ciclo 2026-12-08 |
+
 ## VERIFICADOS — HISTÓRICO (13)
 
 Todos los críticos originales están cerrados. La cadena principal venta→pago→inventario está certificada (CP-BRA-R06-FINAL-CERTIFICATION-001, 16/16 reglas críticas).
@@ -99,6 +105,10 @@ Contexto: el ciclo no corrió entre el 01 y el 07/12 (el sandbox se recicló y e
 4. **Evidencia reconciliada sin cambio de estado:** R-07 (anchor 20260124 obsoleto; gap restante = normalización de grafías — fix del día), R-13 (PILOT-004 endureció límite de confianza, NO el flujo), R-22 (gateways con zod+rateLimit; cobertura parcial), R-36 (404 re-verificado hoy + propuesta decision-ready).
 5. **R-07 no se cierra a medias:** el estado pasa a SOLVED solo cuando el fix del día (identidad normalizada de factura) esté fusionado; hoy se mantiene OPEN con evidencia actualizada.
 
+## GOBERNANZA — fix R-07 (ciclo 2026-12-08, PR separado)
+
+El fix del día se abrió en rama independiente `fix/risk-07-20261208` (migración + sonda + este registro, mismo commit base que el PR de bookkeeping #1806). Contenido: `20261208120000_receipts_invoice_normalized_identity.sql` (función `normalize_invoice_key` IMMUTABLE PARALLEL SAFE + índice único funcional `idx_receipts_store_invoice_normalized` + guard fail-closed que lista conflictos accionables) y sonda R-07 en el escáner. El estado R-07 pasa a **SOLVED** en el mismo PR del fix (modelo §4/§5.7: PR fusionado + validación local) y a **VERIFIED** cuando la migración se aplique en producción por el canal gobernado §11g — la sonda vigila la regresión en main desde el mismo día.
+
 ## GOBERNANZA — reconciliación 2026-11-30 (v1.1 → v2.0)
 
 Método (todo reproducible): API de GitHub (PRs fusionados, protección de rama), expedientes en `docs/audits/`, presencia de migraciones en `main`, grep de anchors de código, y `scripts/quality/risk-scan.mjs`.
@@ -112,8 +122,8 @@ Método (todo reproducible): API de GitHub (PRs fusionados, protección de rama)
 
 ## Distribución y lectura
 
-- **ABIERTOS: 23** (17 ALTO · 4 MEDIO · 2 BAJO) + 1 ACCEPTED + 13 VERIFIED = 37 riesgos registrados.
+- **ABIERTOS: 22** (16 ALTO · 4 MEDIO · 2 BAJO) + 1 SOLVED (§11g pendiente) + 13 VERIFIED + 1 ACCEPTED = 37 riesgos registrados.
 - Los 7 críticos originales están VERIFICADOS; 16/16 reglas críticas certificadas (CP-BRA-R06-FINAL-CERTIFICATION-001).
 - Patrón dominante histórico (4/7 críticos): writer nuevo o re-emisión que no reemitió todas las rutas de una regla ya existente → respaldo del requisito §7 del estándar.
-- Prioridad inmediata: R-36 (P1, propuesta decision-ready lista) y los AUTO P2 restantes (R-07 en fix del día; R-08, R-09, R-16, R-21, R-33) para el ciclo diario.
+- Prioridad inmediata: R-36 (P1, propuesta decision-ready lista) y los AUTO P2 restantes (R-08, R-09, R-16, R-21, R-33) para el ciclo diario.
 - El índice machine-readable (`risk-register.json`) es la fuente para el agente; este MD es la vista humana. `risk-scan.mjs` valida que ambas vistas estén siempre sincronizadas.
