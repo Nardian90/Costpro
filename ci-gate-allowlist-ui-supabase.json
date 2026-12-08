@@ -832,14 +832,6 @@
           "count": 1
         },
         {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "rpc",
-          "resource": "update_transaction_taxes",
-          "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:update_transaction_taxes",
-          "count": 1
-        },
-        {
           "type": "import-static",
           "origin": "src/lib/supabaseClient.ts#supabase",
           "method": "supabase",
@@ -1322,72 +1314,8 @@
           "type": "call",
           "origin": "src/lib/supabaseClient.ts#supabase",
           "method": "rpc",
-          "resource": "activate_master_party",
-          "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:activate_master_party",
-          "count": 1
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "rpc",
-          "resource": "connect_party_catalog",
-          "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:connect_party_catalog",
-          "count": 1
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "rpc",
-          "resource": "consolidate_local_party",
-          "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:consolidate_local_party",
-          "count": 1
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "rpc",
-          "resource": "create_master_party",
-          "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:create_master_party",
-          "count": 1
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "rpc",
-          "resource": "delete_master_party",
-          "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:delete_master_party",
-          "count": 1
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "rpc",
-          "resource": "disconnect_party_catalog",
-          "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:disconnect_party_catalog",
-          "count": 1
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "rpc",
-          "resource": "incorporate_store_parties_to_master",
-          "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:incorporate_store_parties_to_master",
-          "count": 1
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "rpc",
           "resource": "search_master_parties",
           "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:search_master_parties",
-          "count": 1
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "rpc",
-          "resource": "update_master_party",
-          "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:update_master_party",
           "count": 1
         },
         {
@@ -2039,14 +1967,6 @@
           "method": "from",
           "resource": "suppliers",
           "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:suppliers",
-          "count": 1
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "rpc",
-          "resource": "create_supplier_local",
-          "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:create_supplier_local",
           "count": 1
         },
         {
@@ -3012,30 +2932,6 @@
           "resource": "transfers",
           "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:transfers",
           "count": 3
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "rpc",
-          "resource": "cancel_transfer",
-          "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:cancel_transfer",
-          "count": 1
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "rpc",
-          "resource": "confirm_transfer",
-          "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:confirm_transfer",
-          "count": 1
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "rpc",
-          "resource": "create_transfer",
-          "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:create_transfer",
-          "count": 1
         },
         {
           "type": "call",

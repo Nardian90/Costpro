@@ -23,6 +23,7 @@ import {
 let adminToken: string;
 let adminId: string;
 let clerkToken: string;
+let clerkId: string;
 let storeA: { id: string; name: string; slug: string };
 let storeB: { id: string; name: string; slug: string };
 let product: { id: string; name: string; price: number; cost: number; initialStock: number };
@@ -49,6 +50,7 @@ test.beforeAll(async () => {
   adminId = admin.userId;
   const clerk = await signIn(CLERK_EMAIL, CLERK_PASS);
   clerkToken = clerk.token;
+  clerkId = clerk.userId;
 });
 
 test.afterAll(async ({ request }: { request: APIRequestContext }) => {
@@ -210,5 +212,138 @@ test.describe('Transferencias — flujo completo e integridad', () => {
     // El stock no se movió dos veces
     const inv = await getInventory(storeA.id, product.id);
     expect(num(inv?.quantity)).toBe(INITIAL_STOCK - QTY);
+  });
+
+  // ── PILOT-009 (Línea A): puerta única server-side — cancelación, fecha
+  //    operativa y contratos .strict(). El navegador ya NO llama RPC directo.
+  // ─────────────────────────────────────────────────────────────────────────
+
+  test('E2E-TRA-007 (P0) cancelar vía POST /api/transfers/[id]/cancel → CANCELADA + reservas liberadas + stock intacto', async ({ request }) => {
+    // Crear una transferencia pendiente
+    const create = await request.post('/api/transfers', {
+      headers: headers(adminToken),
+      data: {
+        origin_store_id: storeA.id,
+        destination_store_id: storeB.id,
+        items: [{ product_id: product.id, quantity: 2, unit_cost: 60 }],
+        notes: 'Transfer cancelable E2E PILOT-009',
+      },
+    });
+    expect(create.status(), `body: ${await create.text()}`).toBe(200);
+    const tid = (await create.json()).transfer_id;
+
+    const stockAntes = num((await getInventory(storeA.id, product.id))?.quantity);
+
+    const cancel = await request.post(`/api/transfers/${tid}/cancel`, {
+      headers: headers(adminToken),
+      data: { reason: 'Cancelada por E2E PILOT-009' },
+    });
+    expect(cancel.status(), `body: ${await cancel.text()}`).toBe(200);
+
+    // Estado CANCELADA y auditoría con actor real
+    const t = await sb.select('transfers', `id=eq.${tid}&select=status,notes`);
+    expect(t[0].status).toBe('CANCELADA');
+    expect(String(t[0].notes)).toContain('Cancelada por E2E PILOT-009');
+    const audit = await sb.select(
+      'audit_logs',
+      `action=eq.transfer_cancelled&record_id=eq.${tid}&select=user_id,action,metadata`,
+    );
+    expect(audit.length, 'la RPC audita transfer_cancelled con el actor de la sesión').toBeGreaterThan(0);
+    expect(audit[0].user_id).toBe(adminId);
+
+    // Reservas liberadas y stock del origen INTACTO (la cancelación no mueve stock)
+    const reservas = await sb.select(
+      'inventory_reservations',
+      `reference_id=eq.${tid}&select=status`,
+    );
+    for (const r of reservas) expect(r.status).toBe('RELEASED');
+    const stockDespues = num((await getInventory(storeA.id, product.id))?.quantity);
+    expect(stockDespues).toBe(stockAntes);
+  });
+
+  test('E2E-TRA-008 (P0) cancelar sin membresía ACTIVA del ORIGEN → 403 y sigue PENDIENTE', async ({ request }) => {
+    const create = await request.post('/api/transfers', {
+      headers: headers(adminToken),
+      data: {
+        origin_store_id: storeA.id,
+        destination_store_id: storeB.id,
+        items: [{ product_id: product.id, quantity: 1, unit_cost: 60 }],
+        notes: 'Transfer permiso cancel E2E',
+      },
+    });
+    expect(create.status()).toBe(200);
+    const tid = (await create.json()).transfer_id;
+
+    // Desactivar la membresía del clerk en el ORIGEN (el espejo canViewStore
+    // ≡ has_store_access_as exige membresía ACTIVA — igual que la RPC).
+    await sb.update(
+      'user_store_memberships',
+      `user_id=eq.${clerkId}&store_id=eq.${storeA.id}`,
+      { status: 'revoked' },
+    );
+    try {
+      const cancel = await request.post(`/api/transfers/${tid}/cancel`, {
+        headers: headers(clerkToken),
+        data: {},
+      });
+      expect(cancel.status(), 'membresía inactiva en el origen → 403').toBe(403);
+
+      const t = await sb.select('transfers', `id=eq.${tid}&select=status`);
+      expect(t[0].status).toBe('PENDIENTE');
+    } finally {
+      // Restaurar la membresía y limpiar la transferencia pendiente.
+      await sb.update(
+        'user_store_memberships',
+        `user_id=eq.${clerkId}&store_id=eq.${storeA.id}`,
+        { status: 'active' },
+      );
+      await request.post(`/api/transfers/${tid}/cancel`, { headers: headers(adminToken), data: {} });
+    }
+  });
+
+  test('E2E-TRA-009 (P0) operation_date futura en crear → 422 ERR_FUTURE_OPERATION_DATE (tope HOY estricto)', async ({ request }) => {
+    const manana = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    const res = await request.post('/api/transfers', {
+      headers: headers(adminToken),
+      data: {
+        origin_store_id: storeA.id,
+        destination_store_id: storeB.id,
+        items: [{ product_id: product.id, quantity: 1, unit_cost: 60 }],
+        operation_date: manana,
+      },
+    });
+    expect(res.status(), `body: ${await res.text()}`).toBe(422);
+    const json = await res.json();
+    expect(json.code).toBe('ERR_FUTURE_OPERATION_DATE');
+  });
+
+  test('E2E-TRA-010 (P0) operation_date retroactiva > 6 meses → 422 del gate BD (ERR_BACKDATED_DOCUMENT)', async ({ request }) => {
+    const hace7m = new Date(Date.now() - 7 * 30 * 24 * 60 * 60 * 1000).toISOString();
+    const res = await request.post('/api/transfers', {
+      headers: headers(adminToken),
+      data: {
+        origin_store_id: storeA.id,
+        destination_store_id: storeB.id,
+        items: [{ product_id: product.id, quantity: 1, unit_cost: 60 }],
+        operation_date: hace7m,
+      },
+    });
+    expect(res.status(), `body: ${await res.text()}`).toBe(422);
+    const json = await res.json();
+    expect(String(json.error)).toContain('ERR_BACKDATED_DOCUMENT');
+  });
+
+  test('E2E-TRA-011 (P1) identidad forjada en el body → 400 (contrato .strict())', async ({ request }) => {
+    const res = await request.post('/api/transfers', {
+      headers: headers(adminToken),
+      data: {
+        origin_store_id: storeA.id,
+        destination_store_id: storeB.id,
+        items: [{ product_id: product.id, quantity: 1, unit_cost: 60 }],
+        user_id: '99999999-9999-4999-8999-999999999999',
+        p_user_id: '99999999-9999-4999-8999-999999999999',
+      },
+    });
+    expect(res.status(), 'los campos de identidad ajenos al contrato → 400').toBe(400);
   });
 });

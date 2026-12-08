@@ -232,3 +232,47 @@
 - Evidencias: docs/audits/ADNEGOCIO-ARCH-INVENTORY-PILOT-009/evidence/
   (fases 0/1/2/4) + audit-evidence/INFRA-011 (manifiesto + apply-replay).
 - **COMMIT + PUSH checkpoint D.**
+
+### 2026-12-08 (sesión 1 — HALLAZGO PTxxx + migración 20261208000100 + SUITES E2E NUEVAS)
+- **HALLAZGO CRÍTICO (experimento controlado en BD aislada)**: PostgREST de
+  Supabase COLAPSA con 502 «upstream connect error … protocol error» cuando
+  una función hace `RAISE … USING ERRCODE = 'PTxxx'` (SQLSTATE custom no
+  registrado). Sonda P0001 → 400 limpio; sonda PT002 → 502 reproducible.
+  Afecta a AMBOS proyectos y desde H0-R/CTA a las rutas de error de
+  update_transaction_taxes (PT014/PT013/PT002): el camino feliz y los
+  errores P0001 respondían limpio — por eso pasó inadvertido desde octubre.
+  Inventario transversal: **147 ERRCODE PTxxx** en otras funciones
+  certificadas (familia create_sale_v2/adjust_*/CTA) → documentado como
+  deuda para misión dedicada (FUERA del alcance PILOT-009).
+- **Migración correctiva `20261208000100`**: redefinición de
+  update_transaction_taxes con la definición VIGENTE (verificada byte a byte
+  == 20261005130000, actor app_actor_uid) retirando EXCLUSIVAMENTE las 3
+  cláusulas ERRCODE custom. Mensajes/semántica/invariantes/auditoría
+  INTACTOS; las excepciones viajan como P0001 estándar. Post-migración: la
+  sonda que daba 502 responde 400 P0001 limpio. ACL idempotente espejo.
+  Aplicada en E2E por el apilador oficial: **251/251**, manifiesto MATCH
+  (`57331aa9…`).
+- **Suites E2E nuevas/ampliadas (todas verde + net-zero PASS)**:
+  - `transfers-flow` **11/11** (6 previas + TRA-007 cancelación con
+    auditoría y reservas liberadas; TRA-008 membresía inactiva → 403;
+    TRA-009 fecha futura → 422; TRA-010 retroactiva >6m → 422 gate BD;
+    TRA-011 forja → 400).
+  - `parties-gateway` **12/12** (PAR-001..012: conexión gobernador, alta con
+    filas locales, clerk 403, BOLA cross-org 403, trazabilidad con actor
+    real, whitelist 400, forja 400, DELETE cross-org → 403 TENANT_MISMATCH
+    con fila intacta, historial → 409, DELETE limpio gobernador → 200 con
+    desvinculación y auditoría, proveedor local + R-15 sospechoso/confirmado,
+    activación en tienda B). Incidencias resueltas en el camino: worker
+    restart de Playwright tras fallo (estado de módulo) — corregidas las
+    premisas (admin global es superusuario de plataforma; R-15 sospechoso =
+    NIT/teléfono, no nombre exacto); cleanup con e2e_hard_delete_store.
+  - `transaction-taxes` **7/7** (TAX-001 recálculo server-side + auditoría
+    con actor; TAX-002 clerk 403; TAX-003 impuesto de otra tienda 400;
+    TAX-004 invariante PT002 → 422 — bloqueada por el hallazgo PTxxx hasta
+    la migración 20261208000100; TAX-005 voided 422; TAX-006 motivo
+    vacío/forja 400; TAX-007 no-UUID 400).
+- Filtro CI `e2e-isolated.yml` ampliado: `|parties-gateway|transaction-taxes|transfers-flow`.
+- Gates re-verificados: UI Supabase **prune 400→387 (−13 exacto)** aplicado
+  con --write · tsc global 0 (heap 6GB) · eslint misión 0 errores · TS-SEC ·
+  SEC-003 · BOLA 5/5 · CP-BRA-001 estático · SQL estático · writers OK.
+- **COMMIT + PUSH checkpoint E.**
