@@ -1,0 +1,131 @@
+# WORKLOG 08122026 — Arquitectura · Inventario Incremento 9 (ADNEGOCIO-ARCH-INVENTORY-PILOT-009)
+
+> **Propósito de esta carpeta (`worklog/`):** continuidad entre sesiones del agente. Si el
+> entorno se reinicia, leer este archivo PRIMERO para recuperar contexto sin repetir
+> investigaciones. El documento canónico de la misión vive en
+> `docs/audits/ADNEGOCIO-ARCH-INVENTORY-PILOT-009/` (DIAGNOSTICO.md + WORKLOG.md).
+> Convención de nombres: `DDMMAAAA-<tema>.md` (octavo de la serie arquitectura —
+> sufijo `-008`, continuación de `07122026-b8-anulacion-ventas.md` de B-8;
+> fecha de ejecución: 08/12/2026).
+
+## Estado de la misión: EN CURSO — reejecución completa desde cero (intento 1 perdido sin push; este intento aplica checkpoints remotos por línea)
+
+| Campo | Valor |
+|---|---|
+| Misión | ADNEGOCIO-ARCH-INVENTORY-PILOT-009 — Puertas de datos server-side para Transferencias + Maestro de Partes + POS post-venta residual (13 escrituras directas del navegador) |
+| SHA inicial de `main` | `2bfb3ad8f2cfc22df9d4320e6429cba6b2591986` (merge PR #1805, cierre B-8; verificado contra GitHub API al iniciar; 0 PRs abiertos; Vercel Production READY para `a72dcf757` = código B-8) |
+| Rama | `feat/pilot009-transfers-master-party-pos-20261208` |
+| Regla nueva del propietario | **CHECKPOINTS REMOTOS OBLIGATORIOS**: push de la rama desde el primer commit; commit+push por línea verificada; nunca acumular las tres líneas sin respaldo; sin force-push |
+| Autorización de producción | **EXPRESA (§4 del encargo 08/12/2026)**: migración `20261208000000` y cualquier otra estrictamente necesaria del alcance, sin confirmaciones adicionales |
+| Intento anterior | PERDIDO (ver `download/p009-perdida/INFORME-PERDIDA-PILOT-009.md`): sin rama remota, sin PR, sin migración aplicada. main quedó intacto en `2bfb3ad8`. Este intento NO reutiliza nada del anterior |
+
+## Contexto de partida (verificado en esta sesión)
+
+1. **main = `2bfb3ad8`** confirmado (GitHub API). B-8 cerrado y certificado: migraciones
+   `20261207120000`/`20261207120100` aplicadas (ledger filas 93/94), PR #1804 fusionado
+   (`a72dcf757`), Vercel READY, ACL cerrada. **PILOT-009 NO tocó producción** (fila 95
+   inexistente; migración `20261208*` ausente de producción y del replay E2E posición 249).
+2. **Métricas base re-certificadas desde main real**: UI Supabase Gate → **310 puntos AST
+   en 109 archivos**; allowlist `countPoints` = **400** (coincide con el prune certificado
+   B-8). Escrituras directas del navegador en alcance: **13** (ver inventario abajo).
+3. **Worklogs raíz leídos**: arquitectura 006 (PILOT-007) y 007 (PILOT-008),
+   b8-anulacion-ventas (B-8). Expedientes PILOT-008 (§7.1 deuda residual) y B-8 consultados.
+
+## Inventario real de las 13 escrituras (auditado contra el árbol, no asumido)
+
+**LÍNEA A — Transferencias (3)** en `src/services/transfer-service.ts`:
+- `create_transfer` · `confirm_transfer` · `cancel_transfer` (RPC directa del navegador).
+- Hechos clave auditados: `POST /api/transfers` YA EXISTE (usado por
+  useDuplicateDocumentV2; withAuth+CSRF+rate limit+canManageStore ambas tiendas+Zod;
+  service_role + p_user_id=session.user.id) pero **NO pasa `p_operation_date`**.
+  `POST /api/transfers/[transferId]/confirm` YA EXISTE (valida
+  `checkNotFutureOperationDate` + canManageStore destino). **FALTA la ruta de
+  cancelación**. Las tres RPC son SECURITY DEFINER con `v_caller_uid =
+  CASE WHEN auth.role()='service_role' THEN COALESCE(p_user_id, auth.uid()) ELSE
+  auth.uid() END` y autorización `has_store_access_as` server-side;
+  `create_transfer`/`confirm_transfer` ejecutan `validate_operation_date` (autoridad
+  temporal versionada). La cola offline ya procesa transferencias por
+  `/api/sync/batch` (server-side) — se preserva intacta.
+
+**LÍNEA B — Maestro de Partes (9)** en `src/hooks/api/useClassifier.ts` (8) y
+`src/hooks/api/useSuppliers.ts` (1):
+- `create_master_party` · `update_master_party` · `delete_master_party` ·
+  `activate_master_party` · `consolidate_local_party` · `connect_party_catalog` ·
+  `disconnect_party_catalog` · `incorporate_store_parties_to_master` ·
+  `create_supplier_local`.
+- Hechos clave auditados: todas SECURITY DEFINER con actor `auth.uid()` (o
+  COALESCE con p_user_id solo vía service_role) y autorización interna
+  (has_store_access_as / is_admin_check / has_store_role_as[admin,manager,encargado] /
+  is_catalog_governor / is_party_store_connected — según la operación).
+  **`delete_master_party` tiene ACL REVOKE de authenticated (solo
+  postgres+service_role)** desde `20261124120400`: la puerta DEBE ejecutarla con
+  service_role tras verificar en servidor usuario, membresía, tienda y pertenencia
+  del recurso (espejo de la autorización de la RPC), con actor
+  `p_user_id = session.user.id`. Las demás pueden ejecutarse con JWT de la sesión
+  (patrón PILOT-008 roles: actor = auth.uid() natural, sin identidad del navegador).
+  `create_supplier_local` (R-15, guard de duplicados) pertenece al dominio:
+  alta local de proveedor con validación server-side de duplicados.
+
+**LÍNEA C — POS post-venta residual (1)** en
+`src/components/views/terminal/views/sales/TransactionDetailsModal.tsx`:
+- `update_transaction_taxes` (H0-R §9.4 endurecida: firma /3 con ids+motivo;
+  reconstrucción server-side desde `tax_configurations`; invariante PT002;
+  SECURITY DEFINER owner `costpro_transaction_adjuster`; `v_actor := auth.uid()`
+  SIN fallback service_role → la puerta debe ejecutarla con **JWT de la sesión**).
+- `useDuplicateDocumentV2` ya va por API; `useDocumentActions` quedó solo-lectura
+  tras B-8. **B-8 INTOCABLE** (void_transaction, reverse_transaction_v2,
+  /api/reverse, /api/pos/undo, src/server/pos-undo/, ventana 300 s, ACL B-8).
+
+## Hallazgo de la migración correctiva `20261208000000` (re-investigado desde cero)
+
+- `update_transaction_taxes` (owner `costpro_transaction_adjuster`, SECURITY
+  DEFINER) hace `SELECT ... FROM public.tax_configurations` en su cuerpo.
+- **NINGUNA migración versionada concede `SELECT ON tax_configurations` a
+  `costpro_transaction_adjuster`** (la `20261004130003` solo concede
+  `has_store_role_as` EXECUTE y el OWNERSHIP; la `20261004130001` define RLS pero
+  no GRANTs de tabla al rol).
+- Producción (sonda read-only 08/12): el rol **SÍ tiene SELECT** — GRANT manual
+  vivo sin versión (deriva de gobernanza §11g). La BD E2E también lo tiene (traído
+  por el baseline snapshot 20260828, capturado de producción).
+- Consecuencia: una reconstrucción desde migraciones puras rompería
+  `update_transaction_taxes` (permission denied). Corrección mínima versionada:
+  `GRANT SELECT ON public.tax_configurations TO costpro_transaction_adjuster;`
+  (idempotente). Pendiente: **demostrar el fallo en E2E antes de corregir**
+  (REVOKE en E2E → llamada → permission denied → aplicar migración → éxito).
+
+## Plan de ejecución (checkpoints remotos por línea)
+
+1. [EN CURSO] Worklog inicial + expediente → **commit+push checkpoint 0**.
+2. LÍNEA A: extender `POST /api/transfers` (operation_date con validación temporal
+   canónica), crear `POST /api/transfers/[transferId]/cancel`, migrar las 3
+   escrituras de `transfer-service.ts` a las rutas (fetch+authHeaders), preservar
+   lecturas RLS y cola offline → tests → **commit+push checkpoint A**.
+3. LÍNEA B: módulo server-only `src/server/parties/` (contracts Zod .strict() +
+   service) + rutas `/api/parties/**` (9 operaciones; delete con service_role y
+   verificación server-side completa) → migrar useClassifier + useSuppliers(alta) →
+   tests (incl. BOLA cross-store delete) → **commit+push checkpoint B**.
+4. LÍNEA C: `PATCH /api/transactions/[id]/taxes` (JWT sesión; contrato ids+motivo) →
+   migrar TransactionDetailsModal → tests → **commit+push checkpoint C**.
+5. Migración `20261208000000` + demostración E2E del fallo/corrección + manifiesto
+   replay → **commit+push checkpoint D**.
+6. Gates completos (UI Supabase prune, TS-SEC, SEC-003, BOLA, writers, CP-BRA-001,
+   SQL, TS, ESLint, build) + E2E por lotes (parties-gateway, transaction-taxes,
+   transfers-flow, regresión, filtro CI completo) + net-zero.
+7. PR a main (CP-BRA-001) → checks SHA exacto → merge → producción (CP-INFRA-019:
+   pre-verificación del GRANT manual, aplicación, post-verificación de privilegios
+   EFECTIVOS, ledger fila 95 §11g) → Vercel READY → docs a main → .env.main.
+
+## Bitácora
+
+### 2026-12-08 (sesión 1 — reejecución desde cero)
+- Verificado main `2bfb3ad8` (GitHub API) + rama nueva creada desde él. Entorno:
+  bun 1.3.14, `.env` restaurado (sección 4), PM2 online health 200.
+- Worklogs PILOT-007/008 + B-8 leídos íntegros. Expediente PILOT-009 creado.
+- **Inventario de 13 escrituras re-auditado contra el árbol real** (allowlist 400
+  + gate 310/109 + inspección de código de las 3 RPC de transferencias, 9 de
+  maestro de partes y update_transaction_taxes). Ningún valor asumido del intento
+  perdido.
+- **Hallazgo GRANT re-confirmado desde cero** (detallado arriba): ninguna
+  migración versiona el SELECT de tax_configurations al adjuster; producción lo
+  tiene manual. Pendiente demostración E2E del fallo.
+- Checkpoint 0 (este archivo + expediente) → push remoto de la rama.
