@@ -332,3 +332,58 @@
   certificados localmente.
 - `.env` principal restaurado (producción) tras el E2E · PM2 health 200.
 - COMMIT + PUSH checkpoint F (surface + script aplicador + evidencias).
+
+### 2026-12-08 (sesión 2 — CIERRE: PR #1808 fusionado, certificado y liberado)
+
+- **Fixes de CI tras el primer HEAD del PR (1c92b777f):**
+  - TS2345 (tsc global en CI): tests B/C construían `Request` donde los
+    handlers exportados esperan `NextRequest` → tipo de retorno de `makeReq`
+    corregido (runtime intacto); `tsconfig.mision-pilot009.json` ampliado con
+    los 3 tests de puertas. (8047bfaf0)
+  - check-writers: `scripts/pilot009-apply-migration-prod.mjs` declarado en
+    `writers.manifest.json` → guardProtected (usa assert-not-production con
+    destino real). (8047bfaf0)
+  - Contrato R-15 (cpbra-r15-supplier-dedup-migration.test.ts): actualizado a
+    la puerta server-side — el hook ya no llama `.rpc('create_supplier_local')`
+    sino `POST /api/parties/suppliers/local`; aserciones nuevas: ruta presente,
+    RPC autoritativo referenciado, confirmDuplicate+duplicateReason preservados,
+    sin INSERT directo y SIN llamada RPC directa del navegador. (f28c514c9)
+- **PR #1808** — head final `f28c514c9`: **TODOS los checks SUCCESS** contra el
+  SHA exacto (TypeCheck+Lint+Unit+Build, Unit & Integration 7801+ pass,
+  Security Audit, SQL Static, SQL DB Security, TS Security, UI Supabase Gate,
+  Allowlist Review, Vercel). Escaneo de secretos del diff: CERO. 13 escrituras
+  verificadas SIN llamadas `.rpc` directas en población UI.
+- **MERGE:** PR #1808 fusionado → **merge SHA `b905228177707ac8f949f464699ce642fb0688ba`**.
+- **Post-merge:** checks del SHA de merge **8/8 SUCCESS** (0 fallos, 0 pendientes).
+- **Vercel Production:** deployment de `b9052281` **READY** (2026-12-08T17:04Z,
+  costpro4.vercel.app). Health productivo 200 (responseTime 3 ms).
+- **Rutas productivas verificadas (sin mutar datos comerciales):** las 12
+  rutas nuevas responden **401 fail-closed** sin Authorization (parties×9,
+  transactions/[id]/taxes, transfers + transfers/[id]/cancel) — desplegadas y
+  seguras. Evidencia: download/p009-perdida/08-verificacion-rutas-productivas.json.
+- **Producción CostproBD:** migraciones `20261208000000`/`20261208000100`
+  aplicadas y certificadas (ledger filas **95/96**, §11g), privilegios
+  efectivos verificados (SELECT adjuster; cuerpo sin PTxxx; ACL espejo) —
+  aplicadas ANTES del merge por el patrón del proyecto (B-8/PILOT-007), con
+  pre-verificación de equivalencia base exacta.
+- **Cierre de sesión:** `.env` principal restaurado y verificado · PM2 health
+  200 · rama de trabajo fusionada · expediente y worklog integrados en main.
+
+## Dictamen de cierre — MISIÓN COMPLETADA
+
+| Criterio | Estado |
+|---|---|
+| Línea A — Transferencias migrada (3 escrituras) | ✅ 11/11 E2E |
+| Línea B — Maestro de Partes migrada (9 escrituras) | ✅ 12/12 E2E (delete con verificación server-side completa + BOLA) |
+| Línea C — POS post-venta migrada (1 escritura) | ✅ 7/7 E2E |
+| 13 escrituras retiradas del navegador | ✅ 0 llamadas .rpc directas |
+| B-8 intacto | ✅ b8-void-policy PASS; zona congelada sin cambios |
+| Migración 20261208000000 (hallazgo re-investigado, demostrado, versionado) | ✅ fila 95 |
+| Migración 20261208000100 (hallazgo PTxxx, corrección mínima) | ✅ fila 96 |
+| Filtro E2E completo | ✅ 206/206 + net-zero PASS |
+| TS/ESLint sin errores nuevos | ✅ 0 errores |
+| Build certificado en CI | ✅ SUCCESS en f28c514c9 y b9052281 |
+| Gates de seguridad/arquitectura | ✅ todos SUCCESS |
+| PR fusionado con checks del SHA exacto | ✅ #1808 → b9052281 |
+| Vercel Production READY (SHA exacto) + rutas verificadas | ✅ |
+| PILOT-010 no iniciado / B-8 no reabierto / sin trabajo en main | ✅ |
