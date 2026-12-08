@@ -1,0 +1,15 @@
+{
+  "fecha": "2026-12-08T13:15:59.328Z",
+  "fase": 2,
+  "proyecto": "lguovmvrozxgssupkwpf",
+  "privilegio_efectivo": [
+    {
+      "tiene_select": false
+    }
+  ],
+  "select_como_owner": {
+    "fallo": true,
+    "error": "HTTP 400: {\"message\":\"Failed to run sql query: ERROR:  42501: permission denied for table tax_configurations\\n\"}"
+  },
+  "fallo_demostrado": true
+}

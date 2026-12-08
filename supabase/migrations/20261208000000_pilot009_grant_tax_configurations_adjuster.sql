@@ -1,0 +1,48 @@
+-- ============================================================================
+-- PILOT-009 (ADNEGOCIO-ARCH-INVENTORY-PILOT-009) — Migración correctiva
+-- 20261208000000: versionar el GRANT mínimo que la corrección tributaria
+-- auditada necesita en producción.
+-- ============================================================================
+-- HALLAZGO (re-investigado desde cero en esta misión; sonda read-only del
+-- 08/12/2026 en `download/p009-perdida/01-sonda-prod-readonly.json`):
+--
+--   · update_transaction_taxes (H0-R §9.4, migración 20261004130003) es
+--     SECURITY DEFINER con OWNER costpro_transaction_adjuster y su cuerpo
+--     ejecuta `SELECT … FROM public.tax_configurations` (reconstrucción
+--     server-side de los impuestos aplicados).
+--   · NINGUNA migración versionada concede SELECT sobre tax_configurations
+--     al rol: 20261004130001 define la autoridad/RLS de la tabla (sin
+--     grants al rol); 20261004130003 solo transfiere OWNERSHIP de la
+--     función y concede EXECUTE de has_store_role_as al rol.
+--   · Producción (CostproBD) tiene el privilegio VIVO como GRANT MANUAL no
+--     versionado (deriva de gobernanza §11g). La BD E2E lo hereda del
+--     baseline snapshot 20260828 (capturado de producción).
+--   · Consecuencia: una reconstrucción desde migraciones puras rompe la
+--     corrección tributaria (permission denied for table
+--     tax_configurations). El privilegio del que depende un flujo contable
+--     auditado NO es reproducible desde el repositorio.
+--
+-- CORRECCIÓN MÍNIMA (sin otros cambios «por comodidad»):
+--   GRANT SELECT — exactamente el privilegio que el cuerpo de la función
+--   usa, nada más. Idempotente (re-ejecutable). El resto de la ACL del rol
+--   (has_store_role_as EXECUTE, OWNERSHIP de funciones adjust_*) ya está
+--   versionado en 20260812000001/20261004130003.
+--
+-- DEMOSTRACIÓN E2E (exigida por el encargo §4, evidencia en el expediente):
+--   1) En la BD aislada CostproE2E: REVOKE del grant (simula una
+--      reconstrucción desde migraciones puras).
+--   2) Invocación de update_transaction_taxes con sesión de prueba →
+--      fallo reproducido (permission denied for table tax_configurations).
+--   3) Aplicación de ESTA migración (replay oficial).
+--   4) Misma invocación → éxito. El fallo queda eliminado y el estado
+--      vuelve a ser el del baseline (net-zero de datos comerciales).
+--
+-- PRODUCCIÓN: pre-verificación (el GRANT manual existente coincide
+-- EXACTAMENTE con este estado versionado — solo SELECT, misma tabla, mismo
+-- rol) → aplicación gobernada CP-INFRA-019 (Management API, doble flag) →
+-- post-verificación de privilegios EFECTIVOS (has_table_privilege) →
+-- registro en production_migration_ledger fila 95 (§11g).
+-- ============================================================================
+
+-- El GRANT mínimo necesario (idempotente).
+GRANT SELECT ON public.tax_configurations TO costpro_transaction_adjuster;

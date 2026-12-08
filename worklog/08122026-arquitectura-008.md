@@ -206,3 +206,29 @@
   no-UUID 400, PT002 422, impuesto invisible 400, carrera 403) +
   regresión modal 5/5 + recibo térmico 22/22 → **39/39**. tsc 0 · eslint 0.
 - **COMMIT + PUSH checkpoint C.**
+
+### 2026-12-08 (sesión 1 — MIGRACIÓN CORRECTIVA 20261208000000 + DEMOSTRACIÓN E2E)
+- Migración `20261208000000_pilot009_grant_tax_configurations_adjuster.sql`
+  creada: `GRANT SELECT ON public.tax_configurations TO
+  costpro_transaction_adjuster` — el cambio MÍNIMO que versiona el privilegio
+  del que depende el cuerpo de update_transaction_taxes (SECURITY DEFINER
+  owner adjuster). Sin otros cambios.
+- Manifiesto de replay regenerado: 250 migraciones, `--check` MATCH
+  (`36eae7ec…`).
+- **DEMOSTRACIÓN E2E (BD aislada lguovmvrozxgssupkwpf)**:
+  - FASE 0 pre-verificación: GRANT presente (heredado del baseline 20260828);
+    función SECURITY DEFINER owner adjuster.
+  - FASE 1 REVOKE (simula reconstrucción desde migraciones puras, donde
+    NINGUNA migración concede el SELECT): has_table_privilege → false.
+  - FASE 2 **FALLO REPRODUCIDO**: el SELECT real del cuerpo de la función
+    bajo el rol owner → `42501: permission denied for table
+    tax_configurations` (evidencia JSON).
+  - FASE 3 aplicación por el APILADOR OFICIAL
+    (`reset-remote-e2e-db.mjs --apply-replay`, top-up idempotente):
+    1 aplicada + 249 reanudadas = **250/250**, centinela true.
+  - FASE 4 **CORRECCIÓN VERIFICADA**: has_table_privilege → true; SELECT
+    como owner OK (n=1); fila 250 estado 'aplicada' (2026-12-08 13:16 UTC).
+    Estado E2E = estado del baseline (net-zero de datos comerciales).
+- Evidencias: docs/audits/ADNEGOCIO-ARCH-INVENTORY-PILOT-009/evidence/
+  (fases 0/1/2/4) + audit-evidence/INFRA-011 (manifiesto + apply-replay).
+- **COMMIT + PUSH checkpoint D.**

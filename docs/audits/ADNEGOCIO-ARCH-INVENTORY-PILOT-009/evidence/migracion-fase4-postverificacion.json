@@ -1,0 +1,24 @@
+{
+  "fecha": "2026-12-08T13:16:37.033Z",
+  "fase": 4,
+  "proyecto": "lguovmvrozxgssupkwpf",
+  "privilegio_efectivo": [
+    {
+      "tiene_select": true
+    }
+  ],
+  "select_como_owner": {
+    "ok": true,
+    "n": 1
+  },
+  "replay_fila": [
+    {
+      "nombre": "20261208000000_pilot009_grant_tax_configurations_adjuster.sql",
+      "posicion": 250,
+      "estado": "aplicada",
+      "error": null,
+      "aplicado_en": "2026-12-08 13:16:29.457027+00"
+    }
+  ],
+  "fallo_eliminado": true
+}
