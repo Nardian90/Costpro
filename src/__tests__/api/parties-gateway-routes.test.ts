@@ -19,6 +19,7 @@
  * consolidate, catalog, suppliers) con actor de sesión y contratos .strict().
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { NextRequest } from 'next/server';
 
 const POST_CREATE = (await import('@/app/api/parties/route')).POST;
 const PATCH_UPDATE = (await import('@/app/api/parties/[id]/route')).PATCH;
@@ -119,7 +120,7 @@ function memberOf(storeIds: string[], role = 'manager'): any {
   };
 }
 
-function makeReq(url: string, method: string, body?: any): Request {
+function makeReq(url: string, method: string, body?: any): NextRequest {
   return {
     method,
     headers: new Map([['x-forwarded-for', '127.0.0.1']]),

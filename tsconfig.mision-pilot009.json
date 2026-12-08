@@ -17,6 +17,9 @@
     "src/hooks/api/useTransfers.ts",
     "src/server/parties/**/*.ts",
     "src/services/store-api-client.ts",
-    "src/services/transfer-service.ts"
+    "src/services/transfer-service.ts",
+    "src/__tests__/api/transfers-gateway-routes.test.ts",
+    "src/__tests__/api/parties-gateway-routes.test.ts",
+    "src/__tests__/api/transaction-taxes-route.test.ts"
   ]
 }

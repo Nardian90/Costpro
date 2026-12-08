@@ -15,6 +15,7 @@
  *  · Traducción de códigos estables de la RPC (403/404/422/400).
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { NextRequest } from 'next/server';
 
 const PATCH_TAXES = (await import('@/app/api/transactions/[id]/taxes/route')).PATCH;
 
@@ -68,7 +69,7 @@ function managerOf(storeId: string, role = 'manager'): any {
   };
 }
 
-function makeReq(body: any): Request {
+function makeReq(body: any): NextRequest {
   return {
     method: 'PATCH',
     headers: new Map([['x-forwarded-for', '127.0.0.1']]),
