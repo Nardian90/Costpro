@@ -83,7 +83,6 @@ export default function TransferDetailsModal({ transferId, onClose }: TransferDe
     try {
       await confirmMutation.mutateAsync({
         transferId,
-        userId: user.id,
         operationDate: formatOperationDateForRPC(operationDate),
       });
       toast.success('Transferencia confirmada con éxito', { id: toastId });
@@ -104,7 +103,7 @@ export default function TransferDetailsModal({ transferId, onClose }: TransferDe
     setShowCancelDialog(false);
     const toastId = toast.loading('Cancelando transferencia...');
     try {
-      await cancelMutation.mutateAsync({ transferId, userId: user.id });
+      await cancelMutation.mutateAsync({ transferId });
       toast.success('Transferencia cancelada con éxito', { id: toastId });
       onClose();
     } catch (err: unknown) {

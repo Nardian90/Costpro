@@ -162,10 +162,10 @@
   },
   "src_dir": "supabase/migrations",
   "out_dir": ".e2e-migrations",
-  "total_considerados": 665,
-  "total_incluidos": 250,
+  "total_considerados": 667,
+  "total_incluidos": 252,
   "total_excluidos": 415,
-  "digest": "7425a96ef01e1279d81bfe155d2fd3bb9b216a27ec884cabb5929ece1416a0c8",
+  "digest": "7b6c1c274a30def4463f3df080b4fc111dd6b759d8949533ee0c4317276a958d",
   "archivos": [
     {
       "nombre": "202401230001_add_get_users_for_encargado.sql",
@@ -6631,6 +6631,28 @@
       "sha256_generado": "ebb1239c6e99611bea4f288b74eedc37741dfa6120ca50bc8ce55398c8e39c3d"
     },
     {
+      "nombre": "20261208000000_pilot009_grant_tax_configurations_adjuster.sql",
+      "bytes": 2994,
+      "sha256_original": "4d7364dc3cb6097276c1fc4abd0542318d7816588826c9476f55458e11a8bdbe",
+      "estado": "incluido",
+      "razon": null,
+      "timestamp": "20261208",
+      "observaciones": [],
+      "posicion": 250,
+      "sha256_generado": "4d7364dc3cb6097276c1fc4abd0542318d7816588826c9476f55458e11a8bdbe"
+    },
+    {
+      "nombre": "20261208000100_pilot009_update_transaction_taxes_errcodes.sql",
+      "bytes": 8236,
+      "sha256_original": "03de30faa53ed16dce29642ad2675df91d73ffc95ed593d7bb3de6746336cc95",
+      "estado": "incluido",
+      "razon": null,
+      "timestamp": "20261208",
+      "observaciones": [],
+      "posicion": 251,
+      "sha256_generado": "03de30faa53ed16dce29642ad2675df91d73ffc95ed593d7bb3de6746336cc95"
+    },
+    {
       "nombre": "20261208120000_receipts_invoice_normalized_identity.sql",
       "bytes": 5448,
       "sha256_original": "c324a64a56e62d3dc2921068e5cd55f8113410d30c26f67285863ad5671234f5",
@@ -6638,7 +6660,7 @@
       "razon": null,
       "timestamp": "20261208",
       "observaciones": [],
-      "posicion": 250,
+      "posicion": 252,
       "sha256_generado": "c324a64a56e62d3dc2921068e5cd55f8113410d30c26f67285863ad5671234f5"
     },
     {

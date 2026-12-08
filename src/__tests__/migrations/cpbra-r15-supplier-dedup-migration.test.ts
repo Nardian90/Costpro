@@ -72,12 +72,19 @@ describe('migración 20261126160000 — R-15: guard server-side de duplicados de
     expect(sql).not.toMatch(/CREATE POLICY|DROP POLICY|ENABLE ROW LEVEL SECURITY/i);
   });
 
-  it('el hook usa el RPC autoritativo (SEC-001: la última barrera es la DB)', () => {
+  it('el hook usa la vía autoritativa (SEC-001: la última barrera es la DB)', () => {
+    // PILOT-009 (Línea B): el hook llama a la PUERTA server-side
+    // /api/parties/suppliers/local, que ejecuta el RPC autoritativo
+    // create_supplier_local con actor de sesión. La confirmación R-15
+    // (confirmDuplicate + duplicateReason) viaja al guard server-side.
+    expect(hook).toContain('/api/parties/suppliers/local');
     expect(hook).toContain('create_supplier_local');
-    expect(hook).toContain('p_confirm_duplicate');
     expect(hook).toContain('confirmDuplicate');
+    expect(hook).toContain('duplicateReason');
     // La vía de INSERT directo del cliente quedó eliminada.
     expect(hook).not.toMatch(/\.from\("suppliers"\)[\s\S]{0,200}\.insert\(/);
+    // La llamada RPC directa desde el navegador quedó eliminada (PILOT-009).
+    expect(hook).not.toMatch(/\.rpc\(\s*['"`]create_supplier_local/);
   });
 
   it('SupplierSelector envía la confirmación explícita tras su advertencia', () => {

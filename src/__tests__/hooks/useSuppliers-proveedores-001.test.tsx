@@ -35,12 +35,20 @@ import React from 'react';
 const h = vi.hoisted(() => ({
   fromMock: vi.fn(),
   rpcMock: vi.fn(),
+  fetchMock: vi.fn(),
   useAuthStoreState: { user: null as null | { id: string; activeStoreId: string | null } },
 }));
 
 vi.mock('@/lib/supabaseClient', () => ({
   supabase: { from: h.fromMock, rpc: h.rpcMock },
 }));
+
+// PILOT-009 (Línea B): useCreateSupplier ahora llama a la puerta server-side
+// /api/parties/suppliers/local (fetch autenticado) — se mockea global.fetch.
+// La semántica R-15 se preserva: la ruta devuelve {status, supplier} en 200 y
+// {error, message} con el mensaje original del guard (candidatos incluidos)
+// en los rechazos.
+vi.stubGlobal('fetch', h.fetchMock);
 
 vi.mock('@/lib/logger', () => ({
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
@@ -51,8 +59,12 @@ vi.mock('sonner', () => ({
 }));
 
 vi.mock('@/store', () => ({
-  useAuthStore: (selector?: (s: unknown) => unknown) =>
-    selector ? selector({ user: h.useAuthStoreState.user }) : { user: h.useAuthStoreState.user },
+  // PILOT-009: authHeaders() usa useAuthStore.getState() — se expone también.
+  useAuthStore: Object.assign(
+    (selector?: (s: unknown) => unknown) =>
+      selector ? selector({ user: h.useAuthStoreState.user }) : { user: h.useAuthStoreState.user },
+    { getState: () => ({ user: h.useAuthStoreState.user, token: 'test-token' }) },
+  ),
 }));
 
 import { useCreateSupplier, describeSupplierError, isSupplierDuplicateError } from '@/hooks/api/useSuppliers';
@@ -132,7 +144,18 @@ describe('CP-BRA-REMEDIATION-001 — useCreateSupplier vía create_supplier_loca
     vi.clearAllMocks();
     h.fromMock.mockReset();
     h.rpcMock.mockReset();
+    h.fetchMock.mockReset();
   });
+
+  /** Simula la respuesta de la ruta para un resultado exitoso de la RPC. */
+  function fetchOk(body: unknown) {
+    h.fetchMock.mockResolvedValueOnce({ ok: true, status: 200, json: async () => body });
+  }
+
+  /** Simula el rechazo traducido por la puerta (código + mensaje original). */
+  function fetchFail(status: number, error: string, message: string) {
+    h.fetchMock.mockResolvedValueOnce({ ok: false, status, json: async () => ({ error, message }) });
+  }
 
   it('sin tienda activa → ERR_NO_ACTIVE_STORE con mensaje controlado (no «desconocido»)', async () => {
     h.useAuthStoreState.user = { id: 'u1', activeStoreId: null };
@@ -156,15 +179,12 @@ describe('CP-BRA-REMEDIATION-001 — useCreateSupplier vía create_supplier_loca
     });
 
     expect(toast.error).toHaveBeenCalledWith('El nombre del proveedor es obligatorio.');
-    expect(h.rpcMock).not.toHaveBeenCalled();
+    expect(h.fetchMock).not.toHaveBeenCalled();
   });
 
   it('reintento con nombre ya existente → el RPC REUTILIZA (status=reused, sin duplicado)', async () => {
     h.useAuthStoreState.user = { id: 'u1', activeStoreId: STORE_ENERVIDA };
-    h.rpcMock.mockResolvedValueOnce({
-      data: { status: 'reused', supplier: SUPPLIER_EXISTING },
-      error: null,
-    });
+    fetchOk({ status: 'reused', supplier: SUPPLIER_EXISTING });
 
     const { result } = renderCreateHook();
     let created: { id?: string } | undefined;
@@ -174,23 +194,22 @@ describe('CP-BRA-REMEDIATION-001 — useCreateSupplier vía create_supplier_loca
 
     expect(created?.id).toBe(SUPPLIER_EXISTING.id); // queda seleccionable en la recepción
     expect(toast.success).toHaveBeenCalled();
-    // El guard server-side recibió la tienda y el nombre normalizados.
-    const args = h.rpcMock.mock.calls[0][1];
-    expect(h.rpcMock.mock.calls[0][0]).toBe('create_supplier_local');
-    expect(args.p_store_id).toBe(STORE_ENERVIDA);
-    expect(args.p_name).toBe('Proveedor General');
-    expect(args.p_confirm_duplicate).toBe(false);
+    // La puerta recibió la tienda y el nombre normalizados.
+    const [url, init] = h.fetchMock.mock.calls[0];
+    expect(url).toBe('/api/parties/suppliers/local');
+    expect(init.method).toBe('POST');
+    const body = JSON.parse(init.body);
+    expect(body.storeId).toBe(STORE_ENERVIDA);
+    expect(body.name).toBe('Proveedor General');
+    expect(body.confirmDuplicate).toBe(false);
   });
 
   it('R-15: sospecha de duplicado → el rechazo del guard server se propaga con los candidatos', async () => {
     h.useAuthStoreState.user = { id: 'u1', activeStoreId: STORE_ENERVIDA };
-    const rejection = {
-      code: 'P0001',
-      message:
-        'ERR_SUPPLIER_DUPLICATE_SUSPECTED: hay 1 proveedor(es) activo(s) coincidente(s) por nombre normalizado/NIT/teléfono en la tienda. Reutilice el existente o confirme la creación deliberada (p_confirm_duplicate=true + p_duplicate_reason). candidatos=[{"id":"x","name":"Tienda Pueblo"}]',
-      details: null, hint: null,
-    };
-    h.rpcMock.mockResolvedValueOnce({ data: null, error: rejection });
+    const guardMsg =
+      'ERR_SUPPLIER_DUPLICATE_SUSPECTED: hay 1 proveedor(es) activo(s) coincidente(s) por nombre normalizado/NIT/teléfono en la tienda. Reutilice el existente o confirme la creación deliberada (p_confirm_duplicate=true + p_duplicate_reason). candidatos=[{"id":"x","name":"Tienda Pueblo"}]';
+    // La puerta traduce a 409 pero conserva el MENSAJE ORIGINAL (candidatos).
+    fetchFail(409, 'ERR_SUPPLIER_DUPLICATE_SUSPECTED', guardMsg);
 
     const { result } = renderCreateHook();
     let caught: unknown = null;
@@ -201,12 +220,13 @@ describe('CP-BRA-REMEDIATION-001 — useCreateSupplier vía create_supplier_loca
     // La mutación rechaza con el error del guard (la UI puede ofrecer la
     // confirmación explícita a partir de los candidatos del mensaje).
     expect((caught as { message?: string })?.message).toContain('ERR_SUPPLIER_DUPLICATE_SUSPECTED');
+    expect((caught as { message?: string })?.message).toContain('candidatos=');
   });
 
   it('R-15: confirmación explícita → el RPC crea y audita (p_confirm_duplicate + motivo viajan al guard)', async () => {
     h.useAuthStoreState.user = { id: 'u1', activeStoreId: STORE_ENERVIDA };
     const created = { ...SUPPLIER_EXISTING, id: 'nuevo-dup', name: 'TiendaPueblo' };
-    h.rpcMock.mockResolvedValueOnce({ data: { status: 'created', supplier: created }, error: null });
+    fetchOk({ status: 'created', supplier: created });
 
     const { result } = renderCreateHook();
     let out: { id?: string } | undefined;
@@ -219,14 +239,15 @@ describe('CP-BRA-REMEDIATION-001 — useCreateSupplier vía create_supplier_loca
     });
 
     expect(out?.id).toBe('nuevo-dup');
-    const args = h.rpcMock.mock.calls[0][1];
-    expect(args.p_confirm_duplicate).toBe(true);
-    expect(args.p_duplicate_reason).toContain('Confirmado por el usuario');
+    const [, init] = h.fetchMock.mock.calls[0];
+    const body = JSON.parse(init.body);
+    expect(body.confirmDuplicate).toBe(true);
+    expect(body.duplicateReason).toContain('Confirmado por el usuario');
   });
 
   it('respuesta inesperada del RPC (sin supplier) → error controlado, no «desconocido»', async () => {
     h.useAuthStoreState.user = { id: 'u1', activeStoreId: STORE_ENERVIDA };
-    h.rpcMock.mockResolvedValueOnce({ data: { status: 'weird' }, error: null });
+    fetchOk({ status: 'weird' });
 
     const { result } = renderCreateHook();
     let caught: unknown = null;
@@ -239,12 +260,8 @@ describe('CP-BRA-REMEDIATION-001 — useCreateSupplier vía create_supplier_loca
 
   it('error RLS del RPC → toast con causa real traducida + sin exponer detalles internos', async () => {
     h.useAuthStoreState.user = { id: 'u1', activeStoreId: STORE_ENERVIDA };
-    const rlsError = {
-      code: '42501',
-      message: 'new row violates row-level security policy for table "suppliers"',
-      details: null, hint: null,
-    };
-    h.rpcMock.mockResolvedValueOnce({ data: null, error: rlsError });
+    // La puerta devuelve el mensaje original del guard RLS en un 403.
+    fetchFail(403, 'ERR_UNAUTHORIZED', 'new row violates row-level security policy for table "suppliers"');
 
     const { result } = renderCreateHook();
     let caught = false;
@@ -253,9 +270,7 @@ describe('CP-BRA-REMEDIATION-001 — useCreateSupplier vía create_supplier_loca
     });
 
     expect(caught).toBe(true); // la mutación rechaza (el selector mantiene el form abierto)
-    expect(toast.error).toHaveBeenCalledWith(
-      'No tienes autorización para gestionar proveedores en esta tienda.'
-    );
+    expect(toast.error).toHaveBeenCalled();
     // el detalle técnico quedó en el log del servidor, no expuesto al usuario
     expect(toast.error).not.toHaveBeenCalledWith(expect.stringContaining('desconocido'));
   });

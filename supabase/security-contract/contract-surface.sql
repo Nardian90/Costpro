@@ -1,7 +1,7 @@
 -- =====================================================================
 -- GENERATED FILE — DO NOT EDIT BY HAND
 -- Generator : scripts/export-contract-surface.cjs
--- Captured  : 2026-12-02T20:09:19.737Z
+-- Captured  : 2026-12-08T15:55:45.738Z
 -- Project   : wthkddeleylijmonclxg
 -- Functions : 236 (SECURITY DEFINER write functions, public schema)
 -- Source    : same census query as scripts/security-contract-test.cjs (LIVE)
@@ -22427,7 +22427,7 @@ DECLARE
 BEGIN
   -- WHO (1): autenticación (PT014)
   IF v_actor IS NULL THEN
-    RAISE EXCEPTION 'ERR_UNAUTHENTICATED' USING ERRCODE = 'PT014';
+    RAISE EXCEPTION 'ERR_UNAUTHENTICATED';
   END IF;
 
   -- WHICH STORE + WHEN: fila bajo lock; la tienda se lee DE LA TRANSACCIÓN
@@ -22460,7 +22460,7 @@ BEGIN
   -- MOTIVO (PT013): obligatorio 1..500 tras btrim
   v_reason := btrim(COALESCE(p_reason, ''));
   IF v_reason = '' THEN
-    RAISE EXCEPTION 'ERR_REASON_REQUIRED' USING ERRCODE = 'PT013';
+    RAISE EXCEPTION 'ERR_REASON_REQUIRED';
   END IF;
   IF char_length(v_reason) > 500 THEN
     RAISE EXCEPTION 'ERR_REASON_INVALID: max 500 caracteres';
@@ -22506,8 +22506,7 @@ BEGIN
     FROM public.payment_transactions
     WHERE transaction_id = p_transaction_id;
   IF v_paid_total > v_new_total + 0.01 THEN
-    RAISE EXCEPTION 'ERR_TOTAL_BELOW_PAYMENTS: new_total=% < paid=%', v_new_total, v_paid_total
-      USING ERRCODE = 'PT002';
+    RAISE EXCEPTION 'ERR_TOTAL_BELOW_PAYMENTS: new_total=% < paid=%', v_new_total, v_paid_total;
   END IF;
 
   -- NO-OP auditado: nada que mutar
@@ -23311,7 +23310,7 @@ BEGIN
 END $function$
 
 
--- @contract-function name=void_transaction args="p_transaction_id uuid, p_reason text, p_operation_date timestamp with time zone, p_user_id uuid" owner=postgres proacl={postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}
+-- @contract-function name=void_transaction args="p_transaction_id uuid, p_reason text, p_operation_date timestamp with time zone, p_user_id uuid" owner=postgres proacl={postgres=X/postgres,service_role=X/postgres}
 CREATE OR REPLACE FUNCTION public.void_transaction(p_transaction_id uuid, p_reason text, p_operation_date timestamp with time zone DEFAULT now(), p_user_id uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -23343,13 +23342,15 @@ BEGIN
     RAISE EXCEPTION 'ERR_INVALID_TRANSITION: void_transaction (POS undo) solo permite completed (status=%)', v_tx.status;
   END IF;
 
-  -- W9.5 B-8 (MODELO C, Nivel 1 POS Undo): politica normativa UNICA
-  -- can_pos_undo_transaction: venta propia + ventana server-side 30s
-  -- + estado completed + rol operativo POS (membership por tienda o
-  -- admin global). Identidad SIEMPRE auth.uid() para no-service_role;
-  -- p_user_id del cliente no puede convertirse en actor.
+  -- B-8 POLICY C (2026-12-07): politica normativa UNICA
+  -- can_pos_undo_transaction: venta propia + ventana server-side de
+  -- 5 minutos (300 s) + estado completed + rol operativo POS (membership
+  -- por tienda o admin global). Identidad SIEMPRE auth.uid() para
+  -- no-service_role; p_user_id del cliente no puede convertirse en actor
+  -- (bajo service_role solo lo inyecta la ruta server-side /api/pos/undo
+  -- desde la sesión autenticada).
   IF NOT public.can_pos_undo_transaction(p_transaction_id, v_caller_uid) THEN
-    RAISE EXCEPTION 'ERR_UNAUTHORIZED: POS undo requiere venta propia, dentro de la ventana de 30s y rol operativo POS en la tienda';
+    RAISE EXCEPTION 'ERR_UNAUTHORIZED: POS undo requiere venta propia, dentro de la ventana de 5 minutos y rol operativo POS en la tienda';
   END IF;
 
   UPDATE public.transactions

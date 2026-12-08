@@ -1,0 +1,39 @@
+{
+  "fecha": "2026-12-08T15:56:03.877Z",
+  "proyecto": "wthkddeleylijmonclxg",
+  "mecanismo": "owner_authorized_management_api (CP-INFRA-019, §11g)",
+  "autorizacion": "expresa del propietario (encargo 08/12/2026 §4)",
+  "ledger_filas_95_96": [
+    {
+      "id": 95,
+      "version": "20261208000000",
+      "file": "supabase/migrations/20261208000000_pilot009_grant_tax_configurations_adjuster.sql",
+      "sha256": "4d7364dc3cb6097276c1fc4abd0542318d7816588826c9476f55458e11a8bdbe",
+      "applied_at": "2026-12-08 15:55:19.024294+00",
+      "mechanism": "owner_authorized_management_api (§11g)",
+      "evidence": "audit-evidence/ADNEGOCIO-ARCH-INVENTORY-PILOT-009/prod-apply/",
+      "applied_by": "owner",
+      "status": "applied",
+      "notes": "PILOT-009 reejecución — autorización expresa del propietario (encargo 08/12/2026 §4)"
+    },
+    {
+      "id": 96,
+      "version": "20261208000100",
+      "file": "supabase/migrations/20261208000100_pilot009_update_transaction_taxes_errcodes.sql",
+      "sha256": "03de30faa53ed16dce29642ad2675df91d73ffc95ed593d7bb3de6746336cc95",
+      "applied_at": "2026-12-08 15:55:24.854746+00",
+      "mechanism": "owner_authorized_management_api (§11g)",
+      "evidence": "audit-evidence/ADNEGOCIO-ARCH-INVENTORY-PILOT-009/prod-apply/",
+      "applied_by": "owner",
+      "status": "applied",
+      "notes": "PILOT-009 reejecución — autorización expresa del propietario (encargo 08/12/2026 §4)"
+    }
+  ],
+  "grant_efectivo": {
+    "grant_select": true
+  },
+  "cuerpo_update_transaction_taxes": {
+    "tiene_ptxxx": false,
+    "acl": "{costpro_transaction_adjuster=X/costpro_transaction_adjuster,authenticated=X/costpro_transaction_adjuster,service_role=X/costpro_transaction_adjuster}"
+  }
+}

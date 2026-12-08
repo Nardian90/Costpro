@@ -177,7 +177,11 @@ jobs:
             # auditoría server-side — riesgo CRITICAL transversal).
             # B-8 POLICY C (ADNEGOCIO-SEC-B8-VOID-POLICY-C): política diferenciada
             # de anulación/reversión de ventas (POS Undo 300 s server-side + ACL).
-            FILTER='health-api|isolated-db-sentinel|auth.spec.ts|data-hygiene-probe|isolation-proof|inventory.spec.ts|pos-checkout|inventory-integrity|fc-template-picker|cpfin-reconciliation-tab|fin011-financial-cycle|catalog-write-gateway|warehouse-material-request|roles-gateway|b8-void-policy'
+            # PILOT-009 (ADNEGOCIO-ARCH-INVENTORY-PILOT-009): puertas de datos de
+            # Transferencias (cancelación + fecha operativa), Maestro de Partes
+            # (9 escrituras, delete con service_role verificado) y POS post-venta
+            # (corrección tributaria) — las 13 escrituras retiradas del navegador.
+            FILTER='health-api|isolated-db-sentinel|auth.spec.ts|data-hygiene-probe|isolation-proof|inventory.spec.ts|pos-checkout|inventory-integrity|fc-template-picker|cpfin-reconciliation-tab|fin011-financial-cycle|catalog-write-gateway|warehouse-material-request|roles-gateway|b8-void-policy|parties-gateway|transaction-taxes|transfers-flow'
           fi
           echo "Filtro: $FILTER"
           bunx playwright test --project=core --reporter=line,json --retries=0 "$FILTER"

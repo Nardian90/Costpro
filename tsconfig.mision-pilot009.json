@@ -1,0 +1,25 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "src/app/api/parties/**/*.ts",
+    "src/app/api/transactions/**/*.ts",
+    "src/app/api/transfers/[transferId]/cancel/route.ts",
+    "src/app/api/transfers/[transferId]/confirm/route.ts",
+    "src/app/api/transfers/route.ts",
+    "src/components/views/terminal/views/sales/TransactionDetailsModal.tsx",
+    "src/components/views/terminal/views/transfers/CreateTransferModal.tsx",
+    "src/components/views/terminal/views/transfers/TransferDetailsModal.tsx",
+    "src/hooks/api/useClassifier.ts",
+    "src/hooks/api/useSuppliers.ts",
+    "src/hooks/api/useTransfers.ts",
+    "src/server/parties/**/*.ts",
+    "src/services/store-api-client.ts",
+    "src/services/transfer-service.ts",
+    "src/__tests__/api/transfers-gateway-routes.test.ts",
+    "src/__tests__/api/parties-gateway-routes.test.ts",
+    "src/__tests__/api/transaction-taxes-route.test.ts"
+  ]
+}

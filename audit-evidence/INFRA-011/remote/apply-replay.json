@@ -2,47 +2,47 @@
   "modo": "--apply-replay",
   "transporte": "api",
   "ref": "lguovmvrozxgssupkwpf",
-  "inicio": "2026-12-07T03:34:09.582Z",
+  "inicio": "2026-12-08T15:49:06.195Z",
   "pasos": [
     {
       "nombre": "guard-identidad-replay",
       "ok": true,
       "detalle": "identidad validada (centinela diferido al final del replay: desviación documentada)",
-      "ts": "2026-12-07T03:34:09.583Z"
+      "ts": "2026-12-08T15:49:06.196Z"
     },
     {
       "nombre": "tabla-estado-replay",
       "ok": true,
       "detalle": "e2e_infra.e2e_migrations_replay_state (IF NOT EXISTS)",
-      "ts": "2026-12-07T03:34:15.193Z"
+      "ts": "2026-12-08T15:49:12.253Z"
     },
     {
       "nombre": "baseline-ya-aplicado",
       "ok": true,
       "detalle": "sha coincide — reanudación",
-      "ts": "2026-12-07T03:34:17.255Z"
+      "ts": "2026-12-08T15:49:14.341Z"
     },
     {
       "nombre": "replay-completo",
       "ok": true,
-      "detalle": "baseline OK + tramo: 4 aplicadas en esta corrida + 245 reanudadas = 249/249",
-      "ts": "2026-12-07T03:34:33.743Z"
+      "detalle": "baseline OK + tramo: 1 aplicadas en esta corrida + 251 reanudadas = 252/252",
+      "ts": "2026-12-08T15:49:18.411Z"
     },
     {
       "nombre": "centinela-rest-instalado",
       "ok": true,
       "detalle": "HTTP 200 — public.e2e_is_isolated_db() === true",
-      "ts": "2026-12-07T03:34:37.014Z"
+      "ts": "2026-12-08T15:49:21.391Z"
     },
     {
       "nombre": "guard-normal-final",
       "ok": true,
       "detalle": "estado final: guard normal acepta el destino",
-      "ts": "2026-12-07T03:34:37.862Z"
+      "ts": "2026-12-08T15:49:22.237Z"
     }
   ],
-  "manifest_sha256": "d5f1b1ffe2d5e3073fe42dd63c8d838a0965607c025f6c21fa08083297589278",
-  "manifest_total_tramo": 249,
-  "aplicadas_esta_corrida": 4,
-  "omitidas_reanudacion": 245
+  "manifest_sha256": "f74747863b28cdb02a29087f151f829d8aa0ecb67f5396034e6d490fa0021aca",
+  "manifest_total_tramo": 252,
+  "aplicadas_esta_corrida": 1,
+  "omitidas_reanudacion": 251
 }

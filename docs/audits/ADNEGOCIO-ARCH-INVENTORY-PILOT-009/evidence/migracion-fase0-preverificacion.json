@@ -1,0 +1,23 @@
+{
+  "fecha": "2026-12-08T13:15:46.628Z",
+  "fase": 0,
+  "proyecto": "lguovmvrozxgssupkwpf",
+  "privilegio_antes": [
+    {
+      "tiene_select": true
+    }
+  ],
+  "funcion": [
+    {
+      "proname": "update_transaction_taxes",
+      "secdef": true,
+      "owner": "costpro_transaction_adjuster"
+    }
+  ],
+  "grants_rol": [
+    {
+      "grantee": "costpro_transaction_adjuster",
+      "privs": "SELECT"
+    }
+  ]
+}

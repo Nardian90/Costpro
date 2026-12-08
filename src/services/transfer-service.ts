@@ -3,13 +3,28 @@ import { uuidRegex } from '@/validation/schemas';
 import { supabase } from '@/lib/supabaseClient';
 import { Transfer, Store, TransferItem, TransferStatus } from '@/types';
 import { validateRPCResponse, validateRPCArrayResponse } from '@/lib/rpc-validator';
+import { authHeaders } from '@/services/store-api-client';
 import {
   transferWithDetailsSchema,
   storeSchema,
-  getTransferableStoresParamsSchema,
-  createTransferParamsSchema,
-  confirmTransferParamsSchema
+  getTransferableStoresParamsSchema
 } from '@/validation/schemas';
+
+/**
+ * PILOT-009 (Línea A — 2026-12-08): las ESCRITURAS (crear/confirmar/cancelar)
+ * ya NO llaman RPC de Supabase desde el navegador: usan las puertas
+ * server-side /api/transfers/** (withAuth + CSRF + rate limit + contratos
+ * Zod + actor SIEMPRE de la sesión). Las LECTURAS (RLS) permanecen directas.
+ * La cola offline (useSyncContext → /api/sync/batch) no cambia.
+ */
+
+/** Lanza el error del servidor con el mensaje que lleva el código ERR_* (la
+ * UI detecta ERR_BACKDATED_DOCUMENT y otros para ofrecer mensajes accionables). */
+async function throwApiError(res: Response, fallback: string): Promise<never> {
+  const body = await res.json().catch(() => null);
+  const message = (body && (body.error || body.message)) || fallback;
+  throw new Error(typeof message === 'string' ? message : fallback);
+}
 
 export interface TransfersPage {
   transfers: Transfer[];
@@ -113,43 +128,60 @@ export const transferService = {
     notes?: string;
     operationDate?: string;
   }) {
-    const params = createTransferParamsSchema.parse({
-      p_origin_store_id: rawParams.origin_store_id,
-      p_destination_store_id: rawParams.destination_store_id,
-      p_items: rawParams.items,
-      p_notes: rawParams.notes || null,
-      p_operation_date: rawParams.operationDate,
+    // PILOT-009: puerta única POST /api/transfers — contrato validado en
+    // servidor (Zod), autorización canViewStore (espejo de has_store_access_as),
+    // defensa temporal + gate BD validate_operation_date dentro de la RPC.
+    // El actor lo aporta la sesión (Authorization Bearer), no el body.
+    const res = await fetch('/api/transfers', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        origin_store_id: rawParams.origin_store_id,
+        destination_store_id: rawParams.destination_store_id,
+        items: rawParams.items.map(i => ({
+          product_id: i.product_id as string,
+          quantity: Number(i.quantity ?? 0),
+          unit_cost: Number(i.unit_cost ?? 0),
+        })),
+        notes: rawParams.notes || undefined,
+        operation_date: rawParams.operationDate || undefined,
+      }),
     });
-    const { data, error } = await supabase.rpc('create_transfer', params);
-    if (error) throw error;
-    return data;
+    if (!res.ok) await throwApiError(res, 'Error al crear la transferencia');
+    return await res.json();
   },
 
-  async confirmTransfer(transferId: string, userId: string, operationDate?: string) {
-    const params = confirmTransferParamsSchema.parse({
-      p_transfer_id: transferId,
-      p_user_id: userId,
-      p_operation_date: operationDate,
+  async confirmTransfer(transferId: string, _legacyUserId?: string, operationDate?: string) {
+    // PILOT-009: puerta única POST /api/transfers/{id}/confirm. El parámetro
+    // histórico userId se IGNORA (actor = sesión); se conserva en la firma por
+    // compatibilidad con los consumidores existentes.
+    const res = await fetch(`/api/transfers/${transferId}/confirm`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(operationDate ? { operation_date: operationDate } : {}),
     });
-    const { data, error } = await supabase.rpc('confirm_transfer', params);
-    if (error) throw error;
+    if (!res.ok) await throwApiError(res, 'Error al confirmar la transferencia');
+    const data = await res.json();
     if (data?.status === 'error') {
       throw new Error(data.message || 'Error al confirmar la transferencia');
     }
     return data;
   },
 
-  // CP-INV-008 (2026-10-21): el comentario «stubs pendientes de cablear» era
-  // OBSOLETO — cancelTransfer ya está implementado contra la RPC cancel_transfer
-  // (mismo patrón Zod que el resto del servicio). No queda ningún stub aquí.
+  // CP-INV-008 (2026-10-21): cancelTransfer implementado contra la RPC
+  // cancel_transfer. PILOT-009: ahora por la puerta server-side — el actor
+  // es la sesión y el motivo es opcional (la RPC audita transfer_cancelled).
 
-  async cancelTransfer(transferId: string, userId: string) {
-    const params = z.object({
-      p_transfer_id: z.string().regex(uuidRegex),
-      p_user_id: z.string().regex(uuidRegex),
-    }).parse({ p_transfer_id: transferId, p_user_id: userId });
-    const { data, error } = await supabase.rpc('cancel_transfer', params);
-    if (error) throw error;
+  async cancelTransfer(transferId: string, _legacyUserId?: string, reason?: string) {
+    // PILOT-009: puerta única POST /api/transfers/{id}/cancel. El parámetro
+    // histórico userId se IGNORA (actor = sesión).
+    const res = await fetch(`/api/transfers/${transferId}/cancel`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(reason ? { reason } : {}),
+    });
+    if (!res.ok) await throwApiError(res, 'Error al cancelar la transferencia');
+    const data = await res.json();
     if (data?.status === 'error') throw new Error(data.message || 'Error al cancelar');
     return data;
   },

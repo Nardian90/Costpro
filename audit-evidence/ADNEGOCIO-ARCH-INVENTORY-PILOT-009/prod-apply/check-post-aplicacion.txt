@@ -1,0 +1,19 @@
+
+═══ PRE-VERIFICACIÓN (producción, solo lectura) ═══
+OK   ledger 20261208000000: YA REGISTRADA (id=95, applied) — se saltará
+OK   ledger 20261208000100: YA REGISTRADA (id=96, applied) — se saltará
+OK   GRANT SELECT tax_configurations → costpro_transaction_adjuster: PRESENTE (coincide con lo que versiona la migración 20261208000000)
+🚨 cuerpo vivo contiene ERRCODE PTxxx (estado pre-corrección): NO (¿ya corregido?)
+OK   equivalencia base: cuerpo vivo ≡ definición nueva + 3 cláusulas ERRCODE (retirando solo ERRCODE, idénticos): SÍ — base exacta confirmada
+
+[--check] Solo lectura — post-verificación de marcas:
+
+═══ POST-VERIFICACIÓN (privilegios y cuerpos EFECTIVOS) ═══
+OK   20261208000000 · grant_select_tax_config_ajuster: PASS
+OK   20261208000100 · cuerpo_sin_ptxxx: PASS
+OK   20261208000100 · mensajes_intactos: PASS
+OK   20261208000100 · actor_app_actor_uid: PASS
+OK   20261208000100 · acl_espejo: PASS
+   privilegios efectivos adjuster sobre tax_configurations: SELECT
+
+✅ CHECK COMPLETO (sin escrituras).
