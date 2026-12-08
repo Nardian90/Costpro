@@ -63,6 +63,23 @@ function checkConsistency(reg) {
 
 // ---------------------------------------------------------------- sondas (solo lectura)
 const probes = {
+  "R-07": () => {
+    // SOLVED 2026-12-08 (identidad canónica de factura). Regresión = la
+    // migración con la identidad normalizada desaparece de main o la clave
+    // deja de ser IMMUTABLE (índice funcional roto).
+    const dir = path.join(REPO, "supabase/migrations");
+    let identity = false, immutable = false;
+    try {
+      for (const f of readdirSync(dir)) {
+        if (!f.endsWith(".sql")) continue;
+        const c = read(path.join(dir, f));
+        if (!c) continue;
+        if (/idx_receipts_store_invoice_normalized/.test(c) && /normalize_invoice_key/.test(c)) identity = true;
+        if (/CREATE\s+OR\s+REPLACE\s+FUNCTION\s+(public\.)?normalize_invoice_key[\s\S]{0,200}IMMUTABLE/i.test(c)) immutable = true;
+      }
+    } catch { /* ignore */ }
+    return { open: !(identity && immutable), note: `identidad canónica de factura: índice normalizado=${identity}; función IMMUTABLE=${immutable} (ambas true = riesgo cerrado)` };
+  },
   "R-30": () => {
     const vit = read(path.join(REPO, "vitest.config.ts")) ?? "";
     const doc = read(path.join(REPO, "docs/branch-protection.md")) ?? "";

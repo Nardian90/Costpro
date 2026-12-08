@@ -145,16 +145,18 @@
       "rule": "PUR-002",
       "severity": "ALTO",
       "klass": "AUTO",
-      "status": "OPEN",
+      "status": "SOLVED",
       "priority": "P2",
       "owner": "agente-diario",
       "last_action": "2026-12-08",
       "evidence": [
         "20260124:117-125 (identidad 'supplier | invoice' — RETIRADA del riel vigente)",
         "20260807000014 B1: UNIQUE idx_receipts_store_reference_doc (store_id, reference_doc)",
-        "ERR_INVOICE_DUPLICATE con btrim en 20261027180000 y emision vigente 20261128120000"
+        "ERR_INVOICE_DUPLICATE con btrim en 20261027180000 y emision vigente 20261128120000",
+        "20261208120000_receipts_invoice_normalized_identity.sql: normalize_invoice_key IMMUTABLE PARALLEL SAFE + idx_receipts_store_invoice_normalized (store_id, clave normalizada) con guard fail-closed ERR_INVOICE_NORMALIZED_CONFLICTS",
+        "sonda R-07 verde 2026-12-08 (risk-scan.mjs)"
       ],
-      "note": "Reconciliado 2026-12-08: el anchor 20260124:117-125 ya no describe el riel vigente (la identidad 'supplier | invoice' fue retirada por el hardening v2.23.0; el dedup actual es por número de factura por tienda con UNIQUE en BD). Gap restante: sin normalización de grafías (mayúsculas/espacios internos) — el UNIQUE exacto y el pre-check btrim no igualan 'F-100' vs 'f-100'. Fix del ciclo diario 2026-12-08 en curso."
+      "note": "SOLVED con la fusión del PR del ciclo 2026-12-08: identidad de factura normalizada en la capa de datos (cubre todos los writers de receipts sin tocar RPCs vivas — PUR-001 intacta). VERIFIED tras aplicación §11g en producción (canal gobernado o misión dedicada). El pre-check amigable ERR_INVOICE_DUPLICATE (btrim exacto) sigue siendo la primera línea."
     },
     {
       "id": "R-08",
