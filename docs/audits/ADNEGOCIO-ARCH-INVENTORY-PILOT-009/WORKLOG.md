@@ -109,3 +109,22 @@ Bitácora detallada de la ejecución. Estado, evidencia y decisiones por línea.
   **206/206 PASS** + data-hygiene-guard **PASS net delta = 0**.
 - Build local no ejecutable en sandbox (OOM 4GB) → certificación en CI del PR.
 - `.env` principal restaurado; PM2 health 200.
+
+## Cierre — 2026-12-08 (sesión 2)
+
+- **PR #1808** fusionado en `main` → merge SHA **`b905228177707ac8f949f464699ce642fb0688ba`**
+  (head final `f28c514c9` con todos los checks SUCCESS contra el SHA exacto;
+  2 correcciones intermedias: tipos NextRequest en tests, escritor declarado
+  en writers.manifest, contrato R-15 actualizado a la puerta).
+- **Post-merge:** 8/8 checks SUCCESS · **Vercel Production READY** para
+  `b9052281` · health productivo 200 · **12 rutas nuevas 401 fail-closed**
+  verificación sin mutación de datos.
+- **Producción:** migraciones filas **95/96** aplicadas por canal gobernado
+  CP-INFRA-019 (§11g) con pre/post-verificación; privilegios efectivos OK.
+- **Métricas finales:** 310→297 puntos AST (−13 exacto) · allowlist 400→387 ·
+  0/13 escrituras directas restantes en alcance · E2E 206/206 + net-zero.
+- **Deuda que pasa a PILOT-010** (sin tocar en esta misión): Recepciones
+  FIX-04 · Plantillas de Fichas de Costo · useUserPreferences · report-service
+  · deuda menor + **147 ERRCODE PTxxx transversales** (misión dedicada).
+
+**DICTAMEN: PILOT-009 COMPLETADO — fusionado, certificado y liberado en producción.**
