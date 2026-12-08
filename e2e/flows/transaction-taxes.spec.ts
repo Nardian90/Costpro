@@ -28,6 +28,8 @@ import {
 let adminToken: string;
 let adminId: string;
 let clerkToken: string;
+let clerkId: string;
+let membershipCreadaPorSpec = false;
 let store: { id: string; name: string; slug: string };
 let storeB: { id: string; name: string; slug: string };
 let product: { id: string; name: string };
@@ -68,9 +70,16 @@ test.beforeAll(async () => {
   adminId = admin.userId;
   const clerk = await signIn(CLERK_EMAIL, CLERK_PASS);
   clerkToken = clerk.token;
+  clerkId = clerk.userId;
 });
 
 test.afterAll(async ({ request }: { request: APIRequestContext }) => {
+  // Limpieza de la membresía clerk SOLO si este spec la creó (net-zero y sin
+  // tocar la membresía del piloto A que provisiona el run-env).
+  if (membershipCreadaPorSpec && clerkId && store?.id) {
+    await sb.delete('user_store_memberships', `user_id=eq.${clerkId}&store_id=eq.${store.id}`).catch(() => {});
+    membershipCreadaPorSpec = false;
+  }
   if (store?.id) {
     await cleanupProducts(store.id, product ? [product.id] : []).catch(() => {});
     if (taxId) await sb.delete('tax_configurations', `id=eq.${taxId}`).catch(() => {});
@@ -94,6 +103,26 @@ test.describe('PILOT-009 — Corrección tributaria por la puerta server-side', 
       is_active: true, store_id: store.id,
     }])) as any[];
     taxId = String(tax.id);
+
+    // FIX CI (hallazgo sesión 2): el run-env provisiona la membresía clerk
+    // SOLO en el piloto A (run-env.ts paso 5), pero el alternador A/B de
+    // createTestStore es POR WORKER — con varios workers (CI) TX9 puede caer
+    // en el piloto B, donde el clerk NO es miembro: RLS oculta la venta y
+    // TAX-002 recibe 404 ERR_TRANSACTION_NOT_FOUND en lugar del 403 POR ROL
+    // que el test debe demostrar. Se GARANTIZA la membresía clerk (rol NO de
+    // gestión) en la tienda del run, SOLO si falta (si TX9 cayó en el piloto
+    // A la membresía ya existe y no se toca). La limpieza en afterAll solo
+    // ocurre si este spec la insertó.
+    const existing = (await sb.select(
+      'user_store_memberships',
+      `user_id=eq.${clerkId}&store_id=eq.${store.id}&select=id`,
+    )) as any[];
+    if (!existing.length) {
+      await sb.insert('user_store_memberships', [{
+        user_id: clerkId, store_id: store.id, role: 'clerk', status: 'active',
+      }]);
+      membershipCreadaPorSpec = true;
+    }
   });
 
   test('E2E-TAX-001 (P0) ajuste autorizado → recálculo server-side + auditoría con actor real', async ({ request }: { request: APIRequestContext }) => {
