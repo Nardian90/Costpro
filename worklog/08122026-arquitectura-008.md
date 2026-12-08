@@ -387,3 +387,29 @@
 | PR fusionado con checks del SHA exacto | ✅ #1808 → b9052281 |
 | Vercel Production READY (SHA exacto) + rutas verificadas | ✅ |
 | PILOT-010 no iniciado / B-8 no reabierto / sin trabajo en main | ✅ |
+
+### 2026-12-08 (sesión 2 — HALLAZGO E2E CI: TAX-002 determinista por paridad del alternador + FIX)
+
+- **Síntoma:** los runs E2E del CI sobre la rama (206 tests, filtro ampliado)
+  fallaban 5/5 en `E2E-TAX-002` (clerk → esperaba 403, recibía 404
+  `ERR_TRANSACTION_NOT_FOUND`), mientras la misma suite pasaba 7/7 localmente
+  (Lote 4) y en la sesión 1.
+- **Diagnóstico (evidencia download/p009-perdida/09):** la puerta
+  `/api/transactions/[id]/taxes` lee la fila con el JWT de la SESIÓN (RLS
+  activa, segunda barrera) — comportamiento CORRECTO: si el actor no puede ver
+  la venta, responde 404. La RLS `transactions_select_rls` exige membresía
+  activa. El run-env provisiona la membresía clerk **SOLO en el piloto A**
+  (run-env.ts paso 5), y el alternador A/B de `createTestStore` es **POR
+  WORKER**: con los 4 workers del CI, TX9 cayó en el piloto B (clerk sin
+  membresía → RLS oculta → 404); en el sandbox local (1 worker) la paridad
+  puso TX9 en A → 403. Determinista por topología de workers, no colisión ni
+  defecto de la puerta. Problema de paridad ya conocido del proyecto
+  (PILOT-003, "desplazamiento de paridad rompe specs posteriores").
+- **FIX (en el spec, no en producción):** `transaction-taxes.spec.ts`
+  garantiza la membresía clerk (rol NO de gestión) en la tienda del run,
+  insertándola vía service-role SOLO si falta (si TX9 cayó en el piloto A no
+  se toca la membresía del run-env) y eliminándola en afterAll SOLO si el
+  spec la insertó (net-zero, sin interferir specs paralelos). TAX-002 vuelve
+  a probar su semántica exacta: 403 POR ROL con el clerk VIENDO la venta.
+- **Verificación:** suite re-ejecutada local contra BD aislada: **7/7 PASS +
+  net-zero**. El CI del PR de cierre (4 workers) valida ambas paridades.
