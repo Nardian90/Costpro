@@ -187,3 +187,22 @@
   carrera 403) + useSuppliers-proveedores-001 actualizada al fetch **15/15**
   + clientes-proveedores-view de regresión OK → **56/56**. tsc 0 · eslint 0.
 - **COMMIT + PUSH checkpoint B.**
+
+### 2026-12-08 (sesión 1 — LÍNEA C COMPLETADA)
+- `PATCH /api/transactions/[id]/taxes` CREADO: JWT de la sesión (la RPC
+  update_transaction_taxes resuelve v_actor := auth.uid() SIN fallback
+  service_role); contrato `.strict()` mínimo (appliedTaxIds + reason 1..500;
+  identidad/tienda/importes forjados → 400); espejo canManageStore sobre la
+  tienda DE LA FILA (BOLA: manager de otra tienda → 403 sin tocar la RPC);
+  estados pending/completed (voided → 422); traducción de códigos estables
+  (ERR_TRANSACTION_NOT_FOUND/ERR_UNAUTHORIZED/ERR_TRANSACTION_STATE/
+  ERR_REASON_*/ERR_APPLIED_TAX_INVALID/ERR_TOTAL_BELOW_PAYMENTS PT002).
+  Semántica contable INTACTA (recálculo desde tax_configurations, invariante
+  de pagos, NO-OP auditado — todo vive en la RPC). B-8 INTOCABLE.
+- `TransactionDetailsModal` migrado (fetch a la puerta con authHeaders);
+  lectura SC-2-12 de configuración de tienda intacta (RLS).
+- Tests: transaction-taxes-route **12/12** (actor sesión, admin global,
+  clerk 403, BOLA cross-store, voided 422, forja 400, motivo vacío 400,
+  no-UUID 400, PT002 422, impuesto invisible 400, carrera 403) +
+  regresión modal 5/5 + recibo térmico 22/22 → **39/39**. tsc 0 · eslint 0.
+- **COMMIT + PUSH checkpoint C.**

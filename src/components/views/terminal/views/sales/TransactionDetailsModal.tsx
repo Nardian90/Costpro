@@ -14,6 +14,8 @@ import { useTaxes } from '@/hooks/api/useTaxes';
 import { useSalePayments } from '@/hooks/api/useTransactions';
 import { useAuthStore } from '@/store';
 import { supabase } from '@/lib/supabaseClient';
+// PILOT-009 (Línea C): la corrección tributaria sale por la puerta server-side.
+import { authHeaders } from '@/services/store-api-client';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, ShieldAlert, DollarSign, ArrowLeftRight, Banknote, Printer, FileDown, Loader2, Settings } from 'lucide-react';
@@ -275,16 +277,26 @@ export function TransactionDetailsModal({ isOpen, onClose, transaction, items, i
     const toastId = toast.loading('Actualizando impuestos...');
     setIsSavingTaxes(true);
     try {
-      // H0-R §9.4: firma endurecida — solo ids (propuesta) + motivo; el servidor
-      // valida contra tax_configurations, recalcula tax_amount/total_amount e
-      // impone la invariante de pagos (PT002) + auditoría completa
-      const { error } = await supabase.rpc('update_transaction_taxes', {
-        p_transaction_id: transaction.id,
-        p_applied_taxes: draftTaxes.map(t => ({ id: t.id })),
-        p_reason: reason,
+      // H0-R §9.4 + PILOT-009 (Línea C): la corrección tributaria pasa por la
+      // puerta server-side PATCH /api/transactions/[id]/taxes (JWT de la
+      // sesión — la RPC resuelve el actor con auth.uid(), sin fallback
+      // service_role). El servidor valida contra tax_configurations,
+      // recalcula tax_amount/total_amount, impone la invariante de pagos
+      // (PT002) y escribe la auditoría completa. Cero RPC directa del
+      // navegador; ningún importe/identidad viaja en el body (solo ids + motivo).
+      const res = await fetch(`/api/transactions/${transaction.id}/taxes`, {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          appliedTaxIds: draftTaxes.map(t => t.id),
+          reason,
+        }),
       });
 
-      if (error) throw error;
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => null);
+        throw new Error(errBody?.message || errBody?.error || 'Error al actualizar impuestos');
+      }
 
       toast.success('Impuestos actualizados correctamente', { id: toastId });
       queryClient.invalidateQueries({ queryKey: ['transactions'] });
