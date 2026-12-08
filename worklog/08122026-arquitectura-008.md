@@ -129,3 +129,27 @@
   migración versiona el SELECT de tax_configurations al adjuster; producción lo
   tiene manual. Pendiente demostración E2E del fallo.
 - Checkpoint 0 (este archivo + expediente) → push remoto de la rama.
+
+### 2026-12-08 (sesión 1 — LÍNEA A COMPLETADA)
+- `POST /api/transfers` extendido: `operation_date` opcional (defensa
+  `checkNotFutureOperationDate` tope HOY — misma que confirm — + propagación
+  `p_operation_date` al gate BD `validate_operation_date` versionado);
+  contrato `.strict()` (identidad forjada → 400); autorización alineada al
+  espejo EXACTO de la RPC (`canViewStore` ≡ `has_store_access_as`; antes
+  `canManageStore` excluía a warehouse — población real de la vista — y
+  divergía de la RPC certificada; el flujo duplicar también queda alineado);
+  mapeo 422 para ERR_FUTURE_DATED_DOCUMENT/ERR_BACKDATED_DOCUMENT.
+- `POST /api/transfers/[transferId]/cancel` CREADO: withAuth + CSRF + rate
+  limit + UUID path + lectura del registro (origen/estado) + espejo canViewStore(ORIGEN)
+  + pre-check PENDIENTE (409) + ejecución service_role con
+  `p_user_id = session.user.id` (nunca del body) + reason opcional ≤500.
+- `transfer-service.ts`: createTransfer/confirmTransfer/cancelTransfer →
+  fetch a las puertas (`authHeaders()`); firma compatible (userId legacy
+  ignorado); lecturas RLS intactas; cola offline intacta (`/api/sync/batch`).
+- `useTransfers.ts` + `TransferDetailsModal.tsx`: sin `userId` del navegador.
+- Tests: `src/__tests__/api/transfers-gateway-routes.test.ts` **18/18** (actor
+  de sesión, .strict() forja→400, 403 sin membresía destino/origen, 422 fecha
+  futura/inválida, propagación p_operation_date, warehouse habilitado, 404,
+  409 estado/carrera, 403 carrera membresía). tsc misión 0 · eslint 0 errors
+  (4 warnings preexistentes).
+- **COMMIT + PUSH checkpoint A.**

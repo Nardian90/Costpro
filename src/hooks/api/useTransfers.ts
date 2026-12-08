@@ -95,8 +95,11 @@ export function useCreateTransfer() {
 export function useConfirmTransfer() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ transferId, userId, operationDate }: { transferId: string; userId: string; operationDate?: string }) =>
-      transferService.confirmTransfer(transferId, userId, operationDate),
+    // PILOT-009: sin userId — el actor SIEMPRE es la sesión server-side
+    // (/api/transfers/{id}/confirm → p_user_id = session.user.id). El
+    // parámetro legacy se ignora si algún consumidor aún lo envía.
+    mutationFn: ({ transferId, userId: _legacyUserId, operationDate }: { transferId: string; userId?: string; operationDate?: string }) =>
+      transferService.confirmTransfer(transferId, _legacyUserId, operationDate),
     onSuccess: async () => {
       // PILOT-008: el evento lo escribe la RPC confirm_transfer (acción
       // transfer_confirmed con auth.uid()) — el insert del navegador estaba
@@ -113,8 +116,10 @@ export function useConfirmTransfer() {
 export function useCancelTransfer() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ transferId, userId }: { transferId: string; userId: string }) =>
-      transferService.cancelTransfer(transferId, userId),
+    // PILOT-009: sin userId — el actor SIEMPRE es la sesión server-side
+    // (/api/transfers/{id}/cancel → p_user_id = session.user.id).
+    mutationFn: ({ transferId, userId: _legacyUserId, reason }: { transferId: string; userId?: string; reason?: string }) =>
+      transferService.cancelTransfer(transferId, _legacyUserId, reason),
     onSuccess: async () => {
       // PILOT-008: el evento lo escribe la RPC cancel_transfer (acción
       // transfer_cancelled con motivo y auth.uid()) — duplicado eliminado.

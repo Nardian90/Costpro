@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "src/services/transfer-service.ts",
+    "src/hooks/api/useTransfers.ts",
+    "src/app/api/transfers/route.ts",
+    "src/app/api/transfers/[transferId]/confirm/route.ts",
+    "src/app/api/transfers/[transferId]/cancel/route.ts",
+    "src/components/views/terminal/views/transfers/TransferDetailsModal.tsx",
+    "src/components/views/terminal/views/transfers/CreateTransferModal.tsx",
+    "src/services/store-api-client.ts"
+  ]
+}
