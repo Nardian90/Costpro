@@ -139,8 +139,41 @@ const probes = {
     const missing = tables.filter((t) => !enabled.includes(t));
     return { open: missing.length > 0, note: `RLS habilitado: ${enabled.join(",") || "ninguna"}; sin RLS: ${missing.join(",") || "ninguna"}` };
   },
+  "R-10": () => {
+    // VERIFIED 2026-12-08 (PR #1742 incluía FASE 2 backend, no solo UI).
+    // Regresión = la puerta server-side desaparece de las migraciones o la
+    // lib de mapeo del error se elimina.
+    const lib = read(path.join(REPO, "src/lib/pos/transfer-identity.ts")) ?? "";
+    const libOk = /ERR_TRANSFER_IDENTITY_REQUIRED/.test(lib);
+    let gate = false;
+    try {
+      for (const f of readdirSync(path.join(REPO, "supabase/migrations"))) {
+        if (!f.endsWith(".sql")) continue;
+        const c = read(path.join(path.join(REPO, "supabase/migrations"), f));
+        if (c && /ERR_TRANSFER_IDENTITY_REQUIRED/.test(c)) { gate = true; break; }
+      }
+    } catch { /* ignore */ }
+    return { open: !(libOk && gate), note: `puerta server-side de identidad del pagador: migracion con ERR_TRANSFER_IDENTITY_REQUIRED=${gate}; lib de mapeo=${libOk}` };
+  },
+  "R-18": () => {
+    // VERIFIED 2026-12-08 (PILOT-007, PR #1798). Regresión = una mutación
+    // directa de product_variants vuelve al cliente (hook) o la RPC
+    // transaccional del historial de precios desaparece.
+    const hook = read(path.join(REPO, "src/hooks/api/useProducts.ts")) ?? "";
+    const svc = read(path.join(REPO, "src/server/productos/service.ts")) ?? "";
+    const clientMutations = /\.from\(['"]product_variants['"]\)[^;]*\.(insert|update|upsert|delete)/i.test(hook);
+    let rpc = false;
+    try {
+      for (const f of readdirSync(path.join(REPO, "supabase/migrations"))) {
+        if (!f.endsWith(".sql")) continue;
+        const c = read(path.join(path.join(REPO, "supabase/migrations"), f));
+        if (c && /bulk_update_product_prices/.test(c)) { rpc = true; break; }
+      }
+    } catch { /* ignore */ }
+    return { open: clientMutations || !rpc, note: `mutaciones cliente directas de variantes=${clientMutations} (se espera false); RPC bulk_update_product_prices=${rpc}; mutaciones server-side en service.ts=${/from\(['"]product_variants['"]\)/.test(svc)}` };
+  },
   "R-35": () => {
-    const patterns = [/github_pat_[A-Za-z0-9_]{20,}/, /sb_secret_[A-Za-z0-9_\-]{10,}/, /sbp_[A-Za-z0-9_]{20,}/];
+    const patterns = [/github_pat_[A-Za-z0-9_]{20,}/, /sb_secret_[A-Za-z0-9_\-]{10,}/, /sbp_[A-Za-z0-9_]{20,}/, /AIzaSy[A-Za-z0-9_\-]{20,}/];
     const hits = [];
     let tracked = [];
     try { tracked = sh("git ls-files").split("\n").filter(Boolean); } catch { /* ignore */ }
