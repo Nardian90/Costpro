@@ -1,22 +1,49 @@
 /**
  * useClassifier — MISIÓN CLASIFICADOR MAESTRO DE CLIENTES Y PROVEEDORES (FASE 3/4).
  *
- * Hooks de cliente para el clasificador maestro por organización. Toda
- * escritura pasa por las RPC certificadas (SECURITY DEFINER con guard en
- * servidor); el cliente NUNCA escribe las tablas del maestro directamente.
+ * Hooks de cliente para el clasificador maestro por organización.
+ * PILOT-009 (Línea B — 2026-12-08): las ESCRITURAS ya NO llaman RPC de
+ * Supabase desde el navegador: usan la puerta única server-side
+ * /api/parties/** (withAuth + CSRF + rate limit + contratos Zod .strict() +
+ * actor SIEMPRE de la sesión). Las LECTURAS (search_master_parties,
+ * party_store_links, party_change_log) permanecen directas por RLS.
  *
- * RPCs usadas (migraciones 20261105130000/5130100):
- *  - search_master_parties(p_store_id, p_search, p_kind, p_status, p_limit, p_offset)
- *  - create_master_party(p_store_id, p_code, p_name, …) — código automático CP-#### si va vacío
- *  - update_master_party(p_party_id, p_changes, p_origin_store_id) — activar/desactivar incluido
- *  - delete_master_party(p_party_id, p_origin_store_id) — bloqueado con historial (ERR_PARTY_HAS_HISTORY)
- *  - activate_master_party(p_party_id, p_store_id) — vincula filas locales
- *  - connect_party_catalog / disconnect_party_catalog(p_store_id[, p_reason])
- *  - incorporate_store_parties_to_master(p_store_id, p_dry_run)
+ * Operaciones (todas server-side ahora):
+ *  - POST   /api/parties                    → create_master_party
+ *  - PATCH  /api/parties/[id]               → update_master_party
+ *  - DELETE /api/parties/[id]               → delete_master_party (service_role
+ *                                             con verificación server-side)
+ *  - POST   /api/parties/[id]/activate      → activate_master_party
+ *  - POST   /api/parties/consolidate        → consolidate_local_party
+ *  - POST   /api/parties/catalog/connect    → connect_party_catalog
+ *  - POST   /api/parties/catalog/disconnect → disconnect_party_catalog
+ *  - POST   /api/parties/catalog/incorporate → incorporate_store_parties_to_master
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabaseClient';
 import { logger } from '@/lib/logger';
+import { authHeaders } from '@/services/store-api-client';
+
+/** Ejecuta una mutación contra la puerta /api/parties/** y traduce errores
+ * al formato que la UI ya consume (mensaje con código ERR_* preservado para
+ * translateClassifierError). */
+async function partiesFetch(url: string, method: string, body?: unknown): Promise<any> {
+  const res = await fetch(url, {
+    method,
+    headers: authHeaders(),
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    // El servidor devuelve {error: código, message: humano} — el mensaje
+    // humano preserva el contexto; translateClassifierError mapea códigos.
+    const err = new Error(data?.message || data?.error || 'Error inesperado del clasificador.');
+    (err as Error & { code?: string; status?: number }).code = data?.error;
+    (err as Error & { code?: string; status?: number }).status = res.status;
+    throw err;
+  }
+  return data;
+}
 
 /** Fila unificada del clasificador (fuente master/local). */
 export interface MasterPartyRow {
@@ -171,29 +198,29 @@ export function useCreateMasterParty(storeId?: string | null) {
   return useMutation({
     mutationFn: async (payload: CreateMasterPartyPayload) => {
       if (!storeId) throw new Error('Sin tienda activa');
-      const { data, error } = await supabase.rpc('create_master_party', {
-        p_store_id: storeId,
-        p_code: payload.code?.trim() || null,
-        p_name: payload.name.trim(),
-        p_address: payload.address?.trim() || null,
-        p_phone: payload.phone?.trim() || null,
-        p_email: payload.email?.trim() || null,
-        p_tax_id: payload.tax_id?.trim() || null,
-        p_party_type: payload.party_type || 'natural',
-        p_is_client: payload.is_client ?? true,
-        p_is_supplier: payload.is_supplier ?? false,
-        p_notes: payload.notes?.trim() || null,
-        p_ci: payload.ci?.trim() || null,
-      });
-      if (error) throw error;
-      return data as {
+      // PILOT-009: puerta server-side — el actor es la sesión; storeId es un
+      // selector de recurso verificado en servidor (membresía + rol).
+      return partiesFetch('/api/parties', 'POST', {
+        storeId,
+        name: payload.name,
+        code: payload.code?.trim() || undefined,
+        address: payload.address?.trim() || undefined,
+        phone: payload.phone?.trim() || undefined,
+        email: payload.email?.trim() || undefined,
+        taxId: payload.tax_id?.trim() || undefined,
+        partyType: payload.party_type || undefined,
+        isClient: payload.is_client ?? true,
+        isSupplier: payload.is_supplier ?? false,
+        notes: payload.notes?.trim() || undefined,
+        ci: payload.ci?.trim() || undefined,
+      }) as Promise<{
         status: string;
         master_party_id?: string;
         customer_id?: string | null;
         supplier_id?: string | null;
         source?: string;
         name_duplicates?: Array<{ id: string; code: string; name: string }>;
-      };
+      }>;
     },
     onSuccess: () => invalidateClassifier(qc),
   });
@@ -214,22 +241,20 @@ export function useConsolidateLocalParty(storeId?: string | null) {
       masterPartyId?: string | null;
     }) => {
       if (!storeId) throw new Error('Sin tienda activa');
-      const { data, error } = await supabase.rpc('consolidate_local_party', {
-        p_kind: kind,
-        p_local_id: localId,
-        p_mode: mode,
-        p_master_party_id: masterPartyId ?? null,
-        p_user_id: null, // actor = auth.uid() (sesión del usuario)
-      });
-      if (error) throw error;
-      return data as {
+      // PILOT-009: puerta server-side — sin identidad del navegador.
+      return partiesFetch('/api/parties/consolidate', 'POST', {
+        kind,
+        localId,
+        mode,
+        masterPartyId: masterPartyId ?? null,
+      }) as Promise<{
         status: string;
         master_party_id?: string;
         kind?: string;
         local_id?: string;
         mode?: string;
         name_duplicates_in_master?: Array<{ id: string; code: string; name: string }>;
-      };
+      }>;
     },
     onSuccess: () => invalidateClassifier(qc),
   });
@@ -239,29 +264,27 @@ export function useConsolidateLocalParty(storeId?: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ partyId, changes }: { partyId: string; changes: Record<string, unknown> }) => {
-      const { data, error } = await supabase.rpc('update_master_party', {
-        p_party_id: partyId,
-        p_changes: changes,
-        p_origin_store_id: storeId ?? null,
-      });
-      if (error) throw error;
-      return data as { status: string; applied: string[] };
+      // PILOT-009: puerta server-side — changes limitado server-side a la
+      // whitelist de fn_party_apply_changes (campos ajenos → 400, no ruido).
+      return partiesFetch(`/api/parties/${partyId}`, 'PATCH', {
+        originStoreId: storeId ?? undefined,
+        changes,
+      }) as Promise<{ status: string; applied: string[]; changed?: boolean }>;
     },
     onSuccess: () => invalidateClassifier(qc),
   });
 }
 
-/** Eliminación física — SOLO sin historial (el guard vive en la RPC). */
+/** Eliminación física — SOLO sin historial (el guard vive en la RPC; la
+ * puerta verifica usuario/membresía/tienda/pertenencia ANTES de ejecutar
+ * con service_role — revisión de seguridad A de PILOT-009). */
 export function useDeleteMasterParty(storeId?: string | null) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (partyId: string) => {
-      const { data, error } = await supabase.rpc('delete_master_party', {
-        p_party_id: partyId,
-        p_origin_store_id: storeId ?? null,
-      });
-      if (error) throw error;
-      return data as { status: string; deleted: boolean };
+      return partiesFetch(`/api/parties/${partyId}`, 'DELETE', {
+        originStoreId: storeId ?? undefined,
+      }) as Promise<{ status: string; deleted: boolean }>;
     },
     onSuccess: () => invalidateClassifier(qc),
   });
@@ -273,12 +296,9 @@ export function useActivateMasterParty(storeId?: string | null) {
   return useMutation({
     mutationFn: async (partyId: string) => {
       if (!storeId) throw new Error('Sin tienda activa');
-      const { data, error } = await supabase.rpc('activate_master_party', {
-        p_party_id: partyId,
-        p_store_id: storeId,
-      });
-      if (error) throw error;
-      return data as { status: string; customer_id?: string | null; supplier_id?: string | null };
+      return partiesFetch(`/api/parties/${partyId}/activate`, 'POST', {
+        storeId,
+      }) as Promise<{ status: string; customer_id?: string | null; supplier_id?: string | null }>;
     },
     onSuccess: () => invalidateClassifier(qc),
   });
@@ -289,9 +309,9 @@ export function useConnectStoreClassifier() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (storeId: string) => {
-      const { data, error } = await supabase.rpc('connect_party_catalog', { p_store_id: storeId });
-      if (error) throw error;
-      return data as { status: string; connected: boolean };
+      return partiesFetch('/api/parties/catalog/connect', 'POST', { storeId }) as Promise<{
+        status: string; connected: boolean;
+      }>;
     },
     onSuccess: () => invalidateClassifier(qc),
   });
@@ -302,12 +322,10 @@ export function useDisconnectStoreClassifier() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ storeId, reason }: { storeId: string; reason?: string }) => {
-      const { data, error } = await supabase.rpc('disconnect_party_catalog', {
-        p_store_id: storeId,
-        p_reason: reason ?? '',
-      });
-      if (error) throw error;
-      return data as { status: string; connected: boolean };
+      return partiesFetch('/api/parties/catalog/disconnect', 'POST', {
+        storeId,
+        reason: reason ?? undefined,
+      }) as Promise<{ status: string; connected: boolean }>;
     },
     onSuccess: () => invalidateClassifier(qc),
   });
@@ -318,19 +336,17 @@ export function useIncorporateStoreParties() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ storeId, dryRun }: { storeId: string; dryRun?: boolean }) => {
-      const { data, error } = await supabase.rpc('incorporate_store_parties_to_master', {
-        p_store_id: storeId,
-        p_dry_run: dryRun ?? false,
-      });
-      if (error) throw error;
-      return data as {
+      return partiesFetch('/api/parties/catalog/incorporate', 'POST', {
+        storeId,
+        dryRun: dryRun ?? false,
+      }) as Promise<{
         status: string;
         dry_run: boolean;
         linked_existing_masters: number;
         created_masters: number;
         conflicts: number;
         conflict_rows: Array<{ table: string; local_id: string; name: string; conflict_code: string }>;
-      };
+      }>;
     },
     onSuccess: () => invalidateClassifier(qc),
   });

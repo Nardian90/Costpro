@@ -153,3 +153,37 @@
   409 estado/carrera, 403 carrera membresía). tsc misión 0 · eslint 0 errors
   (4 warnings preexistentes).
 - **COMMIT + PUSH checkpoint A.**
+
+### 2026-12-08 (sesión 1 — LÍNEA B COMPLETADA)
+- Módulo server-only `src/server/parties/` creado (contracts + service,
+  guard runtime anti-navegador). Contratos Zod `.strict()` para las 9
+  escrituras; `changes` limitado a la whitelist EXACTA de
+  fn_party_apply_changes (campos ajenos → 400).
+- 9 rutas API: POST /api/parties · PATCH+DELETE /api/parties/[id] ·
+  POST /api/parties/[id]/activate · /consolidate · /catalog/connect ·
+  /catalog/disconnect · /catalog/incorporate · /suppliers/local.
+- **delete_master_party (revisión de seguridad A)**: ACL sin EXECUTE para
+  authenticated → ejecución service_role con VERIFICACIÓN PREVIA COMPLETA en
+  servidor: recurso leído de master_parties (tenant jamás del cliente) →
+  is_catalog_governor (función normativa con actor de sesión) → tenant match
+  de la tienda de origen → is_party_store_connected → canManageStore (espejo
+  de has_store_role_as) → ejecución con p_user_id = session.user.id
+  (identidad forjada → 400 por .strict()). La RPC re-valida todo (carreras,
+  guard ERR_PARTY_HAS_HISTORY → 409) y audita DELETE_MASTER_PARTY con actor
+  real. BOLA probado: tercero de otra org → 403 ERR_TENANT_MISMATCH sin
+  ejecutar la RPC.
+- Operaciones con JWT de sesión (patrón PILOT-008): actor = auth.uid()
+  natural; espejos canManageStore (create/activate — la RPC exige rol de
+  gestión) y canViewStore (governor ops + create_supplier_local — la RPC
+  exige has_store_access_as). Errores con código estable + mensaje ORIGINAL
+  del servidor (preserva ERR_* para translateClassifierError y los
+  CANDIDATOS R-15 para la confirmación de duplicados).
+- Hooks migrados: useClassifier (8 mutaciones → /api/parties/**; lecturas
+  RLS intactas) y useSuppliers.useCreateSupplier (→ /suppliers/local).
+  APIs públicas de los hooks SIN cambios (consumidores intactos).
+- Tests: parties-gateway-routes **35/35** (12 de seguridad del delete:
+  actor de sesión, BOLA ×2, forja de identidad, sin tienda origen, clerk
+  403, sin membresía, no conectada, gobernador, 404, historial 409,
+  carrera 403) + useSuppliers-proveedores-001 actualizada al fetch **15/15**
+  + clientes-proveedores-view de regresión OK → **56/56**. tsc 0 · eslint 0.
+- **COMMIT + PUSH checkpoint B.**

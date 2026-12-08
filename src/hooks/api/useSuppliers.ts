@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { useAuthStore } from "@/store";
 import { toast } from "sonner";
 import { logger } from "@/lib/logger";
+import { authHeaders } from "@/services/store-api-client";
 
 export interface Supplier {
   id: string;
@@ -159,11 +160,12 @@ export function useCreateSupplier() {
         throw new Error("ERR_SUPPLIER_NAME_REQUIRED");
       }
 
-      // CP-BRA-REMEDIATION-001 (R-15): la alta local pasa por el RPC
-      // autoritativo create_supplier_local — la advertencia de la UI
+      // CP-BRA-REMEDIATION-001 (R-15) + PILOT-009 (Línea B): la alta local
+      // pasa por la PUERTA SERVER-SIDE /api/parties/suppliers/local → RPC
+      // autoritativo create_supplier_local. La advertencia de la UI
       // (SupplierSelector) ya existe, pero la última barrera es la BD
       // (SEC-001: la UI es conveniencia; la última barrera SIEMPRE es la DB).
-      // El RPC conserva el contrato vigente del hook:
+      // El contrato conserva la semántica vigente del hook:
       //   · coincidencia EXACTA (case-insensitive, espaciado normalizado)
       //     → REUTILIZA el existente (status='reused');
       //   · sospechosos por nombre normalizado/NIT/teléfono → rechazo
@@ -171,25 +173,29 @@ export function useCreateSupplier() {
       //     confirmación explícita (confirmDuplicate + duplicateReason)
       //     → crea y audita SUPPLIER_DUPLICATE_CONFIRMED (nunca silencioso);
       //   · sin coincidencias → alta normal.
+      // El actor es la sesión (Authorization Bearer) — el navegador ya no
+      // llama la RPC directamente ni aporta identidad.
       // (Unicidad NO estricta por decisión del propietario §8.4 CP-AP.)
-      const { data: rpcResult, error: rpcError } = await supabase.rpc(
-        "create_supplier_local",
-        {
-          p_store_id: user.activeStoreId,
-          p_name: name,
-          p_tax_id: input.tax_id?.trim() || null,
-          p_phone: input.phone?.trim() || null,
-          p_email: input.email?.trim() || null,
-          p_address: input.address?.trim() || null,
-          p_notes: input.notes?.trim() || null,
-          p_confirm_duplicate: input.confirmDuplicate ?? false,
-          p_duplicate_reason: input.duplicateReason?.trim() || null,
-        },
-      );
-      if (rpcError) {
+      const res = await fetch("/api/parties/suppliers/local", {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify({
+          storeId: user.activeStoreId,
+          name,
+          taxId: input.tax_id?.trim() || undefined,
+          phone: input.phone?.trim() || undefined,
+          email: input.email?.trim() || undefined,
+          address: input.address?.trim() || undefined,
+          notes: input.notes?.trim() || undefined,
+          confirmDuplicate: input.confirmDuplicate ?? false,
+          duplicateReason: input.duplicateReason?.trim() || undefined,
+        }),
+      });
+      const rpcResult = await res.json().catch(() => null);
+      if (!res.ok) {
         // El rechazo R-15 lleva los candidatos en el mensaje: se propaga
         // tal cual para que la UI pueda ofrecer la confirmación explícita.
-        throw rpcError;
+        throw new Error(rpcResult?.message || rpcResult?.error || "Error al crear el proveedor");
       }
       const supplier = (rpcResult as { status: string; supplier: Supplier })
         ?.supplier;
