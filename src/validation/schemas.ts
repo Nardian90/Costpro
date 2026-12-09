@@ -740,6 +740,13 @@ export const registerReceptionParamsSchema = z.object({
       unit_of_measure: z.string().optional(),
       sale_price: z.number().min(0).optional(),
       variant_id: z.string().regex(uuidRegex).nullable().optional(),
+      // PILOT-010 (FIX-04 transaccional): precio de venta confirmado por el
+      // usuario para productos EXISTENTES. La RPC register_reception lo
+      // aplica DENTRO de su transacción (UPDATE products.price con guard de
+      // tienda + auditoría) — el navegador ya no escribe products.price.
+      // Opcional: callers que no lo envían (cola offline histórica, OC)
+      // conservan el comportamiento previo (false).
+      update_price: z.boolean().optional(),
       // FIX-COSTEO-DINAMICO: moneda y tasa de cambio por item
       moneda_recepcion: z.string().optional().default('CUP'),
       tasa_cambio_recepcion: z.number().min(0).optional().default(1.0),
