@@ -1,0 +1,102 @@
+{
+  "wthkddeleylijmonclxg": [
+    {
+      "esquema": "public",
+      "proname": "adjust_total_amount",
+      "codigos": "PT002,PT012,PT013,PT014,PT015,PT016",
+      "n": 6
+    },
+    {
+      "esquema": "public",
+      "proname": "create_sale_v2",
+      "codigos": "PT004,PT009,PT011",
+      "n": 8
+    },
+    {
+      "esquema": "public",
+      "proname": "protect_transactions_total_amount",
+      "codigos": "PT008",
+      "n": 1
+    },
+    {
+      "esquema": "public",
+      "proname": "regularize_sale_payment",
+      "codigos": "PT011,PT012,PT013,PT014,PT015,PT016",
+      "n": 8
+    },
+    {
+      "esquema": "public",
+      "proname": "reverse_devolution",
+      "codigos": "PT005",
+      "n": 1
+    },
+    {
+      "esquema": "public",
+      "proname": "update_transaction_taxes",
+      "codigos": "PT002,PT008,PT013,PT014",
+      "n": 4
+    },
+    {
+      "esquema": "public",
+      "proname": "validate_payment_transactions_invariants",
+      "codigos": "PT001,PT003,PT004,PT005,PT006,PT007",
+      "n": 8
+    },
+    {
+      "esquema": "storage",
+      "proname": "can_insert_object",
+      "codigos": "PT200",
+      "n": 1
+    }
+  ],
+  "lguovmvrozxgssupkwpf": [
+    {
+      "esquema": "public",
+      "proname": "adjust_total_amount",
+      "codigos": "PT002,PT012,PT013,PT014,PT015,PT016",
+      "n": 6
+    },
+    {
+      "esquema": "public",
+      "proname": "create_sale_v2",
+      "codigos": "PT004,PT009,PT011",
+      "n": 8
+    },
+    {
+      "esquema": "public",
+      "proname": "protect_transactions_total_amount",
+      "codigos": "PT008",
+      "n": 1
+    },
+    {
+      "esquema": "public",
+      "proname": "regularize_sale_payment",
+      "codigos": "PT011,PT012,PT013,PT014,PT015,PT016",
+      "n": 8
+    },
+    {
+      "esquema": "public",
+      "proname": "reverse_devolution",
+      "codigos": "PT005",
+      "n": 1
+    },
+    {
+      "esquema": "public",
+      "proname": "update_transaction_taxes",
+      "codigos": "PT002,PT008,PT013,PT014",
+      "n": 4
+    },
+    {
+      "esquema": "public",
+      "proname": "validate_payment_transactions_invariants",
+      "codigos": "PT001,PT003,PT004,PT005,PT006,PT007",
+      "n": 8
+    },
+    {
+      "esquema": "storage",
+      "proname": "can_insert_object",
+      "codigos": "PT200",
+      "n": 1
+    }
+  ]
+}

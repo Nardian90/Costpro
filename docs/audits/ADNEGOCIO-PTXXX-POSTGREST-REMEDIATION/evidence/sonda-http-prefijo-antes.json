@@ -1,0 +1,41 @@
+{
+  "fecha": "2026-12-09T13:47:56.988Z",
+  "proyecto": "CostproE2E (aislada)",
+  "sondas": {
+    "P1": {
+      "descripcion": "adjust_total_amount con JWT autenticado no-admin (PT015 ERR_UNAUTHORIZED)",
+      "http": 502,
+      "cuerpo": {
+        "raw": "upstream connect error or disconnect/reset before headers. retried and the latest reset reason: protocol error"
+      }
+    },
+    "P2": {
+      "descripcion": "CONTROL: adjust_total_amount con anon (sin EXECUTE) → error de permiso limpio",
+      "http": 401,
+      "cuerpo": {
+        "code": "42501",
+        "details": null,
+        "hint": null,
+        "message": "permission denied for function adjust_total_amount"
+      }
+    },
+    "P3": {
+      "descripcion": "regularize_sale_payment con service_role (PT016/PT015) — camino de rutas servidoras",
+      "http": 502,
+      "cuerpo": {
+        "raw": "upstream connect error or disconnect/reset before headers. retried and the latest reset reason: protocol error"
+      }
+    },
+    "P4": {
+      "descripcion": "CONTROL: update_transaction_taxes (sin ERRCODE custom desde PILOT-009) con JWT no-admin → P0001 limpio",
+      "http": 400,
+      "cuerpo": {
+        "code": "P0001",
+        "details": null,
+        "hint": null,
+        "message": "ERR_TRANSACTION_NOT_FOUND: bf70e22b-1ce4-4e29-af7c-cc37b615f841"
+      }
+    }
+  },
+  "cleanup_user": 500
+}
