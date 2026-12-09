@@ -1,0 +1,92 @@
+# DATA-ACCESS-MAP — Mapa de acceso a datos de ADNegocio (2026-12-10)
+
+> Síntesis ejecutiva. Evidencia completa con archivo:línea en `evidence/informes-subagentes/B-1-data-access.md` y `B-2-rutas-api.md`. Método reproducible en cada sección.
+
+## 1. Vista general (los 4 planos)
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ PLANO 1 — NAVEGADOR                                                  │
+│  components (649) + hooks (117) + services (15) + store Zustand (9)  │
+│                                                                      │
+│  ESCRITURAS: 275 vía /api/* (apiFetch 133 + fetch 142)  ← CANÓNICO   │
+│              39 directas a tablas (14 archivos)          ← H-05      │
+│              2 RPC escritura + 2 Storage upload          ← menor     │
+│  LECTURAS:   131 sitios .from() (46 tablas) + 29 RPC + 3 realtime    │
+│              (superficie declarada: allowlist 293 puntos/108 archs)  │
+│  OFFLINE:    outbox Dexie → /api/sync/batch → RPCs canónicos         │
+│              (idempotencia, conflictos con resolución humana)        │
+├──────────────────────────────────────────────────────────────────────┤
+│ PLANO 2 — RUTAS API (326, 74 dominios)                               │
+│  Auth: withAuth 163 · withStoreAccess 57 · withSecurity 54 ·         │
+│        withRole 33 · cron 5 · webhooks firmados 2 · públicos 3       │
+│  store_id: verificado en ruta (145+) · delegado al RPC (~13) ·       │
+│            RLS de sesión (80) · derivado del perfil (27)             │
+│  ** 2 rutas SIN verificación efectiva (H-01) **                      │
+│  Escrituras directas en handler: 67 rutas (~51 service-role) (H-06)  │
+├──────────────────────────────────────────────────────────────────────┤
+│ PLANO 3 — SERVICIOS DE DOMINIO src/server/* (9)                      │
+│  recepciones · inventario · productos · parties · roles ·            │
+│  solicitudes-materiales · cost-sheet-templates · pos-undo · audit    │
+│  (patrón contracts/http/service — replicar en 7 dominios restantes)  │
+├──────────────────────────────────────────────────────────────────────┤
+│ PLANO 4 — POSTGRESQL (producción)                                    │
+│  677 funciones (413 SD, search_path 413/413) · 187 tablas (RLS 100%) │
+│  452 políticas · 175 triggers · ledger §11g (96 filas) ·             │
+│  idempotency_registry · motor contable fin_*                         │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+## 2. Las 39 escrituras directas UI→tabla (H-05) — por gravedad
+
+### Críticas (acción de negocio sin puerta)
+| Escritura | Archivo | Puerta que debería existir |
+|---|---|---|
+| `profiles.plan` (suscripción) | SettingsView.tsx:586 | ruta admin de planes |
+| `ai_api_keys` CRUD | SettingsView.tsx:120/143/157 | ruta con cifrado server-side |
+| `tax_configurations` update | SettingsView.tsx:478 | ruta con auditoría |
+| `cash_closures` insert/update | cash-service.ts:24/40 | RPC de cierre de caja |
+| `products` update (visible_en_tienda) | SalesCatalogView.tsx:63 | **existe**: /api/inventory/stock/products/visibility |
+| `products` update (precio/stock/bulk) | StoreCatalogView.tsx:289/326 | /api/catalog/products (bulk) |
+| `profiles` update (active_store_id/perfil) | user-service.ts:92/125 | /api/user/preferences o /api/users |
+| `telegram/whatsapp_messages` read_receipt | ×2 vistas | ruta de mensajería |
+
+### Medias (config/operación)
+`whatsapp_configs` upsert (WhatsAppConfigView:89) · `rss_feeds/rss_settings` CRUD (rss-service ×4) · `audit_logs` insert con admin client (bot-service.ts:223 — el gateway `src/server/audit` existe).
+
+### Baja (módulo huérfano, 0 consumidores UI)
+pick3 ×18 (storage.ts ×5 + referral ×5 + subscription ×8) — incluye **fábrica de cliente service-role en frontend** (pick3/storage.ts:30-43). El módulo completo es candidato a extracción/eliminación (H-22).
+
+## 3. Excepciones legítimas (no deuda)
+
+1. **Auth Supabase desde UI** (LoginForm, RegisterForm, ScreensaverOverlay): canal diseñado por la plataforma.
+2. **Lecturas directas declaradas** (131 sitios/46 tablas): patrón aceptado por el gate con línea base decreciente (438→293); no se propone eliminarlas para "mejorar el número".
+3. **RPC de lectura directo** (29 sitios): RPCs SD con gate interno (get_dashboard_kpis, search_master_parties…).
+4. **6 de 8 imports dinámicos** solo usan auth.getSession() para obtener el token de /api/*.
+5. **Sync offline**: escribe por /api/sync/batch exclusivamente (comentario explícito l.310).
+
+## 4. Rutas API — patrón de store_id y anomalías
+
+Distribución del punto 1 del diagrama. Anomalías verificadas:
+- **H-01**: estructura-costo + received-services/analysis (service-role + storeId del cliente sin check — BOLA).
+- **H-08**: whatsapp ×5 con cliente anon sin identidad.
+- **H-09**: fiscales ×3 dependen de auth.uid() en RPC invocado con service-role.
+- 5 rutas con verificación ad-hoc local (ofertas, product-cost-sheets, store-cost-templates) — funcionales pero fuera del patrón uniforme.
+
+## 5. Duplicación de lógica de acceso (dónde hay dos puertas)
+
+| Dominio | Puerta server | Capa cliente paralela |
+|---|---|---|
+| Catálogo | src/server/productos (689 líneas) | src/services/catalog-service.ts (571) |
+| Plantillas de costos | src/server/cost-sheet-templates (251) | services/cost-sheet-template-service.ts (337) |
+| Mensajería | rutas telegram/whatsapp (15+16) | vistas que escriben directo + espejo de 12 vistas duplicadas |
+| Nómina/finanzas | RPCs PostgreSQL | cash-service + CashReportView 3.546 + /api/cash-report 775 |
+| Costos | lib/cost-engine (server) | lib/ipv (Dexie local, 23 archivos) |
+
+## 6. Cómo reproducir este mapa
+
+1. Escrituras directas: `rg -U "\.from\([^)]*\)[\s\S]{0,400}?\.(insert|update|upsert|delete)\(" src/components src/hooks src/services` + verificación manual (script del informe B-1).
+2. apiFetch/fetch escrituras: script Python con ventana 700 chars (B-1 §3).
+3. Auth de rutas: `node scripts/audit-route-auth.cjs` (SEC-003).
+4. UI Supabase: `node scripts/ci-gate-ui-supabase.js` (línea base + allowlist).
+5. BD: `scripts/arch-global-001-bd-metricas.mjs` (read-only, Management API).
