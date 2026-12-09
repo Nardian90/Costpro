@@ -22,6 +22,8 @@ import { validateReceiptItemsTasa } from '@/lib/receipt-items-validation';
 // (register_reception / perform_inventory_adjustment) permanecen en su tubería
 // actual y migran en los incrementos de Recepciones/Ajustes de la misión.
 import { apiFetch } from '@/lib/api-fetch';
+// PILOT-010 (Línea A): cabeceras autenticadas para la puerta de recepciones.
+import { authHeaders } from '@/services/store-api-client';
 
 export function useSuspenseInventory(storeId?: string | null, searchTerm = '', category = '', limit = 20) {
   const cleanStoreId = getCleanStoreId(storeId);
@@ -102,9 +104,47 @@ export function useRegisterReception() {
       if (!navigator.onLine) {
         return await addToQueue('reception', 'CREATE', params);
       }
+
+      // PILOT-010 (Línea A): la vía ONLINE pasa por la PUERTA del dominio
+      // (POST /api/inventory/receptions — misma ruta que usa la cola offline
+      // del SyncEngine; antes era supabase.rpc directa del navegador). La
+      // RPC register_reception corre server-side con el actor de la sesión
+      // (p_user_id = session.user.id en servidor) y aplica el FIX-04
+      // (items con update_price → products.price) DENTRO de su transacción.
+      // El middleware withStoreAccess exige store_id raíz además del
+      // p_store_id del contrato Zod (lo strippa la ruta; mismo convenio que
+      // el SyncEngine y los specs E2E).
       const rpcName = 'register_reception';
-      const data = await withLogging<string>(rpcName, params, () => supabase.rpc(rpcName, params));
-      return await validateRPCResponse(data, z.string().regex(isUuidRegex), rpcName);
+      const result = await withLogging<string>(rpcName, params, async () => {
+        const res = await fetch('/api/inventory/receptions', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ ...params, store_id: params.p_store_id }),
+        });
+        if (!res.ok) {
+          const body = (await res.json().catch(() => null)) as
+            | { error?: unknown; message?: unknown; code?: unknown }
+            | null;
+          // `message` lleva el texto del motor (ERR_INVOICE_DUPLICATE,
+          // ERR_BACKDATED_DOCUMENT, ERR_SKU_EXISTS, …) que la UI clasifica
+          // para ofrecer mensajes accionables; `error` es el título genérico
+          // de la ruta. Se conserva el código estable entre paréntesis.
+          const msg =
+            (body && typeof body.message === 'string' && body.message) ||
+            (body && typeof body.error === 'string' && body.error) ||
+            `HTTP ${res.status}`;
+          const codePart = body && typeof body.code === 'string' && body.code ? ` (${body.code})` : '';
+          const message = `${msg}${codePart}`;
+          return {
+            data: null,
+            error: new PostgrestError({ message, details: '', hint: '', code: '' }),
+          };
+        }
+        const body = (await res.json().catch(() => null)) as { id?: unknown } | null;
+        const id = body && typeof body.id === 'string' ? body.id : '';
+        return { data: id, error: null };
+      });
+      return await validateRPCResponse(result, z.string().regex(isUuidRegex), rpcName);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
