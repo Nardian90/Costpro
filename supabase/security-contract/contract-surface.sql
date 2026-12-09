@@ -1,7 +1,7 @@
 -- =====================================================================
 -- GENERATED FILE — DO NOT EDIT BY HAND
 -- Generator : scripts/export-contract-surface.cjs
--- Captured  : 2026-12-08T15:55:45.738Z
+-- Captured  : 2026-12-09T04:06:58.191Z
 -- Project   : wthkddeleylijmonclxg
 -- Functions : 236 (SECURITY DEFINER write functions, public schema)
 -- Source    : same census query as scripts/security-contract-test.cjs (LIVE)
@@ -16743,6 +16743,14 @@ DECLARE
   v_master_name TEXT;
   v_master_created_count INTEGER := 0;
   v_master_linked_count INTEGER := 0;
+  -- PILOT-010 (FIX-04 transaccional): precio de venta confirmado por el
+  -- usuario para productos EXISTENTES, aplicado dentro de ESTA transacción
+  -- (antes: UPDATE directo del navegador tras el registro — sin atomicidad).
+  v_fix04_sku TEXT;
+  v_fix04_old_price NUMERIC;
+  v_fix04_new_price NUMERIC;
+  v_fix04_updated TEXT[] := '{}';
+  v_fix04_updates JSONB := '[]'::jsonb;
 BEGIN
   PERFORM public.validate_operation_date(p_reception_date, p_store_id);
 
@@ -17053,6 +17061,44 @@ BEGIN
       p_skip_access_check := TRUE
     );
 
+    -- PILOT-010 (FIX-04): actualización del precio de venta confirmada por
+    -- el usuario para ESTE item, dentro de la MISMA transacción de la
+    -- recepción. Espejo EXACTO del write histórico del navegador
+    -- (useReceptionState: items con update_price && product_id &&
+    -- sale_price > 0 → products.price), más el guard de tienda que el
+    -- navegador no tenía (WHERE store_id) y auditoría por producto que
+    -- PILOT-008 documentó como pendiente. Si algo posterior falla, TODO se
+    -- revierte (recepción + precios: sin estados parciales).
+    IF COALESCE((v_item->>'update_price')::boolean, false) = TRUE
+       AND v_product_id IS NOT NULL THEN
+      v_fix04_new_price := NULLIF(v_item->>'sale_price', '')::numeric;
+      IF v_fix04_new_price IS NOT NULL AND v_fix04_new_price > 0 THEN
+        SELECT p.price, p.sku INTO v_fix04_old_price, v_fix04_sku
+          FROM public.products p
+         WHERE p.id = v_product_id AND p.store_id = p_store_id;
+        IF v_fix04_old_price IS NOT NULL THEN
+          UPDATE public.products
+             SET price = v_fix04_new_price, updated_at = now()
+           WHERE id = v_product_id AND store_id = p_store_id;
+          v_fix04_updated := array_append(v_fix04_updated, v_fix04_sku);
+          v_fix04_updates := v_fix04_updates || jsonb_build_object(
+            'sku', v_fix04_sku,
+            'product_id', v_product_id,
+            'old_price', v_fix04_old_price,
+            'new_price', v_fix04_new_price);
+          INSERT INTO public.audit_logs (action, table_name, record_id, store_id, user_id, metadata)
+          VALUES ('RECEPTION_FIX04_PRICE_UPDATED', 'products', v_product_id, p_store_id, v_caller_uid,
+            jsonb_build_object(
+              'receipt_id', v_receipt_id,
+              'sku', v_fix04_sku,
+              'old_price', v_fix04_old_price,
+              'new_price', v_fix04_new_price,
+              'origin', 'pilot010_fix04_transactional',
+              'at', now()));
+        END IF;
+      END IF;
+    END IF;
+
     v_total_cost := v_total_cost + (v_unit_cost_cup * v_quantity);
   END LOOP;
 
@@ -17070,7 +17116,12 @@ BEGIN
       'new_products_created', v_new_products_count,
       'new_products_master_created', v_master_created_count,
       'new_products_master_linked', v_master_linked_count,
-      'new_products_sku_autoassigned', v_new_skus_autoassigned
+      'new_products_sku_autoassigned', v_new_skus_autoassigned,
+      -- PILOT-010 (FIX-04): metadatos de precios actualizados en la misma
+      -- transacción (recupera 'price_updated_products' del evento histórico
+      -- de navegador reception_created que PILOT-008 retiró).
+      'price_updated_products', to_jsonb(v_fix04_updated),
+      'price_updates', v_fix04_updates
     ));
 
   RETURN v_receipt_id;

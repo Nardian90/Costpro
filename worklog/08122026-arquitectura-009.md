@@ -406,3 +406,18 @@ PILOT-009 intactos. PTxxx (147 ERRCODE) NO se toca.
   archivos); allowlist countPoints 387→**362** (19 puntos retirados netos:
   5 línea A + 12 línea B + 2 línea C + 4 línea D menos lecturas legítimas
   conservadas en conteo).
+
+### 2026-12-09 (sesión 3 final — PR + PRODUCCIÓN GOBERNADA)
+
+- **PR #1810 creado** a main desde la rama (body completo con líneas,
+  migración, hallazgo D2, métricas y evidencias).
+- **APLICACIÓN PRODUCTIVA COMPLETADA (CP-INFRA-019 + §11g)**:
+  `20261209000000_pilot010_register_reception_fix04_price.sql` aplicada a
+  CostproBD con guard assert-not-production + ALLOW_PROD_WRITE explícito
+  (autorización §8 del encargo). PRE (sin FIX-04) → APPLY HTTP 201 → POST
+  (fix04+auditoría+metadata+ACL ✅) → **ledger fila 97 (§11g)** con sha256
+  real, mecanismo y evidencia E2E 38/38.
+- **contract-surface RE-CERTIFICADO** desde producción (236 funciones,
+  sha256 5cfbbe7c…) — resuelve el BODY_DRIFT de register_reception en el
+  gate estático del PR (mismo patrón que PILOT-009 dcf8e2a65).
+- Aplicador productivo registrado guardProtected en writers.manifest.
