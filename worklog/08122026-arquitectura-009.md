@@ -427,3 +427,38 @@ PILOT-009 intactos. PTxxx (147 ERRCODE) NO se toca.
 - Expediente WORKLOG.md creado + DIAGNOSTICO §7/§10 (resultado final,
   hallazgo D2, dictamen). PR #1810 esperando TypeCheck+Build y
   Unit&Integration (en curso). Migración productiva fila 97 ya aplicada.
+
+### 2026-12-09 (cierre de sesión por presupuesto — ESTADO EXACTO PARA CONTINUAR)
+
+**COMPLETADO:**
+- Líneas A/B/C/D implementadas y certificadas (baterías 38/38+22/22+11/11+16/16 net-zero).
+- PR **#1810** abierto (head `2add439ab`). 8 checks verdes en `18b6e5fed`;
+  los 2 fallos (Unit tests + TypeCheck job que ejecuta unit tests antes del
+  build) eran UN flake horario preexistente: `adn008-create-service-modal
+  «Fecha del pago» HOY Habana` (falla en ventana 00:00-05:00 UTC — CI corrió
+  04:11 UTC). Fix determinista aplicado y empujado (`2add439ab`, 17/17 local).
+- **Migración `20261209000000` APLICADA A PRODUCCIÓN** (CP-INFRA-019 con
+  guard ALLOW_PROD_WRITE + autorización §8): PRE→APPLY(201)→POST(fix04+
+  auditoría+metadata+ACL)→ **ledger fila 97 §11g**.
+- **contract-surface re-certificado** desde producción (`5cfbbe7c…`):
+  security-contract-static CONTRATO OK (0 bloqueantes).
+- Documentación completa: expediente WORKLOG.md + DIAGNOSTICO §7/§10 +
+  worklog raíz (checkpoints A/B/C/D + hallazgo D2 + métricas 293/108/362).
+- Métricas: AST 297→**293**, archivos 109→**108**, allowlist 387→**362**,
+  escrituras del alcance 23→**0**.
+
+**PENDIENTE para la próxima sesión (en orden):**
+1. Verificar checks de `2add439ab` en PR #1810 (TypeCheck+Build y
+   Unit&Integration deben estar verdes con el fix del flake).
+2. Merge del PR #1810 → verificar SHA de merge y HEAD de main.
+3. Vercel Production READY para el SHA de merge (diagnóstico real si no).
+4. Humo productivo: rutas nuevas responden 401/400 fail-closed
+   (/api/cost-sheet-templates, /api/user/preferences, /api/reports/*,
+   /api/inventory/receptions/import-resolve) + recepción FIX-04 real.
+5. Restaurar `.env` de PRODUCCIÓN local (actualmente E2E; vars prod en el
+   prompt sección 4) + PM2 restart + health 200.
+6. Integrar docs de cierre en main (PR docs o push directo según regla).
+7. Informe final al propietario.
+
+**Cómo continuar:** rama `feat/pilot010-receptions-fc-templates-preferences-20261208`
+en `2add439ab` (todo empujado). Worklog raíz = fuente de continuidad.
