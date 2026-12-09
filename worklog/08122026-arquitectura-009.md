@@ -313,3 +313,32 @@ PILOT-009 intactos. PTxxx (147 ERRCODE) NO se toca.
   completo). Gate UI Supabase PASSED post-prune.
 - Estado: A-certificada + B certificada y respaldadas en GitHub
   (`dc0c75f07`). Continúa LÍNEA C (preferencias de usuario).
+
+### 2026-12-09 (sesión 3 cont. — LÍNEA C COMPLETADA + CERTIFICADA E2E)
+
+- **Puerta `PUT /api/user/preferences`** (Línea C): contrato Zod `.strict()`
+  {key, value} — user_id SIEMPRE de la sesión del servidor (nunca del body);
+  value NOT NULL en tabla (23502 histórico) → null se rechaza en el borde
+  (400) — documentado; upsert con JWT del usuario → RLS «Users can write own
+  preferences» como segunda barrera; CSRF + rate-limit 60/min.
+- **Hook `useUserPreferences` migrado**: los 2 upserts directos (migración
+  transparente + update()) pasan por `savePreferenceViaGateway` (fetch con
+  authHeaders); errores → warn + fallback localStorage (misma resiliencia
+  histórica). Lectura + Realtime + localStorage quedan directos (lecturas
+  legítimas RLS-scoped). Contrato público `{value, update, loading}` intacto
+  (9 consumidores sin cambios).
+- **Tests ruta 13/13** (401, user_id sesión, forja → 400 unrecognized_keys,
+  campo ajeno, key vacía/ausente, tipos JSONB, null → 400 NOT NULL, upsert
+  parcial por PK, error motor → 500 observable, JSON inválido, CSRF).
+- **Batería E2E CostproE2E 11/11 PASS net-zero** (evidencia): 401 anon,
+  fila user_id=sesión, lectura RLS propia, round-trip de tipos, forja 400 +
+  cero filas de B, aislamiento lectura entre usuarios (RLS 0 filas), upsert
+  parcial PK, 400 sin escritura, DELETE ajeno por REST bloqueado (RLS FOR
+  ALL). Hallazgo corregido en la batería: comparación JSONB con $2::jsonb
+  (22P02) y updated_at sin trigger en E2E (DEFAULT solo en INSERT — igual
+  que comportamiento histórico).
+- **Gates**: UI Supabase PASSED (prune 368→366: user_preferences 3→1
+  punto, solo lectura legítima); check-writers OK (batería C registrada
+  isolationProtected); tsc misión 0; eslint 0.
+- **COMMIT + PUSH checkpoint C** (en curso — esta entrada se empuja junto
+  con el código de la línea).

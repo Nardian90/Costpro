@@ -2293,7 +2293,7 @@
           "method": "from",
           "resource": "user_preferences",
           "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:user_preferences",
-          "count": 3
+          "count": 1
         },
         {
           "type": "call",

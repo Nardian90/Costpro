@@ -25,6 +25,8 @@
     "src/app/api/cost-sheet-templates/[id]/duplicate/route.ts",
     "src/services/cost-sheet-template-service.ts",
     "src/components/views/terminal/views/cost_sheet/CostAnalyticsView.tsx",
-    "src/app/api/analytics-views/route.ts"
+    "src/app/api/analytics-views/route.ts",
+    "src/app/api/user/preferences/route.ts",
+    "src/hooks/useUserPreferences.ts"
   ]
 }
