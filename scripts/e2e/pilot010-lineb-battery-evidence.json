@@ -1,6 +1,6 @@
 {
-  "runid": "MXFIWSR6",
-  "startedAt": "2026-12-09T02:43:03.186Z",
+  "runid": "MXFJTZBS",
+  "startedAt": "2026-12-09T03:08:51.352Z",
   "steps": [
     {
       "s": "siembra · usuarios A (usuario), B (admin global), C (ajeno)",
@@ -24,7 +24,7 @@
       "status": 200,
       "fila": {
         "type": "private",
-        "created_by": "b7b7df0e-28fa-421e-a50d-e7bdfc368c93",
+        "created_by": "76f45ad9-2168-423c-9526-4db0e856ec64",
         "store_id": null
       }
     },
@@ -130,6 +130,6 @@
       "residualStores": 0
     }
   ],
-  "finishedAt": "2026-12-09T02:43:59.530Z",
+  "finishedAt": "2026-12-09T03:09:36.499Z",
   "failures": 0
 }

@@ -1,6 +1,6 @@
 {
-  "runid": "MXFH1TKF",
-  "startedAt": "2026-12-09T01:50:58.287Z",
+  "runid": "MXFJSPDG",
+  "startedAt": "2026-12-09T03:07:51.796Z",
   "steps": [
     {
       "s": "siembra · usuarios A (encargado A), B (encargado B), C (sin membresía), D (clerk A)",
@@ -9,13 +9,13 @@
     {
       "s": "siembra · tiendas A y B creadas",
       "ok": true,
-      "storeA": "2f96de79-44fd-44c3-8472-4cc9596c209b",
-      "storeB": "dc5f682e-5884-4192-a7e5-32b9ca559769"
+      "storeA": "af8575a4-d07b-496b-97a3-035fbd8d598d",
+      "storeB": "b98b00e3-c73b-4ef7-95bf-525b9bafa4d9"
     },
     {
       "s": "siembra · tenant dedicado del run",
       "ok": true,
-      "tenant": "a6893949-a50e-4ae8-aada-13bcc274332c"
+      "tenant": "ede40a10-b32f-4013-9c75-a4c09b2d40a3"
     },
     {
       "s": "siembra · membresías, perfiles y tenant listos",
@@ -33,7 +33,7 @@
       "s": "A1.1 · puerta online 201 con {id}",
       "ok": true,
       "status": 201,
-      "id": "40609be5-6148-4d3f-84f0-3eb16fee22cc"
+      "id": "57f7a11c-7fd2-470c-8e84-ae1311a5fbbf"
     },
     {
       "s": "A1.2 · recepción registrada (active, total 130, actor = sesión A)",
@@ -41,7 +41,7 @@
       "fila": {
         "status": "active",
         "total_cost": "130",
-        "user_id": "6e9dd3e7-8bfa-4cdb-a351-aab1fe436777",
+        "user_id": "a5e102d3-18c4-447b-b608-8cdc0ceb5660",
         "supplier": "Proveedor FIX04"
       }
     },
@@ -67,26 +67,26 @@
       "ok": true,
       "filas": 1,
       "meta": {
-        "at": "2026-12-09T01:51:09.205209+00:00",
-        "sku": "E2E-P10-A1-MXFH1TKF",
+        "at": "2026-12-09T03:08:04.798064+00:00",
+        "sku": "E2E-P10-A1-MXFJSPDG",
         "origin": "pilot010_fix04_transactional",
         "new_price": 150,
         "old_price": 100,
-        "receipt_id": "40609be5-6148-4d3f-84f0-3eb16fee22cc"
+        "receipt_id": "57f7a11c-7fd2-470c-8e84-ae1311a5fbbf"
       }
     },
     {
       "s": "A1.7 · metadata REGISTER_RECEPTION: price_updated_products=[skuA1] + price_updates (1)",
       "ok": true,
       "price_updated_products": [
-        "E2E-P10-A1-MXFH1TKF"
+        "E2E-P10-A1-MXFJSPDG"
       ],
       "price_updates": [
         {
-          "sku": "E2E-P10-A1-MXFH1TKF",
+          "sku": "E2E-P10-A1-MXFJSPDG",
           "new_price": 150,
           "old_price": 100,
-          "product_id": "20fa80fb-a0fa-421f-95e2-119a0d01df46"
+          "product_id": "2b67cd53-7de0-4489-81da-4c30155ade7a"
         }
       ]
     },
@@ -110,7 +110,7 @@
       "s": "A3.1 · recepción con item inválido tras el update de precio → rechazada (500 ERR_PRODUCT_NOT_IN_STORE)",
       "ok": true,
       "status": 500,
-      "msg": "ERR_PRODUCT_NOT_IN_STORE: product 7dec4561-76f6-4360-9a09-e86eb52dfa78 does not exist in s"
+      "msg": "ERR_PRODUCT_NOT_IN_STORE: product 71b537b0-e2f4-4bee-93a1-f72ca4495eca does not exist in s"
     },
     {
       "s": "A3.2 · CERO recepción parcial (mismo #receipts)",
@@ -214,7 +214,7 @@
       "ok": true,
       "status": 200,
       "op": "ok",
-      "serverId": "e1f10014-abc0-47ce-ad4d-1b8dc4797f4f"
+      "serverId": "dcd8f94e-c588-46e7-a8ce-9b130f6552d6"
     },
     {
       "s": "A5.5 · offline aplicó precio A3 50→60 y stock 7, con auditoría FIX-04",
@@ -227,7 +227,7 @@
       "s": "A5.6 · ERR_INVOICE_DUPLICATE preservado (500 + código en mensaje)",
       "ok": true,
       "status": 500,
-      "msg": "ERR_INVOICE_DUPLICATE: el número de factura \"FAC-P10-A1-MXFH1TKF\" ya e"
+      "msg": "ERR_INVOICE_DUPLICATE: el número de factura \"FAC-P10-A1-MXFJSPDG\" ya e"
     },
     {
       "s": "A5.7 · classify_reception_import_rows responde y NO escribe (STABLE, solo lectura)",
@@ -259,6 +259,6 @@
       "residualTenants": 0
     }
   ],
-  "finishedAt": "2026-12-09T01:51:43.825Z",
+  "finishedAt": "2026-12-09T03:08:36.953Z",
   "failures": 0
 }
