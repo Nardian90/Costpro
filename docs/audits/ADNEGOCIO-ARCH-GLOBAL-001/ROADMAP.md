@@ -1,4 +1,4 @@
-# ROADMAP — Hoja de ruta post-auditoría ADNEGOCIO-ARCH-GLOBAL-001 (2026-12-10)
+# ROADMAP — Hoja de ruta post-auditoría ADNEGOCIO-ARCH-GLOBAL-001 (2026-12-09)
 
 > Misiones pequeñas, ordenadas por prioridad (seguridad → integridad financiera → aislamiento → gateways → consistencia → mantenibilidad). **Ninguna se implementa en esta auditoría.** Agrupadas por dependencias reales. Cada misión es independiente salvo dependencia explícita.
 
@@ -8,11 +8,11 @@
 
 #### ARCH-SEC-F1 — Cierre BOLA cross-store en 2 rutas API
 - **Problema:** `/api/inventory/estructura-costo` y `/api/received-services/analysis` aceptan `store_id` del cliente y consultan con service-role sin verificar membresía → cualquier usuario autenticado lee costos/comisiones/tasas de cualquier tienda.
-- **Evidencia:** H-01 (DIAGNOSTICO §3; verificación de código de primera mano; estructura-costo/route.ts:27,35-90; received-services/analysis/route.ts:15,19; RPC get_product_cost_analysis sin auth-check — 20260625000001:172-207).
+- **Evidencia:** H-01 (DIAGNOSTICO §3; verificación de código de primera mano; estructura-costo/route.ts:27,35-90; received-services/analysis/route.ts:15,19; RPC get_product_cost_analysis sin auth-check — 20260625000001:172-207). Alcance probatorio: la ausencia de check está probada por inspección de código (determinista); NO se reprodujo con sesión real de producción (misión read-only); por eso esta misión DEBE cerrar el ciclo con la reproducción E2E de denegación.
 - **Archivos:** 2 route.ts (+ opcional re-emisión de get_product_cost_analysis con gate interno si se elige la variante RPC).
 - **Riesgo:** bajo (cambio de autorización en 2 GET; ninguna escritura).
 - **Migraciones:** ninguna (la variante RPC exigiría 1 migración opcional §11g).
-- **Tests obligatorios:** batería E2E de denegación cross-store (usuario tienda A → storeId B = 403) + test unitario del wrapper + BOLA contract test extendido a estas 2 rutas.
+- **Tests obligatorios:** batería E2E de denegación cross-store (usuario tienda A → storeId B = 403) + test unitario del wrapper + BOLA contract test extendido a estas 2 rutas. La E2E de denegación es el criterio de aceptación principal: convierte el hallazgo (hoy probado solo por código) en explotación/rechazo verificados en runtime.
 - **Criterio de aceptación:** 403 verificable E2E para no-miembro; batería existente sin regresión; gate BOLA actualizado.
 - **Independiente:** sí.
 
@@ -48,7 +48,7 @@
 - **Nota:** la causa operativa exacta (apilador del 14-nov) es irreconstruible; la misión corrige el estado y añade el guard, no la historia.
 
 #### ARCH-FIN-F5 — Reconciliación §11g de las 5 migraciones pendientes (fin f2/f5, vales, receipts, CxC)
-- **Problema:** 5 migraciones del stream no aplicadas a producción (12 funciones contables + 3 solo-E2E en drift); la más grande (CxC 20261201130000, 133 KB) cambia la firma de create_sale_v2 a /37.
+- **Problema:** 5 migraciones del stream no aplicadas a producción (10 funciones contables de cuerpo + 3 solo-E2E en drift); la más grande (CxC 20261201130000, 133 KB) cambia la firma de create_sale_v2 a /37.
 - **Evidencia:** H-13 (METRICS.json migraciones_pendientes; drift-causa-raiz.json; nota de que la fila 85 del ledger puede haber registrado intención sin efecto).
 - **Riesgo:** alto (aplicación productiva contable) → exige autorización expresa del propietario, POST-checks de datos (conteos fin_entries/fin_movements), y E2E re-certificada post-estado.
 - **Migraciones:** las 5 existentes (sin cambios; orden cronológico; CxC la última por la firma /37).
@@ -59,17 +59,17 @@
 ### ── OLA 3 — CONSOLIDACIÓN DE GATEWAYS (dominio por dominio) ──
 
 #### ARCH-GW-F6 — Retirar las 39 escrituras directas UI→tabla (paquetes por dominio)
-- **Problema:** H-05 — 39 escrituras en 14 archivos bypassan los gateways; incluye `profiles.plan` (suscripción), `ai_api_keys`, `tax_configurations`, `cash_closures`, `products` ×3, mensajería ×6.
-- **Evidencia:** DATA-ACCESS-MAP §2 (B-1 §2 con las 39 posiciones exactas).
+- **Problema:** H-05 — 39 escrituras en 14 archivos bypassan los gateways. Reclasificadas en 6 categorías con evidencia RLS (DIAGNOSTICO §3 H-05): (a) `profiles.plan` — único P1, auto-elevación de suscripción; (b) `ai_api_keys` ×3; (c) financieras `cash_closures`/`tax_configurations`/`products` ×6; (d) mensajería/config ×10; (e) pick3 huérfano ×19; (f) 2 RPC + 2 Storage aparte.
+- **Evidencia:** DATA-ACCESS-MAP §2 + DIAGNOSTICO §3 H-05 (reconteo v2 + RLS/grants por tabla).
 - **Empaquetado sugerido (cada sub-PR independiente):**
-  - F6a **Config/Usuarios**: SettingsView (plan/taxes/ai_keys) → rutas /api/store-config/* con Zod + auditoría. La más sensible.
+  - F6a **Config/Usuarios (P1)**: SettingsView plan (categoría a — la única P1; mover a ruta admin de planes con verificación de autoridad) + taxes/ai_keys → rutas /api/store-config/* con Zod + auditoría. La más sensible.
   - F6b **Catálogo**: SalesCatalogView/StoreCatalogView/recalculate-on-price-change → rutas existentes (visibility) + /api/catalog/products bulk.
   - F6c **Mensajería**: telegram/whatsapp ×6 tablas → gateway /api/telegram|whatsapp con store-membership (resuelve también H-08 anon-identity).
   - F6d **Caja**: cash-service → RPC de cierre (o ruta /api/cash-closures con servicio).
-  - F6e **Limpieza pick3**: extracción/eliminación del módulo huérfano (23 archivos, 18 escrituras, factory service-role) — decisión de producto (¿se mantiene la lotería?): si se elimina, retirar también RPC/process_pick3_transaction y tablas (con expediente).
+  - F6e **Limpieza pick3**: extracción/eliminación del módulo huérfano (23 archivos, 19 escrituras, factory service-role) — decisión de producto (¿se mantiene la lotería?): si se elimina, retirar también RPC/process_pick3_transaction y tablas (con expediente).
 - **Riesgo:** medio (cambia el camino de escritura; comportamiento de negocio debe preservarse exacto).
 - **Tests:** por paquete: E2E del flujo UI (mismo resultado), denegación sin sesión, contador UI Supabase gate decreciente.
-- **Criterio:** 0 escrituras directas restantes (excepto auth+storage documentadas); línea base del gate actualizada a la baja.
+- **Criterio:** 0 escrituras directas restantes (excepto auth+storage documentadas); línea base del gate actualizada a la baja. Nota: ninguna de las 38 no-plan permite escritura cross-tenant (RLS verificada por tabla) — la urgencia de cada paquete es de integridad/auditoría, no de fuga.
 - **Independiente:** cada sub-paquete sí.
 
 #### ARCH-GW-F7 — Servicio de dominio para finanzas (src/server/fin)

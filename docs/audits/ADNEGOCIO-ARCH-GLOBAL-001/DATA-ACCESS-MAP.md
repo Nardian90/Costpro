@@ -1,4 +1,4 @@
-# DATA-ACCESS-MAP — Mapa de acceso a datos de ADNegocio (2026-12-10)
+# DATA-ACCESS-MAP — Mapa de acceso a datos de ADNegocio (2026-12-09)
 
 > Síntesis ejecutiva. Evidencia completa con archivo:línea en `evidence/informes-subagentes/B-1-data-access.md` y `B-2-rutas-api.md`. Método reproducible en cada sección.
 
@@ -9,7 +9,8 @@
 │ PLANO 1 — NAVEGADOR                                                  │
 │  components (649) + hooks (117) + services (15) + store Zustand (9)  │
 │                                                                      │
-│  ESCRITURAS: 275 vía /api/* (apiFetch 133 + fetch 142)  ← CANÓNICO   │
+│  ESCRITURAS: 216 vía /api/* (apiFetch 79 + fetch 137) ← CANÓNICO     │
+│              (100% HTTP: 211 literales + 5 dinámicas verificadas)    │
 │              39 directas a tablas (14 archivos)          ← H-05      │
 │              2 RPC escritura + 2 Storage upload          ← menor     │
 │  LECTURAS:   131 sitios .from() (46 tablas) + 29 RPC + 3 realtime    │
@@ -39,6 +40,8 @@
 
 ## 2. Las 39 escrituras directas UI→tabla (H-05) — por gravedad
 
+> Reclasificación en 6 categorías con evidencia RLS/grants por tabla en DIAGNOSTICO §3 (H-05): solo `profiles.plan` sostiene P1; credenciales/financieras/config/mensajería P2; pick3 P3. Las 2 RPC de escritura y los 2 uploads Storage se cuentan aparte del total de 39.
+
 ### Críticas (acción de negocio sin puerta)
 | Escritura | Archivo | Puerta que debería existir |
 |---|---|---|
@@ -55,7 +58,7 @@
 `whatsapp_configs` upsert (WhatsAppConfigView:89) · `rss_feeds/rss_settings` CRUD (rss-service ×4) · `audit_logs` insert con admin client (bot-service.ts:223 — el gateway `src/server/audit` existe).
 
 ### Baja (módulo huérfano, 0 consumidores UI)
-pick3 ×18 (storage.ts ×5 + referral ×5 + subscription ×8) — incluye **fábrica de cliente service-role en frontend** (pick3/storage.ts:30-43). El módulo completo es candidato a extracción/eliminación (H-22).
+pick3 ×19 (storage.ts ×5 + referral ×5 + subscription ×8 + Feedback ×1) — incluye **fábrica de cliente service-role en frontend** (pick3/storage.ts:30-43). El módulo completo es candidato a extracción/eliminación (H-22).
 
 ## 3. Excepciones legítimas (no deuda)
 
@@ -85,8 +88,8 @@ Distribución del punto 1 del diagrama. Anomalías verificadas:
 
 ## 6. Cómo reproducir este mapa
 
-1. Escrituras directas: `rg -U "\.from\([^)]*\)[\s\S]{0,400}?\.(insert|update|upsert|delete)\(" src/components src/hooks src/services` + verificación manual (script del informe B-1).
-2. apiFetch/fetch escrituras: script Python con ventana 700 chars (B-1 §3).
+1. Escrituras directas: `rg -U "\.from\([^)]*\)[\s\S]{0,400}?\.(insert|update|upsert|delete)\(" src/components src/hooks src/services` + verificación manual (script del informe B-1) — reconteo definitivo: `node docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/evidence/reconteo-escrituras-v2.mjs`.
+2. apiFetch/fetch escrituras: reconteo v2 (ventana por llamada acotada por el inicio de la siguiente llamada — corrige el sangrado de la ventana fija de 700 chars del método B-1 §3, que sobrecontaba; salida: evidence/reconteo-escrituras-v2.json).
 3. Auth de rutas: `node scripts/audit-route-auth.cjs` (SEC-003).
 4. UI Supabase: `node scripts/ci-gate-ui-supabase.js` (línea base + allowlist).
 5. BD: `scripts/arch-global-001-bd-metricas.mjs` (read-only, Management API).

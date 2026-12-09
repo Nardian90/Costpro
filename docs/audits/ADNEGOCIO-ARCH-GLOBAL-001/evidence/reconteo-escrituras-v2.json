@@ -1,0 +1,369 @@
+{
+  "generado": "2026-12-09T18:14:55.650Z",
+  "metodo": "Ventana por llamada acotada por el inicio de la siguiente llamada apiFetch/fetch (máx 700 chars); method POST/PUT/PATCH/DELETE dentro de la ventana propia. .from(t).{insert|update|upsert|delete} por regex. RPC de escritura por literal o variable conocida. Storage upload por regex multi-línea (bucket literal o identificador).",
+  "ambito": [
+    "src/components",
+    "src/hooks",
+    "src/services",
+    "src/store"
+  ],
+  "archivos": 904,
+  "http": {
+    "apiFetch": {
+      "total": 135,
+      "escrituras": 79,
+      "hacia_api": 78,
+      "externas": [],
+      "dinamicas": [
+        {
+          "file": "src/hooks/api/useDuplicateDocumentV2.ts",
+          "line": 261,
+          "url": "(dinámica)",
+          "nota": "config.endpoint ∈ {/api/transfers,/api/devolutions,/api/production-orders,/api/inventory/adjustments/duplicate} — verificado en el mismo archivo"
+        }
+      ],
+      "por_metodo": {
+        "PATCH": 16,
+        "POST": 55,
+        "DELETE": 6,
+        "PUT": 2
+      }
+    },
+    "fetch": {
+      "total": 229,
+      "escrituras": 137,
+      "hacia_api": 133,
+      "externas": [],
+      "dinamicas": [
+        {
+          "file": "src/services/store-api-client.ts",
+          "line": 114,
+          "url": "(dinámica)",
+          "nota": "url no literal"
+        },
+        {
+          "file": "src/services/store-api-client.ts",
+          "line": 144,
+          "url": "(dinámica)",
+          "nota": "url no literal"
+        },
+        {
+          "file": "src/services/store-api-client.ts",
+          "line": 173,
+          "url": "(dinámica)",
+          "nota": "url no literal"
+        },
+        {
+          "file": "src/services/store-api-client.ts",
+          "line": 200,
+          "url": "(dinámica)",
+          "nota": "url no literal"
+        }
+      ],
+      "por_metodo": {
+        "POST": 103,
+        "DELETE": 9,
+        "PATCH": 20,
+        "PUT": 5
+      }
+    }
+  },
+  "from_writes": [
+    {
+      "file": "src/components/views/terminal/views/pos/SalesCatalogView.tsx",
+      "line": 63,
+      "tabla": "products",
+      "metodo": "update"
+    },
+    {
+      "file": "src/components/views/terminal/views/settings/SettingsView.tsx",
+      "line": 120,
+      "tabla": "ai_api_keys",
+      "metodo": "insert"
+    },
+    {
+      "file": "src/components/views/terminal/views/settings/SettingsView.tsx",
+      "line": 143,
+      "tabla": "ai_api_keys",
+      "metodo": "update"
+    },
+    {
+      "file": "src/components/views/terminal/views/settings/SettingsView.tsx",
+      "line": 157,
+      "tabla": "ai_api_keys",
+      "metodo": "delete"
+    },
+    {
+      "file": "src/components/views/terminal/views/settings/SettingsView.tsx",
+      "line": 478,
+      "tabla": "tax_configurations",
+      "metodo": "update"
+    },
+    {
+      "file": "src/components/views/terminal/views/settings/SettingsView.tsx",
+      "line": 586,
+      "tabla": "profiles",
+      "metodo": "update"
+    },
+    {
+      "file": "src/components/views/terminal/views/stores/StoreCatalogView.tsx",
+      "line": 289,
+      "tabla": "products",
+      "metodo": "update"
+    },
+    {
+      "file": "src/components/views/terminal/views/stores/StoreCatalogView.tsx",
+      "line": 326,
+      "tabla": "products",
+      "metodo": "update"
+    },
+    {
+      "file": "src/components/views/terminal/views/telegram/TelegramConversationsView.tsx",
+      "line": 141,
+      "tabla": "telegram_messages",
+      "metodo": "update"
+    },
+    {
+      "file": "src/components/views/terminal/views/whatsapp/WhatsAppConfigView.tsx",
+      "line": 89,
+      "tabla": "whatsapp_configs",
+      "metodo": "upsert"
+    },
+    {
+      "file": "src/components/views/terminal/views/whatsapp/WhatsAppConversationsView.tsx",
+      "line": 131,
+      "tabla": "whatsapp_messages",
+      "metodo": "update"
+    },
+    {
+      "file": "src/services/bot-service.ts",
+      "line": 223,
+      "tabla": "audit_logs",
+      "metodo": "insert"
+    },
+    {
+      "file": "src/services/cash-service.ts",
+      "line": 24,
+      "tabla": "cash_closures",
+      "metodo": "insert"
+    },
+    {
+      "file": "src/services/cash-service.ts",
+      "line": 40,
+      "tabla": "cash_closures",
+      "metodo": "update"
+    },
+    {
+      "file": "src/services/pick3/FeedbackService.ts",
+      "line": 16,
+      "tabla": "user_strategy_feedback",
+      "metodo": "insert"
+    },
+    {
+      "file": "src/services/pick3/referral.service.ts",
+      "line": 56,
+      "tabla": "pick3_referrals",
+      "metodo": "insert"
+    },
+    {
+      "file": "src/services/pick3/referral.service.ts",
+      "line": 113,
+      "tabla": "pick3_referrals",
+      "metodo": "update"
+    },
+    {
+      "file": "src/services/pick3/referral.service.ts",
+      "line": 122,
+      "tabla": "pick3_referrals",
+      "metodo": "update"
+    },
+    {
+      "file": "src/services/pick3/referral.service.ts",
+      "line": 165,
+      "tabla": "pick3_referrals",
+      "metodo": "update"
+    },
+    {
+      "file": "src/services/pick3/referral.service.ts",
+      "line": 177,
+      "tabla": "pick3_referrals",
+      "metodo": "update"
+    },
+    {
+      "file": "src/services/pick3/storage.ts",
+      "line": 95,
+      "tabla": "pick3_history",
+      "metodo": "upsert"
+    },
+    {
+      "file": "src/services/pick3/storage.ts",
+      "line": 176,
+      "tabla": "pick3_history",
+      "metodo": "upsert"
+    },
+    {
+      "file": "src/services/pick3/storage.ts",
+      "line": 194,
+      "tabla": "pick3_history",
+      "metodo": "delete"
+    },
+    {
+      "file": "src/services/pick3/storage.ts",
+      "line": 349,
+      "tabla": "pick3_simulations",
+      "metodo": "insert"
+    },
+    {
+      "file": "src/services/pick3/storage.ts",
+      "line": 416,
+      "tabla": "pick3_user_plays",
+      "metodo": "insert"
+    },
+    {
+      "file": "src/services/pick3/subscription.service.ts",
+      "line": 145,
+      "tabla": "pick3_subscriptions",
+      "metodo": "insert"
+    },
+    {
+      "file": "src/services/pick3/subscription.service.ts",
+      "line": 201,
+      "tabla": "pick3_subscriptions",
+      "metodo": "update"
+    },
+    {
+      "file": "src/services/pick3/subscription.service.ts",
+      "line": 210,
+      "tabla": "pick3_subscriptions",
+      "metodo": "insert"
+    },
+    {
+      "file": "src/services/pick3/subscription.service.ts",
+      "line": 236,
+      "tabla": "pick3_subscriptions",
+      "metodo": "update"
+    },
+    {
+      "file": "src/services/pick3/subscription.service.ts",
+      "line": 258,
+      "tabla": "pick3_subscriptions",
+      "metodo": "update"
+    },
+    {
+      "file": "src/services/pick3/subscription.service.ts",
+      "line": 282,
+      "tabla": "pick3_subscriptions",
+      "metodo": "update"
+    },
+    {
+      "file": "src/services/pick3/subscription.service.ts",
+      "line": 380,
+      "tabla": "pick3_usage",
+      "metodo": "insert"
+    },
+    {
+      "file": "src/services/pick3/subscription.service.ts",
+      "line": 534,
+      "tabla": "pick3_usage",
+      "metodo": "update"
+    },
+    {
+      "file": "src/services/rss-service.ts",
+      "line": 42,
+      "tabla": "rss_feeds",
+      "metodo": "insert"
+    },
+    {
+      "file": "src/services/rss-service.ts",
+      "line": 56,
+      "tabla": "rss_feeds",
+      "metodo": "update"
+    },
+    {
+      "file": "src/services/rss-service.ts",
+      "line": 71,
+      "tabla": "rss_feeds",
+      "metodo": "delete"
+    },
+    {
+      "file": "src/services/rss-service.ts",
+      "line": 96,
+      "tabla": "rss_settings",
+      "metodo": "update"
+    },
+    {
+      "file": "src/services/user-service.ts",
+      "line": 92,
+      "tabla": "profiles",
+      "metodo": "update"
+    },
+    {
+      "file": "src/services/user-service.ts",
+      "line": 125,
+      "tabla": "profiles",
+      "metodo": "update"
+    }
+  ],
+  "rpc_writes": [
+    {
+      "file": "src/hooks/api/useUsers.ts",
+      "rpc": "manage_user_memberships",
+      "via": "const rpcName (useUsers.ts:284)"
+    },
+    {
+      "file": "src/services/usage-service.ts",
+      "rpc": "increment_user_usage",
+      "via": "literal"
+    }
+  ],
+  "storage_uploads": [
+    {
+      "file": "src/components/views/terminal/views/ofertas/OfertaFormPanel.tsx",
+      "line": 93
+    },
+    {
+      "file": "src/components/views/terminal/views/stores/StoreEditForm.tsx",
+      "line": 216
+    }
+  ],
+  "resumen": {
+    "escrituras_http": 216,
+    "apiFetch": {
+      "llamadas": 135,
+      "escrituras": 79,
+      "hacia_api": 78,
+      "dinamicas": 1,
+      "por_metodo": {
+        "PATCH": 16,
+        "POST": 55,
+        "DELETE": 6,
+        "PUT": 2
+      }
+    },
+    "fetch_crudo": {
+      "llamadas": 229,
+      "escrituras": 137,
+      "hacia_api": 133,
+      "dinamicas": 4,
+      "por_metodo": {
+        "POST": 103,
+        "DELETE": 9,
+        "PATCH": 20,
+        "PUT": 5
+      }
+    },
+    "escrituras_from": {
+      "total": 39,
+      "componentes": 11,
+      "servicios": 28,
+      "pick3": 19,
+      "servicios_negocio": 9
+    },
+    "rpc_escritura_directas": 2,
+    "storage_uploads": 2,
+    "total_operaciones_escritura_frontend": 259,
+    "http_hacia_gateways": 211,
+    "http_dinamicas": 5
+  },
+  "nota_sesion": "Generado en la sesión de ajuste final (2026-12-10) — corrección de consistencia del PR #1812. Las BD fueron consultadas read-only."
+}

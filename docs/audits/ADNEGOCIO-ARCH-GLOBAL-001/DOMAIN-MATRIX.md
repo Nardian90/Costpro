@@ -1,4 +1,4 @@
-# DOMAIN-MATRIX — Matriz de dominios funcionales (2026-12-10)
+# DOMAIN-MATRIX — Matriz de dominios funcionales (2026-12-09)
 
 > Síntesis ejecutiva; detalle con evidencia archivo:línea en `evidence/informes-subagentes/B-3-dominios.md`. Conteos de tests aproximados por archivo (solapamiento entre dominios).
 
@@ -23,10 +23,12 @@
 
 ## Lectura de la matriz
 
-- **Maduros (4):** POS, inventario, recepciones, sync — el patrón de puerta funciona y está testeado.
-- **En transición (5):** catálogo, costos, CxC/CxP, config, usuarios — tienen puerta pero conviven con desvíos activos (los H-05 se concentran aquí).
-- **Fragmentados (4):** finanzas, reportes, PDFs — lógica repartida en capas; finanzas es el más crítico por volumen (11 e2e, 90 unit, caja triplicada).
+- **Maduros (5):** POS, inventario, recepciones, sync, usuarios y permisos ("maduro con grietas": la puerta existe y está testeada, pero SettingsView escribe plan/taxes/ai_keys por fuera) — el patrón de puerta funciona y está testeado.
+- **En transición (4):** catálogo, costos, CxC/CxP, config — tienen puerta pero conviven con desvíos activos (los H-05 se concentran aquí).
+- **Fragmentados (3):** finanzas, reportes, PDFs — lógica repartida en capas; finanzas es el más crítico por volumen (11 e2e, 90 unit, caja triplicada).
 - **Parciales (2):** transferencias/devoluciones y producción — funcionales con deuda declarada en comentarios.
+
+Suma de categorías = 14 dominios (5+4+3+2), consistente con las 14 filas de la matriz. Nota: la fila 12 (usuarios) se clasifica "MADURO con grietas" y se cuenta en maduros; la fila 5 (CxC/CxP) está "EN TRANSICIÓN" según su fila.
 
 **Dominios con operación fuera del gateway (los 7 focos exactos):**
 1. `products` ×3 archivos de UI (dominio 8)
@@ -35,7 +37,7 @@
 4. mensajería telegram/whatsapp ×6 tablas (dominio 14)
 5. `audit_logs` desde bot-service (dominio 14)
 6. `rss_*` (dominio 14)
-7. pick3 ×18 (módulo huérfano — eliminar, no migrar)
+7. pick3 ×19 (módulo huérfano — eliminar, no migrar)
 
 ## Cobertura de pruebas por dominio (de METRICS.json)
 

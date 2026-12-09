@@ -1,4 +1,4 @@
-# DATABASE-SECURITY — Auditoría PostgreSQL/Supabase (2026-12-10)
+# DATABASE-SECURITY — Auditoría PostgreSQL/Supabase (2026-12-09)
 
 > Producción `wthkddeleylijmonclxg` + aislada `lguovmvrozxgssupkwpf`, consultas read-only vía Supabase Management API. Evidencia JSON en `evidence/`. Sin DDL, sin cambios de permisos.
 
@@ -43,7 +43,7 @@ Sonda con anon key real (GET limit=1 + Prefer count=exact): **16/16 tablas proba
 ### 4.1 Producción ↔ E2E (comparación pg_get_functiondef hash)
 
 - **19 funciones con cuerpo distinto** + 3 solo-E2E + 1 solo-prod (create_sale_v2/36, esperada y declarada).
-- **Causa A (12+3, patrón conocido §11g):** migraciones del stream aplicadas al replay E2E pero no a producción: `20261128153100` fin f2 (6 funciones fin_get_*), `20261128153400` fin f5 (2), `20261201130000` CxC (2 + register_sale_receivable_payment), `20261208120000` receipts (normalize_invoice_key), `20261201120000` vales (update_vale_salida_pending). NOTA: 20261128153100/153400 figuran en la fila 85 del ledger como lote "20261128153000..153600", pero el cuerpo vivo de producción NO corresponde — la fila registra la intención del lote, los cuerpos dicen que no quedaron aplicadas efectivamente (verificación por función: drift-causa-raiz.json). Requiere reconciliación por misión dedicada.
+- **Causa A (10+3, patrón conocido §11g):** migraciones del stream aplicadas al replay E2E pero no a producción: `20261128153100` fin f2 (6 funciones fin_get_*), `20261128153400` fin f5 (2), `20261201130000` CxC (2 + register_sale_receivable_payment), `20261208120000` receipts (normalize_invoice_key), `20261201120000` vales (update_vale_salida_pending). NOTA: 20261128153100/153400 figuran en la fila 85 del ledger como lote "20261128153000..153600", pero el cuerpo vivo de producción NO corresponde — la fila registra la intención del lote, los cuerpos dicen que no quedaron aplicadas efectivamente (verificación por función: drift-causa-raiz.json). Requiere reconciliación por misión dedicada.
 - **Causa B (9, hallazgo H-04/P1):** E2E tiene la versión ANTERIOR de guards de autorización: familia payroll ×7 + set_worker_salary_rate (20261114180000: producción `can_manage_payroll_as` vs E2E `has_store_access_as`), activate_master_product (20261116140000), is_party_store_connected (20261105130000). El registro de replay las marca "aplicadas" con sha == repo, pero los cuerpos vivos no corresponden. Diff de muestra (create_payroll): solo la línea del guard difiere. **Impacto: E2E certifica permisos de nómina con un contrato más laxo que producción.**
 
 ### 4.2 Producción ↔ stream (gate Capa C — declarado)
@@ -52,7 +52,7 @@ Sonda con anon key real (GET limit=1 + Prefer count=exact): **16/16 tablas proba
 
 ### 4.3 Migraciones §11g pendientes (H-13)
 
-5 del stream no aplicadas a producción (ver METRICS.json). El patrón de gobierno existe (ledger + allowlist + retiro post-aplicación); la acumulación de 5 simultáneas con 12 funciones contables en drift es el riesgo.
+5 del stream no aplicadas a producción (ver METRICS.json). El patrón de gobierno existe (ledger + allowlist + retiro post-aplicación); la acumulación de 5 simultáneas con 10 funciones contables de cuerpo + 3 solo-E2E en drift es el riesgo.
 
 ## 5. Integridad transaccional (verificación de diseño)
 
@@ -70,7 +70,7 @@ Sonda con anon key real (GET limit=1 + Prefer count=exact): **16/16 tablas proba
 | H-04 | P1 | E2E infiel en 9 funciones de autorización (payroll family) | pg_proc + diff + registro replay |
 | H-03 | P2 | audit_events: grants CRUD anon + política PERMISSIVE "Deny" USING true | pg_policy + grants + sonda |
 | H-07 | P2 | Rol ajustador con UPDATE cross-store latente | pg_auth_members + grants |
-| H-13 | P2 | 5 migraciones §11g pendientes (12 funciones contables en drift) | ledger + drift-causa |
+| H-13 | P2 | 5 migraciones §11g pendientes (10 funciones contables de cuerpo + 3 solo-E2E en drift) | ledger + drift-causa |
 | H-14 | P2 | 3 funciones con drift LIVE-vs-stream (Capa C) | gate warnings |
 | H-15 | P2 | deprecated vivas ×3 + pick3 en BD del ERP | pg_proc |
 | H-25 | P4 | existence-oracle store_exchange_rates | análisis semántico |

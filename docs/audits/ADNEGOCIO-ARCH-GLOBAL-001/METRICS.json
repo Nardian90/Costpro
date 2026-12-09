@@ -1,24 +1,39 @@
 {
   "mision": "ADNEGOCIO-ARCH-GLOBAL-001",
-  "generado": "2026-12-10",
+  "generado": "2026-12-09",
   "metodologia": "Toda cifra se mide con script reproducible (citado en 'metodo' y 'script') o por conteo estático con patrón grep exacto citado. Fuentes: repositorio @ main e11b5257e (sin cambios funcionales en la rama de auditoría), BD producción wthkddeleylijmonclxg (read-only vía Supabase Management API), BD aislada lguovmvrozxgssupkwpf (read-only), informes de subagentes con método incluido (evidence/informes-subagentes/).",
   "indicadores": {
     "dominios_inventariados": {
       "valor": 14,
-      "lista": ["POS y ventas", "Inventario y movimientos", "Recepciones y compras", "Finanzas y contabilidad", "Cuentas por cobrar y pagar", "Transferencias y devoluciones", "Producción y órdenes de trabajo", "Catálogo maestro y productos", "Costos y hojas de cálculo", "Reportes y analítica", "Documentos y PDFs", "Usuarios, preferencias y permisos", "Sincronización offline", "Configuración y administración"],
+      "lista": [
+        "POS y ventas",
+        "Inventario y movimientos",
+        "Recepciones y compras",
+        "Finanzas y contabilidad",
+        "Cuentas por cobrar y pagar",
+        "Transferencias y devoluciones",
+        "Producción y órdenes de trabajo",
+        "Catálogo maestro y productos",
+        "Costos y hojas de cálculo",
+        "Reportes y analítica",
+        "Documentos y PDFs",
+        "Usuarios, preferencias y permisos",
+        "Sincronización offline",
+        "Configuración y administración"
+      ],
       "metodo": "Mapeo de rutas API + servicios src/server + RPC + escrituras UI por dominio funcional",
       "script": "informe B-3 (evidence/informes-subagentes/B-3-dominios.md)"
     },
     "operaciones_escritura_detectadas_frontend": {
-      "valor": 316,
-      "detalle": "apiFetch escrituras 133 + fetch crudo escrituras 142 (130 a /api/*, ~12 externas) + 39 escrituras directas .from().insert/update/upsert/delete + 2 RPC de escritura directas + 2 uploads Storage directos",
-      "metodo": "Script Python: ventana de 700 chars tras apiFetch/fetch buscando method POST/PUT/PATCH/DELETE; escrituras directas por regex .from(...).{insert|update|upsert|delete} verificadas manualmente",
-      "script": "informe B-1"
+      "valor": 259,
+      "detalle": "216 escrituras HTTP (apiFetch 79 + fetch crudo 137; 211 con URL literal /api/* + 5 dinámicas resueltas y verificadas como /api/*: useDuplicateDocumentV2 → {/api/transfers,/api/devolutions,/api/production-orders,/api/inventory/adjustments/duplicate}; store-api-client ×4 → /api/stores) + 39 escrituras directas .from().insert/update/upsert/delete + 2 RPC de escritura directas + 2 uploads Storage directos",
+      "metodo": "Reconteo v2: ventana por llamada acotada por el inicio de la SIGUIENTE llamada apiFetch/fetch (máx 700 chars), lo que elimina el sangrado de ventana del método B-1 §3 (que contabilizaba el method de la llamada siguiente — p. ej. declaraba 133 escrituras apiFetch de 134 llamadas totales). Escrituras directas por regex .from(...).{insert|update|upsert|delete} verificadas manualmente; RPC por literal o variable resuelta; Storage upload por regex multi-línea",
+      "script": "evidence/reconteo-escrituras-v2.mjs (salida: evidence/reconteo-escrituras-v2.json; re-ejecutado en el ajuste final con salida idéntica)"
     },
     "escrituras_detras_de_gateways": {
-      "valor": 275,
-      "porcentaje_sobre_via_api": "100% de las 275 escrituras API-apuntadas van a /api/*; no se detectaron escrituras de negocio a endpoints externos",
-      "detalle": "133 apiFetch + 142 fetch → 100% apuntan a gateways /api (el objetivo arquitectónico se cumple en el patrón dominante)"
+      "valor": 216,
+      "porcentaje_sobre_via_api": "100% de las 216 escrituras HTTP apuntan a gateways /api/* (211 literales + 5 dinámicas resueltas a /api/*); no se detectaron escrituras de negocio a endpoints externos",
+      "detalle": "apiFetch 79 (78 literales /api/* + 1 dinámica verificada) + fetch crudo 137 (133 literales /api/* + 4 dinámicas store-api-client → /api/stores). El objetivo arquitectónico se cumple en el 100% del canal HTTP; las desviaciones están en las 39 escrituras directas .from() (H-05), no en el canal HTTP"
     },
     "escrituras_directas_justificadas": {
       "valor": 8,
@@ -27,9 +42,9 @@
     },
     "escrituras_directas_no_justificadas": {
       "valor": 39,
-      "detalle": "39 sitios en 14 archivos: 11 en componentes activos de negocio (products visible_en_tienda, ai_api_keys CRUD, tax_configurations, profiles.plan, telegram/whatsapp read_receipt+configs, cash_closures en cash-service, profiles en user-service, rss_*) + 28 en servicios (18 en módulo pick3 huérfano) + 2 RPC de escritura (manage_user_memberships, increment_user_usage) + 2 uploads Storage",
+      "detalle": "39 sitios en 14 archivos = 11 componentes + 28 servicios (pick3 19 + servicios de negocio 9). Reclasificadas en 6 categorías con evidencia RLS/grants por tabla (DIAGNOSTICO §3 H-05): (a) suscripción profiles.plan ×1 — único P1; (b) credenciales ai_api_keys ×3; (c) financieras cash_closures/tax_configurations/products ×6; (d) config y mensajería ×10 (telegram 1, whatsapp 2, rss 4, user-service profiles 2, bot-service audit_logs 1); (e) módulo huérfano pick3 ×19; (f) aparte del conteo de 39: 2 RPC de escritura (manage_user_memberships con guard interno, increment_user_usage sin caller-check) + 2 uploads Storage. Nota: el conteo inicial del informe B-1 decía \"18 pick3\"; el reconteo v2 definitivo cuenta 19 (storage 5 + referral 5 + subscription 8 + Feedback 1) y 9 servicios de negocio (bot 1 + cash 2 + user 2 + rss 4)",
       "critico": "SettingsView.tsx:586-587 actualiza profiles.plan (suscripción) directamente desde el cliente",
-      "metodo": "Regex + verificación manual archivo:línea (informe B-1 §2)"
+      "metodo": "Regex + verificación manual archivo:línea (informe B-1 §2) + reconteo v2 (evidence/reconteo-escrituras-v2.mjs) + evidencia RLS/grants por tabla (evidence/h05-rls-grants-probe.json, h05-simulacion-rls.json — read-only)"
     },
     "endpoints_api_inventariados": {
       "valor": 326,
@@ -65,21 +80,41 @@
     },
     "tests_por_dominio": {
       "valor": "~90 specs e2e (70 en e2e/ + 20 en e2e/flows/) + ~584 archivos de test unitarios/integración en src/__tests__",
-      "detalle_por_dominio": {"POS/ventas": "8 e2e / ~59 unit", "Inventario": "5 / ~24", "Recepciones": "5 / ~23", "Finanzas": "11 / ~90", "CxC-CxP": "2 / ~18", "Transferencias y devoluciones": "2 / ~15", "Producción": "1 / ~6", "Catálogo": "9 / ~54", "Costos": "4 / ~19", "Reportes": "2 / ~61", "PDFs": "3 / ~30(pdf)", "Usuarios/permisos": "8 / ~50", "Sync offline": "2 / ~16", "Config/admin": "18 / ~90"},
+      "detalle_por_dominio": {
+        "POS/ventas": "8 e2e / ~59 unit",
+        "Inventario": "5 / ~24",
+        "Recepciones": "5 / ~23",
+        "Finanzas": "11 / ~90",
+        "CxC-CxP": "2 / ~18",
+        "Transferencias y devoluciones": "2 / ~15",
+        "Producción": "1 / ~6",
+        "Catálogo": "9 / ~54",
+        "Costos": "4 / ~19",
+        "Reportes": "2 / ~61",
+        "PDFs": "3 / ~30(pdf)",
+        "Usuarios/permisos": "8 / ~50",
+        "Sync offline": "2 / ~16",
+        "Config/admin": "18 / ~90"
+      },
       "nota": "Conteos por archivo con solapamiento entre dominios (aproximados como conjunto)"
     },
     "deuda_seguridad_confirmada": {
       "P0": 0,
       "P1": 4,
-      "detalle_P1": ["H-01 BOLA cross-store lectura en /api/inventory/estructura-costo y /api/received-services/analysis (service-role + storeId del cliente sin check)", "H-02 idempotency_registry legible cross-store por authenticated (1637/1637 filas — confirmado empíricamente)", "H-04 BD E2E infiel en 9 funciones de autorización payroll (guards más laxos que producción)", "H-05 39 escrituras directas UI→tabla sin gateway (incluye profiles.plan)"],
+      "detalle_P1": [
+        "H-01 BOLA cross-store lectura en /api/inventory/estructura-costo y /api/received-services/analysis (service-role + storeId del cliente sin check) — probado por inspección de código de primera mano; sin reproducción con sesión real de producción (read-only); la remediación ARCH-SEC-F1 exige E2E reproducible de denegación cross-store; P1 mantenido",
+        "H-02 idempotency_registry legible cross-store por authenticated (1637/1637 filas — confirmado empíricamente)",
+        "H-04 BD E2E infiel en 9 funciones de autorización payroll (guards más laxos que producción)",
+        "H-05 39 escrituras directas UI→tabla sin gateway — solo profiles.plan sostiene P1 (auto-elevación de suscripción: grants + política ELSE (id=auth.uid()) + simulación read-only 1 fila propia + ruta activa SettingsView:586); las 38 restantes reclasificadas P2/P3 por evidencia RLS por tabla (DIAGNOSTICO §3 H-05)"
+      ],
       "P2": 12,
       "P3": 9,
       "P4": 3,
       "metodo": "Clasificación según criterios §6 del encargo; cada hallazgo en DIAGNOSTICO.md con evidencia"
     },
     "drift_base_datos": {
-      "valor": 22,
-      "detalle": "19 funciones con cuerpo distinto prod↔E2E + 3 solo-E2E + 1 solo-prod (create_sale_v2/36, declarada). Causa raíz: 12+3 por migraciones §11g pendientes (20261201130000 CxC, 20261128153100/153400 fin f2/f5, 20261208120000 receipts, 20261201120000 vales) + 9 por E2E con versión ANTERIOR de guards (familia payroll 20261114180000 + activate_master_product 20261116140000 + is_party_store_connected 20261105130000 — registradas como aplicadas pero cuerpos vivos no corresponden). Drift LIVE-vs-stream adicional declarado en gate Capa C: cancel_transfer/2, create_received_service_v2/15, reset_store_data/2",
+      "valor": 23,
+      "detalle": "Comparación prod↔E2E por firma (drift-prod-e2e-funciones.json): 19 funciones con cuerpo distinto (10 por migraciones §11g pendientes: fin f2/f5, CxC, receipts, vales — H-13; 9 por E2E con versión ANTERIOR de guards: familia payroll 20261114180000 + activate_master_product 20261116140000 + is_party_store_connected 20261105130000 — H-04) + 3 funciones solo-E2E (normalize_invoice_key, register_sale_receivable_payment, update_vale_salida_pending — §11g) + 1 divergencia de firma (create_sale_v2 /36 en producción vs /37 en E2E — espejo del LIVE-vs-stream declarado). EXCLUIDOS del conteo por diseño: 5 helpers E2E-only (e2e_is_isolated_db, e2e_hard_delete_store, e2e_hard_delete_user, e2e_probe5, e2e_probe_looponly). Dimensión adicional y DISTINTA (prod vs stream del repo, no prod↔E2E): 3 declaradas en Capa C (cancel_transfer/2, create_received_service_v2/15, reset_store_data/2) + create_sale_v2 /36↔/37 declarada en baseline",
       "script": "evidence/drift-prod-e2e-funciones.json + evidence/drift-causa-raiz.json"
     },
     "migraciones_pendientes_aplicacion_productiva": {
@@ -88,17 +123,49 @@
       "nota": "El resto del stream (577 archivos) fue aplicado históricamente antes de la gobernanza §11g o está excluido del replay por diseño (671-256=415 archivos absorbidos por baseline/exclusiones documentadas)"
     },
     "dependencias_arquitectonicas_criticas": {
-      "lista": ["create_sale_v2 (única puerta de venta — 39 códigos ERR_*, firma /36 prod vs /37 stream)", "Motor contable PostgreSQL fin_* (posting disparado por RPC de negocio, 18 migraciones lo referencian)", "idempotency_registry (garantía anti-replay de sync batch y checkout)", "auth-middleware.ts withAuth/withRole/withStoreAccess (canal de autorización de las 326 rutas)", "sync-engine + /api/sync/batch (canal único offline)", "store_exchange_rates + exchange_rates (autoridad de conversión USD/CUP)", "autoridad temporal: validate_active_store + get_global_max_operation_date", "e2e_migrations_replay_state (fidelidad de la BD aislada)"]
+      "lista": [
+        "create_sale_v2 (única puerta de venta — 39 códigos ERR_*, firma /36 prod vs /37 stream)",
+        "Motor contable PostgreSQL fin_* (posting disparado por RPC de negocio, 18 migraciones lo referencian)",
+        "idempotency_registry (garantía anti-replay de sync batch y checkout)",
+        "auth-middleware.ts withAuth/withRole/withStoreAccess (canal de autorización de las 326 rutas)",
+        "sync-engine + /api/sync/batch (canal único offline)",
+        "store_exchange_rates + exchange_rates (autoridad de conversión USD/CUP)",
+        "autoridad temporal: validate_active_store + get_global_max_operation_date",
+        "e2e_migrations_replay_state (fidelidad de la BD aislada)"
+      ]
     },
     "riesgos_integridad_financiera": {
-      "lista": ["R-IF-1: H-04 — E2E valida autorización de nómina con guard laxo (has_store_access_as) mientras producción exige can_manage_payroll_as → falso verde posible en permisos de nómina", "R-IF-2: drift fin f2/f5 + CxC (12 funciones contables) entre stream/E2E y producción → E2E prueba reglas contables que producción aún no tiene (y viceversa al aplicar)", "R-IF-3: D1 heredado (PT001 código muerto — invariante de sobrepago muerto en INSERT por columna generada NULL en trigger BEFORE)", "R-IF-4: 51 rutas escriben directo con service-role (autorización solo en la ruta) — una sola ruta olvidada = escritura sin control", "R-IF-5: idempotency_registry legible cross-store (H-02) expone claves/record_ids/resultados de operaciones financieras"]
+      "lista": [
+        "R-IF-1: H-04 — E2E valida autorización de nómina con guard laxo (has_store_access_as) mientras producción exige can_manage_payroll_as → falso verde posible en permisos de nómina",
+        "R-IF-2: drift fin f2/f5 + CxC entre stream/E2E y producción: 10 funciones contables de cuerpo + 3 solo-E2E → E2E prueba reglas contables que producción aún no tiene (y viceversa al aplicar)",
+        "R-IF-3: D1 heredado (PT001 código muerto — invariante de sobrepago muerto en INSERT por columna generada NULL en trigger BEFORE)",
+        "R-IF-4: 51 rutas escriben directo con service-role (autorización solo en la ruta) — una sola ruta olvidada = escritura sin control",
+        "R-IF-5: idempotency_registry legible cross-store (H-02) expone claves/record_ids/resultados de operaciones financieras"
+      ]
     },
     "riesgos_aislamiento_multitienda": {
-      "lista": ["R-AM-1: H-01 estructura-costo y received-services/analysis (BOLA lectura cross-store confirmado por inspección de código)", "R-AM-2: H-02 idempotency_registry (confirmado empíricamente 1637/1637)", "R-AM-3: familia whatsapp (5 rutas) usa cliente anon sin identidad del usuario tras withAuth — la autorización de tienda depende solo de la lógica de la ruta", "R-AM-4: rutas fiscales dependen de auth.uid() dentro de RPC invocado con service-role (fail-closed dudoso: disponibilidad, no fuga)", "R-AM-5: rol costpro_transaction_adjuster con grants UPDATE cross-store directos (latente — solo postgres es miembro hoy)", "R-AM-6: 3 rutas fiscales + 12 rutas admin-client sin verificación documentada en ruta (delegan al RPC con p_user_id — patrón válido pero no uniforme)"]
+      "lista": [
+        "R-AM-1: H-01 estructura-costo y received-services/analysis (BOLA lectura cross-store confirmado por inspección de código)",
+        "R-AM-2: H-02 idempotency_registry (confirmado empíricamente 1637/1637)",
+        "R-AM-3: familia whatsapp (5 rutas) usa cliente anon sin identidad del usuario tras withAuth — la autorización de tienda depende solo de la lógica de la ruta",
+        "R-AM-4: rutas fiscales dependen de auth.uid() dentro de RPC invocado con service-role (fail-closed dudoso: disponibilidad, no fuga)",
+        "R-AM-5: rol costpro_transaction_adjuster con grants UPDATE cross-store directos (latente — solo postgres es miembro hoy)",
+        "R-AM-6: 3 rutas fiscales + 12 rutas admin-client sin verificación documentada en ruta (delegan al RPC con p_user_id — patrón válido pero no uniforme)"
+      ]
     },
     "linea_base_acceso_ui_supabase": {
-      "baseline_2026_12_02": {"archivos": 143, "puntos": 438, "ocurrencias": 613, "fuente": "ci-gate-allowlist-ui-supabase.json"},
-      "actual_2026_12_10": {"archivos": 108, "puntos": 293, "detalle": "población 223 en 88 + UI-alcanzable 70 en 20", "fuente": "node scripts/ci-gate-ui-supabase.js (PASS)"},
+      "baseline_2026_12_02": {
+        "archivos": 143,
+        "puntos": 438,
+        "ocurrencias": 613,
+        "fuente": "ci-gate-allowlist-ui-supabase.json"
+      },
+      "actual_2026_12_09": {
+        "archivos": 108,
+        "puntos": 293,
+        "detalle": "población 223 en 88 + UI-alcanzable 70 en 20",
+        "fuente": "node scripts/ci-gate-ui-supabase.js (PASS)"
+      },
       "tendencia": "-145 puntos / -35 archivos (-33%) — reducción real por PILOT-010 (puertas reports/preferences/cost-sheet-templates)"
     },
     "gates_ejecutados": {
@@ -113,7 +180,11 @@
       "security-contract-test-static": "PASS — 236 funciones, 235/236 representadas, 0 divergencias bloqueantes, 3 warnings Capa C (drift LIVE-vs-stream)",
       "ci_github_merge_sha_450eb1017": "8/8 checks success (PR #1811)",
       "ci_github_main_head_e11b5257e": "3/3 checks success",
-      "no_ejecutados": ["suite E2E completa contra CostproE2E (manual, ~148 tests — no requerida para una auditoría read-only; la última corrida certificada 148/148 fue en la sesión 3 de PTXXX-001)", "SQL DB Security Checks en vivo (requiere credenciales CI)", "build Next.js local (flake conocido Turbopack/PostCSS)"]
+      "no_ejecutados": [
+        "suite E2E completa contra CostproE2E (manual, ~148 tests — no requerida para una auditoría read-only; la última corrida certificada 148/148 fue en la sesión 3 de PTXXX-001)",
+        "SQL DB Security Checks en vivo (requiere credenciales CI)",
+        "build Next.js local (flake conocido Turbopack/PostCSS)"
+      ]
     }
   },
   "areas_no_verificadas": [

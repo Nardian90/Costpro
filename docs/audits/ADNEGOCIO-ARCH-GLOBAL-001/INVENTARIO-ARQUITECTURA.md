@@ -1,4 +1,4 @@
-# INVENTARIO-ARQUITECTURA — ADNegocio (2026-12-10)
+# INVENTARIO-ARQUITECTURA — ADNegocio (2026-12-09)
 
 > Estado estructural del repositorio `Nardian90/Costpro` @ `main e11b5257e`. Todas las cifras reproducibles con los comandos citados.
 
@@ -36,8 +36,8 @@ Implementado en: `recepciones` (ARCH-RECEPCIONES-PILOT-001), `inventario` (ARCH-
 
 | Canal | Volumen | Estado |
 |---|---|---|
-| apiFetch → /api/* (escrituras) | 133 sitios | Canónico |
-| fetch crudo → /api/* (escrituras) | 142 sitios (130 a /api) | Canónico (formato menos uniforme) |
+| apiFetch → /api/* (escrituras) | 79 sitios (reconteo v2) | Canónico |
+| fetch crudo → /api/* (escrituras) | 137 sitios (133 literales + 4 dinámicas → /api/stores) | Canónico (formato menos uniforme) |
 | Lecturas directas UI → Supabase | 131 sitios, 46 tablas, 54 archivos | Declarado en allowlist UI (293 puntos / 108 archivos) |
 | RPC lectura directo UI | 29 sitios | Aceptable (RPCs SD con gate interno) |
 | **Escrituras directas UI → tabla** | **39 sitios / 14 archivos** | **Desviación (H-05)** |

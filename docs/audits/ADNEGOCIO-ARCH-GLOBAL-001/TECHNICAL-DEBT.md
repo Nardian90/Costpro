@@ -1,4 +1,4 @@
-# TECHNICAL-DEBT — Deuda técnica frontend y backend (2026-12-10)
+# TECHNICAL-DEBT — Deuda técnica frontend y backend (2026-12-09)
 
 > Síntesis; evidencia completa con archivo:línea y método en `evidence/informes-subagentes/B-4-frontend-deuda.md`. Se distingue MEDIDO (conteo reproducible) de POTENCIAL (requiere profiling).
 
