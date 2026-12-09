@@ -168,6 +168,7 @@ PILOT-009 intactos. PTxxx (147 ERRCODE) NO se toca.
   Gates: UI Supabase **PASSED** · check-writers **OK**.
 - **COMMIT + PUSH checkpoint A.**
 
+
 ### 2026-12-09 (sesión 1 — checkpoint A: push remoto COMPLETADO)
 
 - GITHUB_PAT redactado → el push se hizo por la herramienta GitHub MCP
@@ -198,3 +199,53 @@ PILOT-009 intactos. PTxxx (147 ERRCODE) NO se toca.
   (canManageStore→canViewStore en el POST de esa ruta para preservar el
   contrato) → tests → checkpoint B. Luego C (preferencias) y D (reportes +
   migración política DELETE). El diseño completo vive en el expediente §4.
+
+### 2026-12-09 (sesión 2 — LÍNEA A CERTIFICADA FUNCIONALMENTE en CostproE2E)
+
+- **Entorno**: entorno local restituido tras reciclaje (clon en HEAD `914b637`
+  = remoto, byte a byte). `.env` respaldado (`/home/z/my-project/.env.costprobd.backup`)
+  y conmutado a CostproE2E (NEXT_PUBLIC_* + SERVICE_ROLE → E2E); PM2 restart,
+  health 200. Guard de aislamiento + centinela OK.
+- **Migración `20261209000000` aplicada a CostproE2E** (Management API +
+  `assertIsolatedDb`; script `scripts/e2e/pilot010-apply-e2e.mjs`): firma /11
+  intacta, bloque FIX-04 + metadata presentes, ACL espejada
+  (authenticated+service_role). PRE: sin FIX-04. POST verificado.
+- **Batería E2E de certificación `scripts/e2e/pilot010-fix04-battery-e2e.mjs`**
+  (matriz A1-A5 obligatoria del encargo; 4 usuarios — encargado A/B, sin
+  membresía, clerk de A —, 2 tiendas + tenant dedicado del run, 4 productos;
+  net-zero con verificación de residuos 0/0/0/0). Resultado: **38/38 PASS**
+  (evidencia: `scripts/e2e/pilot010-fix04-battery-evidence.json`):
+  - **A1 éxito vía puerta online** (POST /api/inventory/receptions): 201 {id};
+    recepción active total 130; 2 líneas; precio A1 100→150 con A2 intacto 200
+    (flag false); stock 5/3; auditoría `RECEPTION_FIX04_PRICE_UPDATED` (1 fila,
+    old/new, receipt_id, actor=sesión A); metadata REGISTER_RECEPTION
+    `price_updated_products=[skuA1]` + `price_updates`; actor = sesión.
+  - **A2 flag false/ausente**: precios intactos (150/200) pese a sale_price en
+    el payload; recepciones 201 (compatibilidad backward).
+  - **A3 atomicidad/rollback**: fallo controlado DESPUÉS del update de precio
+    (item 2 con producto de otra tienda → ERR_PRODUCT_NOT_IN_STORE) → estado
+    IDÉNTICO al baseline: 0 recepciones parciales, 0 líneas, precio A1 sin
+    cambio parcial (150, no 777.77), stock sin cambio, 0 auditorías parciales,
+    0 movimientos/kardex/WAC parciales.
+  - **A4 aislamiento multitienda**: product_id ajeno → ERR_PRODUCT_NOT_IN_STORE
+    (precio B1 intacto); update_price sobre ajeno → rechazado; encargado de B
+    en tienda A → 403 (withStoreAccess); clerk de A (miembro sin permiso) →
+    403 ERR_FORBIDDEN_ROLE (gate CP-BRA-R06); sin membresía → 403; control
+    positivo B actualiza SU producto (100→180) — el guard de tienda del UPDATE
+    FIX-04 verificado.
+  - **A5 integridad**: mixta nuevo+existente 201 (nuevo creado con su precio,
+    existente 200→210 en la MISMA transacción); **offline /api/sync/batch**
+    con flag update_price verbatim → ok + precio A3 50→60 + stock 7 + auditoría
+    FIX-04; replay idempotente no duplica; ERR_INVOICE_DUPLICATE preservado;
+    `classify_reception_import_rows` responde y NO escribe (STABLE, solo
+    lectura, productos 4→4).
+  - Hallazgo documentado: la puerta exige `store_id` raíz además de `p_store_id`
+    (withStoreAccess) — el hook migrado ya lo envía; la batería lo replica.
+- **Prune de allowlist** (huellas línea A): 387 → **380** (ReceptionExpressMode
+  completa, resolve RPC ×3, rpc dinámica useInventory, products 4→3). Gate
+  PASSED tras prune; métricas del árbol: 293 puntos / 108 archivos. El push
+  remoto del archivo de allowlist se consolida en el push de cierre de la
+  misión (único repositorio del prune A+B+C+D; el gate pasa sin él porque la
+  deuda solo se reduce — el prune local ya quedó en el árbol de trabajo).
+- **COMMIT + PUSH checkpoint A-validada** (scripts de aplicador/batería +
+  evidencia 38/38 + worklog; allowlist diferida al cierre, ver arriba).
