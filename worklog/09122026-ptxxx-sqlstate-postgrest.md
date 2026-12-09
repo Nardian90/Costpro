@@ -50,3 +50,19 @@
   cuerpo vivo antes de escribir cada migración; migraciones históricas intactas
   (manifiesto de replay).
 - **COMMIT + PUSH checkpoint inicial (inventario + expediente + este worklog).**
+
+## 2026-12-09 (sesión 2 — lotes F1/F2/F3 + E2E verde + hallazgos D1/D2)
+
+- **FASE D — Implementación (3 migraciones, patrón 20261208000100):**
+  - F1 `20261209010000` — adjust_total_amount + regularize_sale_payment (14 cláusulas) + espejos ACL idempotentes.
+  - F2 `20261209010100` — validate_payment_transactions_invariants + protect_transactions_total_amount (7) — sin statements ACL (CREATE OR REPLACE preserva; sin espejo previo en el stream).
+  - F3 `20261209010200` — create_sale_v2 firma /37 del stream (5) + espejo ACL /37 + nota de deriva productiva (/36 en producción, CxC 20261201130000 pendiente de compuerta §11g — su cuerpo vivo /36 referencia columnas inexistentes, la variante productiva se define en §FASE G).
+  - Equivalencia verificada programáticamente: cada cuerpo = definición fuente − EXACTAMENTE las cláusulas ERRCODE (diff validado).
+- **FASE E — E2E aplicada a la BD aislada:** manifiesto regenerado (256 migraciones, sha efb3cabd63, --check MATCH) → apilador oficial `--apply-replay` → **256/256, centinela true, guard OK**. Sondeas post: 0 funciones PTxxx.
+- **Evidencia antes/después (sonda HTTP con usuario efímero, cleanup verificado):** P1 adjust_total_amount autenticado no-admin: 502 → **400 P0001 ERR_UNAUTHORIZED** · P3 regularize via service_role: 502 → **400 ERR_TRANSACTION_NOT_FOUND** · controles P2 (anon 42501 limpio) y P4 (update_transaction_taxes) sin cambio.
+- **Batería E2E nueva `e2e/flows/ptxxx-contracts.spec.ts` (6/6 PASS + net-zero PASS):** PTX-001 RPC clerk → 400 ERR_UNAUTHORIZED · PTX-002 motivo vacío → 400 ERR_REASON_REQUIRED · PTX-003 PATCH total directo → 400 ERR_TOTAL_AMOUNT_IMMUTABLE (fila intacta) · PTX-004 DELETE pago → 400 ERR_PAYMENT_DELETE_FORBIDDEN (fila intacta) · PTX-005 INSERT CUP tasa≠1 → 400 ERR_PAYMENT_CUP_RATE_MUST_BE_1 (rollback) · PTX-006 checkout ruta→RPC→PostgREST CUP+zelle USD → 400 ERR_ZELLE_REQUIRES_RATE (venta no persistida). Filtro CI ampliado (`ptxxx-contracts`).
+- **Tests de contrato estáticos 23/23** (`ptxxx-001-saneamiento-migration.test.ts`): mensajes ERR_* preservados por función, SD/search_path, espejos ACL, inmutabilidad de migraciones históricas.
+- **HALLAZGO D1 (preexistente, fuera de alcance):** la rama PT001 del trigger es código muerto en INSERT — `NEW.amount_cup` es columna GENERADA y lee NULL en triggers BEFORE (experimento controlado). La comparación evalúa NULL y nunca dispara. PT003/PT004/PT005/PT006/PT007 usan columnas regulares y SÍ operan. NO se corrige (cambiaría reglas de negocio); documentado como riesgo residual.
+- **HALLAZGO D2 (colisión de misión paralela):** la rama WIP `fix/risk-08-20261209` (POS-002/R-08, NO fusionada) creó `20261209120000` re-emitiendo create_sale_v2 **con las 5 cláusulas PTxxx** (una en rama NUEVA §13.9) y fue aplicada FUERA DE BANDA a la BD E2E, sobrescribiendo F3 → 502 reproducido de nuevo en PTX-006. Resolución: (1) corrección out-of-band E2E (cuerpo R-08 − 5 cláusulas, §13.8 preservado — evidencia en el expediente); (2) **guard CI permanente**: migraciones ≥ 20261208000000 con ERRCODE PTxxx FALLAN el test (bloquea la fusión de R-08 tal como está); (3) requisito de coordinación declarado en el expediente.
+- **Recuperación de sesión:** sandbox reciclado con el trabajo del lote sin commitear → regenerado desde scripts/evidencias y PUSH inmediato (checkpoint `94faabe0d`). Lección reforzada: commit+push por lote completado.
+- **COMMIT + PUSH checkpoint lote F1/F2/F3 + E2E.**

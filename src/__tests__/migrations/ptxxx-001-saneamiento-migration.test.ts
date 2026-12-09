@@ -23,7 +23,7 @@
  *        manifiesto de replay las hashea; esta misión no las toca).
  */
 import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const F1 = 'supabase/migrations/20261209010000_ptxxx_f1_cta_adjusters.sql';
@@ -203,5 +203,34 @@ describe('PTXXX-001 — inmutabilidad de migraciones históricas (manifiesto de 
   it('20261201130000 conserva sus PTxxx históricos (fuente de create_sale_v2/37)', () => {
     const s = sql('supabase/migrations/20261201130000_cuentas_por_cobrar_ventas.sql');
     expect(ptClauses(s).length).toBe(5);
+  });
+});
+
+describe('PTXXX-001 — guard permanente: cero ERRCODE PTxxx en migraciones nuevas', () => {
+  const FINDING_DATE = '20261208000000'; // hallazgo 502 de PILOT-009 (2026-12-08)
+
+  it('ninguna migración creada tras el hallazgo introduce ERRCODE PTxxx', () => {
+    const dir = resolve(process.cwd(), 'supabase/migrations');
+    const archivos = readdirSync(dir)
+      .filter((f) => f.endsWith('.sql') && /^\d{14}/.test(f) && f.slice(0, 14) >= FINDING_DATE)
+      .sort();
+    const culpables = archivos
+      .map((f) => ({
+        f,
+        n: (readFileSync(resolve(dir, f), 'utf-8').match(/ERRCODE\s*=\s*'PT\d{3}'/g) ?? []).length,
+      }))
+      .filter((x) => x.n > 0);
+    // Las migraciones de saneamiento de esta misión y toda migración futura
+    // deben viajar sin ERRCODE custom (patrón 20261208000100). Si esto falla,
+    // una migración nueva está re-introduciendo el colapso 502 de PostgREST
+    // (p. ej. una re-emisión verbatim de una función vigente con PTxxx).
+    expect(
+      culpables.map((x) => `${x.f}: ${x.n} cláusulas`),
+      'migraciones nuevas con ERRCODE PTxxx — re-introducirían el 502 de PostgREST',
+    ).toEqual([]);
+    // Y al menos las migraciones de esta misión existen (sanity del guard).
+    expect(archivos.some((f) => f.startsWith('20261209010000'))).toBe(true);
+    expect(archivos.some((f) => f.startsWith('20261209010100'))).toBe(true);
+    expect(archivos.some((f) => f.startsWith('20261209010200'))).toBe(true);
   });
 });

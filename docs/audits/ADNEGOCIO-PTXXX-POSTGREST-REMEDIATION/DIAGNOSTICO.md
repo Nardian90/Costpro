@@ -201,13 +201,62 @@ semántica quedan intactos. Los archivos de migración históricos NO se modific
 - `evidence/contexto-menciones-*.json` — separación ERRCODE ejecutable (26) vs comentario (10).
 - `evidence/sonda-http-prefijo-antes.json` — experimento P1–P4 (502 reproducible + controles limpios).
 
-## 6. Estado
+## 6. Hallazgos forenses de la misión
+
+### D1 — PT001 (`ERR_PAYMENT_EXCEEDS_TOTAL`) es código muerto en INSERT (PREEXISTENTE)
+
+El chequeo de la rama PT001 del trigger `validate_payment_transactions_invariants`
+compara `v_sum_payments + NEW.amount_cup > v_total_amount + 0.01`, pero
+`amount_cup` es una **columna GENERADA** y PostgreSQL lee **NULL** en
+`NEW.<columna_generada>` dentro de triggers BEFORE (comportamiento documentado;
+verificado con experimento controlado en la BD aislada: tabla temporal con
+columna generada + trigger BEFORE → `NEW.cup = NULL`). Resultado: la comparación
+evalúa NULL y el invariante **nunca dispara en INSERT** — la protección contra
+«pago > total» por INSERT directo está muerta DESDE EL ORIGEN del trigger
+(20260812000001 / re-normalización 20261120210000), independiente del SQLSTATE
+PTxxx. Las demás ramas del trigger (PT003/PT004/PT005/PT006/PT007) usan columnas
+regulares y SÍ operan (demostrado en E2E PTX-003/004/005). La defensa real
+contra sobrepago vive en `create_sale_v2` (validaciones internas P0001 previas
+al INSERT) y en las rutas servidoras.
+
+**Decisión de alcance:** NO se corrige en esta misión — cambiar la comparación a
+`NEW.amount * NEW.exchange_rate` ALTERARÍA el comportamiento de negocio
+(rechazaría INSERTs que hoy pasan), fuera del alcance PTxxx-001. Documentado
+como riesgo residual con recomendación de misión dedicada + regresión específica.
+
+### D2 — Colisión con la misión paralela R-08 (CICLO-DIARIO-RISK-LOOP)
+
+Mientras esta misión estaba en curso (2026-12-09), la rama WIP paralela
+`fix/risk-08-20261209` (NO fusionada a main al cierre de esta misión) creó la
+migración `20261209120000_cp_pos002_payment_distribution_reconciliation.sql`
+(POS-002/R-08: reconciliación server-side distribuciones↔componentes, bloque
+§13.8) que **re-emite `create_sale_v2` verbatim conservando las 5 cláusulas
+`USING ERRCODE = 'PTxxx'`** (PT009×2 — una de ellas en la rama NUEVA §13.9 con
+`v_server_rate`—, PT004×2, PT011×1) y fue **aplicada fuera de banda a la BD
+aislada E2E** (sin registro en `e2e_infra.e2e_migrations_replay_state`),
+sobrescribiendo la corrección F3 de esta misión (hallazgo reproducido: 502 de
+nuevo en la batería PTX-006).
+
+**Resolución aplicada:**
+1. Corrección out-of-band en E2E (creación/reemplazo sobre el cuerpo vivo R-08
+   retirando EXCLUSIVAMENTE las 5 cláusulas ERRCODE — bloque §13.8 preservado
+   byte a byte; evidencia `evidence/e2e-hotfix-create_sale_v2.sql`). Batería
+   E2E PTX-001..006 → 6/6 PASS tras la corrección.
+2. **Guard CI permanente** (test `ptxxx-001-saneamiento-migration.test.ts`):
+   ninguna migración con timestamp ≥ 20261208000000 puede contener
+   `ERRCODE = 'PTxxx'` — al fusionar R-08 tal como está, el gate FALLA y
+   bloquea la re-introducción del 502.
+3. **Requisito de coordinación declarado:** la rama R-08 NO debe fusionarse a
+   main sin retirar sus 5 cláusulas ERRCODE (patrón 20261208000100) — si su
+   misión se aprueba, la re-emisión debe partir del cuerpo saneado.
+
+## 7. Estado
 
 - [x] FASE A — Inventario forense completo (este documento).
 - [x] FASE B — Clasificación + experimento controlado.
-- [ ] FASE C — Matriz de remediación por cláusula (por lote).
-- [ ] FASE D — Implementación por lotes F1/F2/F3.
-- [ ] FASE E — Contratos HTTP verificados por RPC (antes/después).
+- [x] FASE C — Matriz de remediación por cláusula (por lote).
+- [x] FASE D — Implementación por lotes F1/F2/F3 (+ guard CI).
+- [x] FASE E — Contratos HTTP verificados por RPC (antes/después; E2E PTX-001..006).
 - [ ] FASE F — Revalidación de seguridad (RLS/ACL/SD/search_path/actor).
 - [ ] FASE G — Migraciones aplicadas (E2E → replay → producción CP-INFRA-019 + ledger).
 - [ ] FASE H — Regresión global + métricas finales.
