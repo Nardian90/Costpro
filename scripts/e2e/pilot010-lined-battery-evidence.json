@@ -1,0 +1,96 @@
+{
+  "runid": "MXFKOJQY",
+  "startedAt": "2026-12-09T03:32:37.498Z",
+  "steps": [
+    {
+      "s": "siembra · propietario A (membresía), ajeno B, admin global + tienda",
+      "ok": true
+    },
+    {
+      "s": "D1.1 · saveDefinition por la puerta → 201 con id",
+      "ok": true,
+      "status": 201
+    },
+    {
+      "s": "D1.2 · created_by = sesión del servidor (fila real en BD)",
+      "ok": true,
+      "created_by_ok": true
+    },
+    {
+      "s": "D1.3 · created_by forjado en body → 400 .strict()",
+      "ok": true,
+      "status": 400
+    },
+    {
+      "s": "D2.1 · ajeno B NO borra la definición de A (RLS invisible → 404, fila intacta)",
+      "ok": true,
+      "status": 404,
+      "filas": 1
+    },
+    {
+      "s": "D2.2 · propietario A SÍ borra (política ALL cubre DELETE — hallazgo D2)",
+      "ok": true,
+      "status": 200,
+      "filas": 0
+    },
+    {
+      "s": "D3.1 · logRun por la puerta → 201 con fila de historial",
+      "ok": true,
+      "status": 201
+    },
+    {
+      "s": "D3.2 · executed_by = sesión del servidor; store_id visible preservado",
+      "ok": true,
+      "executed_by_ok": true
+    },
+    {
+      "s": "D3.3 · executed_by forjado → 400 .strict()",
+      "ok": true,
+      "status": 400
+    },
+    {
+      "s": "D3.4 · B (sin membresía) NO escribe historial en tienda de A → 403",
+      "ok": true,
+      "status": 403
+    },
+    {
+      "s": "D4.1 · saveScheduleConfig por la puerta → 200 con layout = {schedule}",
+      "ok": true,
+      "status": 200,
+      "time": "08:00"
+    },
+    {
+      "s": "D4.2 · B NO programa la definición de A (RLS invisible → 404)",
+      "ok": true,
+      "status": 404
+    },
+    {
+      "s": "D5.1 · admin global opera sin membresía → 201 (autoridad de plataforma)",
+      "ok": true,
+      "status": 201
+    },
+    {
+      "s": "D6.1 · lectura directa de B sobre la tienda de A → 0 filas (RLS)",
+      "ok": true,
+      "filas": 0
+    },
+    {
+      "s": "D6.2 · lectura de A (miembro) ve sus definiciones (RLS)",
+      "ok": true,
+      "filas": 2
+    },
+    {
+      "s": "LÍNEA D — síntesis: identidad de servidor, ámbito de tienda, RLS y política DELETE (hallazgo) verificados",
+      "ok": true,
+      "pasos": 15
+    }
+  ],
+  "cleanup": [
+    {
+      "residualUsers": 0,
+      "residualStores": 0
+    }
+  ],
+  "finishedAt": "2026-12-09T03:33:04.383Z",
+  "failures": 0
+}

@@ -2826,7 +2826,7 @@
           "method": "from",
           "resource": "report_definitions",
           "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:report_definitions",
-          "count": 4
+          "count": 1
         },
         {
           "type": "call",
@@ -2834,7 +2834,7 @@
           "method": "from",
           "resource": "report_runs",
           "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:report_runs",
-          "count": 3
+          "count": 2
         },
         {
           "type": "import-static",

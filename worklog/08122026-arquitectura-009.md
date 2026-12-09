@@ -342,3 +342,35 @@ PILOT-009 intactos. PTxxx (147 ERRCODE) NO se toca.
   isolationProtected); tsc misión 0; eslint 0.
 - **COMMIT + PUSH checkpoint C** (en curso — esta entrada se empuja junto
   con el código de la línea).
+
+### 2026-12-09 (sesión 3 cont. — LÍNEA D COMPLETADA + CERTIFICADA E2E)
+
+- **Puertas `/api/reports/definitions` (POST/DELETE) +
+  `/api/reports/definitions/schedule` (PATCH) + `/api/reports/runs` (POST)**:
+  las 4 escrituras de report-service pasan al servidor. created_by/executed_by
+  SIEMPRE de la sesión (forjados → 400 .strict()); store_id validado por
+  membresía activa en servidor (ajena → 403; admin global pasa por rol);
+  DELETE lee la fila con JWT (RLS invisible → 404) y verifica ámbito antes
+  de borrar; logRun preserva la fila de historial con store_id visible
+  EXACTA; errores del motor → 500 observable (sin éxito falso). La lectura
+  (getDefinitions/getRuns/getStoreRuns) queda directa (RLS-scoped legítima).
+- **HALLAZGO D2 (importante — corrige el diagnóstico)**: el expediente
+  afirmaba «report_definitions SIN política FOR DELETE → 42501 siempre».
+  VERIFICACIÓN contra BD viva (producción y E2E): existe la política FOR
+  ALL «Reports unified» (owner OR miembro de tienda) que CUBRE DELETE —
+  probe empírica E2E con JWT de propietario: INSERT 201 → DELETE 204. La
+  migración de política DELETE 20261209000100 resulta INNECESARIA (cero
+  DDL especulativo; no se crea). Documentado en expediente.
+- **Servicio migrado**: saveDefinition/deleteDefinition/logRun/
+  saveScheduleConfig → fetch con authHeaders; useReportState ya NO envía
+  created_by/executed_by del navegador. API pública intacta (mismas firmas
+  y errores Error(message)).
+- **Tests ruta 20/20** + **batería E2E CostproE2E 16/16 PASS net-zero**
+  (evidencia): saveDefinition created_by=servidor, forja 400, DELETE ajeno
+  404/fila intacta, propietario 200 (política ALL), logRun executed_by=
+  servidor + store_id visible, tienda ajena 403, schedule layout={schedule},
+  admin global, RLS lectura 0 filas ajeno.
+- **Gates**: UI Supabase PASSED (prune 366→362 — 4 escrituras de
+  report-service retiradas); check-writers OK (batería D registrada);
+  tsc misión 0; eslint 0.
+- **COMMIT + PUSH checkpoint D** (junto con el código de la línea).

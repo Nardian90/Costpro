@@ -226,7 +226,8 @@ export function useReportState(): UseReportStateReturn {
         ...INITIAL_CONFIG,
         ...state.config,
         store_id: user?.activeStoreId,
-        created_by: user?.id,
+        // PILOT-010 (Línea D): created_by lo fija el SERVIDOR de la sesión
+        // (la puerta /api/reports/definitions) — ya no viaja del navegador.
       });
       toast.success('Plantilla guardada exitosamente');
     } catch (error: unknown) {
@@ -322,7 +323,7 @@ export function useReportState(): UseReportStateReturn {
       // 4.3: Log execution run to report_runs table (fire-and-forget)
       reportService.logRun({
         store_id: user?.activeStoreId || '',
-        executed_by: user?.id || '',
+        // PILOT-010 (Línea D): executed_by lo fija el servidor de la sesión.
         parameters_snapshot: {
           ...state.config,
           store_id: user?.activeStoreId,
@@ -340,7 +341,7 @@ export function useReportState(): UseReportStateReturn {
       const { reportService: reportSvc } = await import('@/services/report-service');
       reportSvc.logRun({
         store_id: user?.activeStoreId || '',
-        executed_by: user?.id || '',
+        // PILOT-010 (Línea D): executed_by lo fija el servidor de la sesión.
         parameters_snapshot: {
           ...state.config,
           store_id: user?.activeStoreId,

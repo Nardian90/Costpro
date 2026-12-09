@@ -27,6 +27,11 @@
     "src/components/views/terminal/views/cost_sheet/CostAnalyticsView.tsx",
     "src/app/api/analytics-views/route.ts",
     "src/app/api/user/preferences/route.ts",
-    "src/hooks/useUserPreferences.ts"
+    "src/hooks/useUserPreferences.ts",
+    "src/app/api/reports/definitions/route.ts",
+    "src/app/api/reports/definitions/schedule/route.ts",
+    "src/app/api/reports/runs/route.ts",
+    "src/services/report-service.ts",
+    "src/hooks/ui/useReportState.ts"
   ]
 }
