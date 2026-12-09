@@ -126,6 +126,37 @@ export const backfillTasasSchema = z.object({
   motivo: z.string().optional(),
 });
 
+/**
+ * PILOT-010 — Resolución de filas del importador de recepciones por la
+ * puerta (`resolve_reception_import_rows` server-side). Espeja el payload
+ * que el navegador enviaba directo a la RPC: filas del importador Excel /
+ * activación manual de productos solo-maestro, con confirmaciones
+ * explícitas de reactivación global (SKUs).
+ */
+export const resolveImportRowsSchema = z
+  .object({
+    storeId: uuidLoose,
+    rows: z
+      .array(
+        z
+          .object({
+            sku: z.string().trim().max(120).nullable().optional(),
+            name: z.string().trim().min(1, 'La fila exige nombre').max(300),
+            barcode: z.string().trim().max(120).nullable().optional(),
+            quantity: z.number().positive(),
+            unit_cost: z.number().nonnegative().optional(),
+            unit_of_measure: z.string().trim().max(50).nullable().optional(),
+            sale_price: z.number().nonnegative().nullable().optional(),
+            price_currency: z.string().trim().max(10).nullable().optional(),
+          })
+          .strict(),
+      )
+      .min(1, 'Se requiere al menos una fila')
+      .max(2000, 'Máximo 2000 filas por lote'),
+    confirmReactivation: z.array(z.string().trim().min(1).max(120)).max(2000).default([]),
+  })
+  .strict();
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Tipos inferidos
 // ─────────────────────────────────────────────────────────────────────────────
@@ -142,6 +173,7 @@ export type DeleteReceiptDraftInput = z.infer<typeof deleteReceiptDraftSchema>;
 export type UpdateReceiptDraftInput = z.infer<typeof updateReceiptDraftSchema>;
 export type UpdateReceiptItemTasaInput = z.infer<typeof updateReceiptItemTasaSchema>;
 export type BackfillTasasInput = z.infer<typeof backfillTasasSchema>;
+export type ResolveImportRowsInput = z.infer<typeof resolveImportRowsSchema>;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Error de dominio — contrato único de fallo para toda la puerta

@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "src/hooks/api/useInventory.ts",
+    "src/components/views/terminal/views/inventory/useReceptionState.ts",
+    "src/components/views/terminal/views/inventory/ReceptionExpressMode.tsx",
+    "src/lib/receptions/import-resolve-client.ts",
+    "src/server/recepciones/contracts.ts",
+    "src/server/recepciones/service.ts",
+    "src/server/recepciones/http.ts",
+    "src/app/api/inventory/receptions/import-resolve/route.ts",
+    "src/app/api/inventory/receptions/route.ts",
+    "src/validation/schemas.ts",
+    "e2e/creation/r06-reception-authorization.spec.ts"
+  ]
+}
