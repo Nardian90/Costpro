@@ -121,4 +121,80 @@ PILOT-009 intactos. PTxxx (147 ERRCODE) NO se toca.
   desde main (remota + local). Gate base 297/109 re-certificado.
 - Investigación de las 4 líneas completada contra el árbol real (inventario
   y hallazgos arriba; detalle en expediente §3). Ninguna cifra asumida.
-- Checkpoint 0 (este archivo + expediente) → push remoto.
+- Checkpoint 0 (este archivo + expediente) → push remoto `c1fc80224`.
+
+### 2026-12-09 (sesión 1 — LÍNEA A COMPLETADA)
+
+- **Migración `20261209000000_pilot010_register_reception_fix04_price.sql`**:
+  `register_reception` redefinida = definición vigente (20261128120000,
+  firma /11, gates y fases intactos — test de equivalencia línea a línea 7/7)
+  + bloque FIX-04 EXCLUSIVAMENTE: items con `update_price` + product_id +
+  sale_price > 0 → `UPDATE products SET price` con **guard de tienda**
+  (WHERE store_id — hardening que el navegador no tenía), auditoría por
+  producto (`RECEPTION_FIX04_PRICE_UPDATED` con old/new price + receipt_id,
+  actor real) y metadata `price_updated_products` en REGISTER_RECEPTION
+  (recupera el evento que PILOT-008 documentó como pendiente). Todo DENTRO
+  de la transacción de la RPC: recepción + precios atómicos. ACL espejo
+  idempotente; sin política nueva; cero DML comercial.
+- **Schema**: `registerReceptionParamsSchema.p_items[].update_price`
+  (boolean opcional). `/api/sync/batch` pasa payload `z.any()` verbatim →
+  la cola offline fluye sola; la puerta POST /api/inventory/receptions
+  pasa p_items verbatim (sin cambios de ruta).
+- **Puerta nueva `POST /api/inventory/receptions/import-resolve`**:
+  contracts (`resolveImportRowsSchema` .strict(), rows ≤2000, confirmaciones)
+  + service `resolveImportRows` (membresía canViewStore ≡ has_store_access_as;
+  ejecución con JWT de la sesión; la RPC re-valida y audita) + ruta delgada
+  (withAuth + withSecurity CSRF/rate-limit). Retira las 4 llamadas directas
+  del navegador a `resolve_reception_import_rows` (useReceptionState ×3,
+  ReceptionExpressMode ×1). `classify_reception_import_rows` (STABLE, solo
+  lectura) queda como lectura legítima documentada.
+- **`useRegisterReception`** (useInventory.ts): vía online → fetch a la
+  puerta POST /api/inventory/receptions (mismo contrato que la cola offline;
+  actor = sesión; errores del motor ERR_* preservados en el mensaje — la
+  clasificación de errores de executeSubmit intacta). withLogging adaptado
+  (patrón PILOT-003 useAdjustStock).
+- **`useReceptionState`**: bucle FIX-04 del navegador ELIMINADO (products.price
+  ya no se escribe desde UI); flag update_price en p_items (mismo criterio del
+  bucle histórico); mensaje «N precio(s) actualizado(s)» computado de los
+  flags (atomicidad garantizada); 3 llamadas resolve → puerta (misma
+  respuesta de la RPC, mapeos por índice intactos).
+- **Tests**: useReceptionState-tenant-rls actualizada + 3 nuevos (puerta ×1,
+  update_price flujo REAL vía catálogo ×1, guard item-nuevo ×1) → **15/15**;
+  migración contrato **7/7** (equivalencia con la def vigente incluida);
+  ruta import-resolve **12/12** (actor, .strict() forja→400, membresía 403
+  fail-closed, admin global, defaults, errores ERR_* intactos, body inválido)
+  ; regresión useReceptionSearch-ux + catalog-stale-search **21/21**.
+  tsc misión **0** · eslint misión **0 errores** (12 warnings preexistentes).
+  Gates: UI Supabase **PASSED** · check-writers **OK**.
+- **COMMIT + PUSH checkpoint A.**
+
+### 2026-12-09 (sesión 1 — checkpoint A: push remoto COMPLETADO)
+
+- GITHUB_PAT redactado → el push se hizo por la herramienta GitHub MCP
+  `push_files` (contenido completo por archivo; un subagente no tiene las
+  herramientas GitHub — verificado). Cada push se verificó con
+  `git fetch && git diff HEAD origin/<rama>`; las discrepancias cosméticas
+  de la emisión (separadores de comentario, 1 palabra, modos de archivo)
+  se alinearon LOCALMENTE hacia el remoto (commits `b6eb545e4`→final) con
+  los tests re-verificados tras cada alineación (15/15, 7/7, 9/9).
+- **LÍNEA A COMPLETA EN REMOTO** (rama feat/pilot010-…, en orden):
+  1. `c1fc80224` checkpoint 0 (expediente + worklog v1).
+  2. `4bb3b5359` ruta import-resolve + cliente + contracts + tsconfig misión.
+  3. `5a5ce9fa8` migración 20261209000000 (FIX-04 transaccional).
+  4. `cb187be50` tests: migración contrato 7/7 + ruta import-resolve 12/12.
+  5. `3a589243a` useInventory.ts (useRegisterReception por la puerta).
+  6. `a0c77ad47` service.ts (resolveImportRows).
+  7. `d98c1f970` schemas.ts (item.update_price).
+  8. `5606ac9fa` useReceptionState.ts (FIX-04 eliminado + resolve ×3 +
+     flag update_price) — el archivo de 2450 líneas se empujó completo.
+  9. `4f77db71b` ReceptionExpressMode.tsx (activación por la puerta).
+  10. `2c8d1cd6b` test hook actualizado + 3 tests nuevos (15/15).
+  11. (este push) worklog final del checkpoint A.
+- **Estado**: `git diff HEAD origin/<rama>` = SOLO este worklog (vacío tras
+  este push). El árbol local y el remoto son idénticos byte a byte.
+- **SIGUIENTE SESIÓN**: continuar con LÍNEA B (plantillas FC): puerta
+  `/api/cost-sheet-templates**` (7 operaciones espejo del servicio) +
+  servicio a fetch + CostAnalyticsView → `/api/analytics-views`
+  (canManageStore→canViewStore en el POST de esa ruta para preservar el
+  contrato) → tests → checkpoint B. Luego C (preferencias) y D (reportes +
+  migración política DELETE). El diseño completo vive en el expediente §4.
