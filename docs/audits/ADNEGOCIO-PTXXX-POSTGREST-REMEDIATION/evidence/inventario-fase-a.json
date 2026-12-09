@@ -1,0 +1,99 @@
+{
+  "fecha": "2026-12-09",
+  "fuente": "supabase/migrations (orden cronológico por nombre)",
+  "total_migraciones": 662,
+  "historico": {
+    "clausulas": 151,
+    "por_codigo": {
+      "PT001": 3,
+      "PT002": 5,
+      "PT003": 3,
+      "PT004": 38,
+      "PT005": 3,
+      "PT006": 3,
+      "PT007": 3,
+      "PT008": 1,
+      "PT009": 35,
+      "PT011": 24,
+      "PT012": 5,
+      "PT013": 7,
+      "PT014": 7,
+      "PT015": 9,
+      "PT016": 5
+    }
+  },
+  "activas": {
+    "n_funciones": 5,
+    "n_clausulas": 26,
+    "por_codigo": {
+      "PT001": 1,
+      "PT002": 1,
+      "PT003": 1,
+      "PT004": 3,
+      "PT005": 1,
+      "PT006": 1,
+      "PT007": 1,
+      "PT008": 1,
+      "PT009": 2,
+      "PT011": 2,
+      "PT012": 2,
+      "PT013": 2,
+      "PT014": 2,
+      "PT015": 4,
+      "PT016": 2
+    },
+    "funciones": {
+      "adjust_total_amount": {
+        "migration": "20261005130000_cta_family_auth_usage.sql",
+        "pt_codes": [
+          "PT014",
+          "PT015",
+          "PT013",
+          "PT012",
+          "PT016",
+          "PT002"
+        ]
+      },
+      "create_sale_v2": {
+        "migration": "20261201130000_cuentas_por_cobrar_ventas.sql",
+        "pt_codes": [
+          "PT009",
+          "PT004",
+          "PT009",
+          "PT004",
+          "PT011"
+        ]
+      },
+      "protect_transactions_total_amount": {
+        "migration": "20260812000001_pr4_4i_payment_transactions_hardening.sql",
+        "pt_codes": [
+          "PT008"
+        ]
+      },
+      "regularize_sale_payment": {
+        "migration": "20261120210000_cp_fin004_engine_rules_normalization.sql",
+        "pt_codes": [
+          "PT015",
+          "PT015",
+          "PT013",
+          "PT014",
+          "PT016",
+          "PT015",
+          "PT012",
+          "PT011"
+        ]
+      },
+      "validate_payment_transactions_invariants": {
+        "migration": "20261120210000_cp_fin004_engine_rules_normalization.sql",
+        "pt_codes": [
+          "PT007",
+          "PT003",
+          "PT004",
+          "PT005",
+          "PT001",
+          "PT006"
+        ]
+      }
+    }
+  }
+}
