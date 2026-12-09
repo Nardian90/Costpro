@@ -22,6 +22,10 @@ import { useGlobalOperationDate, validateOperationDate } from '@/hooks/api/useGl
 import { todayBusinessDay } from '@/lib/cash-report/period-attribution';
 // CP-LOG-RECEPTION-MASTER-NAME-AUTHORITY-001: autoridad del nombre del maestro
 import { effectiveImportName } from '@/lib/receptions/name-authority';
+// PILOT-010 (Línea A): resolución del importador por la puerta del dominio
+// (antes: RPC resolve_reception_import_rows directa del navegador ×3 aquí y
+// ×1 en ReceptionExpressMode — la RPC ESCRIBE altas/activaciones).
+import { resolveImportRowsViaGateway } from '@/lib/receptions/import-resolve-client';
 // MISIÓN FECHAS DE TRABAJO (2026-10-18): default = preferencia de trabajo
 // del usuario para recepciones (válida contra los límites vivos) o HOY.
 import { useApplyWorkDateDefault } from '@/hooks/ui/useWorkDateDefault';
@@ -749,9 +753,11 @@ export function useReceptionState({ preselectedProduct, onCancel }: UseReception
     }
     setResolvingMaster(true);
     try {
-      const { data, error } = await supabase.rpc('resolve_reception_import_rows', {
-        p_store_id: storeId,
-        p_rows: [{
+      // PILOT-010: misma operación del escritor canónico, ahora por la puerta
+      // /api/inventory/receptions/import-resolve (JWT de la sesión server-side).
+      const data = await resolveImportRowsViaGateway({
+        storeId,
+        rows: [{
           name: selected.name,
           sku: selected.sku || '',
           barcode: selected.barcode || '',
@@ -763,9 +769,8 @@ export function useReceptionState({ preselectedProduct, onCancel }: UseReception
           ...(unitCost > 0 ? { unit_cost: unitCost } : {}),
           ...(salePrice && salePrice > 0 ? { sale_price: salePrice } : {}),
         }],
-        p_confirm_reactivation: [],
+        confirmReactivation: [],
       });
-      if (error) throw error;
       const results = (data?.results || []) as Array<{
         status: string; product_id?: string | null; reasons?: string[];
       }>;
@@ -1093,6 +1098,7 @@ export function useReceptionState({ preselectedProduct, onCancel }: UseReception
     const fuzzy = products.filter(p =>
       p.name.toLowerCase().includes(q) || p.sku?.toLowerCase().includes(q)
     );
+
     if (fuzzy.length === 1) {
       setSelectedProductId(fuzzy[0].id);
       toast.info(`"${fuzzy[0].name}" seleccionado — confirma cantidad y costo`);
@@ -1394,24 +1400,25 @@ export function useReceptionState({ preselectedProduct, onCancel }: UseReception
         const confirmReactivation = reactivationRows
           .filter(r => r.reactivationConfirmed)
           .map(r => r.sku);
-        const { data: resolveRes, error: resolveErr } = await supabase.rpc(
-          'resolve_reception_import_rows',
-          {
-            p_store_id: storeId,
-            p_rows: resolvePayload,
-            p_confirm_reactivation: confirmReactivation,
-          },
-        );
-        if (resolveErr || !resolveRes) {
+        // PILOT-010: resolución por la puerta del dominio (misma respuesta de
+        // la RPC — el mapeo posicional por índice se conserva intacto).
+        let resolveRes: { results?: Record<string, unknown>[] } | null = null;
+        try {
+          resolveRes = (await resolveImportRowsViaGateway({
+            storeId,
+            rows: resolvePayload,
+            confirmReactivation,
+          })) as { results?: Record<string, unknown>[] } | null;
+        } catch (resolveErr) {
           console.error('Error resolviendo productos del importador:', resolveErr);
           toast.error(
-            `No se pudo preparar la importación: ${resolveErr?.message ?? 'error del servidor'}. No se creó ni activó nada.`,
+            `No se pudo preparar la importación: ${resolveErr instanceof Error ? resolveErr.message : 'error del servidor'}. No se creó ni activó nada.`,
             { duration: 9000 },
           );
           setIsImporting(false);
           return;
         }
-        const results = ((resolveRes as { results?: Record<string, unknown>[] }).results ?? []) as Record<string, unknown>[];
+        const results = (resolveRes?.results ?? []) as Record<string, unknown>[];
         results.forEach((res, i) => {
           const idx = Number(res.index ?? (i + 1)) - 1;
           const action = String(res.action ?? '');
@@ -1728,20 +1735,25 @@ export function useReceptionState({ preselectedProduct, onCancel }: UseReception
           sale_price: i.sale_price,
           price_currency: i.price_currency || 'CUP',
         }));
-        const { data: resolveRes, error: resolveErr } = await supabase.rpc(
-          'resolve_reception_import_rows',
-          { p_store_id: user.activeStoreId, p_rows: resolvePayload, p_confirm_reactivation: [] },
-        );
-        if (resolveErr || !resolveRes) {
+        // PILOT-010: resolución por la puerta del dominio (misma respuesta de
+        // la RPC; el mapeo por local_id con índice denso se conserva intacto).
+        let resolveRes: { results?: Record<string, unknown>[] } | null = null;
+        try {
+          resolveRes = (await resolveImportRowsViaGateway({
+            storeId: user.activeStoreId,
+            rows: resolvePayload,
+            confirmReactivation: [],
+          })) as { results?: Record<string, unknown>[] } | null;
+        } catch (resolveErr) {
           console.error('Error resolviendo productos nuevos de la recepción:', resolveErr);
           toast.error(
-            `No se pudo preparar la recepción: ${resolveErr?.message ?? 'error del servidor'}. No se creó ni activó nada.`,
+            `No se pudo preparar la recepción: ${resolveErr instanceof Error ? resolveErr.message : 'error del servidor'}. No se creó ni activó nada.`,
             { duration: 9000 },
           );
           setIsSubmitting(false);
           return;
         }
-        const results = ((resolveRes as { results?: Record<string, unknown>[] }).results ?? []) as Record<string, unknown>[];
+        const results = (resolveRes?.results ?? []) as Record<string, unknown>[];
         // CP-RECEP-001: el mapeo es POR ÍNDICE (results[i].index === i+1 sobre
         // p_rows, denso) y no por SKU: varias filas pueden llegar sin código
         // ('' antes) y el escritor les asigna el código oficial del servidor.
@@ -1834,6 +1846,14 @@ export function useReceptionState({ preselectedProduct, onCancel }: UseReception
           moneda_recepcion: item.moneda_recepcion || 'CUP',
           price_currency: item.price_currency || 'CUP',
           tasa_cambio_recepcion: item.tasa_cambio_recepcion || 1.0,
+          // PILOT-010 (FIX-04 transaccional): el precio confirmado se aplica
+          // DENTRO de la transacción de register_reception (UPDATE
+          // products.price con guard de tienda + auditoría server-side) —
+          // mismo criterio del bucle histórico del navegador
+          // (update_price && product_id && sale_price > 0).
+          ...(item.update_price && item.product_id && item.sale_price && item.sale_price > 0
+            ? { update_price: true }
+            : {}),
           // MISIÓN RECEPCIONES: alta transaccional server-side. El producto
           // nuevo se declara en el item; la RPC lo crea (validando unicidad
           // real de SKU contra el catálogo) dentro de su transacción.
@@ -1864,21 +1884,22 @@ export function useReceptionState({ preselectedProduct, onCancel }: UseReception
         throw err;
       });
 
-      // FIX-04: Update sale_price for products where user confirmed update
-      const priceUpdatedSkus: string[] = [];
-      const itemsToUpdatePrice = finalItems.filter(i => i.update_price && i.product_id && i.sale_price && i.sale_price > 0);
-      if (itemsToUpdatePrice.length > 0) {
-        for (const item of itemsToUpdatePrice) {
-          const { error } = await supabase.from('products').update({ price: item.sale_price }).eq('id', item.product_id);
-          if (!error) priceUpdatedSkus.push(item.sku);
-        }
-      }
+      // PILOT-010 (Línea A): la actualización FIX-04 de precios ya NO se
+      // hace desde el navegador (bucle de UPDATE products eliminado). La
+      // RPC register_reception la aplica DENTRO de su transacción para los
+      // items con update_price — si la recepción se registra, TODOS los
+      // precios quedaron aplicados (atomicidad: sin estados parciales).
+      // El conteo para el mensaje de éxito se computa de los mismos flags
+      // (misma condición del guard de la RPC).
+      const priceUpdatedSkus: string[] = finalItems
+        .filter(i => i.update_price && i.product_id && i.sale_price && i.sale_price > 0)
+        .map(i => i.sku);
 
       // FIX-05 / PILOT-008: el registro de auditoría lo emite la RPC
       // register_reception dentro de su transacción (REGISTER_RECEPTION,
-      // actor auth.uid()) — el duplicado desde el navegador se eliminó.
-      // (Los metadatos client-only de FIX-04 — precios actualizados — volverán
-      // a auditarse cuando PILOT-010 mude ese flujo a la puerta de recepciones.)
+      // actor auth.uid()). PILOT-010 recupera además los metadatos FIX-04:
+      // cada precio actualizado audita RECEPTION_FIX04_PRICE_UPDATED con
+      // old/new price y el evento de registro lleva price_updated_products.
 
       const msgs: string[] = ['Recepcion registrada con exito'];
       if (autoCreatedSkus.length > 0) msgs.push(`${autoCreatedSkus.length} producto(s) creado(s) automaticamente`);
