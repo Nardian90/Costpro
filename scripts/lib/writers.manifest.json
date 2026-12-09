@@ -1,6 +1,6 @@
 {
   "_doc": "Manifiesto de scripts ESCRITORES Supabase en scripts/ (CP-INFRA-019-FOLLOWUP fix D). Lo verifica scripts/lib/check-writers.mjs en CI: todo archivo con señal de endpoint Supabase + operación de escritura (SQL/RPC/método POST-PATCH-PUT-DELETE) DEBE estar aquí. guardProtected = invoca assert-not-production con el destino real; isolationProtected = protegido por assert-isolated-db (CP-INFRA-011); exceptions = no protegido, justificación obligatoria. Un script NUEVO con señal de escritor y sin entrada aquí rompe CI.",
-  "_updated": "2026-12-07 — ADNEGOCIO-SEC-B8-VOID-POLICY-C: scripts/b8-apply-prod.mjs añadido (aplicación gobernada a producción de las migraciones B-8 20261207120000 y 20261207120100, autorización expresa del propietario; guard CP-INFRA-019 con doble flag).",
+  "_updated": "2026-12-09 PILOT-010: batería FIX-04 + aplicador (isolationProtected con assert-isolated-db) y chequeo read-only del estado E2E (excepción justificada)",
   "guardProtected": [
     "scripts/apply-migration-mgmt.ts",
     "scripts/apply-migration.cjs",
@@ -188,7 +188,9 @@
     "scripts/val004-e2e-prototype.mjs",
     "scripts/e2e/cp-replay-sec-scenarios.mjs",
     "scripts/pilot005-apply-e2e.mjs",
-    "scripts/pilot007-apply-e2e.mjs"
+    "scripts/pilot007-apply-e2e.mjs",
+    "scripts/e2e/pilot010-apply-e2e.mjs",
+    "scripts/e2e/pilot010-fix04-battery-e2e.mjs"
   ],
   "exceptions": {
     "scripts/audit_kardex_live.cjs": "Herramienta histórica de una misión puntual ya ejecutada (one-shot, evidenciada en docs/audits/): señales de escritura en SQL/strings/fetch pero sin flujo productivo recurrente. No se cablea el guard en este PR (alcance limitado a los defectos demostrados); re-ejecutarla contra producción exige hoy revisión manual explícita.",
@@ -358,7 +360,8 @@
     "scripts/e2e/cp-replay-sec-readonly-checks.mjs": "CP-REPLAY-SECURITY-HARDENING-001 (2026-12-01): verificación READ-ONLY del estado de la migración 20261128173000 en AMBOS proyectos — SOLO SELECT de catálogo (pg_class/role_table_grants/obj_description/ledger) vía Management API; el POST detectado es únicamente el transporte del endpoint database/query, no una escritura en la BD. Refs fijados como constantes (producción y E2E conocidos), sin destino derivado del entorno; evidencia JSON local dentro del repo.",
     "scripts/e2e/build-migrations-replay.mjs": "CP-REPLAY-SECURITY-HARDENING-001 (2026-12-01): generador determinista de la capa local .e2e-migrations (CP-INFRA-011, v3 baseline+tramo) — NUNCA conecta a Supabase ni a ningún endpoint: solo lee archivos del repo y escribe en el directorio local gitignored y el manifiesto commiteado. Señales detectadas = falsos positivos de la heurística: la cadena «Management API/service_role» vive SOLO en el texto documental de la transformación del tramo (comment de 20261128173000 copiado verbatim, equivalencia con producción verificada por longitud/hash) y `.update(` es el hashing crypto de sha256 (node:crypto), no una llamada de escritura.",
     "scripts/ci-gate-ui-supabase.js": "CP-ARCH-DATA-GATE-CI-001 (2026-12-02, PR #1775): gate ESTÁTICO de arquitectura — NUNCA conecta a Supabase ni a ningún endpoint: analiza el AST de src/components/** y src/hooks/** localmente (TypeScript Compiler API) y compara contra ci-gate-allowlist-ui-supabase.json. Las señales detectadas por el guard son SOLO los literales de detección del propio detector (createClient, .from, .rpc, .insert, .update como tokens que el detector busca en el código analizado). Su única escritura real es el JSON local de la línea base vía fs.writeFileSync (--write-baseline / --prune). Clase idéntica al precedente scripts/e2e/build-migrations-replay.mjs.",
-    "scripts/ci-gate-ui-supabase.test.cjs": "CP-ARCH-DATA-GATE-CI-001 (2026-12-02, PR #1775): suite de fixtures del detector — NUNCA conecta a Supabase: construye un mini-repo efímero en os.tmpdir() con stubs locales de módulos \"cliente\" (solo sintaxis que el detector debe clasificar). Las señales del guard son literales de los fixtures. Única escritura: directorio temporal del sistema, limpiado al terminar."
+    "scripts/ci-gate-ui-supabase.test.cjs": "CP-ARCH-DATA-GATE-CI-001 (2026-12-02, PR #1775): suite de fixtures del detector — NUNCA conecta a Supabase: construye un mini-repo efímero en os.tmpdir() con stubs locales de módulos \"cliente\" (solo sintaxis que el detector debe clasificar). Las señales del guard son literales de los fixtures. Única escritura: directorio temporal del sistema, limpiado al terminar.",
+    "scripts/e2e/pilot010-check-e2e-state.mjs": "PILOT-010 (ADNEGOCIO-ARCH-INVENTORY-PILOT-010, 2026-12-09): verificación READ-ONLY del estado de CostproE2E (firma de register_reception, políticas de report_definitions, ledger, centinela) por la Management API (api.supabase.com/v1/projects/lguovmvrozxgssupkwpf/database/query) con SELECT exclusivamente. El ref E2E está FIJO por constante y el script comparte el token de acceso del entorno de las baterías E2E de la misma misión (pilot010-apply-e2e.mjs, isolationProtected). Cero operaciones de escritura: las señales del guard son los literales de las consultas SQL."
   },
   "_doc_note_cpfx": "CP-FX-001: canal gobernado de recuperación histórica (assertNotProduction + doble flag)."
 }

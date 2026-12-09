@@ -8,7 +8,13 @@ import { z } from 'zod';
 import { uuidLoose } from '@/validation/api-schemas';
 import { logger } from '@/lib/logger';
 import { getSupabaseAdminSafe } from '@/lib/supabase-admin';
-import { canManageStore } from '@/lib/roles';
+// PILOT-010 (Línea B): canViewStore ≡ has_store_access_as — misma autoridad
+// que la política INSERT de saved_analytics_views. El canManageStore previo
+// era MÁS estricto que la RLS (bloqueaba inserciones legítimas del propietario
+// de la vista con membresía de solo lectura); sin debilitar seguridad: la
+// identidad (user_id) la fija el servidor desde la sesión y la RLS queda
+// como barrera final.
+import { canViewStore } from '@/lib/roles';
 
 const viewSchema = z.object({
   name: z.string().min(1).max(100),
@@ -63,8 +69,9 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
 
     const { name, description, module: moduleName, store_id, config, is_default } = validated.data;
 
-    // Verify store access if store_id provided
-    if (store_id && !canManageStore(session.user, store_id)) {
+    // Verify store access if store_id provided (PILOT-010: canViewStore,
+    // espejo de la autoridad RLS de la tabla — ver nota de importación)
+    if (store_id && !canViewStore(session.user, store_id)) {
       return NextResponse.json(createApiError('FORBIDDEN'), { status: 403 });
     }
 

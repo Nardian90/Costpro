@@ -5,6 +5,10 @@ import { DynamicAnalyticsCenter } from '@/components/analytics/DynamicAnalyticsC
 import { type AnalyticsDataSet, type AnalyticsField, type SavedAnalyticsView, type AnalyticsViewConfig, type AnalyticsZoneItem } from '@/components/analytics/types';
 import { useAuthStore } from '@/store';
 import { supabase } from '@/lib/supabaseClient';
+// PILOT-010 (Línea B): las ESCRITURAS de vistas guardadas van por la puerta
+// /api/analytics-views (server-side, actor = sesión); la LECTURA queda como
+// lectura legítima del navegador.
+import { authHeaders } from '@/services/store-api-client';
 import { toast } from 'sonner';
 import { LayoutTemplate, Package, TrendingUp, Warehouse } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -166,24 +170,26 @@ export default function CostAnalyticsView() {
     setResetKey(k => k + 1);
   }, []);
 
-  // ── Save view ──
+  // ── Save view (PILOT-010 Línea B: por la puerta /api/analytics-views;
+  // antes INSERT directo del navegador a saved_analytics_views) ──
   const handleSaveView = useCallback(async (view: Partial<SavedAnalyticsView>) => {
-    const { data, error } = await supabase
-      .from('saved_analytics_views')
-      .insert({
-        user_id: user?.id,
-        store_id: storeId,
+    const res = await fetch('/api/analytics-views', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
         name: view.name,
         description: view.description,
         module: 'costs',
+        store_id: storeId,
         config: view.config,
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
+      }),
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(body?.error || `Error al guardar la vista (HTTP ${res.status})`);
+    }
     toast.success('Vista guardada');
-  }, [user?.id, storeId]);
+  }, [storeId]);
 
   // ── Load views ──
   const handleLoadViews = useCallback(async () => {
@@ -198,11 +204,18 @@ export default function CostAnalyticsView() {
     return (data || []) as SavedAnalyticsView[];
   }, [user?.id]);
 
-  // ── Delete view ──
+  // ── Delete view (PILOT-010 Línea B: por la puerta /api/analytics-views) ──
   const handleDeleteView = useCallback(async (viewId: string) => {
-    await supabase.from('saved_analytics_views').delete().eq('id', viewId).eq('user_id', user?.id);
+    const res = await fetch(`/api/analytics-views?id=${encodeURIComponent(viewId)}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(body?.error || `Error al eliminar la vista (HTTP ${res.status})`);
+    }
     toast.success('Vista eliminada');
-  }, [user?.id]);
+  }, []);
 
   if (loading) {
     return (

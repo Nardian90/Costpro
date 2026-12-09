@@ -249,3 +249,41 @@ PILOT-009 intactos. PTxxx (147 ERRCODE) NO se toca.
   deuda solo se reduce — el prune local ya quedó en el árbol de trabajo).
 - **COMMIT + PUSH checkpoint A-validada** (scripts de aplicador/batería +
   evidencia 38/38 + worklog; allowlist diferida al cierre, ver arriba).
+
+### 2026-12-09 (sesión 2 — LÍNEA B COMPLETADA + CERTIFICADA E2E)
+
+- **Puerta nueva `/api/cost-sheet-templates**`** (dominio Plantillas FC en
+  `src/server/cost-sheet-templates/`): contracts (Zod `.strict()`; identidad
+  NUNCA del body) + service (espejo EXACTO de la RLS 20261110120000:
+  pública/system + publish/unpublish/changeStore exigen isAdminLevel;
+  privada ajena invisible por la lectura con JWT del usuario → 404; RLS
+  como segunda barrera) + 7 rutas delgadas (withAuth + withSecurity
+  CSRF/rate-limit): POST (create private|public-admin), PATCH/DELETE [id],
+  publish, unpublish, store, duplicate (fuente leída en servidor; copia
+  «(Copia)» con created_by=sesión).
+- **Servicio del navegador migrado** (10 escrituras → fetch a la puerta):
+  API pública intacta (mismas firmas y TemplateServiceError kinds:
+  401/403→permission, 404→not-found, fetch fail→network). Lecturas
+  (listPrivate/listPublic/get) quedan como lecturas legítimas.
+- **CostAnalyticsView → `/api/analytics-views`**: handleSaveView (INSERT
+  directo → POST con user_id del SERVIDOR) + handleDeleteView (DELETE
+  directo → DELETE?id=). POST de la ruta ajustado canManageStore→
+  canViewStore (espejo de la autoridad RLS; el gate anterior era MÁS
+  estricto que la tabla). Lectura de vistas queda directa (sin cambios).
+- **Tests**: ruta **20/20** (identidad del servidor, forja created_by/type
+  → 400, privada ajena → 404, pública por no-admin → 403, publish gates,
+  duplicate con 42501→403); batería E2E CostproE2E **22/22 PASS**
+  (`scripts/e2e/pilot010-lineb-battery-e2e.mjs` + evidencia): espejo RLS
+  con BD real (propietario/admin/ajeno), forja rechazada, duplicate
+  público de no-admin → 403 con cero copias, vistas con canViewStore y
+  eliminación acotada al usuario. Net-zero (0 residuos).
+- **Gates**: UI Supabase PASSED (retiradas 12 escrituras: plantillas 13→3,
+  vistas 3→1 — prune diferido al push de cierre junto con el manifest de
+  escritores, ambos REQUIRED solo para el CI del PR); check-writers OK
+  local (manifest con batería+aplicador isolationProtected y chequeo
+  read-only como excepción justificada); tsc misión 0; eslint 0 errores.
+- Hallazgo: rutas creadas tras el arranque del dev-server pueden 404 hasta
+  `pm2 restart` (manifest de rutas lazily compiled) — reinicio aplicado.
+- **COMMIT + PUSH checkpoint B** (código + tests + batería + evidencia;
+  manifest de escritores y allowlist UI se empujan en el cierre pre-PR
+  — documentado arriba, CI no corre en pushes de rama).

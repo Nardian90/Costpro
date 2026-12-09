@@ -14,6 +14,17 @@
     "src/app/api/inventory/receptions/import-resolve/route.ts",
     "src/app/api/inventory/receptions/route.ts",
     "src/validation/schemas.ts",
-    "e2e/creation/r06-reception-authorization.spec.ts"
+    "e2e/creation/r06-reception-authorization.spec.ts",
+    "src/server/cost-sheet-templates/contracts.ts",
+    "src/server/cost-sheet-templates/service.ts",
+    "src/app/api/cost-sheet-templates/route.ts",
+    "src/app/api/cost-sheet-templates/[id]/route.ts",
+    "src/app/api/cost-sheet-templates/[id]/publish/route.ts",
+    "src/app/api/cost-sheet-templates/[id]/unpublish/route.ts",
+    "src/app/api/cost-sheet-templates/[id]/store/route.ts",
+    "src/app/api/cost-sheet-templates/[id]/duplicate/route.ts",
+    "src/services/cost-sheet-template-service.ts",
+    "src/components/views/terminal/views/cost_sheet/CostAnalyticsView.tsx",
+    "src/app/api/analytics-views/route.ts"
   ]
 }
