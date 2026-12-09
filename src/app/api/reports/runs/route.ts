@@ -6,6 +6,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { getSupabaseForSession } from '@/lib/supabase-session';
 import { logger } from '@/lib/logger';
 import { z } from 'zod';
+import { uuidLoose } from '@/validation/api-schemas';
 
 export const runtime = 'nodejs';
 
@@ -23,8 +24,8 @@ export const runtime = 'nodejs';
  *    como segunda barrera.
  */
 const logRunSchema = z.object({
-  store_id: z.string().uuid(),
-  report_definition_id: z.string().uuid().nullable().optional(),
+  store_id: uuidLoose,
+  report_definition_id: uuidLoose.nullable().optional(),
   parameters_snapshot: z.record(z.string(), z.unknown()).default({}),
   status: z.enum(['completed', 'failed']),
   file_url: z.string().nullable().optional(),

@@ -42,6 +42,15 @@ vi.mock('@/lib/logger', () => ({
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
+// PILOT-010 (Línea C): la ESCRITURA del hook va por la puerta server-side
+// PUT /api/user/preferences (fetch con authHeaders) — se mockea el fetch
+// global y el proveedor de token. La LECTURA sigue siendo supabase.from.
+const mockFetch = vi.fn();
+global.fetch = mockFetch as any;
+vi.mock('@/services/store-api-client', () => ({
+  authHeaders: () => ({ 'Content-Type': 'application/json', Authorization: 'Bearer test-jwt' }),
+}));
+
 // ─── Helpers ──────────────────────────────────────────────────────────────
 
 /**
@@ -63,6 +72,8 @@ function makeBuilder(result: { data: any; error: any }) {
 /** Resetea todos los mocks entre tests para evitar leak de estado. */
 function resetMocks() {
   mockFrom.mockReset();
+  mockFetch.mockReset();
+  mockFetch.mockImplementation(async () => new Response('{}', { status: 200 }));
   mockAuthState.value = { user: { id: 'user-1' } };
   if (typeof window !== 'undefined') {
     window.localStorage.clear();
@@ -211,12 +222,19 @@ describe('useUserPreferences (F-02b)', () => {
         expect(result.current.value).toBe('elToque');
       });
 
-      // El hook debe haber hecho upsert para migrar el valor a Supabase.
-      expect(builder.upsert).toHaveBeenCalledWith({
-        user_id: 'user-1',
-        preference_key: 'costeo-dinamico:rate-source',
-        preference_value: 'elToque',
-      });
+      // PILOT-010 (Línea C): el hook debe haber migrado el valor por la
+      // PUERTA server-side (PUT /api/user/preferences con {key, value};
+      // user_id lo fija el servidor de la sesión — nunca viaja).
+      expect(mockFetch).toHaveBeenCalledWith(
+        '/api/user/preferences',
+        expect.objectContaining({
+          method: 'PUT',
+          body: JSON.stringify({
+            key: 'costeo-dinamico:rate-source',
+            value: 'elToque',
+          }),
+        }),
+      );
     });
 
     it('si la migración falla (upsert error), el valor sigue siendo el de localStorage', async () => {
@@ -283,12 +301,18 @@ describe('useUserPreferences (F-02b)', () => {
         JSON.stringify('BCC_seg1')
       );
 
-      // Supabase upsert llamado con el nuevo valor
-      expect(updateBuilder.upsert).toHaveBeenCalledWith({
-        user_id: 'user-1',
-        preference_key: 'costeo-dinamico:rate-source',
-        preference_value: 'BCC_seg1',
-      });
+      // PILOT-010 (Línea C): el update va por la PUERTA server-side —
+      // PUT /api/user/preferences con {key, value} (sin user_id del body).
+      expect(mockFetch).toHaveBeenCalledWith(
+        '/api/user/preferences',
+        expect.objectContaining({
+          method: 'PUT',
+          body: JSON.stringify({
+            key: 'costeo-dinamico:rate-source',
+            value: 'BCC_seg1',
+          }),
+        }),
+      );
     });
 
     it('guarda solo en localStorage cuando no hay auth', async () => {

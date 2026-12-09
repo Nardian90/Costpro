@@ -374,3 +374,35 @@ PILOT-009 intactos. PTxxx (147 ERRCODE) NO se toca.
   report-service retiradas); check-writers OK (batería D registrada);
   tsc misión 0; eslint 0.
 - **COMMIT + PUSH checkpoint D** (junto con el código de la línea).
+
+### 2026-12-09 (sesión 3 cont. — VALIDACIÓN GLOBAL PRE-PR)
+
+- **tsc completo**: 0 errores (con NODE_OPTIONS heap ampliado; sandbox OOM
+  sin él). **eslint .**: 0 errores (1717 warnings preexistentes = main).
+- **vitest COMPLETO (7872 pass)**: hallazgos y resolución —
+  · `inventario-gateway.test.ts` asertaba el rpc dinámico de
+    useRegisterReception (asunción PILOT-003) → actualizado al contrato
+    PILOT-010 (puerta; `not.toMatch(/supabase\.rpc\(/)` ahora 100% limpio).
+  · `useUserPreferences.test.ts` ×2 → actualizados a la puerta (PUT con
+    {key,value}; user_id nunca del body). 19/19.
+  · **CP-SEC-019 (uuid-loose) FAIL real mío**: las 3 rutas de línea D usaban
+    z.string().uuid() → corregido a uuidLoose del contrato central. 5/5.
+  · A/B contra main (worktree + mismo .env E2E): db-integration ×2 y
+    transfers-gateway ×1 fallan IDÉNTICO en main → preexistentes del
+    entorno (tests de producción corriendo contra E2E), NO de PILOT-010.
+- **Gates**: TS-checks ✅ · CP-INFRA-020 destructive ✅ · CP-BRA-001 ✅ ·
+  audit-gate ✅ (sin critical/high) · BOLA ✅ · SEC-003 route-auth ✅ ·
+  check-writers ✅ · replay manifest regenerado (migración FIX-04 posición
+  253, MATCH determinista).
+- **security-contract-test-static**: 1 VIOLACIÓN esperada
+  BODY_DRIFT_FROM_MIGRATION sobre register_reception — el surface
+  certificado es snapshot de PRODUCCIÓN y aún no tiene FIX-04. Patrón
+  oficial (PILOT-009 dcf8e2a65): aplicar producción GOBERNADO en la rama
+  del PR + re-certificar contract-surface + push → checks verdes → merge.
+  Se ejecutará así tras crear el PR (autorización §8 concedida).
+- **build local**: SIGKILL por OOM del cgroup del sandbox (2 intentos) — el
+  build se certifica en el CI del PR (mismo comando, runner con memoria).
+- **Métricas finales**: UI Supabase AST 297→**293** puntos (109→108
+  archivos); allowlist countPoints 387→**362** (19 puntos retirados netos:
+  5 línea A + 12 línea B + 2 línea C + 4 línea D menos lecturas legítimas
+  conservadas en conteo).

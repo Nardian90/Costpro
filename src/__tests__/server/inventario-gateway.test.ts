@@ -1398,9 +1398,14 @@ describe('PILOT-003 · invariante de desacoplamiento de la interfaz de ajustes',
     // (la RPC la ejecuta el servidor); la cola offline permanece.
     expect(src).toContain('/api/inventory/stock/adjustments/quick');
     expect(src).toContain("addToQueue('adjustment', 'CREATE', params)");
-    // El rpc dinámico restante es exclusivo de Recepciones (register_reception).
-    expect(src).toContain("supabase.rpc(rpcName, params)");
-    expect(src).toContain("const rpcName = 'register_reception'");
+    // PILOT-010 (Línea A): useRegisterReception TAMBIÉN dejó de llamar
+    // supabase.rpc desde el navegador — la vía online pasa por la puerta
+    // POST /api/inventory/receptions (register_reception corre server-side y
+    // aplica FIX-04 en su transacción); la cola offline permanece. Ya NO
+    // queda ningún rpc dinámico en este archivo.
+    expect(src).toContain("addToQueue('reception', 'CREATE', params)");
+    expect(src).toContain("fetch('/api/inventory/receptions'");
+    expect(src).not.toMatch(/supabase\.rpc\(/);
   });
 
   it('PhysicalInventoryDetail ya no importa supabaseClient dinámicamente para confirmar', async () => {

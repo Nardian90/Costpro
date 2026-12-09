@@ -6,6 +6,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { getSupabaseForSession } from '@/lib/supabase-session';
 import { logger } from '@/lib/logger';
 import { z } from 'zod';
+import { uuidLoose } from '@/validation/api-schemas';
 
 export const runtime = 'nodejs';
 
@@ -17,7 +18,7 @@ export const runtime = 'nodejs';
  * barrera). El contrato .strict() rechaza identity/created_by forjados.
  */
 const scheduleSchema = z.object({
-  definition_id: z.string().uuid(),
+  definition_id: uuidLoose,
   schedule: z.object({
     enabled: z.boolean(),
     frequency: z.enum(['daily', 'weekly', 'monthly']),

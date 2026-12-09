@@ -6,6 +6,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { getSupabaseForSession } from '@/lib/supabase-session';
 import { logger } from '@/lib/logger';
 import { z } from 'zod';
+import { uuidLoose } from '@/validation/api-schemas';
 
 export const runtime = 'nodejs';
 
@@ -56,7 +57,7 @@ const dateRangeSchema = z.object({
 });
 
 export const saveReportDefinitionSchema = z.object({
-  id: z.string().uuid().optional(), // upsert por id (update de plantilla)
+  id: uuidLoose.optional(), // upsert por id (update de plantilla)
   name: z.string().min(1).max(120),
   type: reportTypeSchema,
   filters: z.record(z.string(), z.unknown()).default({}),
@@ -64,15 +65,15 @@ export const saveReportDefinitionSchema = z.object({
   columns: z.array(z.string()).default([]),
   format: z.enum(['a4', 'letter', 'legal']).optional(),
   layout: z.record(z.string(), z.unknown()).default({}),
-  store_id: z.string().uuid(),
+  store_id: uuidLoose,
 }).strict();
 
 export const deleteReportDefinitionSchema = z.object({
-  id: z.string().uuid(),
+  id: uuidLoose,
 }).strict();
 
 export const saveReportScheduleSchema = z.object({
-  definition_id: z.string().uuid(),
+  definition_id: uuidLoose,
   schedule: z.object({
     enabled: z.boolean(),
     frequency: z.enum(['daily', 'weekly', 'monthly']),
@@ -82,7 +83,7 @@ export const saveReportScheduleSchema = z.object({
 }).strict();
 
 export const logReportRunSchema = z.object({
-  store_id: z.string().uuid(),
+  store_id: uuidLoose,
   parameters_snapshot: z.record(z.string(), z.unknown()).default({}),
   status: z.enum(['completed', 'failed']),
   file_url: z.string().nullable().optional(),
