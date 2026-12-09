@@ -1,0 +1,135 @@
+{
+  "runid": "MXFJTZBS",
+  "startedAt": "2026-12-09T03:08:51.352Z",
+  "steps": [
+    {
+      "s": "siembra · usuarios A (usuario), B (admin global), C (ajeno)",
+      "ok": true
+    },
+    {
+      "s": "siembra · tienda del run",
+      "ok": true
+    },
+    {
+      "s": "siembra · membresía clerk de A (para B2)",
+      "ok": true
+    },
+    {
+      "s": "login · JWT A, B, C",
+      "ok": true
+    },
+    {
+      "s": "B1.1 · A crea privada → fila con created_by=A, type=private, store NULL",
+      "ok": true,
+      "status": 200,
+      "fila": {
+        "type": "private",
+        "created_by": "76f45ad9-2168-423c-9526-4db0e856ec64",
+        "store_id": null
+      }
+    },
+    {
+      "s": "B1.2 · A (no admin) NO crea públicas (403 ERR_UNAUTHORIZED)",
+      "ok": true,
+      "status": 403,
+      "code": "ERR_UNAUTHORIZED"
+    },
+    {
+      "s": "B1.3 · B (admin) crea pública con ámbito de tienda",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "s": "B1.4 · forja created_by en body → 400 ERR_VALIDATION (sin escritura)",
+      "ok": true,
+      "status": 400
+    },
+    {
+      "s": "B1.5 · A edita su privada (200) y el body con type forjado se rechaza (400)",
+      "ok": true,
+      "edicion": 200,
+      "forja": 400
+    },
+    {
+      "s": "B1.6 · ajeno NO edita ni elimina la privada de A (404 por RLS en ambos)",
+      "ok": true,
+      "patch": 404,
+      "delete": 404
+    },
+    {
+      "s": "B1.7 · A NO edita ni elimina la pública de B (403 ERR_UNAUTHORIZED)",
+      "ok": true,
+      "patch": 403,
+      "delete": 403
+    },
+    {
+      "s": "B1.8 · publish: A rechazado (403) y B lo logra (misma fila → public + tienda)",
+      "ok": true,
+      "a": 403,
+      "b": 200
+    },
+    {
+      "s": "B1.9 · unpublish por B → private + store NULL (mismo registro)",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "s": "B1.10 · changeStore: A rechazado (403), B pasa a global (store NULL)",
+      "ok": true,
+      "a": 403,
+      "b": 200
+    },
+    {
+      "s": "B1.11 · A duplica su privada → «(Copia)» con created_by=A",
+      "ok": true,
+      "status": 200,
+      "copias": 1
+    },
+    {
+      "s": "B1.12 · A NO duplica la pública de B (403; cero copias)",
+      "ok": true,
+      "status": 403,
+      "code": "ERR_UNAUTHORIZED"
+    },
+    {
+      "s": "B1.13 · B (admin) duplica la pública → copia con created_by=B",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "s": "B1.14 · A elimina SU privada (200, fila fuera)",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "s": "B2.1 · A (miembro con acceso) guarda vista con store_id → user_id=A del SERVIDOR",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "s": "B2.2 · C (sin acceso a la tienda) rechazado (403, cero filas)",
+      "ok": true,
+      "status": 403
+    },
+    {
+      "s": "B2.3 · A elimina su vista (200); la eliminación de C no afecta filas ajenas",
+      "ok": true,
+      "status": 200,
+      "c": 200
+    },
+    {
+      "s": "LÍNEA B — síntesis: espejo RLS exacto, identidad del servidor, forja rechazada",
+      "ok": true
+    }
+  ],
+  "cleanup": [
+    {
+      "residualTpl": 0,
+      "residualViews": 0,
+      "residualUsers": 0,
+      "residualStores": 0
+    }
+  ],
+  "finishedAt": "2026-12-09T03:09:36.499Z",
+  "failures": 0
+}

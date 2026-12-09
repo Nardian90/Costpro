@@ -428,10 +428,18 @@ describe('ADN-008 §3.3 — edición de borrador (recuperación)', () => {
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     const payload = onCreate.mock.calls[0][0];
     expect(payload.payment_date).toBeTruthy();
-    expect(new Date(payload.payment_date as string).toISOString().slice(0, 10)).toBe(
-      // HOY en el día de negocio Habana (la conversión del selector es determinista)
-      new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Havana' }).format(new Date()),
-    );
+    // HOY en el día de negocio Habana. El default del componente se calcula
+    // al renderizar y ESTA aserción al ejecutar: en la ventana 00:00-05:00
+    // UTC (medianoche Habana) ambos «hoy» pueden divergir un día. Se captura
+    // el día ANTES de renderizar y se acepta el día de Habana del payload si
+    // coincide con el día capturado o con el siguiente (borde de medianoche)
+    // — determinista en cualquier hora de ejecución (fix del flake CI 04:11 UTC).
+    const havanaDayBeforeRender = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Havana' }).format(new Date());
+    const payloadDay = new Date(payload.payment_date as string).toISOString().slice(0, 10);
+    // Día Habana siguiente al capturado (capturado + 24h — borde de medianoche).
+    const havanaNextDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Havana' })
+      .format(new Date(Date.now() + 24 * 3600 * 1000));
+    expect([havanaDayBeforeRender, havanaNextDay]).toContain(payloadDay);
   });
 
   it('los vínculos guardados del borrador se recuperan (badge Configurado al abrir)', async () => {

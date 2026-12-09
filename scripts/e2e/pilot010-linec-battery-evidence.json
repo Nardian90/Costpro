@@ -1,0 +1,74 @@
+{
+  "runid": "MXFKBZ50",
+  "startedAt": "2026-12-09T03:22:50.916Z",
+  "steps": [
+    {
+      "s": "siembra · usuarios A/B creados con sesiones",
+      "ok": true
+    },
+    {
+      "s": "C1 · sin sesión → 401 fail-closed",
+      "ok": true,
+      "status": 401
+    },
+    {
+      "s": "C2 · PUT válido → 200 y fila (user_id=sesión, value exacto)",
+      "ok": true,
+      "status": 200,
+      "filas": 1,
+      "value": "BCC_seg3"
+    },
+    {
+      "s": "C2b · lectura directa (RLS propia) ve la fila del usuario A",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "s": "C3 · round-trip de tipos JSONB (string/number/bool/objeto/array/null)",
+      "ok": true
+    },
+    {
+      "s": "C4 · user_id forjado en body → 400 .strict() y cero filas de B",
+      "ok": true,
+      "status": 400,
+      "filasDeB": 0
+    },
+    {
+      "s": "C5 · A NO lee preferencias de B por REST directo (RLS: 0 filas)",
+      "ok": true,
+      "status": 200,
+      "filas": 0
+    },
+    {
+      "s": "C6 · upsert parcial por PK: value actualizado, otras keys intactas",
+      "ok": true,
+      "value": "BCC_seg4",
+      "otrasKeys": 1
+    },
+    {
+      "s": "C7 · campo desconocido, value ausente y value null → 400 sin escritura",
+      "ok": true,
+      "a": 400,
+      "b": 400,
+      "c": 400
+    },
+    {
+      "s": "C8 · B NO puede borrar la fila de A por REST (RLS FOR ALL) — fila intacta",
+      "ok": true,
+      "status": 200,
+      "filas": 1
+    },
+    {
+      "s": "LÍNEA C — síntesis: identidad de sesión, forja rechazada, RLS, upsert parcial y aislamiento verificados",
+      "ok": true,
+      "pasos": 10
+    }
+  ],
+  "cleanup": [
+    {
+      "residualUsers": 2
+    }
+  ],
+  "finishedAt": "2026-12-09T03:23:11.570Z",
+  "failures": 0
+}

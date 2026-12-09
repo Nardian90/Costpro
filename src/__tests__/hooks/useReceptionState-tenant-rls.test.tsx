@@ -35,7 +35,7 @@ import { renderHook, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 
-// ── Mocks hoisted (compartidos con las factories de vi.mock) ──────────────
+// ── Mocks hoisted (compartidos con las factories de vi.mock) ──────────
 const h = vi.hoisted(() => ({
   fromMock: vi.fn(),
   rpcMock: vi.fn(),
@@ -43,11 +43,20 @@ const h = vi.hoisted(() => ({
   savePendingMock: vi.fn(),
   confirmPendingMock: vi.fn(),
   logReceptionMock: vi.fn(),
+  // PILOT-010: la resolución del importador corre por la puerta del dominio
+  // (resolveImportRowsViaGateway) — ya NO es supabase.rpc directa.
+  resolveGatewayMock: vi.fn(),
   userHolder: { current: null as any },
 }));
 
 vi.mock('@/lib/supabaseClient', () => ({
   supabase: { from: h.fromMock, rpc: h.rpcMock },
+}));
+
+// PILOT-010 (Línea A): el escritor canónico (resolve_reception_import_rows)
+// se invoca por la puerta /api/inventory/receptions/import-resolve.
+vi.mock('@/lib/receptions/import-resolve-client', () => ({
+  resolveImportRowsViaGateway: h.resolveGatewayMock,
 }));
 
 // CP-LOG-UNIFICATION-001: useReceptionState ahora consume useAuthStore con
@@ -100,7 +109,7 @@ import { toast } from 'sonner';
 import { useReceptionState } from '@/components/views/terminal/views/inventory/useReceptionState';
 import { UserFactory } from '@/contracts/user';
 
-// ── Fixtures ────────────────────────────────────────────────────────────────
+// ── Fixtures ────────────────────────────────────────────────
 const TENANT_A = '11111111-1111-1111-1111-111111111111';
 const STORE_A = '5e6fe821-5465-48b1-b3f1-3aa3182edc38'; // ENERVIDA-VITALLCONS (staging)
 const USER_A = '22222222-2222-2222-2222-222222222222';
@@ -141,10 +150,13 @@ function installSupabaseMocks() {
             }),
           }),
         }),
-        // FIX-04: actualización de precio post-registro
-        update: () => ({
-          eq: () => Promise.resolve({ error: null }),
-        }),
+        // PILOT-010 (FIX-04): la actualización de precio ya NO ocurre en el
+        // navegador (la RPC la aplica transaccional). El update del mock
+        // queda como centinela: si ALGUNA regresión lo invoca, el espía de
+        // los tests lo detecta (fromMock con products + update).
+        update: () => {
+          throw new Error('PILOT-010: products.update desde el navegador está PROHIBIDO (FIX-04 transaccional en la RPC)');
+        },
       };
     }
     throw new Error(`tabla no mockeada en test: ${table}`);
@@ -192,31 +204,31 @@ describe('useReceptionState — MISIÓN RECEPCIONES: alta transaccional + borrad
     // new_local para todas las filas (sin escrituras) y el flujo legacy
     // (new_product embebido en p_items) se conserva — exactamente el contrato
     // que estos tests de regresión ejercitan.
+    // PILOT-010: el resolve ahora va por la PUERTA (misma respuesta de la RPC,
+    // sin el envoltorio {data,error} de supabase-js).
     h.rpcMock.mockReset();
-    h.rpcMock.mockImplementation((name: string, params: any) => {
-      if (name === 'resolve_reception_import_rows') {
-        const rows = (params?.p_rows ?? []) as any[];
-        return Promise.resolve({
-          data: {
-            status: 'success',
-            catalog_connected: false,
-            results: rows.map((r: any, i: number) => ({
-              index: i + 1, sku: r.sku, status: 'new_local',
-              action: 'legacy_register_reception', product_id: null, reasons: [],
-            })),
-            summary: {
-              identified: 0, masters_created: 0, masters_reactivated: 0,
-              locals_created: 0, locals_activated: 0, blocked: 0,
-              valid_lines: rows.length,
-            },
-          },
-          error: null,
-        });
-      }
+    h.rpcMock.mockImplementation((name: string, _params: any) => {
       if (name === 'classify_reception_import_rows') {
         return Promise.resolve({ data: { catalog_connected: false, rows: [], summary: {} }, error: null });
       }
       return Promise.resolve({ data: null, error: null });
+    });
+    h.resolveGatewayMock.mockReset();
+    h.resolveGatewayMock.mockImplementation((params: { rows: any[] }) => {
+      const rows = (params?.rows ?? []) as any[];
+      return Promise.resolve({
+        status: 'success',
+        catalog_connected: false,
+        results: rows.map((r: any, i: number) => ({
+          index: i + 1, sku: r.sku, status: 'new_local',
+          action: 'legacy_register_reception', product_id: null, reasons: [],
+        })),
+        summary: {
+          identified: 0, masters_created: 0, masters_reactivated: 0,
+          locals_created: 0, locals_activated: 0, blocked: 0,
+          valid_lines: rows.length,
+        },
+      });
     });
     h.registerMock.mockReset();
     h.registerMock.mockResolvedValue('REC-TEST-1');
@@ -440,5 +452,105 @@ describe('useReceptionState — MISIÓN RECEPCIONES: alta transaccional + borrad
 
     act(() => { result.current.handleDiscardDraft(); });
     expect(result.current.hasDraftContent).toBe(false);
+  });
+
+  // ── PILOT-010 (Línea A) — FIX-04 transaccional por la puerta ──────────
+
+  it('13 · PILOT-010: la resolución de items nuevos va por la PUERTA (import-resolve), no por supabase.rpc', async () => {
+    const { result } = renderReception();
+    await prepareSubmittableReception(result, 'SKU-DOOR-1', 'Producto por la puerta');
+
+    await act(async () => { await result.current.executeSubmit(); });
+
+    // El escritor canónico se invoca EXACTAMENTE una vez por la puerta…
+    expect(h.resolveGatewayMock).toHaveBeenCalledTimes(1);
+    const gwArgs = h.resolveGatewayMock.mock.calls[0][0];
+    expect(gwArgs.storeId).toBe(STORE_A);
+    expect(gwArgs.confirmReactivation).toEqual([]);
+    expect(gwArgs.rows).toHaveLength(1);
+    expect(gwArgs.rows[0]).toMatchObject({ sku: 'SKU-DOOR-1', name: 'Producto por la puerta' });
+    // …y NINGUNA llamada RPC directa a resolve_reception_import_rows queda.
+    const rpcNames = h.rpcMock.mock.calls.map((c: any[]) => String(c[0]));
+    expect(rpcNames).not.toContain('resolve_reception_import_rows');
+  });
+
+  it('14 · PILOT-010: item existente con update_price → flag update_price:true viaja a register_reception y NO hay products.update del navegador', async () => {
+    // Producto EXISTENTE (is_new=false, product_id presente) con precio
+    // confirmado: el flag viaja en p_items; la ACTUALIZACIÓN la aplica la RPC
+    // dentro de su transacción (el navegador ya no toca products.price).
+    // Camino REAL: catálogo (get_products_for_reception) → handleAddItem con
+    // precio de venta distinto al del catálogo (dispara shouldUpdatePrice).
+    h.resolveGatewayMock.mockResolvedValue({ status: 'success', catalog_connected: false, results: [], summary: {} });
+    h.rpcMock.mockImplementation((name: string) => {
+      if (name === 'get_products_for_reception') {
+        return Promise.resolve({
+          data: [{
+            id: 'prod-existing-186', name: 'Panel Ronma', sku: '186', barcode: '',
+            cost_price: 100, price: 190, unit_of_measure: 'unidad',
+            stock_current: 10, min_stock: 1, is_active: true, category: null,
+            source: 'local', master_product_id: null, total_count: 1,
+          }],
+          error: null,
+        });
+      }
+      if (name === 'classify_reception_import_rows') {
+        return Promise.resolve({ data: { catalog_connected: false, rows: [], summary: {} }, error: null });
+      }
+      return Promise.resolve({ data: null, error: null });
+    });
+
+    const { result } = renderReception();
+    // Esperar a que la búsqueda del catálogo cargue el producto (react-query).
+    await act(async () => {
+      for (let i = 0; i < 50; i++) await Promise.resolve();
+    });
+
+    act(() => { result.current.setSelectedProductId('prod-existing-186'); });
+    act(() => { result.current.setNewQuantity(2); });
+    act(() => { result.current.setNewUnitCost(100); });
+    // Precio de venta NUEVO (250) ≠ precio del catálogo (190) → shouldUpdatePrice.
+    act(() => { result.current.setNewSalePrice(250); });
+    await act(async () => { await result.current.handleAddItem(); });
+
+    expect(result.current.items).toHaveLength(1);
+    expect(result.current.items[0]).toMatchObject({ product_id: 'prod-existing-186', is_new: false, update_price: true });
+
+    act(() => { result.current.setSupplier('Proveedor Test'); });
+    act(() => { result.current.setInvoiceNumber('FAC-PRICE-1'); });
+
+    await act(async () => { await result.current.executeSubmit(); });
+
+    expect(h.registerMock).toHaveBeenCalledTimes(1);
+    const rpcArgs = h.registerMock.mock.calls[0][0];
+    const priced = rpcArgs.p_items.find((i: any) => i.sku === '186');
+    expect(priced).toBeDefined();
+    expect(priced.update_price).toBe(true);
+    expect(priced.sale_price).toBe(250);
+    // Centinela del mock products.update: si ALGUNA regresión reintrodujera
+    // la escritura client-side de precios, lanzaría y el toast.error la
+    // delataría (además de romper el flujo).
+    const errorShown = (toast.error as any).mock.calls.map((c: any[]) => String(c[0])).join(' | ');
+    expect(errorShown).not.toContain('PROHIBIDO');
+    // El mensaje de éxito conserva el conteo de precios actualizados (UX).
+    const successShown = (toast.success as any).mock.calls.map((c: any[]) => String(c[0])).join(' | ');
+    expect(successShown).toContain('1 precio(s) actualizado(s)');
+  });
+
+  it('15 · PILOT-010: item con update_price pero SIN product_id (nuevo) → el flag NO viaja (la RPC solo lo aplica a existentes)', async () => {
+    const { result } = renderReception();
+    await prepareSubmittableReception(result, 'SKU-NEW-NP', 'Producto nuevo sin price-flag');
+    // Fuerza update_price en un item NUEVO (escenario defensivo): el mapping
+    // del navegador lo excluye (sin product_id no hay precio que actualizar —
+    // el new_product ya nace con su precio).
+    await act(async () => {
+      const items = (result.current as any).items as any[];
+      if (items.length > 0) items[0].update_price = true;
+    });
+
+    await act(async () => { await result.current.executeSubmit(); });
+
+    const rpcArgs = h.registerMock.mock.calls[0][0];
+    expect(rpcArgs.p_items[0].update_price).toBeUndefined();
+    expect(rpcArgs.p_items[0].new_product).toBeDefined();
   });
 });

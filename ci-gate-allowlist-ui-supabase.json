@@ -276,7 +276,7 @@
           "method": "from",
           "resource": "saved_analytics_views",
           "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:saved_analytics_views",
-          "count": 3
+          "count": 1
         },
         {
           "type": "import-static",
@@ -397,28 +397,6 @@
         }
       ]
     },
-    "src/components/views/terminal/views/inventory/ReceptionExpressMode.tsx": {
-      "layer": "population",
-      "reason": "Deuda técnica preexistente — línea base CP-ARCH-DATA-GATE-CI-001 (hardening R1: población UI-alcanzable + métodos extraídos + HTTP directo)",
-      "added_by": "cp-arch-data-gate-ci-001",
-      "points": [
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "rpc",
-          "resource": "resolve_reception_import_rows",
-          "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:resolve_reception_import_rows",
-          "count": 1
-        },
-        {
-          "type": "import-static",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "supabase",
-          "fingerprint": "import-static:src/lib/supabaseClient.ts#supabase:as:supabase",
-          "count": 1
-        }
-      ]
-    },
     "src/components/views/terminal/views/inventory/SupplierSelector.tsx": {
       "layer": "population",
       "reason": "Deuda técnica preexistente — línea base CP-ARCH-DATA-GATE-CI-001 (hardening R1: población UI-alcanzable + métodos extraídos + HTTP directo)",
@@ -452,7 +430,7 @@
           "method": "from",
           "resource": "products",
           "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:products",
-          "count": 4
+          "count": 3
         },
         {
           "type": "call",
@@ -461,14 +439,6 @@
           "resource": "classify_reception_import_rows",
           "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:classify_reception_import_rows",
           "count": 1
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "rpc",
-          "resource": "resolve_reception_import_rows",
-          "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:resolve_reception_import_rows",
-          "count": 3
         },
         {
           "type": "import-static",
@@ -1495,14 +1465,6 @@
       "added_by": "cp-arch-data-gate-ci-001",
       "points": [
         {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "rpc",
-          "resource": "<dinámico>",
-          "fingerprint": "call:rpc:src/lib/supabaseClient.ts#supabase:<dinámico>",
-          "count": 1
-        },
-        {
           "type": "import-static",
           "origin": "src/lib/supabaseClient.ts#supabase",
           "method": "supabase",
@@ -2331,7 +2293,7 @@
           "method": "from",
           "resource": "user_preferences",
           "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:user_preferences",
-          "count": 3
+          "count": 1
         },
         {
           "type": "call",
@@ -2842,7 +2804,7 @@
           "method": "from",
           "resource": "cost_sheet_templates",
           "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:cost_sheet_templates",
-          "count": 13
+          "count": 3
         },
         {
           "type": "import-static",
@@ -2864,7 +2826,7 @@
           "method": "from",
           "resource": "report_definitions",
           "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:report_definitions",
-          "count": 4
+          "count": 1
         },
         {
           "type": "call",
@@ -2872,7 +2834,7 @@
           "method": "from",
           "resource": "report_runs",
           "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:report_runs",
-          "count": 3
+          "count": 2
         },
         {
           "type": "import-static",

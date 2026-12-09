@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabaseClient';
+import { authHeaders } from '@/services/store-api-client';
 import { ReportDefinition, ReportRun } from '@/types';
 import { fetchReportData, fetchReportDataPaginated } from '@/lib/reports/data-fetcher';
 
@@ -51,27 +52,54 @@ export const reportService = {
 
   /**
    * Save a new report definition or update an existing one.
+   *
+   * PILOT-010 (Línea D): la escritura pasa por la puerta server-side
+   * POST /api/reports/definitions — created_by lo fija el SERVIDOR de la
+   * sesión (el campo del caller se ignora/ya no se envía). La lectura de
+   * definiciones (getDefinitions) queda directa (RLS-scoped, legítima).
    */
   async saveDefinition(definition: Partial<ReportDefinition>): Promise<ReportDefinition> {
-    const { data, error } = await supabase
-      .from('report_definitions')
-      .upsert(definition)
-      .select()
-      .single();
-
-    if (error) throw error;
-    return data as ReportDefinition;
+    const res = await fetch('/api/reports/definitions', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        id: definition.id,
+        name: definition.name,
+        type: definition.type,
+        filters: definition.filters ?? {},
+        date_range: definition.date_range ?? { from: '', to: '' },
+        columns: definition.columns ?? [],
+        ...(definition.format ? { format: definition.format } : {}),
+        layout: definition.layout ?? {},
+        store_id: definition.store_id,
+      }),
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { message?: string; error?: string } | null;
+      throw new Error(body?.message || body?.error || `Error HTTP ${res.status}`);
+    }
+    const body = (await res.json()) as { definition: ReportDefinition };
+    return body.definition;
   },
 
   /**
    * Delete a report definition by ID.
+   *
+   * PILOT-010 (Línea D): por la puerta DELETE /api/reports/definitions —
+   * el servidor verifica visibilidad (RLS) + ámbito de tienda antes de
+   * borrar. La política «Reports unified» (FOR ALL, owner O miembro)
+   * cubre DELETE (hallazgo D2: probe 204 — la migración de política
+   * adicional resulta innecesaria).
    */
   async deleteDefinition(id: string): Promise<void> {
-    const { error } = await supabase
-      .from('report_definitions')
-      .delete()
-      .eq('id', id);
-    if (error) throw error;
+    const res = await fetch(`/api/reports/definitions?id=${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { message?: string; error?: string } | null;
+      throw new Error(body?.message || body?.error || `Error HTTP ${res.status}`);
+    }
   },
 
   /**
@@ -104,28 +132,63 @@ export const reportService = {
 
   /**
    * Log a report execution run.
+   *
+   * PILOT-010 (Línea D): por la puerta POST /api/reports/runs — executed_by
+   * lo fija el SERVIDOR de la sesión; store_id se valida por membresía en
+   * servidor. La fila de historial (store_id visible) se preserva
+   * EXACTAMENTE. Fire-and-forget del caller intacto (catch → silencioso).
    */
   async logRun(params: {
     store_id: string;
-    executed_by: string;
+    executed_by?: string; // ignorado — el servidor fija la identidad de la sesión
     parameters_snapshot: any;
     status: 'completed' | 'failed';
     file_url?: string | null;
     error_message?: string | null;
   }): Promise<void> {
-    const { error } = await supabase.from('report_runs').insert(params);
-    if (error) throw error;
+    const res = await fetch('/api/reports/runs', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        store_id: params.store_id,
+        parameters_snapshot: params.parameters_snapshot ?? {},
+        status: params.status,
+        ...(params.file_url !== undefined ? { file_url: params.file_url } : {}),
+        ...(params.error_message !== undefined ? { error_message: params.error_message } : {}),
+      }),
+    });
+    if (!res.ok) {
+      // Sin éxito falso: el error se lanza (el caller histórico lo trata
+      // con .catch() fire-and-forget — mismo comportamiento).
+      const body = (await res.json().catch(() => null)) as { message?: string; error?: string } | null;
+      throw new Error(body?.message || body?.error || `Error HTTP ${res.status}`);
+    }
   },
 
   /**
    * Save schedule config embedded in a definition's layout field.
+   *
+   * PILOT-010 (Línea D): por la puerta PATCH /api/reports/definitions/
+   * schedule — layout = {schedule} (mismo efecto que el UPDATE histórico).
    */
   async saveScheduleConfig(definitionId: string, scheduleConfig: ReportScheduleConfig): Promise<void> {
-    const { error } = await supabase
-      .from('report_definitions')
-      .update({ layout: { schedule: scheduleConfig } })
-      .eq('id', definitionId);
-    if (error) throw error;
+    const res = await fetch('/api/reports/definitions/schedule', {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        definition_id: definitionId,
+        schedule: {
+          enabled: scheduleConfig.enabled,
+          frequency: scheduleConfig.frequency,
+          time: scheduleConfig.time,
+          active: scheduleConfig.active,
+        },
+      }),
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { message?: string; error?: string } | null;
+      throw new Error(body?.message || body?.error || `Error HTTP ${res.status}`);
+    }
   },
 
   /**

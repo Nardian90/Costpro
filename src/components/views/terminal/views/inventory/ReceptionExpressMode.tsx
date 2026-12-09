@@ -16,7 +16,8 @@ import { useAuthStore } from "@/store";
 import { useUIStore } from "@/store";
 import { useReceptionProductSearch } from "@/hooks/api/useReceptionProductSearch";
 import { useRegisterReception } from "@/hooks/api/useInventory";
-import { supabase } from "@/lib/supabaseClient";
+// PILOT-010: resolución del importador por la puerta del dominio.
+import { resolveImportRowsViaGateway } from "@/lib/receptions/import-resolve-client";
 // PILOT-008: la auditoría de la recepción la escribe la RPC register_reception
 // (REGISTER_RECEPTION con auth.uid()) — el insert desde el navegador estaba
 // DUPLICADO; el módulo audit-service de cliente fue retirado.
@@ -163,14 +164,17 @@ export function ReceptionExpressMode({ onExit }: ReceptionExpressModeProps) {
   // resolve_reception_import_rows con una fila. Crea/activa la fila local
   // vinculada al maestro con la identidad canónica; la recepción registra
   // después sobre un product_id LOCAL real.
+  // PILOT-010: la llamada corre por la PUERTA del dominio
+  // (/api/inventory/receptions/import-resolve) — antes era RPC directa del
+  // navegador (la RPC ESCRIBE altas/activaciones).
   const [resolvingMaster, setResolvingMaster] = useState(false);
   const activateMaster = useCallback(async (product: Product): Promise<string | null> => {
     if (!storeId) return null;
     setResolvingMaster(true);
     try {
-      const { data, error } = await supabase.rpc('resolve_reception_import_rows', {
-        p_store_id: storeId,
-        p_rows: [{
+      const data = await resolveImportRowsViaGateway({
+        storeId,
+        rows: [{
           name: product.name,
           sku: product.sku || '',
           barcode: product.barcode || '',
@@ -180,9 +184,8 @@ export function ReceptionExpressMode({ onExit }: ReceptionExpressModeProps) {
           // recepción con su costo real.
           quantity: 1,
         }],
-        p_confirm_reactivation: [],
+        confirmReactivation: [],
       });
-      if (error) throw error;
       const first = (data?.results || [])[0];
       if (!first?.product_id) {
         const reasons = (first?.reasons || []).join(' · ') || 'sin detalle';

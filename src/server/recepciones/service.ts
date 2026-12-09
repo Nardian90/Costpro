@@ -77,10 +77,12 @@ import {
   updateReceiptDraftSchema,
   updateReceiptItemTasaSchema,
   backfillTasasSchema,
+  resolveImportRowsSchema,
   type CreateReceiptDraftInput,
   type UpdateReceiptDraftInput,
   type UpdateReceiptItemTasaInput,
   type BackfillTasasInput,
+  type ResolveImportRowsInput,
 } from './contracts';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -654,7 +656,7 @@ export async function createReceiptDraft(
       throw new RecepcionesError(
         409,
         'ERR_INVOICE_DUPLICATE',
-        `El número de factura "${p.invoiceNumber}" ya existe en esta tienda. Cada recepción necesita un número de factura distinto.`,
+        `El número de factura "${p.invoiceNumber}" ya existe en esta tienda. Cada recepción necesita un número de factura distinta.`,
       );
     }
     throw new RecepcionesError(500, 'ERR_DRAFT_CREATE', `Error al guardar recepción pendiente: ${receiptErr?.message ?? 'sin fila devuelta'}`);
@@ -1363,4 +1365,69 @@ export async function backfillTasas(
     recalculated_receipts: totalsByReceipt.size,
     totals_por_recepcion,
   };
+}
+
+/**
+ * PILOT-010 — Resolución de filas del importador de recepciones por la
+ * puerta del dominio (antes: `resolve_reception_import_rows` llamada
+ * DIRECTA desde el navegador en useReceptionState ×3 y
+ * ReceptionExpressMode ×1).
+ *
+ * Qué hace: delega en el ESCRITOR CANÓNICO server-side
+ * (`resolve_reception_import_rows`, VOLATILE SECURITY DEFINER) con el JWT de
+ * la sesión — la RPC re-valida internamente has_store_access_as(actor),
+ * autorización de creación de maestros (is_admin_check /
+ * has_store_role_as) y confirmaciones de reactivación global, y audita con
+ * el actor real. Esta puerta añade: contrato Zod `.strict()` (campos
+ * ajenos → 400), membresía activa en la tienda (espejo canViewStore ≡
+ * has_store_access_as) y rate limit en la ruta.
+ *
+ * Sin política nueva: el escritor canónico queda byte a byte intacto.
+ */
+export async function resolveImportRows(
+  ctx: RecepcionesCtx,
+  input: ResolveImportRowsInput,
+): Promise<Record<string, unknown>> {
+  const p = resolveImportRowsSchema.parse(input);
+
+  // Membresía activa en la tienda (espejo de has_store_access_as que la RPC
+  // re-valida con auth.uid()). Admin global pasa siempre (canViewStore).
+  assertStoreAccess(ctx, p.storeId);
+
+  // Payload EXACTO del escritor canónico (paridad con las llamadas
+  // históricas del navegador y con createReceiptDraft):
+  const resolvePayload = p.rows.map((r) => ({
+    sku: r.sku ?? '',
+    name: r.name,
+    ...(r.barcode ? { barcode: r.barcode } : {}),
+    quantity: r.quantity,
+    ...(r.unit_cost !== undefined ? { unit_cost: r.unit_cost } : {}),
+    unit_of_measure: r.unit_of_measure ?? 'unidad',
+    ...(r.sale_price !== undefined && r.sale_price !== null
+      ? { sale_price: r.sale_price }
+      : {}),
+    ...(r.price_currency ? { price_currency: r.price_currency } : {}),
+  }));
+
+  const { data, error } = await ctx.db.rpc('resolve_reception_import_rows', {
+    p_store_id: p.storeId,
+    p_rows: resolvePayload,
+    p_confirm_reactivation: p.confirmReactivation,
+  });
+  if (error || !data) {
+    const msg = (error as { message?: string } | null)?.message ?? 'error del servidor';
+    logger.error('DATABASE', 'RECEPTION_IMPORT_RESOLVE_FAILED', {
+      storeId: p.storeId,
+      rows: resolvePayload.length,
+      error: msg,
+    });
+    // La RPC usa códigos ERR_* accionables — viajan intactos al cliente
+    // (misma presentación que la llamada directa histórica).
+    if (msg.includes('ERR_UNAUTHENTICATED') || msg.includes('ERR_UNAUTHORIZED')) {
+      throw new RecepcionesError(403, 'ERR_UNAUTHORIZED', msg);
+    }
+    throw new RecepcionesError(422, 'ERR_RESOLVE_ROWS', msg);
+  }
+
+  return data as Record<string, unknown>;
 }

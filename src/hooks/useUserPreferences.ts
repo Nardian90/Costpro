@@ -4,9 +4,17 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabaseClient';
 import { useAuthStore } from '@/store';
 import { logger } from '@/lib/logger';
+import { authHeaders } from '@/services/store-api-client';
 
 /**
  * F-02b: Hook para leer/escribir preferencias de usuario en Supabase.
+ *
+ * PILOT-010 (Línea C): la ESCRITURA (upsert de migración + update) pasa por
+ * la puerta server-side PUT /api/user/preferences (user_id SIEMPRE de la
+ * sesión del servidor — el navegador ya no escribe user_preferences). La
+ * LECTURA, Realtime y fallback localStorage quedan directas (lecturas
+ * legítimas RLS-scoped; Realtime filtra por user_id y RLS garantiza que
+ * solo lleguen eventos de filas propias).
  *
  * Características:
  *   - **Cross-device**: la preferencia se sincroniza entre móvil y desktop
@@ -15,7 +23,7 @@ import { logger } from '@/lib/logger';
  *     sin auth, error de red). localStorage NUNCA se elimina — es la capa
  *     de resiliencia offline que ya existía en F-02a.
  *   - **Migración transparente**: al cargar, si hay valor en localStorage
- *     pero no en Supabase, se sube el de localStorage a Supabase. Así,
+ *     pero no en Supabase, se sube el de localStorage (por la puerta). Así,
  *     usuarios existentes con preferencia guardada en localStorage ven
  *     su preferencia migrada automáticamente la primera vez que abren
  *     la app post-deploy de F-02b, sin acción manual.
@@ -93,13 +101,11 @@ export function useUserPreferences<T>(key: string, defaultValue: T) {
         const local = readLocalStorage<T>(key);
         if (local !== undefined) {
           setValue(local);
-          // Migración transparente: subir a Supabase para futuros dispositivos
+          // Migración transparente: subir a Supabase (por la PUERTA —
+          // PILOT-010 Línea C: el upsert corre server-side con user_id de
+          // la sesión) para futuros dispositivos.
           try {
-            await supabase.from('user_preferences').upsert({
-              user_id: userId,
-              preference_key: key,
-              preference_value: local as unknown as Record<string, unknown> | string | number | boolean | null,
-            });
+            await savePreferenceViaGateway(key, local);
             logger.info('DATABASE', 'USER_PREFERENCES_MIGRATED', {
               key, userId,
             });
@@ -197,28 +203,18 @@ export function useUserPreferences<T>(key: string, defaultValue: T) {
     // Siempre actualizar localStorage (capa offline, síncrona)
     writeLocalStorage(key, newValue);
 
-    // Si hay auth, actualizar Supabase (async, no bloqueante)
+    // Si hay auth, actualizar Supabase (async, no bloqueante) — por la
+    // PUERTA (PILOT-010 Línea C: user_id de la sesión del servidor).
     if (userId) {
       try {
-        const { error } = await supabase
-          .from('user_preferences')
-          .upsert({
-            user_id: userId,
-            preference_key: key,
-            preference_value: newValue as unknown as Record<string, unknown> | string | number | boolean | null,
-          });
-        if (error) {
-          logger.warn('DATABASE', 'USER_PREFERENCES_SAVE_FAILED', {
-            key, userId, error: error.message,
-          });
-          // No lanzar — el valor ya está en localStorage. El usuario no
-          // debe ver un error si la nube está caída pero la preferencia
-          // funciona localmente.
-        }
+        await savePreferenceViaGateway(key, newValue);
       } catch (err: any) {
         logger.warn('DATABASE', 'USER_PREFERENCES_SAVE_FAILED', {
           key, userId, error: err?.message ?? String(err),
         });
+        // No lanzar — el valor ya está en localStorage. El usuario no
+        // debe ver un error si la nube está caída pero la preferencia
+        // funciona localmente.
       }
     } else {
       // Sin auth — solo localStorage. No es error, solo modo offline.
@@ -227,6 +223,31 @@ export function useUserPreferences<T>(key: string, defaultValue: T) {
   }, [userId, key]);
 
   return { value, update, loading };
+}
+
+// ─── Puerta server-side (PILOT-010 Línea C) ───────────────────────────
+// El único escritor de `user_preferences` desde el navegador: la ruta
+// deriva user_id de la SESIÓN del servidor (nunca del body). Errores de red/HTTP se
+// lanzan (el caller ya los trata como no-bloqueantes con warn+fallback
+// localStorage). 401/403/4xx también se lanzan — mismo contrato de
+// resiliencia que el upsert histórico (nunca rompe la UX local).
+
+async function savePreferenceViaGateway(key: string, value: unknown): Promise<void> {
+  const res = await fetch('/api/user/preferences', {
+    method: 'PUT',
+    headers: authHeaders(),
+    body: JSON.stringify({ key, value }),
+  });
+  if (!res.ok) {
+    // Diferenciar error del SERVIDOR (500, problema real de persistencia)
+    // de rechazos de contrato/autenticación (4xx) — ambos se reportan como
+    // error de guardado al warn del caller; el cuerpo puede traer code.
+    const body = (await res.json().catch(() => null)) as { code?: unknown } | null;
+    const err = new Error(
+      `USER_PREFERENCES_GATEWAY_${res.status}${body?.code ? `_${String(body.code)}` : ''}`,
+    );
+    throw err;
+  }
 }
 
 // ─── Helpers de localStorage ──────────────────────────────────────────
