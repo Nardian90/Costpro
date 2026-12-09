@@ -1,6 +1,6 @@
 {
-  "version": "2.1",
-  "updated": "2026-12-08",
+  "version": "2.2",
+  "updated": "2026-12-09",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
     "human_view": "docs/quality/business-rules/RISK-REGISTER.md",
@@ -164,13 +164,20 @@
       "rule": "POS-002",
       "severity": "ALTO",
       "klass": "AUTO",
-      "status": "OPEN",
+      "status": "IN_REVIEW",
       "priority": "P2",
       "owner": "agente-diario",
-      "last_action": "2026-11-30",
+      "last_action": "2026-12-09",
       "evidence": [
-        "20261125120000:435-459,787-793"
-      ]
+        "20261125120000:435-459,787-793 (brecha: estructura por línea validada, Σ(filas)↔Σ(componentes) jamás cruzada server-side)",
+        "20261209120000_cp_pos002_payment_distribution_reconciliation.sql: re-emisión verbatim de create_sale_v2 (37 args vigentes desde 20261201130000) + bloque §13.8 fail-closed ERR_PAYMENT_DISTRIBUTION_MISMATCH antes de cualquier escritura",
+        "alcance conservador: solo canal de componentes con carrito completo de filas; importes ORIGINALES sin tasas; EPS 0.005 y tolerancia ±0.01 por grupo — vuelto, incidencias, transferencia pendiente CxC y canal legacy sin filas quedan exactos a hoy (verificado contra buildPaymentComponents y usePOSCheckout)",
+        "simulación semántica 9/9 (scripts/r08/validate-r08-reconciliation.mjs)",
+        "batería RPC en BD aislada CostproE2E 10/10 con claims simulados y ROLLBACK, cero residuos (scripts/r08/e2e-validate-r08.mjs): T1 canónica éxito · T2 falsificada rechazada · T3 divergencia USD por grupo · T4 legacy éxito · T5 idempotente",
+        "sonda R-08 en risk-scan.mjs (vigila el guard en la ÚLTIMA re-emisión de create_sale_v2)",
+        "PR del ciclo 2026-12-09 (rama fix/risk-08-20261209)"
+      ],
+      "note": "IN_REVIEW con PR decision-ready. El agente NO fusiona (§6 fila 3): el diff re-emite create_sale_v2, superficie de POS-001 (CRÍTICA certificada) — misión de remediación independiente + autorización del propietario aunque el cambio sea estrictamente aditivo. Tras el merge: SOLVED; VERIFIED tras aplicación §11g en producción. El canal legacy (pools sin componentes) queda fuera del alcance de la reconciliación (hoy sin señal, igual que antes — sin regresión)."
     },
     {
       "id": "R-09",
