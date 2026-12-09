@@ -36,7 +36,7 @@ function sql(p: string): string {
 
 /** Cuenta las cláusulas ERRCODE PTxxx de un SQL. */
 function ptClauses(s: string): RegExpMatchArray {
-  return s.match(/ERRCODE\s*=\s*'PT\d{3}'/g) ?? [];
+  return (s.match(/ERRCODE\s*=\s*'PT\d{3}'/g) ?? []) as RegExpMatchArray;
 }
 
 /** Extrae el bloque CREATE ... $function$ de una función. */
