@@ -174,3 +174,18 @@ Pendiente de ejecución.
 ## 10. Resultado final (se completará al cierre)
 
 Pendiente de ejecución.
+
+---
+
+## §7 — RESULTADO FINAL (sesión de cierre, 2026-12-09)
+
+- **Las 23 escrituras del alcance quedaron retiradas** (A: 5 · B: 12 · C: 2 · D: 4 — inventario §3 verificado contra el árbol, cada entrada allowlist podada corresponde a una escritura realmente migrada).
+- Métricas finales: AST **293/108** (base 297/109) · allowlist **362** (base 387).
+- **Hallazgo D2 (corrige §5)**: `report_definitions` tiene la política FOR ALL «Reports unified» (owner OR miembro de tienda) que CUBRE DELETE — probe empírica E2E (INSERT 201 → DELETE 204). La migración de política DELETE `20261209000100` fue INNECESARIA y NO se creó (cero DDL especulativo). El defecto «42501 siempre» del diagnóstico original no se sostiene contra la BD viva.
+- Migración `20261209000000` (FIX-04 transaccional) aplicada y verificada en CostproE2E (38/38) y en **producción** (ledger fila 97 §11g, CP-INFRA-019).
+- Pruebas ejecutadas: baterías E2E 38/38 + 22/22 + 11/11 + 16/16 (net-zero) · tests de ruta 12+20+13+20 · vitest completo 7870+ pass (2+1 fallos preexistentes confirmados A/B contra main con el mismo entorno; CP-SEC-019 corregido).
+- Producción: contract-surface re-certificado (`5cfbbe7c…`) — BODY_DRIFT resuelto en la rama del PR (patrón PILOT-009).
+
+## §10 — Dictamen técnico final
+
+PILOT-010 queda **implementado y verificado funcionalmente en entorno aislado, con migración productiva aplicada y registrada**. La condición final de cierre (merge del PR #1810 + checks del SHA exacto + Vercel Production READY + humo productivo) depende de la finalización de los checks de CI en curso y del merge — ver WORKLOG.md del expediente para el estado exacto de cada gate. Deuda fuera de alcance intacta y documentada (SalesCatalog/StoreCatalog, SettingsView, rss/cash/user-service, WhatsApp/Telegram, usage-service, PTxxx).

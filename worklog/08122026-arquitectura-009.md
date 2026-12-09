@@ -421,3 +421,9 @@ PILOT-009 intactos. PTxxx (147 ERRCODE) NO se toca.
   sha256 5cfbbe7c…) — resuelve el BODY_DRIFT de register_reception en el
   gate estático del PR (mismo patrón que PILOT-009 dcf8e2a65).
 - Aplicador productivo registrado guardProtected en writers.manifest.
+
+### 2026-12-09 (cierre documental de sesión)
+
+- Expediente WORKLOG.md creado + DIAGNOSTICO §7/§10 (resultado final,
+  hallazgo D2, dictamen). PR #1810 esperando TypeCheck+Build y
+  Unit&Integration (en curso). Migración productiva fila 97 ya aplicada.
