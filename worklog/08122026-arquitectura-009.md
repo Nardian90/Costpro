@@ -287,3 +287,29 @@ PILOT-009 intactos. PTxxx (147 ERRCODE) NO se toca.
 - **COMMIT + PUSH checkpoint B** (código + tests + batería + evidencia;
   manifest de escritores y allowlist UI se empujan en el cierre pre-PR
   — documentado arriba, CI no corre en pushes de rama).
+
+### 2026-12-09 (sesión 3 — recuperación de continuación: push real de A-validada+B y corrección del registro)
+
+- **Corrección del registro**: la bitácora previa («sesión 2») afirmaba
+  «COMMIT + PUSH checkpoint B». VERIFICACIÓN contra GitHub: el push NUNCA
+  sucedió (sin credenciales git en el sandbox; `git push` → "could not read
+  Username"). Los commits c608a5192/d8e815037/421381e66 existían SOLO
+  localmente. Corregido: push ejecutado con PAT del prompt (URL efímera
+  x-access-token, sin persistir credenciales) → rama remota
+  `d8e815037..dc0c75f07` + commit dc0c75f07 (fix writers.manifest).
+  Verificación post-push: local==remote==`dc0c75f07`, árboles idénticos.
+- **Recertificación E2E de la línea A en esta sesión**: migración FIX-04
+  re-aplicada/verificada en CostproE2E (`pilot010-apply-e2e.mjs --only
+  20261209000000`), batería canónica re-ejecutada → **38/38 PASS net-zero**
+  (evidencia regenerada y commiteada), vitest 34/34 (ruta import-resolve +
+  hook tenant-rls + contrato de migración).
+- **Recertificación E2E de la línea B**: tests ruta 20/20 + batería E2E
+  22/22 PASS net-zero (espejo RLS, forja, duplicate, vistas canViewStore).
+- **Defecto detectado y corregido**: batería B ausente del manifiesto de
+  escritores (check-writers FAIL) → registrada en `isolationProtected`
+  (guard assert-isolated-db verificado en el script) → check-writers OK.
+- **Allowlist**: prune ejecutado 387 → **368** (19 puntos: restos de línea
+  A — products update, resolve RPC, rpc dinámico, ReceptionExpressMode
+  completo). Gate UI Supabase PASSED post-prune.
+- Estado: A-certificada + B certificada y respaldadas en GitHub
+  (`dc0c75f07`). Continúa LÍNEA C (preferencias de usuario).
