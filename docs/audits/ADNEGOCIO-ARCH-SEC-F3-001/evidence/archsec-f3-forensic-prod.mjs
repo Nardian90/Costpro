@@ -143,7 +143,7 @@ const pgss = await safeSql(`
 `, 'pg_stat_statements (extensión no disponible o vacía)');
 
 const stats_funciones = await safeSql(`
-  SELECT n_tup_insert, n_tup_update, n_tup_delete, n_tup_hot_update
+  SELECT n_tup_ins, n_tup_upd, n_tup_del, n_tup_hot_upd
   FROM pg_stat_all_tables WHERE schemaname='public' AND relname='${T}';
 `, 'pg_stat_all_tables');
 
