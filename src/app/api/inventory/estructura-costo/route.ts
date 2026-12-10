@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, type AuthenticatedSession } from '@/lib/auth-middleware';
 import { withTracing } from '@/lib/observability';
 import { getSupabaseAdminSafe } from '@/lib/supabase-admin';
+import { canViewStore } from '@/lib/roles';
+import { uuidRegex } from '@/validation/schemas';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -20,6 +22,13 @@ export const maxDuration = 60;
  *   - Variación cambiaria (diferencia entre reposición y histórico)
  *   - Costo y gasto total = subtotal + comisiones + otros + variación
  *   - Costo por unidad = total / cantidad
+ *
+ * ARCH-SEC-F1 (H-01): el store_id del cliente NO es autorización. La ruta
+ * exige sesión (withAuth), store_id con formato UUID válido y membresía
+ * ACTIVA del usuario en la tienda (canViewStore — cualquier rol activo de
+ * tienda puede CONSULTAR; admin/superadmin con bypass autorizado). El mismo
+ * patrón certificado que /api/received-services (FIX F3-P0-02). Todas las
+ * consultas permanecen acotadas al storeId autorizado.
  */
 
 async function getHandler(req: NextRequest, session: AuthenticatedSession) {
@@ -28,8 +37,16 @@ async function getHandler(req: NextRequest, session: AuthenticatedSession) {
   const dateFrom = searchParams.get('date_from') || new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
   const dateTo = searchParams.get('date_to') || new Date().toISOString().slice(0, 10);
 
-  if (!storeId) {
+  // ARCH-SEC-F1: validación de presencia y formato antes de cualquier consulta.
+  if (!storeId || !uuidRegex.test(storeId)) {
     return NextResponse.json({ error: 'store_id es requerido' }, { status: 400 });
+  }
+
+  // ARCH-SEC-F1: autorización de membresía activa — sin ella, un usuario
+  // autenticado podría leer la estructura de costos de CUALQUIER tienda (BOLA
+  // cross-store, hallazgo H-01 de ADNEGOCIO-ARCH-GLOBAL-001).
+  if (!canViewStore(session.user, storeId)) {
+    return NextResponse.json({ error: 'No tienes acceso a esta tienda' }, { status: 403 });
   }
 
   const supabase = getSupabaseAdminSafe();
@@ -42,7 +59,11 @@ async function getHandler(req: NextRequest, session: AuthenticatedSession) {
     .eq('store_id', storeId)
     .eq('is_active', true);
 
-  if (pErr) return NextResponse.json({ error: pErr.message }, { status: 500 });
+  if (pErr) {
+    // ARCH-SEC-F1: sin fuga de mensajes del cliente administrativo al cliente HTTP.
+    logger.error('INVENTORY', 'ESTRUCTURA_COSTO_PRODUCTS_ERROR', { storeId, code: pErr.code, message: pErr.message });
+    return NextResponse.json({ error: 'Error interno al consultar productos' }, { status: 500 });
+  }
   if (!products || products.length === 0) {
     return NextResponse.json({ data: [], date_from: dateFrom, date_to: dateTo, store_id: storeId });
   }

@@ -66,11 +66,12 @@ export function ProductCostAnalysisModal({
   }, [productId, storeId]);
 
   const fetchAnalysis = useCallback(async () => {
-    if (!productId) return;
+    // ARCH-SEC-F1: la ruta exige store_id válido (el fallback server-side con
+    // session.user.id fue eliminado); sin tienda activa no hay análisis.
+    if (!productId || !storeId) return;
     setLoading(true);
     try {
-      const params = new URLSearchParams({ product_id: productId });
-      if (storeId) params.set('store_id', storeId);
+      const params = new URLSearchParams({ product_id: productId, store_id: storeId });
       const res = await fetch(`/api/received-services/analysis?${params}`);
       if (!res.ok) throw new Error('Error al cargar análisis');
       const result = await res.json();

@@ -72,6 +72,28 @@ const ENDPOINTS_TO_CHECK = [
     ],
     minGuards: 1,
   },
+  // ARCH-SEC-F1 (H-01) — las 2 rutas BOLA cerradas en ADNEGOCIO-ARCH-SEC-F1+F2-001.
+  // El guard es la autorización de membresía activa canViewStore(session.user, storeId)
+  // (patrón certificado F3-P0-02) + validación de formato uuidRegex.
+  {
+    path: 'inventory/estructura-costo/route.ts',
+    description: 'GET /api/inventory/estructura-costo',
+    guardPatterns: [
+      'canViewStore(session.user, storeId)',
+      'uuidRegex.test(storeId)',
+    ],
+    minGuards: 2,
+  },
+  {
+    path: 'received-services/analysis/route.ts',
+    description: 'GET /api/received-services/analysis',
+    guardPatterns: [
+      'canViewStore(session.user, storeId)',
+      'uuidRegex.test(storeId)',
+      'uuidRegex.test(productId)',
+    ],
+    minGuards: 3,
+  },
 ];
 
 let passed = 0;
