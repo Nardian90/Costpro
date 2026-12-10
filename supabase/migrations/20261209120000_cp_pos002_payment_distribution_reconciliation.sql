@@ -31,11 +31,20 @@
 --   · p_transfer_pending inocuo: la porción pendiente viaja en filas Y
 --     componentes (solo salta el ledger, §17) — ambos lados la incluyen.
 --
--- RE-EMISIÓN verbatim de create_sale_v2 (37 args, firma vigente desde
--- 20261201130000) + bloque §13.8. ADVERTENCIA de overloads (caso
--- 20261018000001): se DROPea primero la firma vigente (37 args con
--- p_transfer_pending) y se re-emite la MISMA firma dentro de la MISMA
--- transacción; ACLs re-declaradas tras el DROP (patrón vigente).
+-- RE-EMISIÓN de create_sale_v2 (37 args, firma vigente desde 20261201130000)
+-- a partir del CUERPO SANEADO por PTXXX-001 F3 (20261209010200): SIN las
+-- cláusulas custom de SQLSTATE que producían 502 en PostgREST — las
+-- excepciones se emiten como P0001 estándar (patrón PILOT-009); mensajes,
+-- invariantes, supervisor gate, idempotencia, snapshots y auditoría intactos.
+-- REQUISITO de coordinación PTXXX-001 (hallazgo D2 del expediente
+-- ADNEGOCIO-PTXXX-POSTGREST-REMEDIATION): ninguna migración ≥ 20261208000000
+-- puede reintroducir cláusulas custom de SQLSTATE (guard CI permanente,
+-- test ptxxx-001-saneamiento-migration.test.ts). Parity byte a byte con la
+-- evidencia evidence/e2e-hotfix-create_sale_v2.sql (bloque §13.8 incluido).
+-- ADVERTENCIA de overloads (caso 20261018000001): se DROPea primero la firma
+-- vigente (37 args con p_transfer_pending) y se re-emite la MISMA firma
+-- dentro de la MISMA transacción; ACLs re-declaradas tras el DROP
+-- (patrón vigente).
 
 BEGIN;
 
@@ -1375,11 +1384,11 @@ BEGIN
         -- ERR_ZELLE_REQUIRES_RATE conservado por compatibilidad de clientes.
         IF p_sale_currency = 'CUP' OR v_usd_rate IS NULL OR v_usd_rate <= 1 THEN
           RAISE EXCEPTION 'ERR_ZELLE_REQUIRES_RATE: zelle payment requires p_sale_currency != CUP and server_exchange_rate > 1. Got: currency=%, rate=%',
-            p_sale_currency, v_usd_rate USING ERRCODE = 'PT009';
+            p_sale_currency, v_usd_rate;
         END IF;
         IF p_sale_currency NOT IN ('USD', 'EUR', 'MLC') THEN
           RAISE EXCEPTION 'ERR_INVALID_CURRENCY: p_sale_currency must be USD, EUR, or MLC. Got: %',
-            p_sale_currency USING ERRCODE = 'PT004';
+            p_sale_currency;
         END IF;
       END IF;
       IF v_comp_method = 'transfer' AND COALESCE(p_transfer_pending, false) THEN
@@ -1450,11 +1459,11 @@ BEGIN
   IF NOT v_components_ok AND v_zelle_amt > 0 THEN
     IF p_sale_currency = 'CUP' OR v_server_rate IS NULL OR v_server_rate <= 1 THEN
       RAISE EXCEPTION 'ERR_ZELLE_REQUIRES_RATE: zelle payment requires p_sale_currency != CUP and server_exchange_rate > 1. Got: currency=%, rate=%',
-        p_sale_currency, v_server_rate USING ERRCODE = 'PT009';
+        p_sale_currency, v_server_rate;
     END IF;
     IF p_sale_currency NOT IN ('USD', 'EUR', 'MLC') THEN
       RAISE EXCEPTION 'ERR_INVALID_CURRENCY: p_sale_currency must be USD, EUR, or MLC. Got: %',
-        p_sale_currency USING ERRCODE = 'PT004';
+        p_sale_currency;
     END IF;
     v_zelle_original_amount := v_zelle_amt / v_server_rate;
     INSERT INTO public.payment_transactions (
@@ -1475,7 +1484,7 @@ BEGIN
   IF ABS((v_sum_payments + v_pending_transfer_cup) - v_calculated_total) > 0.01 THEN
     IF v_incidents IS NULL THEN
       RAISE EXCEPTION 'ERR_PAYMENT_INVARIANT_VIOLATED: SUM(amount_cup)=% (+ pendiente %) != total_amount=% (POS requires full payment)',
-        v_sum_payments, v_pending_transfer_cup, v_calculated_total USING ERRCODE = 'PT011';
+        v_sum_payments, v_pending_transfer_cup, v_calculated_total;
     END IF;
     -- R-11 (CP-BRA-REMEDIATION-001): la puerta solo abre si una incidencia
     -- EXPLICA la diferencia real (|difference_cup - (pagado - total)| <= 0.01).
