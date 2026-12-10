@@ -47,12 +47,14 @@ No se encontró ninguna vulnerabilidad crítica (RCE, fuga masiva, destrucción 
 ### P1 — 3 hallazgos
 
 > **Reclasificación 2026-12-10 (ADNEGOCIO-ARCH-SEC-F1+F2-001):** H-05 pasó de P1 a P2 (deuda funcional/arquitectónica) tras verificar que el trigger SEC-005 bloquea efectivamente la elevación de `profiles.plan` (dictamen Caso A con evidencia estructural en producción y efectiva en CostproE2E: `docs/audits/ADNEGOCIO-ARCH-SEC-F1-F2-001/H05-SEC005-VERIFICATION.md`).
+>
+> **REMEDIADOS 2026-12-10 (ADNEGOCIO-ARCH-SEC-F1+F2-001, PR sin fusionar):** H-01 (BOLA ×2 — cierre verificado E2E con 403 reproducible cross-store) y H-02 (idempotency_registry — migración 20261210120000 aplicada a producción bajo CP-INFRA-019, ledger fila 102; authenticated/anon denegados, service_role y anti-replay intactos). Veredicto y evidencia: `docs/audits/ADNEGOCIO-ARCH-SEC-F1-F2-001/DIAGNOSTICO.md`. P1 restante: H-04.
 
-**H-01 · BOLA cross-store de lectura en 2 rutas API (verificado por inspección de código de primera mano)**
+**H-01 · BOLA cross-store de lectura en 2 rutas API (verificado por inspección de código de primera mano) — REMEDIADO 2026-12-10, ver F1-BOLA-REMEDIATION.md**
 `src/app/api/inventory/estructura-costo/route.ts` (storeId de `searchParams` l.27 + `getSupabaseAdminSafe()` l.35 + 5 queries directas sin check de membresía) y `src/app/api/received-services/analysis/route.ts` (storeId del cliente l.19 con fallback insólito `|| session.user.id` + `createClient` service-role inline + RPC `get_product_cost_analysis` SECURITY DEFINER **sin auth-check interno** — migración 20260625000001:172). Cualquier usuario autenticado puede leer estructura de costos, comisiones y variación cambiaria de **cualquier tienda**. Impacto: confidencialidad financiera cross-tenant. Probabilidad: alta (GET trivial).
 **Alcance probatorio (explícito):** (i) la ausencia de verificación de membresía está probada por **inspección de código de primera mano** — no existe ninguna verificación de membresía en el camino de ninguna de las dos rutas (conclusión determinista sobre código estático, no una inferencia); (ii) **no se reprodujo con una sesión real de producción** — la misión es de solo lectura y no crea usuarios ni sesiones, por lo que la explotación práctica no fue demostrada en vivo; (iii) la misión de remediación (ARCH-SEC-F1, ROADMAP OLA 1) **debe incluir una prueba E2E reproducible de denegación cross-store** (usuario de la tienda A → storeId B → 403) como criterio de aceptación. La prioridad **P1 se mantiene** por la naturaleza del hallazgo (lectura financiera cross-tenant con precondiciones triviales); no se reduce artificialmente por la ausencia de sesión de reproducción.
 
-**H-02 · idempotency_registry legible cross-store por cualquier `authenticated` (confirmado empíricamente)**
+**H-02 · idempotency_registry legible cross-store por cualquier `authenticated` (confirmado empíricamente) — REMEDIADO 2026-12-10, ver F2-IDEMPOTENCY-ISOLATION.md**
 Política `idem_reg_service_role_all` = `FOR ALL TO authenticated USING (true) WITH CHECK (true)` (migración 20260810000012 v2_26_hotfix3 — el comentario de la propia migración dice "authenticated can only read their own" pero la política no filtra). Grants: authenticated solo SELECT (la escritura está bloqueada). **Verificado: rol authenticated ve 1637/1637 filas** (SET LOCAL ROLE + count, read-only) mientras el control `transactions` devuelve 0. La tabla expone `idempotency_key, operation, record_id, param_hash, result` de TODAS las tiendas. Impacto: fuga de metadatos y resultados de operaciones financieras cross-tenant.
 
 **H-04 · La BD aislada E2E no es fiel a producción en 9 funciones de AUTORIZACIÓN**
@@ -121,7 +123,7 @@ R-AM-1: H-01 (BOLA ×2 confirmado) · R-AM-2: H-02 (confirmado empírico) · R-A
 | RPC vivas prod | 677 (SD 413; search_path 413/413; estricto sin pg_temp 225) |
 | Políticas RLS | 452 en 170 tablas; 0 tablas sin RLS |
 | Tests | ~90 e2e + ~584 unit/int por dominio en DOMAIN-MATRIX.md |
-| Deuda seguridad | P0:0 · P1:3 · P2:13 · P3:9 · P4:3 (H-05 reclasificado P1→P2 el 2026-12-10, ver H05-SEC005-VERIFICATION.md) |
+| Deuda seguridad | P0:0 · P1:3 · P2:13 · P3:9 · P4:3 (H-05 reclasificado P1→P2 el 2026-12-10; H-01 y H-02 remediados el 2026-12-10 por ADNEGOCIO-ARCH-SEC-F1+F2-001 — ver ese expediente) |
 | Drift BD prod↔E2E | 23 (19 cuerpo: 10 §11g + 9 H-04; +3 solo-E2E; +1 firma create_sale_v2 /36↔/37) — excluye 5 helpers E2E por diseño; +3 LIVE-vs-stream declaradas |
 | Migraciones §11g pendientes | 5 |
 | Línea base UI Supabase | 438→293 puntos (−33%) |

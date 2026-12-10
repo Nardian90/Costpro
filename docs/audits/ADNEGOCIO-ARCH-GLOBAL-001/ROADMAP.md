@@ -6,7 +6,7 @@
 
 ### ── OLA 1 — SEGURIDAD P1 (ejecución inmediata, sin dependencias entre sí) ──
 
-#### ARCH-SEC-F1 — Cierre BOLA cross-store en 2 rutas API
+#### ARCH-SEC-F1 — Cierre BOLA cross-store en 2 rutas API — ✅ EJECUTADA 2026-12-10 (ADNEGOCIO-ARCH-SEC-F1+F2-001, PR sin fusionar: fix/arch-sec-f1-f2-20261210)
 - **Problema:** `/api/inventory/estructura-costo` y `/api/received-services/analysis` aceptan `store_id` del cliente y consultan con service-role sin verificar membresía → cualquier usuario autenticado lee costos/comisiones/tasas de cualquier tienda.
 - **Evidencia:** H-01 (DIAGNOSTICO §3; verificación de código de primera mano; estructura-costo/route.ts:27,35-90; received-services/analysis/route.ts:15,19; RPC get_product_cost_analysis sin auth-check — 20260625000001:172-207). Alcance probatorio: la ausencia de check está probada por inspección de código (determinista); NO se reprodujo con sesión real de producción (misión read-only); por eso esta misión DEBE cerrar el ciclo con la reproducción E2E de denegación.
 - **Archivos:** 2 route.ts (+ opcional re-emisión de get_product_cost_analysis con gate interno si se elige la variante RPC).
@@ -16,7 +16,7 @@
 - **Criterio de aceptación:** 403 verificable E2E para no-miembro; batería existente sin regresión; gate BOLA actualizado.
 - **Independiente:** sí.
 
-#### ARCH-SEC-F2 — Cierre de lectura cross-store de idempotency_registry
+#### ARCH-SEC-F2 — Cierre de lectura cross-store de idempotency_registry — ✅ EJECUTADA 2026-12-10 (migración 20261210120000 aplicada a producción bajo CP-INFRA-019, ledger fila 102; PR sin fusionar)
 - **Problema:** política `FOR ALL TO authenticated USING true` hace legible el registro completo (1637 filas, resultados de operaciones incluidos) para cualquier usuario autenticado.
 - **Evidencia:** H-02 (empírico: SET LOCAL ROLE authenticated → 1637/1637 filas; migración 20260810000012 con comentario que contradice la política).
 - **Archivos:** 1 migración SQL (DROP POLICY + CREATE con filtro por tienda o revocación SELECT a authenticated y lectura vía RPC SD).

@@ -110,7 +110,8 @@
       "P2": 13,
       "P3": 9,
       "P4": 3,
-      "metodo": "Clasificación según criterios §6 del encargo; cada hallazgo en DIAGNOSTICO.md con evidencia"
+      "metodo": "Clasificación según criterios §6 del encargo; cada hallazgo en DIAGNOSTICO.md con evidencia",
+      "nota_h01_h02": "REMEDIADOS 2026-12-10 (ADNEGOCIO-ARCH-SEC-F1+F2-001, rama fix/arch-sec-f1-f2-20261210, PR sin fusionar): H-01 cerrado con canViewStore+UUID en ambas rutas (403 cross-store reproducible E2E, BOLA gate 7/7); H-02 cerrado con la migración 20261210120000 (DROP POLICY idem_reg_service_role_all + REVOKE a anon/authenticated) aplicada a producción bajo CP-INFRA-019 (ledger §11g fila 102, sha256 89306baa…): authenticated ve 0 filas (42501), service_role conserva acceso, anti-replay verificado (replay OK + ERR_IDEMPOTENCY_KEY_REUSE). Evidencia: docs/audits/ADNEGOCIO-ARCH-SEC-F1-F2-001/. El conteo P1:3 de esta tabla refleja el estado al cierre de la auditoría (2026-12-10 mañana); con la remediación pendiente de merge, el P1 activo restante es H-04."
     },
     "drift_base_datos": {
       "valor": 23,
