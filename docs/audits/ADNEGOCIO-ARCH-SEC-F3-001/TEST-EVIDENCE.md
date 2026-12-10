@@ -68,9 +68,19 @@ ABORTA en PRE («no coincide con el estado previsto… Documentar y NO forzar»)
 Nota de transparencia: los gates pesados de compilación completa (`bunx tsc --noEmit` sobre
 todo el árbol, `bun run lint` completo, `bun run build`, suite vitest íntegra) exceden la
 memoria disponible del sandbox local (4 GB; `tsc` aborta a mitad del árbol). Corren
-automáticamente en CI sobre el SHA exacto del PR (workflow `ci.yml`); el resultado se adjunta
-al PR. El cambio NO toca código de aplicación de `src/` (solo añade un test nuevo), por lo que
-la superficie de regresión funcional respecto a `main` es la del propio test.
+automáticamente en CI sobre el SHA exacto del PR (workflow `ci.yml`). El cambio NO toca código
+de aplicación de `src/` (solo añade un test nuevo), por lo que la superficie de regresión
+funcional respecto a `main` es la del propio test.
+
+**Resultado CI definitivo sobre el SHA del PR (30ae5c64b, PR #1813):** job
+«TypeCheck + Lint + Unit Tests + Build» — **TODOS los pasos SUCCESS** (TypeCheck, Lint, Unit
+tests, SEC-TS gate, Destructive guard, Business Rules ×2, Build, Bundle gate) · Security
+Audit ✓ · SQL Security Gate (estático + live) ✓ · Security CI Gate ✓ · Test Coverage ✓ ·
+UI Supabase Direct Access Gate ✓ · Allowlist Review ✓ · **E2E Aislado (CostproE2E) ✓**
+(212 specs). Dos corridas previas del E2E aislado fallaron por flakes de infraestructura
+ajenos al cambio (signIn `invalid_credentials` transitorio — patrón documentado PR #1738 — y
+HTTP 429 «Too many requests» del rate-limit de /api/pos/checkout bajo carga de CI; el mismo
+código pasó 91/91 local y en el run del commit anterior); la corrida final SUCCESS.
 
 ## 4. Verificación productiva efectiva (canal §11g, EJECUTADA 2026-12-10T13:59Z)
 
