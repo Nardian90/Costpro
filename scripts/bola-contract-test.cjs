@@ -75,14 +75,17 @@ const ENDPOINTS_TO_CHECK = [
   // ARCH-SEC-F1 (H-01) — las 2 rutas BOLA cerradas en ADNEGOCIO-ARCH-SEC-F1+F2-001.
   // El guard es la autorización de membresía activa canViewStore(session.user, storeId)
   // (patrón certificado F3-P0-02) + validación de formato uuidRegex.
+  // Continuación SEC-F1+F2-001 (§2.3): + filtro EXPLÍCITO received_services.store_id
+  // en el join de service_cost_distributions (cliente administrativo sin RLS).
   {
     path: 'inventory/estructura-costo/route.ts',
     description: 'GET /api/inventory/estructura-costo',
     guardPatterns: [
       'canViewStore(session.user, storeId)',
       'uuidRegex.test(storeId)',
+      'eq(\'received_services.store_id\', storeId)',
     ],
-    minGuards: 2,
+    minGuards: 3,
   },
   {
     path: 'received-services/analysis/route.ts',
@@ -93,6 +96,57 @@ const ENDPOINTS_TO_CHECK = [
       'uuidRegex.test(productId)',
     ],
     minGuards: 3,
+  },
+  // ARCH-SEC-F1 continuación (§2.3): las dos rutas de costeo restantes con join
+  // a received_services bajo cliente administrativo — mismo filtro explícito +
+  // autorización withStoreAccess (IC-F04-STORE-ACCESS).
+  {
+    path: 'inventory/costeo-dinamico/route.ts',
+    description: 'GET /api/inventory/costeo-dinamico',
+    guardPatterns: [
+      'withStoreAccess',
+      'eq(\'received_services.store_id\', storeId)',
+    ],
+    minGuards: 2,
+  },
+  {
+    path: 'inventory/costeo-dinamico/simulate/route.ts',
+    description: 'POST /api/inventory/costeo-dinamico/simulate',
+    guardPatterns: [
+      'withStoreAccess',
+      'eq(\'received_services.store_id\', store_id)',
+    ],
+    minGuards: 2,
+  },
+  // ARCH-SEC-F1 continuación (§2.5, rutas alternativas de ESCRITURA del dominio):
+  // la raíz resuelve la tienda REAL del servicio en servidor y exige
+  // canManageStore antes de cualquier RPC/UPDATE; el GET exige canViewStore.
+  {
+    path: 'received-services/route.ts',
+    description: 'GET/POST/PATCH/DELETE /api/received-services',
+    guardPatterns: [
+      'canViewStore(session.user, storeId)',
+      'canManageStore(session.user, storeId)',
+      'canManageStore(session.user, svcRow.store_id)',
+    ],
+    minGuards: 4,
+  },
+  {
+    path: 'received-services/distribute/route.ts',
+    description: 'POST /api/received-services/distribute',
+    guardPatterns: [
+      'canManageStore(session.user, svcRow.store_id)',
+    ],
+    minGuards: 1,
+  },
+  {
+    path: 'received-services/links/route.ts',
+    description: 'GET/POST /api/received-services/links',
+    guardPatterns: [
+      'canViewStore(session.user',
+      'store_id) !== receiptStore',
+    ],
+    minGuards: 2,
   },
 ];
 

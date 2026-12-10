@@ -53,16 +53,27 @@ Se ejecutó el smoke set del workflow CI (filtro completo + spec nueva + sync-ba
 | Gate | Resultado |
 |---|---|
 | `scripts/audit-route-auth.cjs` (SEC-003) | PASS — cobertura completa (wrapper canónico o público documentado) |
-| `scripts/bola-contract-test.cjs` | PASS 7/7 (extendido con las 2 rutas F1) |
+| `scripts/bola-contract-test.cjs` | PASS 7/7 (sesión 1, 2 rutas F1) → **PASS 12/12 (continuación: + costeo ×2, filtro explícito estructura-costo, raíz/distribute/links del dominio)** |
 | `scripts/lib/check-writers.mjs` | PASS — 121 guardProtected (incluye `archsec-f2-apply.mjs`), 72 isolationProtected, 169 excepciones |
 | `scripts/ci-gate-ts-checks.js` | PASS |
 | `scripts/ci-gate-ui-supabase.js` | PASS — deuda ≤ línea base |
-| `scripts/ci-gate-sql-checks.js` | Generación OK (allowlist vigente; la migración F2 no crea SD ni toca tablas sin RLS) |
+| `scripts/ci-gate-sql-checks.js` | Generación OK (allowlist vigente; sin nuevas SD — la continuación no añade migraciones) |
 | `scripts/ci-gate-business-rules.js` (CP-BRA-001 estático) | PASS — 36 reglas críticas, manifiesto íntegro |
 | `scripts/security-contract-test-static.cjs` | OK — 235/236 representadas, 0 divergencias bloqueantes, 3 warnings C conocidos (drift LIVE-vs-stream preexistente H-14) |
-| `scripts/e2e/build-migrations-replay.mjs --check` | MATCH (manifiesto regenerado con la migración F2, sin deriva) |
+| `scripts/e2e/build-migrations-replay.mjs --check` | MATCH — **sin deriva tras la continuación (sin migraciones nuevas; verificación del manifiesto compartido con F3: main 256 incluidos, F1+F2 257, F3 257, sin duplicados/omisiones)** |
 | TypeScript (scoped a archivos modificados) | 0 errores (tsc completo no ejecutable localmente por límite de 4 GB RAM del sandbox — CI lo ejecuta) |
-| ESLint (archivos modificados) | 0 errores (2 warnings preexistentes de <button> en modal no tocado por la lógica) |
+| ESLint (archivos modificados) | 0 errores (continuación: rutas de costeo ×3 y test nuevo — 0 errores 0 warnings) |
+
+### 5.1 Continuación (2026-12-11) — pruebas de la continuación F1
+
+| Prueba | Resultado |
+|---|---|
+| Unit `arch-sec-f1-store-filter-and-writes.test.ts` (nuevo) | **18/18 PASS** — contrato de filtro ×3 rutas + escritura cross-store sin mutación (PATCH/DELETE/distribute/links) + legítima preservada |
+| Unit `arch-sec-f1-bola-cross-store.test.ts` (sesión 1) | **21/21 PASS** (sin regresión por el filtro nuevo) |
+| Suite completa `src/__tests__/api/` | **78 archivos, 871/871 PASS** · control negativo: sin los cambios de código, exactamente los 3 tests de contrato del filtro fallan |
+| E2E spec extendida (26 tests) | `--list` OK (26); corrida completa contra BD aislada pendiente de ejecutar en el run E2E de la continuación (los 15 originales ya pasaron 15/15 en dos corridas) |
+| Validación reversible hardening DB (CostproE2E) | **12/12 verdes** (`evidence/f1-db-hardening-rollback-validation.json`): 4 gaps BASE reproducidos, 4 cierres FIX demostrados (42501 ×2, 1 visible, importe 0), legítima 50→50, net-zero 0 |
+| Re-verificación F2 producción (read-only) | 0 políticas · 0 grants anon/authenticated · RLS+FORCE · 1641 filas · ledger fila 102 íntegra (`evidence/f2-reverify-prod.json`) |
 
 ## 6. No ejecutados (documentado)
 

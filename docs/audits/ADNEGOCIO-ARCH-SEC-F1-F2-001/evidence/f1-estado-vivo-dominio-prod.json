@@ -1,0 +1,707 @@
+{
+  "project": "wthkddeleylijmonclxg",
+  "generated": "2026-12-10T19:46:22.589Z",
+  "proposito": "F1 — estado vivo del dominio received_services y satélites (read-only)",
+  "rls_estado": [
+    {
+      "relname": "receipt_items",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "postgres"
+    },
+    {
+      "relname": "received_services",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "postgres"
+    },
+    {
+      "relname": "service_audit_log",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "postgres"
+    },
+    {
+      "relname": "service_cost_distributions",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "postgres"
+    },
+    {
+      "relname": "service_production_order_links",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "postgres"
+    },
+    {
+      "relname": "service_reception_links",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "postgres"
+    }
+  ],
+  "politicas": [
+    {
+      "tablename": "receipt_items",
+      "policyname": "receipt_items_delete_denied",
+      "cmd": "DELETE",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "false",
+      "with_check": null
+    },
+    {
+      "tablename": "receipt_items",
+      "policyname": "receipt_items_insert_isolated",
+      "cmd": "INSERT",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": null,
+      "with_check": "(is_superadmin() OR (EXISTS ( SELECT 1\n   FROM (receipts r\n     JOIN user_store_memberships m ON ((m.store_id = r.store_id)))\n  WHERE ((r.id = receipt_items.receipt_id) AND (m.user_id = auth.uid()) AND (m.status = 'active'::membership_status) AND (m.role = 'encargado'::user_role)))))"
+    },
+    {
+      "tablename": "receipt_items",
+      "policyname": "receipt_items_select_isolated",
+      "cmd": "SELECT",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "(is_admin() OR (EXISTS ( SELECT 1\n   FROM receipts r\n  WHERE ((r.id = receipt_items.receipt_id) AND (is_admin() OR has_store_access(r.store_id))))))",
+      "with_check": null
+    },
+    {
+      "tablename": "receipt_items",
+      "policyname": "receipt_items_update_denied",
+      "cmd": "UPDATE",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "false",
+      "with_check": "false"
+    },
+    {
+      "tablename": "received_services",
+      "policyname": "received_services_delete_auth",
+      "cmd": "DELETE",
+      "roles": "{public}",
+      "permissive": "PERMISSIVE",
+      "qual": "(has_store_access(store_id) OR (EXISTS ( SELECT 1\n   FROM profiles\n  WHERE ((profiles.id = auth.uid()) AND (profiles.role = 'admin'::user_role)))))",
+      "with_check": null
+    },
+    {
+      "tablename": "received_services",
+      "policyname": "received_services_insert_auth",
+      "cmd": "INSERT",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": null,
+      "with_check": "((store_id IN ( SELECT profiles.active_store_id\n   FROM profiles\n  WHERE (profiles.id = auth.uid()))) OR (EXISTS ( SELECT 1\n   FROM profiles\n  WHERE ((profiles.id = auth.uid()) AND (profiles.role = 'admin'::user_role)))))"
+    },
+    {
+      "tablename": "received_services",
+      "policyname": "received_services_select_authenticated",
+      "cmd": "SELECT",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "(has_store_access(store_id) OR (EXISTS ( SELECT 1\n   FROM profiles\n  WHERE ((profiles.id = auth.uid()) AND (profiles.role = 'admin'::user_role)))))",
+      "with_check": null
+    },
+    {
+      "tablename": "received_services",
+      "policyname": "received_services_update_auth",
+      "cmd": "UPDATE",
+      "roles": "{public}",
+      "permissive": "PERMISSIVE",
+      "qual": "(has_store_access(store_id) OR (EXISTS ( SELECT 1\n   FROM profiles\n  WHERE ((profiles.id = auth.uid()) AND (profiles.role = 'admin'::user_role)))))",
+      "with_check": null
+    },
+    {
+      "tablename": "service_audit_log",
+      "policyname": "sal_delete_deny",
+      "cmd": "DELETE",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "false",
+      "with_check": null
+    },
+    {
+      "tablename": "service_audit_log",
+      "policyname": "sal_select_authenticated",
+      "cmd": "SELECT",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM received_services rs\n  WHERE ((rs.id = service_audit_log.service_id) AND has_store_access(rs.store_id))))",
+      "with_check": null
+    },
+    {
+      "tablename": "service_audit_log",
+      "policyname": "sal_update_deny",
+      "cmd": "UPDATE",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "false",
+      "with_check": "false"
+    },
+    {
+      "tablename": "service_cost_distributions",
+      "policyname": "scd_delete_deny",
+      "cmd": "DELETE",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "false",
+      "with_check": null
+    },
+    {
+      "tablename": "service_cost_distributions",
+      "policyname": "scd_insert_authenticated",
+      "cmd": "INSERT",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": null,
+      "with_check": "(EXISTS ( SELECT 1\n   FROM received_services rs\n  WHERE ((rs.id = service_cost_distributions.service_id) AND has_store_access(rs.store_id))))"
+    },
+    {
+      "tablename": "service_cost_distributions",
+      "policyname": "scd_select_authenticated",
+      "cmd": "SELECT",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM received_services rs\n  WHERE ((rs.id = service_cost_distributions.service_id) AND has_store_access(rs.store_id))))",
+      "with_check": null
+    },
+    {
+      "tablename": "service_cost_distributions",
+      "policyname": "scd_update_deny",
+      "cmd": "UPDATE",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "false",
+      "with_check": "false"
+    },
+    {
+      "tablename": "service_production_order_links",
+      "policyname": "spol_read",
+      "cmd": "SELECT",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "true",
+      "with_check": null
+    },
+    {
+      "tablename": "service_production_order_links",
+      "policyname": "spol_write",
+      "cmd": "ALL",
+      "roles": "{service_role}",
+      "permissive": "PERMISSIVE",
+      "qual": "true",
+      "with_check": "true"
+    },
+    {
+      "tablename": "service_reception_links",
+      "policyname": "srl_delete_deny",
+      "cmd": "DELETE",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "false",
+      "with_check": null
+    },
+    {
+      "tablename": "service_reception_links",
+      "policyname": "srl_insert_authenticated",
+      "cmd": "INSERT",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": null,
+      "with_check": "(EXISTS ( SELECT 1\n   FROM received_services rs\n  WHERE ((rs.id = service_reception_links.service_id) AND has_store_access(rs.store_id))))"
+    },
+    {
+      "tablename": "service_reception_links",
+      "policyname": "srl_select_authenticated",
+      "cmd": "SELECT",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM received_services rs\n  WHERE ((rs.id = service_reception_links.service_id) AND has_store_access(rs.store_id))))",
+      "with_check": null
+    },
+    {
+      "tablename": "service_reception_links",
+      "policyname": "srl_update_deny",
+      "cmd": "UPDATE",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "false",
+      "with_check": "false"
+    }
+  ],
+  "grants": [
+    {
+      "table_name": "receipt_items",
+      "grantee": "anon",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "receipt_items",
+      "grantee": "anon",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "receipt_items",
+      "grantee": "anon",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "receipt_items",
+      "grantee": "anon",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "receipt_items",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "receipt_items",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "receipt_items",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "receipt_items",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "receipt_items",
+      "grantee": "service_role",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "receipt_items",
+      "grantee": "service_role",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "receipt_items",
+      "grantee": "service_role",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "table_name": "receipt_items",
+      "grantee": "service_role",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "receipt_items",
+      "grantee": "service_role",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "table_name": "receipt_items",
+      "grantee": "service_role",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "table_name": "receipt_items",
+      "grantee": "service_role",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "received_services",
+      "grantee": "anon",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "received_services",
+      "grantee": "anon",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "received_services",
+      "grantee": "anon",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "received_services",
+      "grantee": "anon",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "received_services",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "received_services",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "received_services",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "received_services",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "received_services",
+      "grantee": "service_role",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "received_services",
+      "grantee": "service_role",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "received_services",
+      "grantee": "service_role",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "table_name": "received_services",
+      "grantee": "service_role",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "received_services",
+      "grantee": "service_role",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "table_name": "received_services",
+      "grantee": "service_role",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "table_name": "received_services",
+      "grantee": "service_role",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "service_audit_log",
+      "grantee": "anon",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "service_audit_log",
+      "grantee": "anon",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "service_audit_log",
+      "grantee": "anon",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "service_audit_log",
+      "grantee": "anon",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "service_audit_log",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "service_audit_log",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "service_audit_log",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "service_audit_log",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "service_audit_log",
+      "grantee": "service_role",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "service_audit_log",
+      "grantee": "service_role",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "service_audit_log",
+      "grantee": "service_role",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "table_name": "service_audit_log",
+      "grantee": "service_role",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "service_audit_log",
+      "grantee": "service_role",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "table_name": "service_audit_log",
+      "grantee": "service_role",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "table_name": "service_audit_log",
+      "grantee": "service_role",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "service_cost_distributions",
+      "grantee": "anon",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "service_cost_distributions",
+      "grantee": "anon",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "service_cost_distributions",
+      "grantee": "anon",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "service_cost_distributions",
+      "grantee": "anon",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "service_cost_distributions",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "service_cost_distributions",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "service_cost_distributions",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "service_cost_distributions",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "service_cost_distributions",
+      "grantee": "service_role",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "service_cost_distributions",
+      "grantee": "service_role",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "service_cost_distributions",
+      "grantee": "service_role",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "table_name": "service_cost_distributions",
+      "grantee": "service_role",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "service_cost_distributions",
+      "grantee": "service_role",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "table_name": "service_cost_distributions",
+      "grantee": "service_role",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "table_name": "service_cost_distributions",
+      "grantee": "service_role",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "service_production_order_links",
+      "grantee": "anon",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "service_production_order_links",
+      "grantee": "anon",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "service_production_order_links",
+      "grantee": "anon",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "service_production_order_links",
+      "grantee": "anon",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "service_production_order_links",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "service_production_order_links",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "service_production_order_links",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "service_production_order_links",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "service_production_order_links",
+      "grantee": "service_role",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "service_production_order_links",
+      "grantee": "service_role",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "service_production_order_links",
+      "grantee": "service_role",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "table_name": "service_production_order_links",
+      "grantee": "service_role",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "service_production_order_links",
+      "grantee": "service_role",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "table_name": "service_production_order_links",
+      "grantee": "service_role",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "table_name": "service_production_order_links",
+      "grantee": "service_role",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "service_reception_links",
+      "grantee": "anon",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "service_reception_links",
+      "grantee": "anon",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "service_reception_links",
+      "grantee": "anon",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "service_reception_links",
+      "grantee": "anon",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "service_reception_links",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "service_reception_links",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "service_reception_links",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "service_reception_links",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "service_reception_links",
+      "grantee": "service_role",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "service_reception_links",
+      "grantee": "service_role",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "service_reception_links",
+      "grantee": "service_role",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "table_name": "service_reception_links",
+      "grantee": "service_role",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "service_reception_links",
+      "grantee": "service_role",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "table_name": "service_reception_links",
+      "grantee": "service_role",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "table_name": "service_reception_links",
+      "grantee": "service_role",
+      "privilege_type": "UPDATE"
+    }
+  ],
+  "consistencia_cross_store": [
+    {
+      "dist_service_vs_receipt_cross": 0,
+      "link_service_vs_receipt_cross": 0,
+      "dist_service_vs_product_cross": 0
+    }
+  ],
+  "rpc_get_product_cost_analysis": [
+    {
+      "firma": "get_product_cost_analysis(uuid,uuid)",
+      "body_md5": "84c542ba34aa9a2dc43a73414f28d125",
+      "filtra_rs_store": false
+    }
+  ],
+  "rpc_calculate_service_distribution": [
+    {
+      "firma": "calculate_service_distribution(uuid)",
+      "body_md5": "70e442fb9324b96cd15252c8e4a9dc86",
+      "menciona_store_id": false
+    }
+  ]
+}

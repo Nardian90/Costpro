@@ -48,6 +48,9 @@ El trigger SEC-005 (`trg_profiles_privileged_cols_guard` → `profiles_block_pri
 1. **Claves de API del proyecto CostproE2E rotadas al formato nuevo** (`sb_publishable_…`/`sb_secret_…`): los JWT del prompt de sesión ya no son válidos (401). El `.env.e2e-run` local fue regenerado con las claves vigentes vía Management API. **Acción recomendada al propietario:** actualizar los secretos del Environment `e2e-isolated` de GitHub Actions (E2E_SUPABASE_ANON_KEY / E2E_SUPABASE_SERVICE_ROLE_KEY / NEXT_PUBLIC_* del workflow) — de lo contrario el workflow E2E Aislado manual fallará en el global-setup. (No se commitearon las claves — regla §9.)
 2. **`idempotency_keys`** (tabla hermana): grants residuales a anon/authenticated sin políticas (default-deny hoy) — misma familia de superficie innecesaria que los 60 grants residuales de DATABASE-SECURITY §3; candidata a la misión de higiene de grants (H-03/ARCH-SEC-F3 o barrido de grants residuales).
 3. **Flake de signIn en E2E** (PR #1738, invalid_credentials para usuarios recién creados del run): se manifestó de forma agresiva en corridas locales repetidas contra la BD aislada (4 corridas seguidas). Documentado en TEST-RESULTS.md §4 con taxonomía completa. No bloqueante para esta misión (evidencia principal = corrida 1 íntegra + spec F1 15/15 en 2 corridas), pero **debería abordarse en ARCH-E2E-F4** (fidelidad/estabilidad del pipeline) — p. ej. aumentar backoff del fixture o pre-warm del primer signIn del run.
+4. **(Continuación 2026-12-11) D1-D4 — superficie DB del dominio Servicios Recibidos bajo PostgREST directo:** D1 `srl_insert_authenticated` con WITH CHECK unilateral; D2 `scd_insert_authenticated` unilateral (contaminación de costos); D3 RPC `get_product_cost_analysis` sin acote de tienda en el join (el importe proviene de `scd`); D4 `spol_read` `USING(true)` legible cross-store (familia H-02, mal clasificada como catálogo en ARCH-GLOBAL-001 §2). **Migración PREPARADA y VALIDADA de forma reversible** (`evidence/f1-db-hardening-prepared.sql` + `f1-db-hardening-rollback-validation.json`: 4 gaps reproducidos → 4 cierres 42501/exclusión demostrados, legítima intacta, net-zero) — sin aplicación productiva por límite de alcance del encargo. **Prioridad recomendada: P2** — candidata a misión de seguimiento inmediata vía CP-INFRA-019.
+
+4. **(Continuación 2026-12-11) D1-D4 — superficie DB del dominio Servicios Recibidos bajo PostgREST directo:** D1 `srl_insert_authenticated` con WITH CHECK unilateral; D2 `scd_insert_authenticated` unilateral (contaminación de costos); D3 RPC `get_product_cost_analysis` sin acote de tienda en el join (el importe proviene de `scd`); D4 `spol_read` `USING(true)` legible cross-store (familia H-02, mal clasificada como catálogo en ARCH-GLOBAL-001 §2). **Migración PREPARADA y VALIDADA de forma reversible** (`evidence/f1-db-hardening-prepared.sql` + `f1-db-hardening-rollback-validation.json`: 4 gaps reproducidos → 4 cierres 42501/exclusión demostrados, legítima intacta, net-zero) — sin aplicación productiva por límite de alcance del encargo. **Prioridad recomendada: P2** — candidata a misión de seguimiento inmediata vía CP-INFRA-019.
 
 ## 5. Riesgos residuales
 
@@ -73,6 +76,26 @@ El trigger SEC-005 (`trg_profiles_privileged_cols_guard` → `profiles_block_pri
 | 8 | H-05 con dictamen corregido según evidencia SEC-005 | ✅ Caso A, reclasificado P1→P2, docs actualizadas |
 | 9 | Checkpoints publicados | ✅ commits+push por bloque (worklog inicial → preflight → F1 → F2/docs) |
 | 10 | PR abierto para revisión del propietario | ✅ sin fusionar |
+
+### 6.1 Criterios de la continuación (encargo SEC-F1+F2-001 §8)
+
+| Criterio | Estado |
+|---|---|
+| Filtro explícito `received_services.store_id` donde corresponde | ✅ 3 rutas de costeo (estructura-costo, costeo-dinamico, simulate) bajo cliente administrativo |
+| Prueba de regresión multitenant aprobada | ✅ 18/18 unit + 26/26 E2E real (BD aislada) + control negativo (sin el cambio, 3 tests fallan) |
+| BOLA corregido en todas las rutas identificadas | ✅ 6 rutas del dominio + 10 consumidoras revisadas; 12/12 gate |
+| Escribir/modificar/eliminar cross-store rechazado SIN mutación | ✅ PATCH ×3 variantes, DELETE, distribute, links → 403/404 con CERO mutaciones (unit probes + E2E integridad post-403) |
+| Identificadores del cliente no evaden autorización | ✅ la tienda REAL se resuelve server-side; store_id del cliente nunca es autorización |
+| Operativa legítima preservada | ✅ misma-tienda unit+E2E 200/201; RPC legítimo 50→50 en validación reversible |
+| F2 validado sin reaplicación | ✅ 0 políticas / 0 grants / 1641 filas / ledger 102 (re-verificación read-only) |
+| Migración productiva F2 no reaplicada | ✅ sin ninguna operación DDL sobre producción en la continuación |
+| Manifiestos compartidos reconciliados sin pérdida | ✅ replay MATCH; main 256 / F1+F2 257 / F3 257, sin duplicados ni omisiones; F3 intacta |
+| TypeScript y lint | ✅ scoped tsc 0 err · ESLint 0 err 0 warn |
+| Suite aplicable aprobada | ✅ unit api 78 archivos 871/871 · bola 12/12 · E2E 26/26 · sql/writers/replay PASS |
+| Build validado | ⏳ CI del PR (build local no ejecutable por RAM/Flake documentado — mismo gate que certificó 9/9 en a0f8ef184) |
+| PR actualizado con evidencia | ✅ commits de continuación + comentario con resultados |
+| Worklog actualizado | ✅ sesión 2 completa |
+| Sin regresiones conocidas | ✅ (D1-D4 documentados como riesgos residuales con fix preparado) |
 
 ## 7. Recomendación de próxima misión
 

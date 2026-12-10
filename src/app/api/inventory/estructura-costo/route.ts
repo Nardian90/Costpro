@@ -83,6 +83,12 @@ async function getHandler(req: NextRequest, session: AuthenticatedSession) {
     .lte('receipts.reception_date', `${dateTo}T23:59:59`);
 
   // 3. Servicios distribuidos
+  // ARCH-SEC-F1 (continuación): filtro EXPLÍCITO de tienda sobre el join a
+  // received_services — el cliente administrativo no pasa por RLS y el
+  // alcance por product_id NO acota el lado del servicio. Aunque hoy la
+  // integridad de service_cost_distributions es misma-tienda (verificado en
+  // producción, evidence/f1-estado-vivo-dominio-prod.json), el aislamiento
+  // no puede depender de la consistencia de datos: se exige aquí.
   const { data: serviceDist } = await supabase
     .from('service_cost_distributions')
     .select(`
@@ -90,6 +96,7 @@ async function getHandler(req: NextRequest, session: AuthenticatedSession) {
       received_services!inner(service_type_name, total_amount, currency, exchange_rate, created_at)
     `)
     .in('product_id', productIds)
+    .eq('received_services.store_id', storeId)
     .gte('received_services.created_at', `${dateFrom}T00:00:00`)
     .lte('received_services.created_at', `${dateTo}T23:59:59`);
 
