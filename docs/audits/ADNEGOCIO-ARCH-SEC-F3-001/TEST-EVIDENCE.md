@@ -72,10 +72,14 @@ automáticamente en CI sobre el SHA exacto del PR (workflow `ci.yml`); el result
 al PR. El cambio NO toca código de aplicación de `src/` (solo añade un test nuevo), por lo que
 la superficie de regresión funcional respecto a `main` es la del propio test.
 
-## 4. Verificación productiva efectiva (canal §11g)
+## 4. Verificación productiva efectiva (canal §11g, EJECUTADA 2026-12-10T13:59Z)
 
-PRE/POST con roles reales y HTTP en CostproBD: ver `MIGRATION-AND-APPLICATION.md` §3.1–§3.4
-(anon 42501/401 POST; service_role 200; 9 marcas POST OK; idempotencia `--check`).
+PRE/POST con roles reales y HTTP en CostproBD: ver `MIGRATION-AND-APPLICATION.md` §3.1–§3.4.
+Resultados medidos: anon SQL → 42501 · anon REST → HTTP 401 `{"code":"42501"}` (PRE: 200 `[]`) ·
+authenticated SQL → 42501 · service_role SQL → OK (count=0) · service_role REST → 200 ·
+POST 9/9 marcas OK · idempotencia `--check` → «YA APLICADO» + 9/9 OK · deriva: políticas
+452→449 (única variación), constraints/triggers/índices/funciones idénticos ·
+ledger: fila 20261210130000 registrada (sha256 verificado).
 
 ## 5. Comparación contra la base de partida
 

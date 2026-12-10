@@ -27,65 +27,79 @@
 5. **Registro en `production_migration_ledger`** (mismo ciclo, conforme a
    docs/OPERATIONS/PROCESO_CAMBIOS_PRODUCCION.md).
 
-## 3. Aplicación en PRODUCCIÓN (registro §11g — EJECUTADA 2026-12-10)
+## 3. Aplicación en PRODUCCIÓN (registro §11g — EJECUTADA 2026-12-10T13:59Z)
 
 ### 3.1 PRE (capturado antes de aplicar; script idempotente)
 
 ```
 tabla_existe=true · rls_on=true · force_rls=false · grants_anon=4 · grants_authenticated=4 ·
-grants_public=0 · grants_service_role=7 · politicas=3 · filas=0 · content_hash=<hash canónico de tabla vacía>
+grants_public=0 · grants_service_role=7 · politicas=3 · filas=0 ·
+content_hash=ba2b45bdc11e2a4a6e86aab2ac693cbb
 ```
 Sondas REST PRE: `anon` → HTTP **200** `[]` (superficie abierta — el hallazgo vivo);
 `service_role` → HTTP **200** `[]` (canal privilegiado operativo).
 Coincidencia con el estado previsto del hallazgo H-03: **SÍ** (idéntico al forense de FASE A).
-PRE re-verificado inmediatamente antes de aplicar.
+PRE re-verificado inmediatamente antes de aplicar (`--check`: marcas ausentes = migración no aplicada).
 
 ### 3.2 Aplicación
 
-- sha256 de la migración aplicada: registrado en el expediente y en la fila del ledger.
+- sha256 de la migración aplicada: `0f20bf82fe22be2ce500d63bcd07c3a3655433a83cc65714ff39025cab55da7e`.
 - Comando (canal gobernado, una sola vez):
   `ALLOW_PROD=read-only ALLOW_PROD_WRITE=I_UNDERSTAND node scripts/archsec-f3-apply-prod.mjs`
 - Ejecución: SQL aplicado sin error (verificación fail-closed interna superada);
   `NOTIFY pgrst 'reload schema'` enviado.
+- Salida íntegra conservada en `evidence/apply-prod-20261210.log`; idempotencia verificada tras
+  la aplicación (`evidence/apply-prod-check-post.log`: «YA APLICADO» + 9/9 marcas OK).
 
 ### 3.3 POST — verificación de 9 marcas
 
 `rls_habilitada ✓ · grants_anon_cero ✓ · grants_authenticated_cero ✓ · grants_public_cero ✓ ·
-politicas_cero ✓ · grants_service_role_intactos ✓ · filas_conservadas ✓ (0→0) ·
-hash_datos_intacto ✓ (PRE→POST idéntico) · comment_documental ✓`
+politicas_cero ✓ · grants_service_role_intactos ✓ (7) · filas_conservadas ✓ (0→0) ·
+hash_datos_intacto ✓ (ba2b45bdc11e… PRE→POST idéntico) · comment_documental ✓`
 
 ### 3.4 Verificación efectiva POST (roles reales + HTTP)
 
 - **anon**: SQL `SET LOCAL ROLE anon; SELECT …` → **42501 permission denied for table audit_events**;
-  REST GET → **HTTP 401** con `{"code":"42501"}` (la exposición PRE 200 quedó cerrada a nivel de
-  privilegio).
+  REST GET → **HTTP 401** `{"code":"42501"}` (PRE: HTTP 200 `[]` — la exposición quedó cerrada a
+  nivel de privilegio, no solo de filas).
 - **authenticated**: SQL `SET LOCAL ROLE authenticated` → **42501 permission denied**.
-- **service_role**: REST GET → **HTTP 200** (canal privilegiado operativo);
-  grants de tabla intactos (7); `EXECUTE` de `log_audit_event`/`verify_audit_chain` intacto.
+- **service_role**: SQL `SET LOCAL ROLE service_role` → OK (count=0; bypassrls operativo);
+  REST GET → **HTTP 200** (canal privilegiado operativo); grants de tabla intactos (7);
+  `EXECUTE` de `log_audit_event`/`verify_audit_chain` intacto.
 - **postgres** (propietario, bypassrls): canal de respaldo/sesgo intacto.
-- Idempotencia: re-ejecución `--check` → «Endurecimiento YA APLICADO» + marcas OK.
+- **Deriva ANTES/DESPUÉS**: única variación en catálogo = políticas **452→449** (exactamente las
+  3 contradictorias de audit_events); constraints 848, triggers 175, índices 728 y conteos de
+  funciones idénticos PRE→POST (`evidence/drift-report-{ANTES,DESPUES}.md`; el resto del informe
+  de deriva refleja el drift preexistente documentado H-13/H-14, no tocado por esta misión).
 
 ### 3.5 Registro en el libro
 
-Fila INSERTada en `public.production_migration_ledger` (solo-adición):
+Fila INSERTada en `public.production_migration_ledger` (solo-adición, idempotente):
 `version=20261210130000 · file=supabase/migrations/20261210130000_arch_sec_f3_audit_events_harden.sql ·
-sha256=<aplicado> · mechanism=management_api · evidence=docs/audits/ADNEGOCIO-ARCH-SEC-F3-001/ ·
-applied_by=owner_authorized:arch-sec-f3 · status=applied`. La inserción fue idempotente
-(solo si no existía fila de la versión).
+sha256=0f20bf82fe22be2ce500d63bcd07c3a3655433a83cc65714ff39025cab55da7e ·
+applied_at=2026-12-10 13:59:57.910802+00 · mechanism=management_api ·
+evidence=docs/audits/ADNEGOCIO-ARCH-SEC-F3-001/ (canal §11g) ·
+applied_by=owner_authorized:arch-sec-f3 · status=applied`.
 
 ### 3.6 Informes de deriva y sincronización
 
-- `node scripts/ops/drift-report.cjs` ejecutado ANTES (línea base) y DESPUÉS de la aplicación
-  (read-only), salida conservada en la evidencia.
+- `node scripts/ops/drift-report.cjs` (vía Management API) ejecutado ANTES (línea base) y
+  DESPUÉS de la aplicación (read-only): conservados en `evidence/drift-report-ANTES.md` /
+  `evidence/drift-report-DESPUES.md`.
 - `node scripts/ops/ledger-sync-check.mjs` ejecutado tras la aplicación (read-only):
-  sin desincronización libro ↔ repo introducida por esta misión.
+  7 discrepancias **preexistentes** (lote reconstructed_historical CP-MASTER-001-G1
+  20261128153000..153600 y el PENDIENTE conocido 20261128173000 de CP-SEC-EXCHANGE-RATES,
+  documentado en su propio expediente §4) — **ninguna involucra la versión 20261210130000**
+  (fila del libro y archivo del repo quedan sincronizados en esta rama).
 
 ### 3.7 Evidencia verificable
 
 `evidence/` del expediente: forense PRE productivo (JSON + script), batería E2E (JSON + log),
-sondas REST PRE/POST, salida del canal §11g, deriva PRE/POST y archivo de evidencia operativa
-en `audit-evidence/` conforme al paso 3 del procedimiento (identidad del proyecto verificada
-inmediatamente antes de escribir; sin PII ni secretos).
+sondas REST PRE/POST (`apply-prod-20261210.log`), idempotencia (`apply-prod-check-post.log`),
+deriva PRE/POST, y archivo de evidencia operativa en
+`audit-evidence/20261210-archsec-f3/APLICACION-PRODUCCION.md` conforme al paso 3 del
+procedimiento (identidad del proyecto verificada inmediatamente antes de escribir; sin PII
+ni secretos).
 
 ## 4. Rollback (solo bajo decisión expresa del propietario)
 
