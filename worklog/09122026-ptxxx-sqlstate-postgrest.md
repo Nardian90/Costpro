@@ -66,3 +66,22 @@
 - **HALLAZGO D2 (colisión de misión paralela):** la rama WIP `fix/risk-08-20261209` (POS-002/R-08, NO fusionada) creó `20261209120000` re-emitiendo create_sale_v2 **con las 5 cláusulas PTxxx** (una en rama NUEVA §13.9) y fue aplicada FUERA DE BANDA a la BD E2E, sobrescribiendo F3 → 502 reproducido de nuevo en PTX-006. Resolución: (1) corrección out-of-band E2E (cuerpo R-08 − 5 cláusulas, §13.8 preservado — evidencia en el expediente); (2) **guard CI permanente**: migraciones ≥ 20261208000000 con ERRCODE PTxxx FALLAN el test (bloquea la fusión de R-08 tal como está); (3) requisito de coordinación declarado en el expediente.
 - **Recuperación de sesión:** sandbox reciclado con el trabajo del lote sin commitear → regenerado desde scripts/evidencias y PUSH inmediato (checkpoint `94faabe0d`). Lección reforzada: commit+push por lote completado.
 - **COMMIT + PUSH checkpoint lote F1/F2/F3 + E2E.**
+
+## 2026-12-09 (sesión 3 — fusión + aplicación productiva §11g + re-certificación)
+
+- **PR #1811 abierto y FUSIONADO:** merge `450eb1017018749ace8d015c674f9345ec08b014` (2026-12-09T16:07:20Z). Checks del SHA de merge: **8/8 success** (UI Supabase Gate, Allowlist Review, TS Security, SQL Static, Unit & Integration, SQL DB Security, Security Audit, TypeCheck+Lint+Unit+Build). Fixes de CI en rama: `e782f8d41` (TS2322 ptClauses).
+- **FASE G — Aplicación productiva §11g (CP-INFRA-019, autorización expresa del propietario):** migraciones `20261209010000`/`010100`/`010200` aplicadas a `wthkddeleylijmonclxg` (2026-12-09 16:10–16:11 UTC) y registradas en `production_migration_ledger` filas **98/99/100** (shas `f1ca8513`/`ff03b93e`/`48fb3509`, mechanism `owner_authorized_management_api`). Fila 100 = **variante productiva /36** de `create_sale_v2` (cuerpo vivo /36 − 5 cláusulas PTxxx; la firma /37 del stream requiere CxC `20261201130000`, pendiente de su propia compuerta §11g).
+- **Sonda HTTP post-fix en producción (no destructiva, réplica P3):** `regularize_sale_payment` vía service_role con transaction_id inexistente → **400 `{"code":"P0001","message":"ERR_UNAUTHORIZED"}`** (antes: 502). Contrato restaurado.
+- **Re-certificación del surface post-§11g:** re-export desde LIVE (236 funciones) + retiro de las entradas temporales `adjust_total_amount/3` y `regularize_sale_payment/10` del allowlist (`BODY_DRIFT_FROM_MIGRATION`) — drift resuelto de verdad. **NOTA de continuidad: estos dos archivos quedaron sin commitear al reciclarse el sandbox** (recuperados y verificados en la sesión de cierre).
+- **Deploy Vercel:** build fallido por flake conocido Turbopack/PostCSS (worker crash en `globals.css` sin cambios del PR; build CI del mismo SHA PASS) → re-disparo `e11b5257e`.
+
+## 2026-12-10 (sesión 4 — CIERRE DOCUMENTAL, misión ADNEGOCIO-ARCH-GLOBAL-001 Bloque A)
+
+- **Verificación independiente de cierre (todo read-only contra producción):**
+  - 5 funciones vivas: **0 cláusulas PTxxx ejecutables** (26/26 retiradas); ERR_* preservados (6+8+6+1+39); SD/search_path/ACL espejo exactos; firma productiva `create_sale_v2` = /36.
+  - Ledger filas 98/99/100 verificadas (versiones/shas/fechas/mechanism).
+  - Sonda HTTP post-fix re-ejecutada: **400 P0001 ERR_UNAUTHORIZED** (antes 502).
+  - Surface re-export fresco (2026-12-10T16:37Z): **idéntico byte a byte** al re-export post-§11g de la sesión 3 (236 funciones, sha256 `0350ff87…`); `security-contract-test-static.cjs` = 0 divergencias bloqueantes.
+  - CI main HEAD `e11b5257e` = 3/3 success.
+  - Guard CI permanente verificado en main; rama R-08 sigue sin PR (0 abiertos/cerrados) — guard la bloquearía tal como está.
+- **Expediente actualizado:** FASES F/G/H marcadas [x] con evidencias; §5 + §7.1 (tabla de certificación de cierre); D1/D2 con re-verificación. Worklogs actualizados. **COMMIT + PUSH del cierre** (rama `audit/architecture-global-001-20261209`).

@@ -1,0 +1,54 @@
+{
+  "project": "wthkddeleylijmonclxg",
+  "generated": "2026-12-09T18:10:56.318Z",
+  "proposito": "Simulación read-only H-05: filas que RLS permitiría modificar (SELECT-only)",
+  "usuario_A": {
+    "id": "c3333333-3333-3333-3333-333333333333",
+    "email": "cajero@demo.com",
+    "role": "clerk",
+    "plan": "free"
+  },
+  "usuario_B": {
+    "id": "b4444444-4444-4444-4444-444444444444",
+    "email": "almacen@demo.com",
+    "role": "warehouse",
+    "plan": "free"
+  },
+  "profiles_update_como_A": [
+    {
+      "filas_modificables": 1
+    }
+  ],
+  "profiles_update_fila_de_B_como_A": [
+    {
+      "filas_de_b_modificables": 0
+    }
+  ],
+  "profiles_update_rama_tenant": [
+    {
+      "filas_update_rama_tenant": 1
+    }
+  ],
+  "profiles_update_como_anon": [
+    {
+      "filas_update_como_anon": 0
+    }
+  ],
+  "ai_api_keys_ALL_como_A": [
+    {
+      "filas_modificables": 0
+    }
+  ],
+  "ai_api_keys_desglose": [
+    {
+      "filas_ajenas": 0,
+      "propias": 0
+    }
+  ],
+  "cash_closures_update_como_A": [
+    {
+      "filas_modificables": 0
+    }
+  ],
+  "nota_sesion": "Generado en la sesión de ajuste final (2026-12-10) — corrección de consistencia del PR #1812. Las BD fueron consultadas read-only."
+}

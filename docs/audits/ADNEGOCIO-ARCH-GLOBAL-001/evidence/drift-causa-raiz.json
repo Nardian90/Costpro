@@ -1,0 +1,154 @@
+{
+  "drift_cuerpo": [
+    {
+      "funcion": "account_payroll",
+      "ultima_migracion": "20261114180000_cp_sec_payroll_privacy.sql",
+      "version": "20261114180000",
+      "en_ledger": true,
+      "diagnostico": "APLICADA — drift requiere otra causa"
+    },
+    {
+      "funcion": "activate_master_product",
+      "ultima_migracion": "20261116140000_cp_reception_master_catalog_integrity.sql",
+      "version": "20261116140000",
+      "en_ledger": true,
+      "diagnostico": "APLICADA — drift requiere otra causa"
+    },
+    {
+      "funcion": "confirm_payroll",
+      "ultima_migracion": "20261114180000_cp_sec_payroll_privacy.sql",
+      "version": "20261114180000",
+      "en_ledger": true,
+      "diagnostico": "APLICADA — drift requiere otra causa"
+    },
+    {
+      "funcion": "create_payroll",
+      "ultima_migracion": "20261114180000_cp_sec_payroll_privacy.sql",
+      "version": "20261114180000",
+      "en_ledger": true,
+      "diagnostico": "APLICADA — drift requiere otra causa"
+    },
+    {
+      "funcion": "fin_compute_metrics",
+      "ultima_migracion": "20261201130000_cuentas_por_cobrar_ventas.sql",
+      "version": "20261201130000",
+      "en_ledger": false,
+      "diagnostico": "§11g PENDIENTE (stream > prod)"
+    },
+    {
+      "funcion": "fin_entry_reversal_residual",
+      "ultima_migracion": "20261128153400_cp_fin_f5_reversal_fixes.sql",
+      "version": "20261128153400",
+      "en_ledger": false,
+      "diagnostico": "§11g PENDIENTE (stream > prod)"
+    },
+    {
+      "funcion": "fin_get_balance_sheet",
+      "ultima_migracion": "20261128153100_cp_fin_f2_rpc_management_gate.sql",
+      "version": "20261128153100",
+      "en_ledger": false,
+      "diagnostico": "§11g PENDIENTE (stream > prod)"
+    },
+    {
+      "funcion": "fin_get_category_detail",
+      "ultima_migracion": "20261128153100_cp_fin_f2_rpc_management_gate.sql",
+      "version": "20261128153100",
+      "en_ledger": false,
+      "diagnostico": "§11g PENDIENTE (stream > prod)"
+    },
+    {
+      "funcion": "fin_get_dashboard",
+      "ultima_migracion": "20261128153100_cp_fin_f2_rpc_management_gate.sql",
+      "version": "20261128153100",
+      "en_ledger": false,
+      "diagnostico": "§11g PENDIENTE (stream > prod)"
+    },
+    {
+      "funcion": "fin_get_document_types_status",
+      "ultima_migracion": "20261128153100_cp_fin_f2_rpc_management_gate.sql",
+      "version": "20261128153100",
+      "en_ledger": false,
+      "diagnostico": "§11g PENDIENTE (stream > prod)"
+    },
+    {
+      "funcion": "fin_get_income_statement",
+      "ultima_migracion": "20261128153100_cp_fin_f2_rpc_management_gate.sql",
+      "version": "20261128153100",
+      "en_ledger": false,
+      "diagnostico": "§11g PENDIENTE (stream > prod)"
+    },
+    {
+      "funcion": "fin_get_reconciliation",
+      "ultima_migracion": "20261128153100_cp_fin_f2_rpc_management_gate.sql",
+      "version": "20261128153100",
+      "en_ledger": false,
+      "diagnostico": "§11g PENDIENTE (stream > prod)"
+    },
+    {
+      "funcion": "fin_t12_block_receipt_annulment",
+      "ultima_migracion": "20261128153400_cp_fin_f5_reversal_fixes.sql",
+      "version": "20261128153400",
+      "en_ledger": false,
+      "diagnostico": "§11g PENDIENTE (stream > prod)"
+    },
+    {
+      "funcion": "is_party_store_connected",
+      "ultima_migracion": "20261105130000_cp_clasificador_maestro_base.sql",
+      "version": "20261105130000",
+      "en_ledger": true,
+      "diagnostico": "APLICADA — drift requiere otra causa"
+    },
+    {
+      "funcion": "mark_payroll_paid",
+      "ultima_migracion": "20261114180000_cp_sec_payroll_privacy.sql",
+      "version": "20261114180000",
+      "en_ledger": true,
+      "diagnostico": "APLICADA — drift requiere otra causa"
+    },
+    {
+      "funcion": "set_worker_salary_rate",
+      "ultima_migracion": "20261114180000_cp_sec_payroll_privacy.sql",
+      "version": "20261114180000",
+      "en_ledger": true,
+      "diagnostico": "APLICADA — drift requiere otra causa"
+    },
+    {
+      "funcion": "update_payment_status",
+      "ultima_migracion": "20261201130000_cuentas_por_cobrar_ventas.sql",
+      "version": "20261201130000",
+      "en_ledger": false,
+      "diagnostico": "§11g PENDIENTE (stream > prod)"
+    },
+    {
+      "funcion": "update_payroll",
+      "ultima_migracion": "20261114180000_cp_sec_payroll_privacy.sql",
+      "version": "20261114180000",
+      "en_ledger": true,
+      "diagnostico": "APLICADA — drift requiere otra causa"
+    },
+    {
+      "funcion": "void_payroll",
+      "ultima_migracion": "20261114180000_cp_sec_payroll_privacy.sql",
+      "version": "20261114180000",
+      "en_ledger": true,
+      "diagnostico": "APLICADA — drift requiere otra causa"
+    }
+  ],
+  "solo_e2e": [
+    {
+      "funcion": "normalize_invoice_key",
+      "ultima_migracion": "20261208120000_receipts_invoice_normalized_identity.sql",
+      "en_ledger": false
+    },
+    {
+      "funcion": "register_sale_receivable_payment",
+      "ultima_migracion": "20261201130000_cuentas_por_cobrar_ventas.sql",
+      "en_ledger": false
+    },
+    {
+      "funcion": "update_vale_salida_pending",
+      "ultima_migracion": "20261201120000_vales_salida_editar_revision.sql",
+      "en_ledger": false
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 -- =====================================================================
 -- GENERATED FILE — DO NOT EDIT BY HAND
 -- Generator : scripts/export-contract-surface.cjs
--- Captured  : 2026-12-09T04:06:58.191Z
+-- Captured  : 2026-12-09T16:37:14.982Z
 -- Project   : wthkddeleylijmonclxg
 -- Functions : 236 (SECURITY DEFINER write functions, public schema)
 -- Source    : same census query as scripts/security-contract-test.cjs (LIVE)
@@ -802,16 +802,16 @@ AS $function$
 DECLARE v_actor uuid; v_old_total numeric; v_store_id uuid; v_paid_total numeric; v_lock_key bigint;
 BEGIN
   v_actor := public.app_actor_uid();
-  IF v_actor IS NULL THEN RAISE EXCEPTION 'ERR_UNAUTHENTICATED' USING ERRCODE = 'PT014'; END IF;
-  IF NOT public.is_admin() THEN RAISE EXCEPTION 'ERR_UNAUTHORIZED' USING ERRCODE = 'PT015'; END IF;
-  IF p_reason IS NULL OR btrim(p_reason) = '' THEN RAISE EXCEPTION 'ERR_REASON_REQUIRED' USING ERRCODE = 'PT013'; END IF;
-  IF p_new_total IS NULL OR p_new_total < 0 THEN RAISE EXCEPTION 'ERR_INVALID_TOTAL' USING ERRCODE = 'PT012'; END IF;
+  IF v_actor IS NULL THEN RAISE EXCEPTION 'ERR_UNAUTHENTICATED'; END IF;
+  IF NOT public.is_admin() THEN RAISE EXCEPTION 'ERR_UNAUTHORIZED'; END IF;
+  IF p_reason IS NULL OR btrim(p_reason) = '' THEN RAISE EXCEPTION 'ERR_REASON_REQUIRED'; END IF;
+  IF p_new_total IS NULL OR p_new_total < 0 THEN RAISE EXCEPTION 'ERR_INVALID_TOTAL'; END IF;
   v_lock_key := hashtextextended(p_transaction_id::text, 0);
   PERFORM pg_advisory_xact_lock(v_lock_key);
   SELECT total_amount, store_id INTO v_old_total, v_store_id FROM public.transactions WHERE id = p_transaction_id FOR UPDATE;
-  IF NOT FOUND THEN RAISE EXCEPTION 'ERR_TRANSACTION_NOT_FOUND' USING ERRCODE = 'PT016'; END IF;
+  IF NOT FOUND THEN RAISE EXCEPTION 'ERR_TRANSACTION_NOT_FOUND'; END IF;
   SELECT COALESCE(SUM(amount_cup), 0) INTO v_paid_total FROM public.payment_transactions WHERE transaction_id = p_transaction_id;
-  IF v_paid_total > p_new_total + 0.01 THEN RAISE EXCEPTION 'ERR_TOTAL_BELOW_PAYMENTS' USING ERRCODE = 'PT002'; END IF;
+  IF v_paid_total > p_new_total + 0.01 THEN RAISE EXCEPTION 'ERR_TOTAL_BELOW_PAYMENTS'; END IF;
   IF v_old_total = p_new_total THEN
     INSERT INTO public.audit_logs (action, table_name, record_id, store_id, user_id, metadata)
     VALUES ('ADJUST_TOTAL_AMOUNT_NO_OP', 'transactions', p_transaction_id, v_store_id, v_actor,
@@ -2049,6 +2049,43 @@ BEGIN
 END $function$
 
 
+-- @contract-function name=cancel_transfer args="p_transfer_id uuid, p_user_id uuid" owner=postgres proacl={postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}
+CREATE OR REPLACE FUNCTION public.cancel_transfer(p_transfer_id uuid, p_user_id uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_transfer RECORD;
+  v_caller_uid UUID := CASE WHEN auth.role() = 'service_role' THEN COALESCE(p_user_id, auth.uid()) ELSE auth.uid() END;
+BEGIN
+  SELECT * INTO v_transfer FROM public.transfers WHERE id = p_transfer_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'ERR_TRANSFER_NOT_FOUND';
+  END IF;
+  IF v_transfer.status != 'PENDIENTE' THEN
+    RAISE EXCEPTION 'ERR_NOT_PENDING: solo se pueden cancelar transferencias PENDIENTE (estado actual: %)', v_transfer.status;
+  END IF;
+
+  -- V2.5 H3: autorización — caller debe tener acceso al origen
+  IF v_caller_uid IS NULL OR NOT public.has_store_access_as(v_caller_uid, v_transfer.origin_store_id) THEN
+    RAISE EXCEPTION 'ERR_UNAUTHORIZED';
+  END IF;
+
+  UPDATE public.transfers
+    SET status = 'CANCELADA', updated_at = NOW()
+    WHERE id = p_transfer_id;
+
+  RETURN jsonb_build_object(
+    'status', 'success',
+    'transfer_id', p_transfer_id,
+    'new_status', 'CANCELADA'
+  );
+END;
+$function$
+
+
 -- @contract-function name=cancel_transfer args="p_transfer_id uuid, p_reason text, p_user_id uuid" owner=postgres proacl={postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}
 CREATE OR REPLACE FUNCTION public.cancel_transfer(p_transfer_id uuid, p_reason text DEFAULT 'Cancelada'::text, p_user_id uuid DEFAULT NULL::uuid)
  RETURNS jsonb
@@ -2085,43 +2122,6 @@ BEGIN
       (SELECT count(*) FROM public.inventory_reservations WHERE reference_id = p_transfer_id AND status = 'RELEASED')));
 
   RETURN jsonb_build_object('status', 'success', 'transfer_id', p_transfer_id);
-END;
-$function$
-
-
--- @contract-function name=cancel_transfer args="p_transfer_id uuid, p_user_id uuid" owner=postgres proacl={postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}
-CREATE OR REPLACE FUNCTION public.cancel_transfer(p_transfer_id uuid, p_user_id uuid DEFAULT NULL::uuid)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
-DECLARE
-  v_transfer RECORD;
-  v_caller_uid UUID := CASE WHEN auth.role() = 'service_role' THEN COALESCE(p_user_id, auth.uid()) ELSE auth.uid() END;
-BEGIN
-  SELECT * INTO v_transfer FROM public.transfers WHERE id = p_transfer_id FOR UPDATE;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'ERR_TRANSFER_NOT_FOUND';
-  END IF;
-  IF v_transfer.status != 'PENDIENTE' THEN
-    RAISE EXCEPTION 'ERR_NOT_PENDING: solo se pueden cancelar transferencias PENDIENTE (estado actual: %)', v_transfer.status;
-  END IF;
-
-  -- V2.5 H3: autorización — caller debe tener acceso al origen
-  IF v_caller_uid IS NULL OR NOT public.has_store_access_as(v_caller_uid, v_transfer.origin_store_id) THEN
-    RAISE EXCEPTION 'ERR_UNAUTHORIZED';
-  END IF;
-
-  UPDATE public.transfers
-    SET status = 'CANCELADA', updated_at = NOW()
-    WHERE id = p_transfer_id;
-
-  RETURN jsonb_build_object(
-    'status', 'success',
-    'transfer_id', p_transfer_id,
-    'new_status', 'CANCELADA'
-  );
 END;
 $function$
 
@@ -7822,11 +7822,11 @@ BEGIN
         -- ERR_ZELLE_REQUIRES_RATE conservado por compatibilidad de clientes.
         IF p_sale_currency = 'CUP' OR v_usd_rate IS NULL OR v_usd_rate <= 1 THEN
           RAISE EXCEPTION 'ERR_ZELLE_REQUIRES_RATE: zelle payment requires p_sale_currency != CUP and server_exchange_rate > 1. Got: currency=%, rate=%',
-            p_sale_currency, v_usd_rate USING ERRCODE = 'PT009';
+            p_sale_currency, v_usd_rate;
         END IF;
         IF p_sale_currency NOT IN ('USD', 'EUR', 'MLC') THEN
           RAISE EXCEPTION 'ERR_INVALID_CURRENCY: p_sale_currency must be USD, EUR, or MLC. Got: %',
-            p_sale_currency USING ERRCODE = 'PT004';
+            p_sale_currency;
         END IF;
       END IF;
       INSERT INTO public.payment_transactions (
@@ -7881,11 +7881,11 @@ BEGIN
   IF NOT v_components_ok AND v_zelle_amt > 0 THEN
     IF p_sale_currency = 'CUP' OR v_server_rate IS NULL OR v_server_rate <= 1 THEN
       RAISE EXCEPTION 'ERR_ZELLE_REQUIRES_RATE: zelle payment requires p_sale_currency != CUP and server_exchange_rate > 1. Got: currency=%, rate=%',
-        p_sale_currency, v_server_rate USING ERRCODE = 'PT009';
+        p_sale_currency, v_server_rate;
     END IF;
     IF p_sale_currency NOT IN ('USD', 'EUR', 'MLC') THEN
       RAISE EXCEPTION 'ERR_INVALID_CURRENCY: p_sale_currency must be USD, EUR, or MLC. Got: %',
-        p_sale_currency USING ERRCODE = 'PT004';
+        p_sale_currency;
     END IF;
     v_zelle_original_amount := v_zelle_amt / v_server_rate;
     INSERT INTO public.payment_transactions (
@@ -7906,7 +7906,7 @@ BEGIN
   IF ABS(v_sum_payments - v_calculated_total) > 0.01 THEN
     IF v_incidents IS NULL THEN
       RAISE EXCEPTION 'ERR_PAYMENT_INVARIANT_VIOLATED: SUM(amount_cup)=% != total_amount=% (POS requires full payment)',
-        v_sum_payments, v_calculated_total USING ERRCODE = 'PT011';
+        v_sum_payments, v_calculated_total;
     END IF;
     -- R-11 (CP-BRA-REMEDIATION-001): la puerta solo abre si una incidencia
     -- EXPLICA la diferencia real (|difference_cup - (pagado - total)| <= 0.01).
@@ -17620,27 +17620,27 @@ BEGIN
         (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role')
     );
     IF v_jwt_role IS DISTINCT FROM 'service_role' THEN
-        RAISE EXCEPTION 'ERR_UNAUTHORIZED' USING ERRCODE = 'PT015';
+        RAISE EXCEPTION 'ERR_UNAUTHORIZED';
     END IF;
     IF p_user_id IS NULL THEN
-        RAISE EXCEPTION 'ERR_UNAUTHORIZED' USING ERRCODE = 'PT015';
+        RAISE EXCEPTION 'ERR_UNAUTHORIZED';
     END IF;
     IF p_reason IS NULL OR btrim(p_reason) = '' THEN
-        RAISE EXCEPTION 'ERR_REASON_REQUIRED' USING ERRCODE = 'PT013';
+        RAISE EXCEPTION 'ERR_REASON_REQUIRED';
     END IF;
     IF p_idempotency_key IS NULL OR btrim(p_idempotency_key) = '' THEN
-        RAISE EXCEPTION 'ERR_IDEMPOTENCY_KEY_REQUIRED' USING ERRCODE = 'PT014';
+        RAISE EXCEPTION 'ERR_IDEMPOTENCY_KEY_REQUIRED';
     END IF;
 
     -- 2) Transacción + lock de fila
     SELECT * INTO v_tx FROM public.transactions WHERE id = p_transaction_id FOR UPDATE;
     IF NOT FOUND THEN
-        RAISE EXCEPTION 'ERR_TRANSACTION_NOT_FOUND' USING ERRCODE = 'PT016';
+        RAISE EXCEPTION 'ERR_TRANSACTION_NOT_FOUND';
     END IF;
 
     -- 3) Autorización de negocio: admin/manager/encargado EN LA TIENDA de la venta
     IF NOT public.can_admin_reverse_transaction(p_user_id, v_tx.store_id) THEN
-        RAISE EXCEPTION 'ERR_UNAUTHORIZED' USING ERRCODE = 'PT015';
+        RAISE EXCEPTION 'ERR_UNAUTHORIZED';
     END IF;
 
     -- 4) Estado: solo ventas completadas
@@ -17664,7 +17664,7 @@ BEGIN
     v_zelle    := COALESCE(p_new_zelle_cup, v_tx.external_transfer_amount, v_tx.zelle_amount, 0);
     v_transfer := COALESCE(p_new_transfer, v_tx.transfer_amount, 0);
     IF v_cash < 0 OR v_zelle < 0 OR v_transfer < 0 THEN
-        RAISE EXCEPTION 'ERR_INVALID_AMOUNTS' USING ERRCODE = 'PT012';
+        RAISE EXCEPTION 'ERR_INVALID_AMOUNTS';
     END IF;
     v_new_total := v_cash + v_zelle + v_transfer;
     v_subtotal  := COALESCE(p_new_subtotal, v_new_total);
@@ -17712,8 +17712,7 @@ BEGIN
      WHERE transaction_id = p_transaction_id
        AND (direction IS DISTINCT FROM 'refund');
     IF ABS(v_sum_pays - v_new_total) > 0.01 THEN
-        RAISE EXCEPTION 'ERR_PAYMENT_INVARIANT_VIOLATED: SUM(amount_cup)=% != total=%', v_sum_pays, v_new_total
-            USING ERRCODE = 'PT011';
+        RAISE EXCEPTION 'ERR_PAYMENT_INVARIANT_VIOLATED: SUM(amount_cup)=% != total=%', v_sum_pays, v_new_total;
     END IF;
 
     -- 11) Snapshot AFTER + auditoría

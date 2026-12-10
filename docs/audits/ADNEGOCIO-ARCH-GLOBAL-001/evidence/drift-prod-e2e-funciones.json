@@ -1,0 +1,119 @@
+{
+  "generated": "2026-12-09T16:58:30.746Z",
+  "prod": "wthkddeleylijmonclxg",
+  "e2e": "lguovmvrozxgssupkwpf",
+  "total_prod": 677,
+  "total_e2e": 685,
+  "solo_en_produccion": [
+    "create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_payment_method text, p_discount_type text, p_discount_value numeric, p_applied_taxes jsonb, p_tax_amount numeric, p_total_amount numeric, p_subtotal numeric, p_cash_amount numeric, p_transfer_amount numeric, p_zelle_amount numeric, p_sale_currency text, p_sale_exchange_rate numeric, p_customer_id uuid, p_customer_name text, p_supervisor_user_id uuid, p_idempotency_key text, p_operation_date timestamp with time zone, p_user_id uuid, p_supervisor_token_jti text, p_supervisor_scope jsonb, p_discount_reason text, p_notes text, p_payment_incidents jsonb, p_cash_received_cup numeric, p_cash_received_usd numeric, p_change_given_cup numeric, p_change_given_usd numeric, p_change_currency text, p_payment_components jsonb, p_customer_code text, p_customer_address text, p_customer_ci text, p_customer_phone text)"
+  ],
+  "solo_en_e2e": [
+    "create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_payment_method text, p_discount_type text, p_discount_value numeric, p_applied_taxes jsonb, p_tax_amount numeric, p_total_amount numeric, p_subtotal numeric, p_cash_amount numeric, p_transfer_amount numeric, p_zelle_amount numeric, p_sale_currency text, p_sale_exchange_rate numeric, p_customer_id uuid, p_customer_name text, p_supervisor_user_id uuid, p_idempotency_key text, p_operation_date timestamp with time zone, p_user_id uuid, p_supervisor_token_jti text, p_supervisor_scope jsonb, p_discount_reason text, p_notes text, p_payment_incidents jsonb, p_cash_received_cup numeric, p_cash_received_usd numeric, p_change_given_cup numeric, p_change_given_usd numeric, p_change_currency text, p_payment_components jsonb, p_customer_code text, p_customer_address text, p_customer_ci text, p_customer_phone text, p_transfer_pending boolean)",
+    "e2e_hard_delete_store(p_store_id uuid)",
+    "e2e_hard_delete_user(p_user_id uuid)",
+    "e2e_is_isolated_db()",
+    "e2e_probe5(p_store_id uuid)",
+    "e2e_probe_looponly()",
+    "normalize_invoice_key(txt text)",
+    "register_sale_receivable_payment(p_transaction_id uuid, p_amount numeric, p_payment_method text, p_currency text, p_exchange_rate numeric, p_reference text, p_notes text, p_idempotency_key text, p_user_id uuid, p_payment_date timestamp with time zone)",
+    "update_vale_salida_pending(p_slip_id uuid, p_items jsonb, p_production_order_id uuid, p_notes text, p_user_id uuid)"
+  ],
+  "en_ambas": 676,
+  "drift_cuerpo": [
+    {
+      "firma": "account_payroll(p_payroll_id uuid, p_user_id uuid)",
+      "prod": "704c8de2fc09",
+      "e2e": "46b47d27291a"
+    },
+    {
+      "firma": "activate_master_product(p_master_id uuid, p_store_id uuid, p_user_id uuid, p_operational_class product_operational_class)",
+      "prod": "d17379b6a373",
+      "e2e": "2309f0a834c7"
+    },
+    {
+      "firma": "confirm_payroll(p_payroll_id uuid, p_user_id uuid)",
+      "prod": "d2121cd15ba4",
+      "e2e": "ce73d95c964e"
+    },
+    {
+      "firma": "create_payroll(p_store_id uuid, p_tipo_nomina text, p_period_start date, p_period_end date, p_payment_method text, p_cheque_number text, p_cheque_date date, p_reintegro_number text, p_reintegro_date date, p_notes text, p_items jsonb, p_idempotency_key text, p_user_id uuid)",
+      "prod": "6b55899ad7ce",
+      "e2e": "9c5681398f4e"
+    },
+    {
+      "firma": "fin_compute_metrics(p_doctype text, p_document_id uuid, p_event text, p_payment_ref uuid)",
+      "prod": "478d818c16cc",
+      "e2e": "6ee0c81d20c7"
+    },
+    {
+      "firma": "fin_entry_reversal_residual(p_entry_id uuid)",
+      "prod": "e492532ef6a3",
+      "e2e": "269a9f5878f3"
+    },
+    {
+      "firma": "fin_get_balance_sheet(p_store_id uuid, p_as_of date, p_user_id uuid)",
+      "prod": "58163fa4fba4",
+      "e2e": "26addbf9f014"
+    },
+    {
+      "firma": "fin_get_category_detail(p_store_id uuid, p_category text, p_from date, p_to date, p_limit integer, p_offset integer, p_user_id uuid)",
+      "prod": "3d23499123f1",
+      "e2e": "8049156bf958"
+    },
+    {
+      "firma": "fin_get_dashboard(p_store_id uuid, p_from date, p_to date, p_user_id uuid)",
+      "prod": "3af0603894d3",
+      "e2e": "18b9173bfaef"
+    },
+    {
+      "firma": "fin_get_document_types_status(p_store_id uuid, p_user_id uuid)",
+      "prod": "e591e0e3642c",
+      "e2e": "eb90133c5b2c"
+    },
+    {
+      "firma": "fin_get_income_statement(p_store_id uuid, p_from date, p_to date, p_user_id uuid)",
+      "prod": "a4f442c9b654",
+      "e2e": "431480272926"
+    },
+    {
+      "firma": "fin_get_reconciliation(p_store_id uuid, p_as_of date, p_from date, p_to date, p_user_id uuid)",
+      "prod": "65e0d4d6e7bf",
+      "e2e": "525ff32793b9"
+    },
+    {
+      "firma": "fin_t12_block_receipt_annulment()",
+      "prod": "4084e1fb9b5b",
+      "e2e": "0c0149e26819"
+    },
+    {
+      "firma": "is_party_store_connected(p_tenant_id uuid, p_store_id uuid)",
+      "prod": "80493078dbaf",
+      "e2e": "6d87d128e2e3"
+    },
+    {
+      "firma": "mark_payroll_paid(p_payroll_id uuid, p_user_id uuid)",
+      "prod": "a5929b6f7df8",
+      "e2e": "17361b4ef06c"
+    },
+    {
+      "firma": "set_worker_salary_rate(p_worker_id uuid, p_rate_type text, p_rate_amount numeric, p_currency text, p_valid_from date, p_user_id uuid)",
+      "prod": "98fb26e3e033",
+      "e2e": "1cbc8b3f758a"
+    },
+    {
+      "firma": "update_payment_status()",
+      "prod": "b5daff474b54",
+      "e2e": "08d17eb9b864"
+    },
+    {
+      "firma": "update_payroll(p_payroll_id uuid, p_tipo_nomina text, p_period_start date, p_period_end date, p_payment_method text, p_cheque_number text, p_cheque_date date, p_reintegro_number text, p_reintegro_date date, p_notes text, p_items jsonb, p_user_id uuid)",
+      "prod": "645866916458",
+      "e2e": "12b8e4c1cbff"
+    },
+    {
+      "firma": "void_payroll(p_payroll_id uuid, p_reason text, p_user_id uuid)",
+      "prod": "1f0749c63bae",
+      "e2e": "28eb7ee55cb0"
+    }
+  ]
+}

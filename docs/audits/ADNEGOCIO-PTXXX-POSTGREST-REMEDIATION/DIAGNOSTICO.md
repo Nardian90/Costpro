@@ -200,6 +200,8 @@ semántica quedan intactos. Los archivos de migración históricos NO se modific
 - `evidence/sonda-amplia-esquemas.json` — barrido todos los esquemas (incl. `storage.can_insert_object` fuera de alcance).
 - `evidence/contexto-menciones-*.json` — separación ERRCODE ejecutable (26) vs comentario (10).
 - `evidence/sonda-http-prefijo-antes.json` — experimento P1–P4 (502 reproducible + controles limpios).
+- `evidence/verificacion-post11g-funciones-prod.json` — **cierre ADNEGOCIO-ARCH-GLOBAL-001 (2026-12-10):** verificación post-§11g de las 5 funciones en producción (pg_proc read-only): 0 cláusulas PTxxx ejecutables, mensajes ERR_* preservados (6+8+6+1+39), SD/search_path/ACL intactos, firma `create_sale_v2` = /36 productiva.
+- `evidence/sonda-http-post-fix-prod.json` — **cierre:** sonda HTTP post-fix NO destructiva en producción (réplica P3: `regularize_sale_payment` vía service_role con transaction_id inexistente): **HTTP 400 `P0001` / `ERR_UNAUTHORIZED`** (antes: 502).
 
 ## 6. Hallazgos forenses de la misión
 
@@ -250,6 +252,8 @@ nuevo en la batería PTX-006).
    main sin retirar sus 5 cláusulas ERRCODE (patrón 20261208000100) — si su
    misión se aprueba, la re-emisión debe partir del cuerpo saneado.
 
+**Re-verificación en el cierre (ADNEGOCIO-ARCH-GLOBAL-001, 2026-12-10):** la rama sigue en remoto (HEAD `23ac43e98`, actualizada 2026-12-09T14:26Z) **sin PR abierto ni cerrado** (verificado vía GitHub API: 0 PRs con head `fix/risk-08-20261209`); main sigue limpio de PTxxx y el **guard CI permanente** (test `ptxxx-001-saneamiento-migration.test.ts`, línea `FINDING_DATE = '20261208000000'`) bloquearía su fusión tal como está. La coordinación pendiente permanece: si R-08 se aprueba, su re-emisión de `create_sale_v2` debe partir del cuerpo saneado (sin las 5 cláusulas ERRCODE).
+
 ## 7. Estado
 
 - [x] FASE A — Inventario forense completo (este documento).
@@ -257,6 +261,22 @@ nuevo en la batería PTX-006).
 - [x] FASE C — Matriz de remediación por cláusula (por lote).
 - [x] FASE D — Implementación por lotes F1/F2/F3 (+ guard CI).
 - [x] FASE E — Contratos HTTP verificados por RPC (antes/después; E2E PTX-001..006).
-- [ ] FASE F — Revalidación de seguridad (RLS/ACL/SD/search_path/actor).
-- [ ] FASE G — Migraciones aplicadas (E2E → replay → producción CP-INFRA-019 + ledger).
-- [ ] FASE H — Regresión global + métricas finales.
+- [x] FASE F — Revalidación de seguridad: tests de contrato estáticos **23/23** pre-merge (SD/search_path/espejos ACL/actor/auditoría por función — `src/__tests__/migrations/ptxxx-001-saneamiento-migration.test.ts`, CI del SHA `e782f8d41`) + **verificación post-§11g en producción** (2026-12-10, evidencia `verificacion-post11g-funciones-prod.json`): SD true en las 3 RPC (los 2 triggers SD false como el original), `search_path = public` en las 5, ACL espejo exactas (`adjust_total_amount` = [costpro_transaction_adjuster, authenticated]; `regularize_sale_payment` = [costpro_transaction_adjuster, service_role]; `create_sale_v2` = [postgres, authenticated, service_role]), actor `app_actor_uid` y auditoría `audit_logs` en los cuerpos vivos.
+- [x] FASE G — Aplicada en E2E (replay 256/256, manifiesto `efb3cabd63`, --check MATCH, sesión 2) y en **PRODUCCIÓN vía §11g CP-INFRA-019** (2026-12-09 16:10–16:11 UTC): ledger filas **98/99/100** (`20261209010000` sha `f1ca8513…`, `20261209010100` sha `ff03b93e…`, `20261209010200` sha `48fb3509…`, mechanism `owner_authorized_management_api`, status applied) — fila 100 documenta la **variante productiva /36** de `create_sale_v2` (sin `p_transfer_pending`; CxC `20261201130000` pendiente de su propia compuerta §11g). Surface re-certificado post-§11g: re-export desde LIVE = **236 funciones**, verificación de cierre 2026-12-10 (re-export fresco idéntico byte a byte; `security-contract-test-static.cjs` = 236 funciones, 235/236 representadas, 0 divergencias bloqueantes) y entradas temporales `adjust_total_amount/3` + `regularize_sale_payment/10` del allowlist RETIRADAS.
+- [x] FASE H — Regresión global + métricas: CI del SHA de merge `450eb1017` = **8/8 checks success** (UI Supabase Direct Access Gate, Allowlist Review, TypeScript Security Checks, SQL Static Checks, Unit & Integration Tests, SQL DB Security Checks, Security Audit, TypeCheck+Lint+Unit+Build); SHA final `e11b5257e` = 3/3 success; suite E2E aislada **148/148** + batería PTX-001..006 **6/6** + net-zero PASS (sesión 2, citado en commit `9c8a5594c`); tests estáticos 23/23. Métricas finales: **26/26 cláusulas PTxxx retiradas de las 5 funciones vivas en producción** (0 restantes — verificación pg_proc 2026-12-10), 10 menciones en comentarios conservadas, 0 usos nuevos post-PILOT-009, contrato HTTP 502→400 `P0001` demostrado en producción.
+
+### 7.1 Certificación de cierre (ADNEGOCIO-ARCH-GLOBAL-001, 2026-12-10)
+
+| Aspecto | Estado | Evidencia |
+|---|---|---|
+| Implementación fusionada | **SÍ** | PR #1811 merge `450eb1017` (2026-12-09T16:07:20Z), 6 commits en main |
+| Migraciones aplicadas (prod) | **SÍ** | ledger filas 98/99/100, applied_at 2026-12-09 16:10–16:11 UTC |
+| Ledger verificado | **SÍ** | shas `f1ca8513`/`ff03b93e`/`48fb3509` corresponden a los 3 archivos de main |
+| Contratos HTTP comprobados | **SÍ** | antes 502 (`sonda-http-prefijo-antes.json`) → después 400 `P0001` ERR_* (`sonda-http-post-fix-prod.json`, producción) + E2E PTX 6/6 |
+| Seguridad revalidada | **SÍ** | tests 23/23 + verificación post-§11g prod (SD/search_path/ACL/actor) |
+| Regresión ejecutada | **SÍ** | CI merge SHA 8/8 + E2E 148/148 + PTX 6/6 |
+| Re-certificación surface | **SÍ** | re-export 236 funcs, 0 divergencias bloqueantes, entradas allowlist retiradas (este PR de cierre) |
+| Guard CI anti-regresión | **SÍ** | test permanente ≥20261208000000 sin PTxxx (verificado en main) |
+| Estado CI (main HEAD) | **SÍ** | `e11b5257e` 3/3 success |
+| Despliegue Vercel | **INFORMACIÓN** | commit `e11b5257e` re-disparó deploy; build fallido previo por flake conocido Turbopack/PostCSS (sin cambios del PR en `globals.css`; build CI del mismo SHA PASS). No es bloqueante del cierre (fuera de criterio de esta auditoría) |
+| Residuales documentados | **SÍ** | D1 (PT001 código muerto — riesgo residual, misión dedicada pendiente), D2 (R-08 sin PR, guard activo), CxC `20261201130000` pendiente de §11g (drift /36↔/37 declarado en allowlist) |
