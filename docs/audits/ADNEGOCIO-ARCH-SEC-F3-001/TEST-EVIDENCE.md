@@ -99,3 +99,27 @@ ledger: fila 20261210130000 registrada (sha256 verificado).
   obligatorio al añadir un escritor §11g): la expectativa es paridad total de checks con main.
 - Cero expansión de allowlists: `ci-gate-allowlist.json` sin cambios (verificado por contrato
   F3.G.5); cero `continue-on-error` añadido (diff del PR inspeccionado).
+
+## 6. Re-verificación de continuidad READ-ONLY (2026-12-10 ~20:00Z, sesión de auditoría)
+
+Re-verificación independiente de producción SIN reaplicar la migración (canal `--check`, guard
+lectura; ninguna escritura ejecutada):
+
+- `archsec-f3-apply-prod.mjs --check` → «YA APLICADO» + **9/9 marcas OK** (RLS on; grants
+  anon/authenticated/PUBLIC = 0; 0 políticas; service_role 7/7; filas 0; hash de contenido
+  `ba2b45bdc11e…` idéntico al PRE; comment documental presente).
+- Sondas efectivas SQL con roles reales: `anon` → **42501** · `authenticated` → **42501** ·
+  `service_role` → OK; REST: `anon` → HTTP 401 `{"code":"42501"}` · `service_role` → HTTP 200.
+- Paridad archivo↔ledger: sha256 del archivo del repo = sha256 de la fila `20261210130000` del
+  `production_migration_ledger` (`0f20bf82fe22be2ce500d63bcd07c3a3655433a83cc65714ff39025cab55da7e`);
+  `applied_at` coincide con §3.5. Fila F2 `20261210120000` registrada por el agente F1+F2 (14:22Z).
+- Sin consumidores nuevos desde la auditoría: `pg_stat_user_tables` (n_tup_ins/upd/del = 0),
+  pg_stat_statements sin actividad anon/authenticated; secuencia/índices/vista dependiente/funciones
+  con ACL exclusiva postgres+service_role intactos.
+- Contrato vitest re-ejecutado en el HEAD de la rama: **17/17 PASS** · `check-writers` OK
+  (120+73) · `build-migrations-replay --check` **MATCH** (257 en el tramo) · `check-e2e-config`
+  OK · `verify-remote-e2e` OK (centinela=true).
+- Corrección de la sesión: sonda `pg_stat_all_tables` del script forense con columnas
+  `n_tup_insert/…` inexistentes → corregidas a `n_tup_ins/n_tup_upd/n_tup_del/n_tup_hot_upd`;
+  re-ejecutada read-only con salida limpia (`0/0/0/0`). Los datos citados en §2/§4 provienen de
+  la sonda correcta (`pg_stat_user_tables`), por lo que la evidencia original permanece válida.

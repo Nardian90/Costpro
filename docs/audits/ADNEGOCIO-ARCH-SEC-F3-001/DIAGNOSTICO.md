@@ -2,7 +2,7 @@
 
 **Misión:** Endurecimiento de la superficie `public.audit_events` — cierre del hallazgo H-03.
 **Base de partida:** `main` = `7c6f3b767c82d79385a4037f635e736dbd320dba` (PR #1812), re-verificada al iniciar (2026-12-10).
-**Rama:** `fix/arch-sec-f3-audit-events-20261210` · **Separación:** el frente F1+F2 (`fix/arch-sec-f1-f2-20261210`, BOLA en `estructura-costo`/`received-services`, H-05/SEC-005) NO se tocó: cero archivos compartidos, prefijo de migración único (`20261210130000`), worklogs y expedientes independientes.
+**Rama:** `fix/arch-sec-f3-audit-events-20261210` · **Separación:** el frente F1+F2 (`fix/arch-sec-f1-f2-20261210`, BOLA en `estructura-costo`/`received-services`, H-05/SEC-005) NO se tocó: dominios de migración/expediente/worklog/pruebas independientes, prefijo de migración único (`20261210130000`). **Corrección (continuidad 2026-12-10):** la afirmación original «cero archivos compartidos» era incorrecta — la intersección exacta de ambos diffs es de DOS archivos de infraestructura compartidos (`audit-evidence/INFRA-011/e2e-migrations-manifest.json` y `scripts/lib/writers.manifest.json`), con estrategia de reconciliación documentada en el worklog (§Estrategia de reconciliación) y en MIGRATION-AND-APPLICATION.md §1.
 **Severidad de partida (respetada):** P2 — conforme a `docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/DIAGNOSTICO.md`.
 
 ---

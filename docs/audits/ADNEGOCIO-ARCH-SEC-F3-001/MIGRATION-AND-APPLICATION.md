@@ -7,7 +7,7 @@
 
 | Artefacto | Contenido |
 |---|---|
-| `supabase/migrations/20261210130000_arch_sec_f3_audit_events_harden.sql` | Prefijo único verificado (único `20261210130000` del stream; sin colisión con el frente F1+F2, que no añade migraciones) · guard de tabla ausente (no-op seguro en replay) · `ENABLE ROW LEVEL SECURITY` (idempotente) · `REVOKE ALL` a `anon`/`authenticated`/`PUBLIC` · `DROP POLICY IF EXISTS` de las 3 políticas contradictorias · verificación fail-closed interna (RLS on + grants 0 + políticas 0 + filas intactas; `RAISE EXCEPTION` en caso contrario) · `COMMENT` documental vía `EXECUTE` dentro del guard (seguro con tabla ausente) · `BEGIN/COMMIT` |
+| `supabase/migrations/20261210130000_arch_sec_f3_audit_events_harden.sql` | Prefijo único verificado (único `20261210130000` del stream; el frente F1+F2 añade su propia migración `20261210120000` — prefijos distintos, sin colisión; corrección de la afirmación original «que no añade migraciones», que era incorrecta) · guard de tabla ausente (no-op seguro en replay) · `ENABLE ROW LEVEL SECURITY` (idempotente) · `REVOKE ALL` a `anon`/`authenticated`/`PUBLIC` · `DROP POLICY IF EXISTS` de las 3 políticas contradictorias · verificación fail-closed interna (RLS on + grants 0 + políticas 0 + filas intactas; `RAISE EXCEPTION` en caso contrario) · `COMMENT` documental vía `EXECUTE` dentro del guard (seguro con tabla ausente) · `BEGIN/COMMIT` |
 | `supabase/rollbacks/20261210130000_rollback_arch_sec_f3_audit_events_harden.sql` | Restaura el PRE exacto (grants CRUD anon/authenticated + 3 políticas) con ADVERTENCIA expresa de que reintroduce la exposición H-03; RLS se mantiene ON; cero DML; sin DROP |
 | `scripts/archsec-f3-apply-prod.mjs` | Canal gobernado §11g (patrón CP-INFRA-019 / cpsec-fx-apply-prod): guard `assert-not-production` con doble flag (`ALLOW_PROD=read-only` + `ALLOW_PROD_WRITE=I_UNDERSTAND`) · PRE (estructura, grants, políticas, filas, hash de contenido, sondas REST) · detección idempotente de «ya aplicada» · aplicación UNA SOLA VEZ · `NOTIFY pgrst 'reload schema'` · POST con 9 marcas re-ejecutables (`--check`) · sondas REST PRE/POST · registro idempotente en `production_migration_ledger` |
 | `scripts/e2e/archsec-f3-battery-e2e.mjs` | Batería de pruebas efectivas sobre CostproE2E (19 checks T1–T8 + idempotencia) — ver TEST-EVIDENCE.md; guard `assert-isolated-db` (CP-INFRA-011) |
@@ -107,3 +107,25 @@ ni secretos).
 (grants CRUD + 3 políticas PERMISSIVE). **ADVERTENCIA:** reintroduce exactamente la exposición
 cerrada (SELECT/DELETE a todas las filas para anon/authenticated vía `USING true`). La reversión
 debe registrarse como fila NUEVA del ledger (`status='rolled_back'`) conforme al procedimiento.
+
+## 5. Coordinación con el frente F1+F2 — archivos compartidos y reconciliación
+
+**Corrección documental (sesión de continuidad 2026-12-10):** los frentes F1+F2 (PR #1816) y F3
+(PR #1813) comparten exactamente DOS archivos de infraestructura (la afirmación original de
+«cero archivos compartidos» era incorrecta):
+
+1. `audit-evidence/INFRA-011/e2e-migrations-manifest.json` — cada rama contiene 257 migraciones
+   incluidas (256 comunes + la propia: F2 añade `20261210120000`, F3 añade `20261210130000`;
+   intersección con sha256 idénticas — sin conflicto de contenido). Tras integrar ambos frentes
+   el manifiesto conjunto debe contener **258 migraciones**, regenerado con el generador canónico
+   (`node scripts/e2e/build-migrations-replay.mjs`, verificación `--check` → MATCH; sin edición
+   manual de contadores ni del digest).
+2. `scripts/lib/writers.manifest.json` — unión de entradas: `scripts/archsec-f2-apply.mjs`
+   (guardProtected, del frente F1+F2), `scripts/archsec-f3-apply-prod.mjs` (guardProtected) y
+   `scripts/e2e/archsec-f3-battery-e2e.mjs` (isolationProtected), ambas de F3; validación con
+   `node scripts/lib/check-writers.mjs` (cero escritores sin protección).
+
+Procedimiento (FASE 2): esperar la integración de PR #1816 en `main` → actualizar la rama F3
+desde el nuevo `main` → conservar AMBAS migraciones y AMBAS entradas de escritores → regenerar
+y verificar el manifiesto (258, MATCH) → re-ejecutar la batería y los gates sobre el HEAD
+definitivo (FASE 3). Ningún cambio del agente F1+F2 debe perderse en la reconciliación.
