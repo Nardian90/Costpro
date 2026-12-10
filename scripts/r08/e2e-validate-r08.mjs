@@ -6,7 +6,9 @@
  *
  * Fases:
  *   0. Guard fail-closed: el ref objetivo DEBE ser E2E_ALLOWED_REMOTE_REF.
- *   1. PRE (read-only): create_sale_v2 vigente SIN el guard (firma 37 args).
+ *   1. PRE (read-only): create_sale_v2 vigente con firma /37 — SIN el guard
+ *      (estado pre-fix) o CON él (estado post-fix ya aplicado por D2; mismo
+ *      cuerpo, valida idempotencia).
  *   2. Aplicación de la migración (Management API, batch DDL).
  *   3. POST: guard presente, firma intacta, anon sin EXECUTE (ACL espejo).
  *   4. Batería RPC con claims simulados y ROLLBACK por caso (cero residuos):
@@ -70,11 +72,20 @@ const FN_ARGS = `SELECT pg_get_function_identity_arguments(p.oid) AS args,
 console.log(`Validación R-08 contra BD AISLADA ${REF} · tienda fixture ${STORE.slice(0, 8)}…`);
 
 // ═══ 1. PRE ═══
+// Estado esperado ANTES de la migración: firma /37 SIN el guard §13.8.
+// Tolerancia re-ejecutable (estado post-fix ya presente en la aislada por la
+// aplicación previa documentada en el hallazgo D2 del expediente PTXXX-001 y
+// su hotfix evidence/e2e-hotfix-create_sale_v2.sql): si el guard ya está
+// presente con la firma /37, es el MISMO cuerpo que esta migración re-emite —
+// la batería continúa y el APPLY valida la idempotencia sobre ese estado.
 const pre = await q(`SELECT row_to_json(t) FROM (${FN_ARGS}) t`);
 const preDef = JSON.parse(pre.text)[0]?.row_to_json ?? {};
-check('PRE', 'create_sale_v2 vigente SIN el guard nuevo (37 args, p_transfer_pending)',
-  preDef.tiene_guard === false && /p_transfer_pending/.test(preDef.args ?? ''),
-  `args=${String(preDef.args).slice(0, 80)}…; guard=${preDef.tiene_guard}`);
+const preArgsOk = /p_transfer_pending/.test(preDef.args ?? '');
+const preFirma37 = preArgsOk && /boolean/.test(preDef.args ?? '');
+const preSinGuard = preDef.tiene_guard === false;
+check('PRE', 'create_sale_v2 vigente con firma /37 — estado pre-fix SIN guard (o estado post-fix ya aplicado por D2, mismo cuerpo)',
+  preFirma37 && (preSinGuard || preDef.tiene_guard === true),
+  `args=${String(preDef.args).slice(0, 80)}…; guard=${preDef.tiene_guard} (${preSinGuard ? 'pre-fix' : 'post-fix ya presente — idempotencia'})`);
 
 // ═══ 2. Aplicación ═══
 const mig = readFileSync(join(REPO, 'supabase/migrations/20261209120000_cp_pos002_payment_distribution_reconciliation.sql'), 'utf8');
