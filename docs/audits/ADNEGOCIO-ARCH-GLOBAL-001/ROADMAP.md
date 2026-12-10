@@ -59,10 +59,10 @@
 ### ── OLA 3 — CONSOLIDACIÓN DE GATEWAYS (dominio por dominio) ──
 
 #### ARCH-GW-F6 — Retirar las 39 escrituras directas UI→tabla (paquetes por dominio)
-- **Problema:** H-05 — 39 escrituras en 14 archivos bypassan los gateways. Reclasificadas en 6 categorías con evidencia RLS (DIAGNOSTICO §3 H-05): (a) `profiles.plan` — único P1, auto-elevación de suscripción; (b) `ai_api_keys` ×3; (c) financieras `cash_closures`/`tax_configurations`/`products` ×6; (d) mensajería/config ×10; (e) pick3 huérfano ×19; (f) 2 RPC + 2 Storage aparte.
+- **Problema:** H-05 — 39 escrituras en 14 archivos bypassan los gateways. Reclasificadas en 6 categorías con evidencia RLS (DIAGNOSTICO §3 H-05): (a) `profiles.plan` ×1 — auto-elevación VERIFICADA COMO NO EXPLOTABLE el 2026-12-10 (trigger SEC-005 activo: 42501 COSTPRO_GUARD efectivo, dictamen Caso A en `docs/audits/ADNEGOCIO-ARCH-SEC-F1-F2-001/H05-SEC005-VERIFICATION.md`); (b) `ai_api_keys` ×3; (c) financieras `cash_closures`/`tax_configurations`/`products` ×6; (d) mensajería/config ×10; (e) pick3 huérfano ×19; (f) 2 RPC + 2 Storage aparte. H-05 completo reclasificado P1→P2 (deuda funcional/arquitectónica).
 - **Evidencia:** DATA-ACCESS-MAP §2 + DIAGNOSTICO §3 H-05 (reconteo v2 + RLS/grants por tabla).
 - **Empaquetado sugerido (cada sub-PR independiente):**
-  - F6a **Config/Usuarios (P1)**: SettingsView plan (categoría a — la única P1; mover a ruta admin de planes con verificación de autoridad) + taxes/ai_keys → rutas /api/store-config/* con Zod + auditoría. La más sensible.
+  - F6a **Config/Usuarios (P2 — antes P1)**: SettingsView plan (categoría a; trigger SEC-005 contiene la elevación, pero la escritura directa debe migrarse a gateway con verificación de autoridad explícita) + taxes/ai_keys → rutas /api/store-config/* con Zod + auditoría. La más sensible del paquete.
   - F6b **Catálogo**: SalesCatalogView/StoreCatalogView/recalculate-on-price-change → rutas existentes (visibility) + /api/catalog/products bulk.
   - F6c **Mensajería**: telegram/whatsapp ×6 tablas → gateway /api/telegram|whatsapp con store-membership (resuelve también H-08 anon-identity).
   - F6d **Caja**: cash-service → RPC de cierre (o ruta /api/cash-closures con servicio).

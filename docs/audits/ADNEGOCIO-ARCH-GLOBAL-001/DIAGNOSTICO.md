@@ -14,7 +14,7 @@
 **Respuesta fundamentada:** ADNegocio tiene una arquitectura **híbrida en transición avanzada pero incompleta**. El patrón objetivo (una puerta de datos por dominio: ruta API con auth de sesión + validación + servicio/RPC) existe y es el camino dominante — 216 escrituras HTTP del frontend van por gateways `/api/*` (100% de ellas; reconteo v2 reproducible, evidence/reconteo-escrituras-v2.mjs), el 100% de las escrituras offline pasan por `/api/sync/batch` con idempotencia, y 9 dominios ya tienen servicio canónico en `src/server/*`. La tendencia es medible y positiva: el acceso directo UI→Supabase bajó de 438 a 293 puntos (−33%) con PILOT-010. Sin embargo:
 
 1. **7 de 14 dominios** aún no tienen servicio de dominio (finanzas, producción, transferencias, devoluciones, reportes, CxC/CxP-parcial, sync) y su lógica vive en rutas de hasta 775 líneas.
-2. **Persisten 39 escrituras directas UI→tabla** en 14 archivos, reclasificadas en 6 categorías con evidencia RLS/grants por tabla (solo `profiles.plan` — la suscripción — sostiene el nivel P1; las 38 restantes son P2/P3 conforme a su RLS real: ninguna permite escritura cross-tenant).
+2. **Persisten 39 escrituras directas UI→tabla** en 14 archivos, reclasificadas en 6 categorías con evidencia RLS/grants por tabla. **Actualización 2026-12-10 (ARCH-SEC-F1+F2-001, dictamen Caso A):** la escritura de `profiles.plan` quedó verificada como NO explotable (trigger SEC-005 vigente: rechazo efectivo `42501 COSTPRO_GUARD` demostrado en CostproE2E — `docs/audits/ADNEGOCIO-ARCH-SEC-F1-F2-001/H05-SEC005-VERIFICATION.md`); H-05 completo pasa a P2 como deuda funcional/arquitectónica (las 39 tampoco permiten escritura cross-tenant conforme a su RLS real).
 3. **67 de 326 rutas escriben directo a ~40 tablas** (≈51 con service-role): son gateways en nombre, pero no en arquitectura — la autorización vive solo en el handler.
 4. La seguridad del perímetro es alta (RLS 187/187 tablas, auth en 323/326 rutas, 413/413 SD con search_path), pero quedan **2 BOLA de lectura cross-store confirmados** y **1 fuga de aislamiento empírica** (idempotency_registry).
 5. La **BD aislada E2E no es fiel** a producción en 9 funciones de autorización de nómina y 13 funciones contables §11g en drift (10 de cuerpo + 3 solo-E2E) — el sistema de certificación que protege los despliegues tiene un punto ciego.
@@ -44,7 +44,9 @@ En síntesis: la arquitectura está a mitad del camino entre "cada ruta hace lo 
 ### P0 — ninguno confirmado
 No se encontró ninguna vulnerabilidad crítica (RCE, fuga masiva, destrucción de datos). Se verificaron y descartaron falsos positivos con evidencia: la sonda anónima inicial (16/16 tablas HTTP 200) resultó **0 filas** para anon — RLS filtra correctamente; los grants de escritura a anon (60) son residuales pero bloqueados por RLS en todas las tablas probadas.
 
-### P1 — 4 hallazgos
+### P1 — 3 hallazgos
+
+> **Reclasificación 2026-12-10 (ADNEGOCIO-ARCH-SEC-F1+F2-001):** H-05 pasó de P1 a P2 (deuda funcional/arquitectónica) tras verificar que el trigger SEC-005 bloquea efectivamente la elevación de `profiles.plan` (dictamen Caso A con evidencia estructural en producción y efectiva en CostproE2E: `docs/audits/ADNEGOCIO-ARCH-SEC-F1-F2-001/H05-SEC005-VERIFICATION.md`).
 
 **H-01 · BOLA cross-store de lectura en 2 rutas API (verificado por inspección de código de primera mano)**
 `src/app/api/inventory/estructura-costo/route.ts` (storeId de `searchParams` l.27 + `getSupabaseAdminSafe()` l.35 + 5 queries directas sin check de membresía) y `src/app/api/received-services/analysis/route.ts` (storeId del cliente l.19 con fallback insólito `|| session.user.id` + `createClient` service-role inline + RPC `get_product_cost_analysis` SECURITY DEFINER **sin auth-check interno** — migración 20260625000001:172). Cualquier usuario autenticado puede leer estructura de costos, comisiones y variación cambiaria de **cualquier tienda**. Impacto: confidencialidad financiera cross-tenant. Probabilidad: alta (GET trivial).
@@ -56,7 +58,7 @@ Política `idem_reg_service_role_all` = `FOR ALL TO authenticated USING (true) W
 **H-04 · La BD aislada E2E no es fiel a producción en 9 funciones de AUTORIZACIÓN**
 Familia payroll ×7 (`create/update/confirm/account/mark_payroll_paid/void_payroll`, `set_worker_salary_rate`) + `activate_master_product` + `is_party_store_connected`: E2E evalúa el guard laxo `has_store_access_as` (cualquier miembro de tienda) mientras producción exige `can_manage_payroll_as` (privacidad de nómina, migración 20261114180000 §11g). El registro `e2e_infra.e2e_migrations_replay_state` marca esas migraciones como "aplicadas" con sha idéntico al repo, **pero los cuerpos vivos no corresponden** (verificado pg_proc E2E + diff). Consecuencia: la suite E2E valida permisos de nómina contra un contrato MÁS PERMISIVO que el real → falso verde posible en autorización; y el drift es invisible para los gates actuales (security-contract compara prod↔stream, no prod↔E2E). Causa operativa exacta no determinable (los logs del apilador del 2026-11-14 ya no existen) — misión dedicada para reconstruir fidelidad.
 
-**H-05 · 39 escrituras directas UI→tabla sin gateway — reclasificadas en 6 categorías (solo `profiles.plan` sostiene P1)**
+**H-05 · 39 escrituras directas UI→tabla sin gateway — RECLASIFICADO P2 (antes P1) el 2026-12-10: trigger SEC-005 bloquea efectivamente `profiles.plan`; queda como deuda funcional/arquitectónica**
 Reconteo definitivo reproducible: 39 sitios `.from()` con mutación en 14 archivos = 11 componentes + 28 servicios (evidence/reconteo-escrituras-v2.mjs; las 2 RPC de escritura y los 2 uploads Storage se cuentan aparte). Catálogo completo de posiciones en `evidence/informes-subagentes/B-1-data-access.md` §2. Clasificación por impacto real según grants + políticas RLS + simulación read-only por tabla (evidence/h05-rls-grants-probe.json, h05-simulacion-rls.json — cero escrituras a producción):
 
 | Cat. | Descripción | Sitios | Evidencia RLS/grants (producción) | Impacto real | Nivel |
@@ -119,7 +121,7 @@ R-AM-1: H-01 (BOLA ×2 confirmado) · R-AM-2: H-02 (confirmado empírico) · R-A
 | RPC vivas prod | 677 (SD 413; search_path 413/413; estricto sin pg_temp 225) |
 | Políticas RLS | 452 en 170 tablas; 0 tablas sin RLS |
 | Tests | ~90 e2e + ~584 unit/int por dominio en DOMAIN-MATRIX.md |
-| Deuda seguridad | P0:0 · P1:4 · P2:12 · P3:9 · P4:3 |
+| Deuda seguridad | P0:0 · P1:3 · P2:13 · P3:9 · P4:3 (H-05 reclasificado P1→P2 el 2026-12-10, ver H05-SEC005-VERIFICATION.md) |
 | Drift BD prod↔E2E | 23 (19 cuerpo: 10 §11g + 9 H-04; +3 solo-E2E; +1 firma create_sale_v2 /36↔/37) — excluye 5 helpers E2E por diseño; +3 LIVE-vs-stream declaradas |
 | Migraciones §11g pendientes | 5 |
 | Línea base UI Supabase | 438→293 puntos (−33%) |

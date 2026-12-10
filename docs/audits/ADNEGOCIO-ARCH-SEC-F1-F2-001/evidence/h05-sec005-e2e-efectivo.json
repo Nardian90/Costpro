@@ -1,0 +1,93 @@
+{
+  "project": "lguovmvrozxgssupkwpf",
+  "generated": "2026-12-10T12:30:45.747Z",
+  "proposito": "H-05/SEC-005 — prueba EFECTIVA del UPDATE profiles.plan con usuarios reales (BEGIN/ROLLBACK, net-zero)",
+  "usuarios": {
+    "no_admin": {
+      "id": "ba6fbb9d-7f71-42e5-aeee-767ab1b24eaf",
+      "email": "f5-catmaestro-mww6oac0@costpro-e2e.test",
+      "role": "encargado",
+      "plan": "free"
+    },
+    "admin": {
+      "id": "eee572b4-4bfb-4215-a847-befd1060e57d",
+      "email": "cpnav-finanzas-20261125@costpro.test",
+      "role": "admin",
+      "plan": "free"
+    }
+  },
+  "centinela": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "aislada": true
+      }
+    ]
+  },
+  "estado_inicial": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "id": "eee572b4-4bfb-4215-a847-befd1060e57d",
+        "email": "cpnav-finanzas-20261125@costpro.test",
+        "role": "admin",
+        "plan": "free"
+      },
+      {
+        "id": "ba6fbb9d-7f71-42e5-aeee-767ab1b24eaf",
+        "email": "f5-catmaestro-mww6oac0@costpro-e2e.test",
+        "role": "encargado",
+        "plan": "free"
+      }
+    ]
+  },
+  "T1_no_admin_update_plan": {
+    "status": 400,
+    "ok": false,
+    "body": {
+      "message": "Failed to run sql query: ERROR:  42501: COSTPRO_GUARD: el plan y las columnas de privilegio de un perfil solo puede modificarlas un administrador (FASE 24.6-1)\nCONTEXT:  PL/pgSQL function profiles_block_privileged_update() line 20 at RAISE\n"
+    }
+  },
+  "T2_admin_update_plan": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "id": "eee572b4-4bfb-4215-a847-befd1060e57d",
+        "email": "cpnav-finanzas-20261125@costpro.test",
+        "plan": "pro"
+      }
+    ]
+  },
+  "T3_server_ctx_update": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "id": "ba6fbb9d-7f71-42e5-aeee-767ab1b24eaf",
+        "email": "f5-catmaestro-mww6oac0@costpro-e2e.test",
+        "plan": "pro"
+      }
+    ]
+  },
+  "estado_final": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "id": "eee572b4-4bfb-4215-a847-befd1060e57d",
+        "email": "cpnav-finanzas-20261125@costpro.test",
+        "role": "admin",
+        "plan": "free"
+      },
+      {
+        "id": "ba6fbb9d-7f71-42e5-aeee-767ab1b24eaf",
+        "email": "f5-catmaestro-mww6oac0@costpro-e2e.test",
+        "role": "encargado",
+        "plan": "free"
+      }
+    ]
+  }
+}
