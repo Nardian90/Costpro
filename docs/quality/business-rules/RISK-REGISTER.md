@@ -1,6 +1,6 @@
 # REGISTRO DE RIESGOS — COSTPRO 4 (CP-BRA-001)
 
-**Versión:** 2.1 · **Fecha:** 2026-12-08 (ciclo diario: reconciliación + sondas R-10/R-18 + hallazgo R-35) · **Commit base:** main `2bfb3ad8f`
+**Versión:** 2.2 · **Fecha:** 2026-12-10 (ciclo diario: fix R-08 saneado según coordinación PTXXX-001 D2 — reconciliación POS-002) · **Commit base:** main `7c6f3b767`
 **Gestión:** CICLO DIARIO según [RISK-OPERATING-MODEL.md](./RISK-OPERATING-MODEL.md) · Índice machine-readable: [risk-register.json](./risk-register.json) · Escáner: [scripts/quality/risk-scan.mjs](../../../scripts/quality/risk-scan.mjs)
 **Clasificación:** CRÍTICO (dinero/movimientos incorrectos/corrupción de inventario/aislamiento/trazabilidad/operaciones ilegítimas) · ALTO (documentos, saldos, relaciones, reportes; duplicados; reconstrucción manual) · MEDIO (funcional sin impacto directo demostrado) · BAJO (usabilidad/docs/mantenimiento).
 
@@ -14,25 +14,25 @@
 
 **Política v2.0:** los hallazgos AUTO se corrigen diariamente por el agente (rama propia + PR + CI verde; jamás commits directos a `main`). Los HUMAN/HYBRID se dejan con propuesta lista para decisión del propietario. Los riesgos sobre reglas CRÍTICAS certificadas siguen requiriendo misión de remediación independiente (política v1 §remediación, vigente). Probabilidad histórica: A=alta, M=media, B=baja.
 
-## ESTADO VIVO (2026-12-08)
+## ESTADO VIVO (2026-12-10)
 
 | Métrica | Valor |
 |---|---|
 | Verificados (cerrados con evidencia) | **13** — R-01..R-06, R-10, R-11, R-14, R-15, R-18, R-25, R-26 |
-| Abiertos | **22** — 16 ALTO · 4 MEDIO · 2 BAJO |
+| Abiertos | **21** — 15 ALTO · 4 MEDIO · 2 BAJO |
+| En revisión (PR abierto, fusión §6 pendiente) | **1** — R-08 |
 | Solucionados (PR fusionado; aplicación §11g pendiente) | **1** — R-07 |
-| Abiertos por clase | AUTO 18 · HYBRID 3 (R-19, R-35, R-36) · HUMAN 2 (R-13, R-28) |
+| Abiertos por clase | AUTO 16 · HYBRID 3 (R-19, R-35, R-36) · HUMAN 2 (R-13, R-28) |
 | Aceptados (política, no defecto) | 1 — R-31 |
 
-**Últimos movimientos (2026-12-08):** ciclo diario tras 8 días sin correr (el sandbox se recicló; el ciclo se reanudó desde el worklog). Reconciliación con evidencia: **R-10 → VERIFIED** (el PR #1742 ya incluía la puerta server-side de identidad del pagador — el registro v2.0 la atribuía solo a la capa UI) y **R-18 → VERIFIED** (PILOT-007 retiró el upsert directo de variantes en cliente — PR #1798). Sondas de regresión R-10/R-18 añadidas al escáner. **Hallazgo nuevo en R-35:** patrón de credencial Google (AIzaSy…) en el nombre de una rama remota residual y capturado en un expediente commiteado. **R-07:** evidencia reconciliada (el anchor 20260124 quedó obsoleto; gap restante = normalización de grafías). **R-36:** 404 re-verificado hoy; propuesta decision-ready publicada. **R-07 → SOLVED** (fix del día en PR separado: identidad canónica de factura con clave normalizada IMMUTABLE + índice único fail-closed; VERIFIED tras aplicación §11g). Ver §GOBERNANZA.
+**Últimos movimientos (2026-12-10):** continuidad del ciclo 2026-12-09 (reanudado desde el worklog: main avanzó a `7c6f3b767` con PTXXX-001 F1-F3 y el cierre #1812; 1 PR abierto ajeno al ciclo, #1813). **R-08 (POS-002) sigue IN_REVIEW — fix saneado según el hallazgo D2 del expediente PTXXX-001:** la re-emisión de `create_sale_v2` ahora parte del CUERPO SANEADO (0 cláusulas custom de SQLSTATE; parity byte a byte con el hotfix `evidence/e2e-hotfix-create_sale_v2.sql`; guard CI permanente 23/23 local) + bloque §13.8 que reconcilia server-side Σ(filas por línea) por (método, moneda) contra Σ(componentes), fail-closed `ERR_PAYMENT_DISTRIBUTION_MISMATCH` antes de cualquier escritura; alcance conservador sin falsos positivos demostrados sobre los flujos canónicos (vuelto, incidencias, transferencia pendiente, canal legacy sin filas). Validación de hoy: simulación semántica 9/9, guard test 23/23, batería RPC en la BD aislada CostproE2E re-ejecutada 10/10 (T2/T3 rechazan con `P0001` estándar — sin 502) y manifiesto replay 257 con `--check` MATCH. **NO fusionado por el agente:** el diff re-emite `create_sale_v2`, superficie de POS-001 (CRÍTICA certificada) — §6 fila 3 exige misión de remediación independiente y autorización del propietario; PR decision-ready. Sonda R-08 en el escáner (12 sondas). Reconciliación sin cambios de estado: nada en IN_REVIEW heredado; R-07 sigue SOLVED (la migración `20261208120000` NO fue aplicada en producción).
 
-## ABIERTOS — ALTO (16)
+## ABIERTOS — ALTO (15)
 
 | ID | Regla | Hallazgo | Evidencia | Clase | Verificación | Prioridad |
 |---|---|---|---|---|---|---|
 | R-36 | OPS-002 | Rama `main` SIN branch protection real (la API responde 404 «Branch not protected»); el SOP lo prohibe por disciplina, no por enforcement. **2026-12-08:** propuesta decision-ready publicada | `GET /repos/.../branches/main/protection` = 404 re-verificado 2026-12-08; [R-36-BRANCH-PROTECTION-PROPOSAL.md](./R-36-BRANCH-PROTECTION-PROPOSAL.md) | HYBRID | `risk-scan.mjs --probe R-36` (remota con `REMOTE_CHECK=1`) | **P1** |
-| R-35 | SEC-004 | Credenciales de larga vida (PAT, service_role, access token) sin calendario de rotación ni revocación de emergencia documentada. **Hallazgo 2026-12-08:** patrón de clave API Google (AIzaSy…) en el NOMBRE de una rama remota residual (2026-03-09) y capturado en `audit-evidence/20260911-rem-po-1-recovery/raws/03-remote-refs.txt:3`; la clave NO está en código | expediente commiteado `0b7e726fc` (2026-09-11); sonda con patrón AIzaSy añadida hoy | HYBRID | `risk-scan.mjs --probe R-35` (CERO secretos versionados; hoy señala el expediente) | P2 |
-| R-08 | POS-002 | Σ payment_distributions por línea sin reconciliación server-side contra total/componentes | `20261125120000:435-459,787-793` | AUTO | sin sonda v1 | P2 |
+| R-35 | SEC-004 | Credenciales de larga vida (PAT, service_role, access token) sin calendario de rotación ni revocación de emergencia documentada. **Hallazgo 2026-12-08:** patrón de clave API Google (AIzaSy…) en el NOMBRE de una rama remota residual (2026-03-09) y capturado en `audit-evidence/20260911-rem-po-1-recovery/raws/03-remote-refs.txt:3`; la clave NO está en código | expediente commiteado `0b7e726fc` (2026-09-11); sonda con patrón AIzaSy (2026-12-08) | HYBRID | `risk-scan.mjs --probe R-35` (CERO secretos versionados; señala el expediente) | P2 |
 | R-09 | POS-003 | Referencia de transferencia no exigida server-side en `p_payment_components` (ledger) | `20261125120000:1138,1159-1169` vs `:453-457` | AUTO | sin sonda v1 | P2 |
 | R-16 | PRO-002 | Clientes duplicables (sin UNIQUE name/CI; alta sin dedup). Verificado 2026-11-30: `customers/route.ts` sin lógica de dedup | `20260726000002:26-28`; `customers/route.ts:57-75` | AUTO | `risk-scan.mjs --probe R-16` | P2 |
 | R-19 | CAT-005 | Precios editables por cualquier rol de tienda (clerk incluido). Verificado 2026-11-30: la policy `products_tenant_update` permite a cualquier miembro de tienda; el patrón R-06 es replicable | `20260827000005:128`; consolidación 20261022000001 sin filtro de rol | HYBRID | `risk-scan.mjs --probe R-19` | P2 |
@@ -46,6 +46,14 @@
 | R-24 | INV-004/INV-006 | Reserva de transferencia expira a 24 h con doc PENDIENTE → sobreventa y confirmación atascada | `20260802000002` | AUTO | sin sonda v1 | P3 |
 | R-34 | SYS-001 | 4 tablas sin ENABLE RLS: `roles`, `tax_configurations`, `bulk_confirmation_tokens`, `idempotency_keys`. Verificado 2026-11-30 en migraciones | inventario 1-A §3 | AUTO | `risk-scan.mjs --probe R-34` | P3 |
 | R-28 | SYS-006 | Esquema base fuera de migraciones (products/stores/profiles/transactions/suppliers...) + drift prod documentado | `audit-evidence/T0-DERIVA` | HUMAN | decisión del propietario: snapshot canónico versionado | P4 |
+
+## EN REVISIÓN — PR abierto, fusión §6 pendiente (1)
+
+| ID | Regla | Hallazgo (resumen) | Fix en PR | Fecha | Evidencia | Prioridad |
+|---|---|---|---|---|---|---|---|
+| R-08 | POS-002 | Σ payment_distributions por línea sin reconciliación server-side contra componentes (`20261125120000:435-459,787-793` — la estructura por línea ya se validaba, pero Σ(filas)↔Σ(componentes) jamás se cruzó server-side; datos por línea falsos sin detección automática) | `20261209120000_cp_pos002_payment_distribution_reconciliation.sql`: re-emisión de `create_sale_v2` (37 args vigentes) desde el CUERPO SANEADO PTXXX-001 (0 cláusulas custom de SQLSTATE; parity con el hotfix `e2e-hotfix-create_sale_v2.sql`; guard CI 23/23) + bloque §13.8 — Σ(filas) por (método, moneda) DEBE reconciliar con Σ(componentes) ±0.01, fail-closed `ERR_PAYMENT_DISTRIBUTION_MISMATCH` ANTES de cualquier escritura; alcance conservador: solo canal de componentes con carrito completo de filas (vuelto, incidencias, transferencia pendiente y canal legacy sin filas quedan EXACTOS a hoy) | 2026-12-09/10 | simulación semántica 9/9 (`scripts/r08/validate-r08-reconciliation.mjs`) · guard CI 23/23 local (`src/__tests__/migrations/ptxxx-001-saneamiento-migration.test.ts`) · batería RPC en BD aislada CostproE2E 10/10 re-ejecutada 2026-12-10 con ROLLBACK y cero residuos, T2/T3 con `P0001` estándar sin 502 (`scripts/r08/e2e-validate-r08.mjs`) · manifiesto replay 257 `--check` MATCH · sonda R-08 en el escáner · PR #1814 del ciclo 2026-12-09/10 | P2 |
+
+**Nota §6 (por qué el agente NO fusiona):** el diff re-emite `create_sale_v2` — la superficie de POS-001 (CRÍTICA certificada, cumplimiento CUMPLE). Aunque el cambio es estrictamente aditivo (un guard nuevo; ningún camino certificado alterado) y la batería en aislada demuestra que los flujos canónicos pasan intactos, §6 fila 3 del modelo operativo reserva TODO cambio sobre reglas CRÍTICAS certificadas a una misión de remediación independiente con autorización del propietario. El PR queda decision-ready: fusionar = «sí/no» del propietario. Tras el merge: SOLVED; VERIFIED tras aplicación §11g en producción (canal gobernado).
 
 ## ABIERTOS — MEDIO (4)
 
@@ -95,6 +103,26 @@ Todos los críticos originales están cerrados. La cadena principal venta→pago
 | R-26 | FIN-002/FIN-011 | Pre-check de `register_supplier_payment_batch` no neteaba contra-filas reversal | Cambio quirúrgico del único SUM con el CASE del motor single (20261127120000); §11g aplicado (body_hash 9ab5db94) | 2026-11-27 | PRs #1729/#1730 · R25-R26-REMEDIATION.md §2 |
 | R-03 | FIN-013 | Pagos a OT vía loop no atómico sin asiento ni saldo | Rama OT del trigger + `register_ot_payment_batch` atómico por orden (20261127140000); batería 17/17; reversión de pagos OT excluida por decisión vigente | 2026-11-27 | PR #1732 · CP-BRA-FINAL-COMPLIANCE-CLOSURE-001 |
 
+## GOBERNANZA — ciclo diario 2026-12-10 (continuidad v2.2)
+
+Contexto: main avanzó de `7152ffcff` a `7c6f3b767` entre sesiones (PTXXX-001 F1-F3 + cierre ADNEGOCIO-ARCH-GLOBAL-001 #1812, ambos por otra misión). El escáner arrancó verde (esquema + consistencia + 11 sondas); sin IN_REVIEW heredado; 1 PR abierto ajeno al ciclo (#1813, H-03 — no se toca).
+
+1. **Coordinación PTXXX-001 (hallazgo D2) aplicada:** el expediente `ADNEGOCIO-PTXXX-POSTGREST-REMEDIATION` documentó que la rama WIP R-08 re-emitía `create_sale_v2` conservando 5 cláusulas custom de SQLSTATE (bloqueadas por el guard CI permanente desde el 2026-12-09) y había sido aplicada out-of-band a la aislada. La rama se fusionó con main (`0a1f489d5`) y la migración se **saneó**: cuerpo byte a byte con el hotfix `evidence/e2e-hotfix-create_sale_v2.sql` (parity verificada por script — 1240 líneas, 0 cláusulas, mensajes `ERR_*` conservados, guard §13.8 intacto).
+2. **Validación 2026-12-10:** guard CI `ptxxx-001-saneamiento-migration.test.ts` 23/23 local; simulación semántica §13.8 9/9; manifiesto replay regenerado — 257 incluidos, digest `7f83adcd12e357bf…`, `--check` MATCH; batería RPC en la BD AISLADA re-ejecutada con el cuerpo saneado 10/10 (validador actualizado para tolerar el estado post-fix ya aplicado por D2 y ser re-ejecutable): APPLY idempotente, ACL espejo correcta, T1 canónica éxito, T2 falsificada y T3 divergencia rechazadas con **`P0001` estándar (sin 502)**, T4 legacy sin regresión, T5 re-aplicación idempotente, higiene con ROLLBACK (cero residuos).
+3. **Deriva productiva documentada:** en producción vive la firma /36 de `create_sale_v2` (CxC `20261201130000` pendiente de su propia compuerta §11g; drift declarado en `ci-gate-allowlist.json`). La migración R-08 solo aplica tras que esa base entre por canal gobernado — el PR lo declara en notas de aplicación.
+4. **Fusión NO aplicada (§6 fila 3, re-verificado hoy):** POS-001 es CRÍTICA y quedó CERTIFICADA con `create_sale_v2` sin cambios (CERTIFICATION-FINAL.md, fila 8); POS-002 es CRÍTICA en el manifiesto. El PR del fix queda decision-ready para el «sí/no» del propietario; el PR de bookkeeping (este registro + sonda) sí se fusiona según §6 fila 1.
+5. **Escáner:** 12 sondas (se añadió R-08 en el ciclo 12-09). En main (sin la migración del fix) la sonda R-08 señala riesgo abierto — consistente con IN_REVIEW; tras el merge del propietario señalará cerrado.
+
+## GOBERNANZA — ciclo diario 2026-12-09 (v2.1 → v2.2)
+
+Contexto: sandbox reciclado entre ciclos; el día se reanudó desde el worklog (protocolo 11a/11f) sobre main `7152ffcff` (PILOT-010 fusionado por otra misión el 2026-12-09 con aplicación productiva §11g de `20261209000000` — ledger fila 97). Escáner verde al inicio (esquema + consistencia MD↔JSON + 11 sondas). 0 PRs abiertos heredados; #1806/#1807 del ciclo anterior verificados fusionados (`9760e72d8`/`a1b024657`).
+
+1. **Riesgo principal del día:** R-08 (POS-002, ALTO P2, AUTO, OPEN — primero por severidad/prioridad/FIFO entre R-08/R-09/R-16/R-21/R-33, todos anclados en 2026-11-30; coincidía con el plan dejado el 2026-12-08). Diagnóstico: la estructura de `items[].payments` ya se valida fail-closed (ERR_ITEM_PAYMENTS_INVALID), pero Σ(filas)↔Σ(componentes) nunca se cruzó server-side — el cliente canónico deriva los componentes de las MISMAS filas (`buildPaymentComponents`), así que toda divergencia solo puede venir de un payload incoherente.
+2. **Fix (PR del ciclo, rama `fix/risk-08-20261209`):** migración `20261209120000` con re-emisión verbatim de `create_sale_v2` (37 args vigentes desde `20261201130000`) + bloque §13.8 (reconciliación fail-closed antes de cualquier escritura, alcance conservador con cero falsos positivos sobre los flujos canónicos: vuelto/settlement, MISIÓN-FLEX, transferencia pendiente CxC y canal legacy sin filas se verificaron uno a uno contra el código del hook y del cliente). Diff contra la fuente limitado a cabecera, DROP (37 args), DECLARE y §13.8 — verbatim confirmado por diff estructural.
+3. **Validación:** simulación semántica del bloque 9/9 (`scripts/r08/validate-r08-reconciliation.mjs`) y batería RPC real contra la BD AISLADA CostproE2E 10/10 (`scripts/r08/e2e-validate-r08.mjs`): PRE sin guard → APPLY → POST con guard + firma intacta + ACL espejo → T1 canónica éxito · T2 falsificada rechazada · T3 divergencia USD por grupo rechazada · T4 legacy éxito · T5 re-aplicación idempotente — todo con claims simulados y BEGIN…ROLLBACK (higiene verificada: 0 ventas QA, 0 claves r08-*, 0 tasas residuales). Manifiesto replay regenerado (--check MATCH, 254 incluidos).
+4. **Fusión NO aplicada (§6 fila 3):** el diff re-emite `create_sale_v2`, superficie de POS-001 (CRÍTICA certificada). El cambio es aditivo y la batería en aislada demuestra que no rompe nada canónico, pero la política v1 vigente reserva los cambios sobre reglas críticas certificadas a misión independiente con autorización del propietario. PR abierto decision-ready; R-08 → IN_REVIEW con sonda de regresión en el escáner (vigila el guard en la ÚLTIMA re-emisión de la función). Estados: 13 VERIFIED · 1 IN_REVIEW (R-08) · 1 SOLVED (R-07, §11g pendiente) · 21 OPEN · 1 ACCEPTED.
+5. **Reconciliación sin cambio de estado:** R-07 sigue SOLVED — verificado que la migración `20261208120000` NO fue aplicada en producción (el expediente PILOT-010 la menciona solo como «no la modifica»; el ledger §11g de esa misión aplicó `20261209000000`). Su aplicación §11g sigue pendiente de canal gobernado o misión dedicada.
+
 ## GOBERNANZA — ciclo diario 2026-12-08 (v2.0 → v2.1)
 
 Contexto: el ciclo no corrió entre el 01 y el 07/12 (el sandbox se recicló y el cron encontró el entorno vacío); hoy se reanudó desde el worklog (protocolo 11a/11f) sobre main `2bfb3ad8f`, con el escáner verde (esquema + consistencia MD↔JSON). Entre ambas fechas main absorbió PILOT-001..008, B-8 y varios gateways — por eso la reconciliación de hoy es amplia.
@@ -122,8 +150,8 @@ Método (todo reproducible): API de GitHub (PRs fusionados, protección de rama)
 
 ## Distribución y lectura
 
-- **ABIERTOS: 22** (16 ALTO · 4 MEDIO · 2 BAJO) + 1 SOLVED (§11g pendiente) + 13 VERIFIED + 1 ACCEPTED = 37 riesgos registrados.
+- **ABIERTOS: 21** (15 ALTO · 4 MEDIO · 2 BAJO) + 1 IN_REVIEW (R-08, PR decision-ready) + 1 SOLVED (§11g pendiente) + 13 VERIFIED + 1 ACCEPTED = 37 riesgos registrados.
 - Los 7 críticos originales están VERIFICADOS; 16/16 reglas críticas certificadas (CP-BRA-R06-FINAL-CERTIFICATION-001).
 - Patrón dominante histórico (4/7 críticos): writer nuevo o re-emisión que no reemitió todas las rutas de una regla ya existente → respaldo del requisito §7 del estándar.
-- Prioridad inmediata: R-36 (P1, propuesta decision-ready lista) y los AUTO P2 restantes (R-08, R-09, R-16, R-21, R-33) para el ciclo diario.
+- Prioridad inmediata: **fusión de R-08 (sí/no del propietario — PR decision-ready con batería en aislada 10/10)**, luego R-36 (P1, propuesta decision-ready lista) y los AUTO P2 restantes (R-09, R-16, R-21, R-33) para el ciclo diario. R-07 espera aplicación §11g en producción.
 - El índice machine-readable (`risk-register.json`) es la fuente para el agente; este MD es la vista humana. `risk-scan.mjs` valida que ambas vistas estén siempre sincronizadas.

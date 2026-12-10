@@ -80,6 +80,30 @@ const probes = {
     } catch { /* ignore */ }
     return { open: !(identity && immutable), note: `identidad canónica de factura: índice normalizado=${identity}; función IMMUTABLE=${immutable} (ambas true = riesgo cerrado)` };
   },
+  "R-08": () => {
+    // IN_REVIEW 2026-12-09 (reconciliación POS-002 en create_sale_v2 §13.8).
+    // Regresión = una re-emisión POSTERIOR de create_sale_v2 pierde el guard
+    // ERR_PAYMENT_DISTRIBUTION_MISMATCH, o la migración del fix desaparece.
+    // Conservadora: mira la ÚLTIMA re-emisión por nombre de archivo (una
+    // re-emisión futura sin el guard debe fallar aunque el fix antiguo
+    // siga en el historial).
+    const dir = path.join(REPO, "supabase/migrations");
+    let latest = null, guard = false;
+    try {
+      const files = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
+      for (const f of files) {
+        const c = read(path.join(dir, f));
+        if (!c) continue;
+        if (/CREATE\s+OR\s+REPLACE\s+FUNCTION\s+(public\.)?create_sale_v2\b/i.test(c)) {
+          latest = f;
+          guard = /ERR_PAYMENT_DISTRIBUTION_MISMATCH/.test(c);
+        }
+      }
+    } catch { /* ignore */ }
+    const migration = exists(path.join(dir, "20261209120000_cp_pos002_payment_distribution_reconciliation.sql"));
+    const ok = guard && migration;
+    return { open: !ok, note: `reconciliación POS-002 (filas↔componentes): última re-emisión de create_sale_v2=${latest ?? "ninguna"}; guard ERR_PAYMENT_DISTRIBUTION_MISMATCH en ella=${guard}; migración del fix presente=${migration} (todas true = riesgo cerrado)` };
+  },
   "R-30": () => {
     const vit = read(path.join(REPO, "vitest.config.ts")) ?? "";
     const doc = read(path.join(REPO, "docs/branch-protection.md")) ?? "";
