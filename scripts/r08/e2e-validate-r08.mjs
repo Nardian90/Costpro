@@ -5,7 +5,9 @@
  * BD AISLADA CostproE2E (ref fijado por guard; producción PROHIBIDA).
  *
  * Fases:
- *   0. Guard fail-closed: el ref objetivo DEBE ser E2E_ALLOWED_REMOTE_REF.
+ *   0. Guard canónico de aislamiento E2E (assert-isolated-db): identidad exacta
+ *      contra E2E_ALLOWED_REMOTE_REF + centinela de la base aislada; producción
+ *      PROHIBIDA.
  *   1. PRE (read-only): create_sale_v2 vigente con firma /37 — SIN el guard
  *      (estado pre-fix) o CON él (estado post-fix ya aplicado por D2; mismo
  *      cuerpo, valida idempotencia).
@@ -23,17 +25,22 @@
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+// Guard canónico de aislamiento E2E (CP-INFRA-011, espejo CJS — CP-INFRA-019-FOLLOWUP):
+// identidad EXACTA contra E2E_ALLOWED_REMOTE_REF, rechazo inmediato del ref de
+// producción SIN conectar, y centinela public.e2e_is_isolated_db() === true.
+import { assertIsolatedDb } from '../../e2e/fixtures/assert-isolated-db.cjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO = join(__dirname, '..', '..');
 
 const REF = process.env.E2E_SUPABASE_URL?.match(/https:\/\/([a-z0-9]+)\.supabase\.co/)?.[1] ?? '';
-const ALLOWED = process.env.E2E_ALLOWED_REMOTE_REF ?? '';
 const TOKEN = process.env.SUPABASE_ACCESS_TOKEN ?? '';
 const KEY = process.env.E2E_SUPABASE_SERVICE_ROLE_KEY ?? '';
 if (!REF || !KEY) { console.error('FALLO: E2E_SUPABASE_URL / E2E_SUPABASE_SERVICE_ROLE_KEY requeridas.'); process.exit(2); }
-if (REF !== ALLOWED) { console.error(`FALLO GUARD: ref ${REF} != E2E_ALLOWED_REMOTE_REF ${ALLOWED} — abortar (producción prohibida).`); process.exit(2); }
 if (!TOKEN) { console.error('FALLO: SUPABASE_ACCESS_TOKEN requerido (Management API).'); process.exit(2); }
+// Guard canónico fail-closed (declara este script como isolationProtected en
+// scripts/lib/writers.manifest.json — gate CHECK-WRITERS de CI).
+await assertIsolatedDb();
 
 const STORE = '11111111-aaaa-4bbb-8ccc-00000000e2e1';
 const SELLER = '18a4b522-bb9e-46dd-8e5d-e33e19fbb3a8'; // admin de la tienda (fixture E2E)
