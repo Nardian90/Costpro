@@ -1,0 +1,815 @@
+{
+  "project": "wthkddeleylijmonclxg",
+  "generated": "2026-12-09T16:53:12.319Z",
+  "metricas": {},
+  "detalle": {
+    "funciones": [
+      {
+        "total": 677,
+        "security_definer": 413
+      }
+    ],
+    "sd_sin_searchpath": [
+      {
+        "proname": "activate_master_party",
+        "args": "p_party_id uuid, p_store_id uuid, p_user_id uuid"
+      },
+      {
+        "proname": "add_reception_items",
+        "args": "p_receipt_id uuid, p_items jsonb, p_user_id uuid"
+      },
+      {
+        "proname": "adjust_sale_payment",
+        "args": "p_transaction_id uuid, p_user_id uuid, p_payment_method text, p_cash_amount numeric, p_transfer_amount numeric, p_zelle_amount numeric, p_sale_currency text, p_sale_exchange_rate numeric, p_items_price_adjustments jsonb, p_discount_type text, p_discount_value numeric, p_reason text"
+      },
+      {
+        "proname": "adjust_total_amount",
+        "args": "p_transaction_id uuid, p_new_total numeric, p_reason text"
+      },
+      {
+        "proname": "audit_commission_payments_changes",
+        "args": ""
+      },
+      {
+        "proname": "audit_fiscal_closings_changes",
+        "args": ""
+      },
+      {
+        "proname": "audit_payment_transactions_changes",
+        "args": ""
+      },
+      {
+        "proname": "audit_role_changes",
+        "args": ""
+      },
+      {
+        "proname": "auto_kardex_on_stock_movement",
+        "args": ""
+      },
+      {
+        "proname": "bulk_assign_memberships",
+        "args": "p_user_id uuid, p_assignments jsonb, p_actor_id uuid"
+      },
+      {
+        "proname": "calculate_receipt_total_cup",
+        "args": "p_receipt_id uuid"
+      },
+      {
+        "proname": "calculate_service_distribution",
+        "args": "p_service_id uuid"
+      },
+      {
+        "proname": "can_create_reception",
+        "args": "p_user_id uuid, p_store_id uuid"
+      },
+      {
+        "proname": "can_manage_payroll_as",
+        "args": "p_user_id uuid, p_store_id uuid"
+      },
+      {
+        "proname": "can_manage_reception",
+        "args": "p_actor uuid, p_creator uuid, p_store_id uuid"
+      },
+      {
+        "proname": "can_manage_store_as",
+        "args": "p_user_id uuid, p_store_id uuid"
+      },
+      {
+        "proname": "can_read_master_parties",
+        "args": "p_tenant_id uuid"
+      },
+      {
+        "proname": "can_read_payroll_store",
+        "args": "p_store_id uuid"
+      },
+      {
+        "proname": "cancel_reception",
+        "args": "p_reception_id uuid"
+      },
+      {
+        "proname": "cancel_transfer",
+        "args": "p_transfer_id uuid, p_reason text, p_user_id uuid"
+      },
+      {
+        "proname": "check_data_integrity",
+        "args": ""
+      },
+      {
+        "proname": "check_tenant_store_quota",
+        "args": "p_tenant_id uuid, p_plan plan_t"
+      },
+      {
+        "proname": "close_fiscal_period",
+        "args": "p_store_id uuid, p_year integer, p_month integer, p_user_id uuid"
+      },
+      {
+        "proname": "confirm_transfer",
+        "args": "p_transfer_id uuid, p_user_id uuid, p_operation_date timestamp with time zone"
+      },
+      {
+        "proname": "connect_party_catalog",
+        "args": "p_store_id uuid, p_user_id uuid"
+      },
+      {
+        "proname": "consolidate_local_party",
+        "args": "p_kind text, p_local_id uuid, p_mode text, p_master_party_id uuid, p_user_id uuid"
+      },
+      {
+        "proname": "cp_fin004_normalize_enervida_payments",
+        "args": "p_store_id uuid, p_exterior_sales uuid[], p_actor uuid"
+      },
+      {
+        "proname": "create_cash_flow_document",
+        "args": "p_store_id uuid, p_doc_type text, p_concept text, p_amount numeric, p_currency text, p_exchange_rate numeric, p_operation_date timestamp with time zone, p_counterparty text, p_justification text, p_notes text, p_related_document_id uuid, p_idempotency_key text, p_user_id uuid"
+      },
+      {
+        "proname": "create_devolution_v2",
+        "args": "p_store_id uuid, p_items jsonb, p_reason text, p_user_id uuid, p_original_transaction_id uuid, p_payment_method text, p_customer_id uuid, p_customer_name text, p_notes text, p_idempotency_key text, p_operation_date timestamp with time zone, p_refund_currency text"
+      },
+      {
+        "proname": "create_master_party",
+        "args": "p_store_id uuid, p_code text, p_name text, p_address text, p_phone text, p_email text, p_tax_id text, p_party_type text, p_is_client boolean, p_is_supplier boolean, p_notes text, p_ci text, p_user_id uuid"
+      },
+      {
+        "proname": "create_sale_v2",
+        "args": "p_store_id uuid, p_seller_id uuid, p_items jsonb, p_payment_method text, p_discount_type text, p_discount_value numeric, p_applied_taxes jsonb, p_tax_amount numeric, p_total_amount numeric, p_subtotal numeric, p_cash_amount numeric, p_transfer_amount numeric, p_zelle_amount numeric, p_sale_currency text, p_sale_exchange_rate numeric, p_customer_id uuid, p_customer_name text, p_supervisor_user_id uuid, p_idempotency_key text, p_operation_date timestamp with time zone, p_user_id uuid, p_supervisor_token_jti text, p_supervisor_scope jsonb, p_discount_reason text, p_notes text, p_payment_incidents jsonb, p_cash_received_cup numeric, p_cash_received_usd numeric, p_change_given_cup numeric, p_change_given_usd numeric, p_change_currency text, p_payment_components jsonb, p_customer_code text, p_customer_address text, p_customer_ci text, p_customer_phone text"
+      },
+      {
+        "proname": "create_supplier_local",
+        "args": "p_store_id uuid, p_name text, p_tax_id text, p_phone text, p_email text, p_address text, p_notes text, p_confirm_duplicate boolean, p_duplicate_reason text, p_user_id uuid"
+      },
+      {
+        "proname": "create_transfer",
+        "args": "p_origin_store_id uuid, p_destination_store_id uuid, p_items jsonb, p_notes text, p_transaction_id uuid, p_operation_date timestamp with time zone, p_user_id uuid"
+      },
+      {
+        "proname": "delete_master_party",
+        "args": "p_party_id uuid, p_origin_store_id uuid, p_user_id uuid"
+      },
+      {
+        "proname": "detect_orphan_users",
+        "args": ""
+      },
+      {
+        "proname": "disconnect_party_catalog",
+        "args": "p_store_id uuid, p_reason text, p_user_id uuid"
+      },
+      {
+        "proname": "duplicate_inventory_adjustment_v2",
+        "args": "p_original_id uuid, p_user_id uuid"
+      },
+      {
+        "proname": "enforce_ledger_append_only",
+        "args": ""
+      },
+      {
+        "proname": "ensure_fin_initialization",
+        "args": "p_store_id uuid, p_actor uuid"
+      },
+      {
+        "proname": "ensure_product_barcode",
+        "args": ""
+      },
+      {
+        "proname": "fin_activate_rule_version",
+        "args": "p_rule_version_id uuid, p_user_id uuid"
+      },
+      {
+        "proname": "fin_apply_opening_balance",
+        "args": "p_id uuid, p_user_id uuid"
+      },
+      {
+        "proname": "fin_apply_templates",
+        "args": "p_templates jsonb, p_event text, p_metrics jsonb"
+      },
+      {
+        "proname": "fin_backfill",
+        "args": "p_store_id uuid, p_from date, p_to date, p_dry_run boolean, p_user_id uuid"
+      },
+      {
+        "proname": "fin_compute_metrics",
+        "args": "p_doctype text, p_document_id uuid, p_event text, p_payment_ref uuid"
+      },
+      {
+        "proname": "fin_coverage_report",
+        "args": "p_store_id uuid, p_from date, p_to date"
+      },
+      {
+        "proname": "fin_deactivate_rule_version",
+        "args": "p_rule_version_id uuid, p_user_id uuid"
+      },
+      {
+        "proname": "fin_entry_reversal_residual",
+        "args": "p_entry_id uuid"
+      },
+      {
+        "proname": "fin_eval_condition",
+        "args": "p_cond jsonb, p_metrics jsonb"
+      },
+      {
+        "proname": "fin_generation_activate",
+        "args": "p_store_id uuid, p_generation_id uuid, p_user_id uuid"
+      }
+    ],
+    "rls": [
+      {
+        "con_rls": 187,
+        "sin_rls": 0
+      }
+    ],
+    "tablas_sin_rls": [],
+    "politicas": [
+      {
+        "total": 452,
+        "tablas_con_politica": 170
+      }
+    ],
+    "politicas_permisivas": [
+      {
+        "tablename": "audit_events",
+        "policyname": "Deny modifications to audit_events",
+        "cmd": "ALL",
+        "roles": "{public}",
+        "qual": "true",
+        "with_check": "false"
+      },
+      {
+        "tablename": "audit_events",
+        "policyname": "audit_events_tenant_select",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN (tenant_id = current_user_tenant_id())\n    ELSE false\nEND",
+        "with_check": null
+      },
+      {
+        "tablename": "audit_logs",
+        "policyname": "cta_family_audit_logs_select",
+        "cmd": "SELECT",
+        "roles": "{costpro_transaction_adjuster}",
+        "qual": "true",
+        "with_check": null
+      },
+      {
+        "tablename": "backup_table_registry",
+        "policyname": "registry_read_authenticated",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "true",
+        "with_check": null
+      },
+      {
+        "tablename": "bulk_ops_log",
+        "policyname": "bulk_ops_log_tenant_select",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN (tenant_id = current_user_tenant_id())\n    ELSE is_admin()\nEND",
+        "with_check": null
+      },
+      {
+        "tablename": "categories",
+        "policyname": "Categories unified",
+        "cmd": "ALL",
+        "roles": "{authenticated}",
+        "qual": "\nCASE\n    WHEN (( SELECT get_my_role() AS get_my_role) = ANY (ARRAY['admin'::text, 'manager'::text, 'warehouse'::text])) THEN true\n    ELSE false\nEND",
+        "with_check": "\nCASE\n    WHEN (( SELECT get_my_role() AS get_my_role) = ANY (ARRAY['admin'::text, 'manager'::text, 'warehouse'::text])) THEN true\n    ELSE false\nEND"
+      },
+      {
+        "tablename": "commission_payments",
+        "policyname": "commission_payments_tenant_select",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = current_user_tenant_id()) AND (is_admin() OR (store_id = ANY (current_user_store_ids()))))\n    ELSE (is_admin() OR (store_id = ANY (current_user_store_ids())))\nEND",
+        "with_check": null
+      },
+      {
+        "tablename": "commission_payments",
+        "policyname": "commission_payments_service_role_all",
+        "cmd": "ALL",
+        "roles": "{service_role}",
+        "qual": "true",
+        "with_check": "true"
+      },
+      {
+        "tablename": "commission_rule_products",
+        "policyname": "commission_rule_products_service_role_all",
+        "cmd": "ALL",
+        "roles": "{service_role}",
+        "qual": "true",
+        "with_check": "true"
+      },
+      {
+        "tablename": "commission_rule_versions",
+        "policyname": "commission_rule_versions_service_role_all",
+        "cmd": "ALL",
+        "roles": "{service_role}",
+        "qual": "true",
+        "with_check": "true"
+      },
+      {
+        "tablename": "commission_rules",
+        "policyname": "commission_rules_tenant_select",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = current_user_tenant_id()) AND (is_admin() OR (store_id = ANY (current_user_store_ids()))))\n    ELSE (is_admin() OR (store_id = ANY (current_user_store_ids())))\nEND",
+        "with_check": null
+      },
+      {
+        "tablename": "commission_rules",
+        "policyname": "commission_rules_service_role_all",
+        "cmd": "ALL",
+        "roles": "{service_role}",
+        "qual": "true",
+        "with_check": "true"
+      },
+      {
+        "tablename": "exchange_rates",
+        "policyname": "exchange_rates_update",
+        "cmd": "UPDATE",
+        "roles": "{service_role}",
+        "qual": "true",
+        "with_check": null
+      },
+      {
+        "tablename": "exchange_rates",
+        "policyname": "exchange_rates_read",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "true",
+        "with_check": null
+      },
+      {
+        "tablename": "fin_account_mapping",
+        "policyname": "fin_account_mapping_select",
+        "cmd": "SELECT",
+        "roles": "{public}",
+        "qual": "true",
+        "with_check": null
+      },
+      {
+        "tablename": "fin_categories",
+        "policyname": "fin_categories_select",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "true",
+        "with_check": null
+      },
+      {
+        "tablename": "fin_document_types",
+        "policyname": "fin_document_types_select",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "true",
+        "with_check": null
+      },
+      {
+        "tablename": "fin_metric_catalog",
+        "policyname": "fin_metric_catalog_select",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "true",
+        "with_check": null
+      },
+      {
+        "tablename": "fin_reconciliation_config",
+        "policyname": "fin_reconciliation_config_select",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "true",
+        "with_check": null
+      },
+      {
+        "tablename": "idempotency_registry",
+        "policyname": "idem_reg_service_role_all",
+        "cmd": "ALL",
+        "roles": "{authenticated}",
+        "qual": "true",
+        "with_check": "true"
+      },
+      {
+        "tablename": "inventory",
+        "policyname": "inventory_tenant_select",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = current_user_tenant_id()) AND (is_admin() OR (store_id = ANY (current_user_store_ids()))))\n    ELSE (is_admin() OR has_store_access(store_id))\nEND",
+        "with_check": null
+      },
+      {
+        "tablename": "learning_cards",
+        "policyname": "learning_cards_select_authenticated",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "true",
+        "with_check": null
+      },
+      {
+        "tablename": "payment_transactions",
+        "policyname": "cta_family_payment_transactions_update",
+        "cmd": "UPDATE",
+        "roles": "{costpro_transaction_adjuster}",
+        "qual": "true",
+        "with_check": "true"
+      },
+      {
+        "tablename": "payment_transactions",
+        "policyname": "cta_family_payment_transactions_select",
+        "cmd": "SELECT",
+        "roles": "{costpro_transaction_adjuster}",
+        "qual": "true",
+        "with_check": null
+      },
+      {
+        "tablename": "pick3_history",
+        "policyname": "pick3_history_select_authenticated",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "true",
+        "with_check": null
+      },
+      {
+        "tablename": "price_change_history",
+        "policyname": "price_change_history_tenant_select",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = current_user_tenant_id()) AND (is_admin() OR (store_id = ANY (current_user_store_ids()))))\n    ELSE (is_admin() OR (store_id = ANY (current_user_store_ids())))\nEND",
+        "with_check": null
+      },
+      {
+        "tablename": "product_variants",
+        "policyname": "Variantes públicas - lectura autenticada",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "(EXISTS ( SELECT 1\n   FROM products\n  WHERE ((products.id = product_variants.product_id) AND (products.visible_en_tienda = true))))",
+        "with_check": null
+      },
+      {
+        "tablename": "production_orders",
+        "policyname": "production_orders_tenant_select",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = current_user_tenant_id()) AND (is_admin() OR (store_id = ANY (current_user_store_ids()))))\n    ELSE (is_admin() OR (store_id = ANY (current_user_store_ids())))\nEND",
+        "with_check": null
+      },
+      {
+        "tablename": "products",
+        "policyname": "products_tenant_delete",
+        "cmd": "DELETE",
+        "roles": "{authenticated}",
+        "qual": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = current_user_tenant_id()) AND is_admin())\n    ELSE is_admin()\nEND",
+        "with_check": null
+      },
+      {
+        "tablename": "products",
+        "policyname": "products_tenant_select",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = current_user_tenant_id()) AND (is_admin() OR (store_id = ANY (current_user_store_ids()))))\n    ELSE (is_admin() OR has_store_access(store_id))\nEND",
+        "with_check": null
+      },
+      {
+        "tablename": "profiles",
+        "policyname": "cta_family_profiles_select",
+        "cmd": "SELECT",
+        "roles": "{costpro_transaction_adjuster}",
+        "qual": "true",
+        "with_check": null
+      },
+      {
+        "tablename": "receipts",
+        "policyname": "receipts_tenant_select",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = current_user_tenant_id()) AND (is_admin() OR (store_id = ANY (current_user_store_ids()))))\n    ELSE (is_admin() OR has_store_access(store_id))\nEND",
+        "with_check": null
+      },
+      {
+        "tablename": "roles",
+        "policyname": "Roles select",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "true",
+        "with_check": null
+      },
+      {
+        "tablename": "rss_feeds",
+        "policyname": "RSS select",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "true",
+        "with_check": null
+      },
+      {
+        "tablename": "rss_settings",
+        "policyname": "RSS settings select",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "true",
+        "with_check": null
+      },
+      {
+        "tablename": "sales_transactions",
+        "policyname": "sales_transactions_tenant_select",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = current_user_tenant_id()) AND (is_admin() OR (store_id = ANY (current_user_store_ids()))))\n    ELSE (is_admin() OR (store_id = ANY (current_user_store_ids())))\nEND",
+        "with_check": null
+      },
+      {
+        "tablename": "sales_transactions",
+        "policyname": "sales_transactions_service_role_all",
+        "cmd": "ALL",
+        "roles": "{service_role}",
+        "qual": "true",
+        "with_check": "true"
+      },
+      {
+        "tablename": "service_production_order_links",
+        "policyname": "spol_read",
+        "cmd": "SELECT",
+        "roles": "{authenticated}",
+        "qual": "true",
+        "with_check": null
+      },
+      {
+        "tablename": "service_production_order_links",
+        "policyname": "spol_write",
+        "cmd": "ALL",
+        "roles": "{service_role}",
+        "qual": "true",
+        "with_check": "true"
+      },
+      {
+        "tablename": "service_types",
+        "policyname": "service_types_write",
+        "cmd": "ALL",
+        "roles": "{service_role}",
+        "qual": "true",
+        "with_check": "true"
+      }
+    ],
+    "grants_anon": [
+      {
+        "table_name": "abc_classifications",
+        "privilege_type": "UPDATE"
+      },
+      {
+        "table_name": "abc_classifications",
+        "privilege_type": "INSERT"
+      },
+      {
+        "table_name": "abc_classifications",
+        "privilege_type": "DELETE"
+      },
+      {
+        "table_name": "ai_api_keys",
+        "privilege_type": "UPDATE"
+      },
+      {
+        "table_name": "ai_api_keys",
+        "privilege_type": "INSERT"
+      },
+      {
+        "table_name": "ai_api_keys",
+        "privilege_type": "DELETE"
+      },
+      {
+        "table_name": "audit_events",
+        "privilege_type": "INSERT"
+      },
+      {
+        "table_name": "audit_events",
+        "privilege_type": "UPDATE"
+      },
+      {
+        "table_name": "audit_events",
+        "privilege_type": "DELETE"
+      },
+      {
+        "table_name": "audit_logs",
+        "privilege_type": "INSERT"
+      },
+      {
+        "table_name": "backup_table_registry",
+        "privilege_type": "UPDATE"
+      },
+      {
+        "table_name": "backup_table_registry",
+        "privilege_type": "DELETE"
+      },
+      {
+        "table_name": "backup_table_registry",
+        "privilege_type": "INSERT"
+      },
+      {
+        "table_name": "bank_statement_items",
+        "privilege_type": "UPDATE"
+      },
+      {
+        "table_name": "bank_statement_items",
+        "privilege_type": "DELETE"
+      },
+      {
+        "table_name": "bank_statement_items",
+        "privilege_type": "INSERT"
+      },
+      {
+        "table_name": "bank_statements",
+        "privilege_type": "UPDATE"
+      },
+      {
+        "table_name": "bank_statements",
+        "privilege_type": "DELETE"
+      },
+      {
+        "table_name": "bank_statements",
+        "privilege_type": "INSERT"
+      },
+      {
+        "table_name": "bulk_confirmation_tokens",
+        "privilege_type": "INSERT"
+      },
+      {
+        "table_name": "bulk_confirmation_tokens",
+        "privilege_type": "UPDATE"
+      },
+      {
+        "table_name": "bulk_confirmation_tokens",
+        "privilege_type": "DELETE"
+      },
+      {
+        "table_name": "bulk_ops_log",
+        "privilege_type": "INSERT"
+      },
+      {
+        "table_name": "bulk_ops_log",
+        "privilege_type": "DELETE"
+      },
+      {
+        "table_name": "bulk_ops_log",
+        "privilege_type": "UPDATE"
+      },
+      {
+        "table_name": "business_events",
+        "privilege_type": "UPDATE"
+      },
+      {
+        "table_name": "business_events",
+        "privilege_type": "INSERT"
+      },
+      {
+        "table_name": "business_events",
+        "privilege_type": "DELETE"
+      },
+      {
+        "table_name": "cash_closures",
+        "privilege_type": "INSERT"
+      },
+      {
+        "table_name": "cash_closures",
+        "privilege_type": "DELETE"
+      },
+      {
+        "table_name": "cash_closures",
+        "privilege_type": "UPDATE"
+      },
+      {
+        "table_name": "cash_movements",
+        "privilege_type": "INSERT"
+      },
+      {
+        "table_name": "cash_movements",
+        "privilege_type": "DELETE"
+      },
+      {
+        "table_name": "cash_movements",
+        "privilege_type": "UPDATE"
+      },
+      {
+        "table_name": "cash_register_sessions",
+        "privilege_type": "DELETE"
+      },
+      {
+        "table_name": "cash_register_sessions",
+        "privilege_type": "INSERT"
+      },
+      {
+        "table_name": "cash_register_sessions",
+        "privilege_type": "UPDATE"
+      },
+      {
+        "table_name": "cash_sessions",
+        "privilege_type": "INSERT"
+      },
+      {
+        "table_name": "cash_sessions",
+        "privilege_type": "UPDATE"
+      },
+      {
+        "table_name": "cash_sessions",
+        "privilege_type": "DELETE"
+      },
+      {
+        "table_name": "catalog_governors",
+        "privilege_type": "INSERT"
+      },
+      {
+        "table_name": "catalog_governors",
+        "privilege_type": "UPDATE"
+      },
+      {
+        "table_name": "catalog_governors",
+        "privilege_type": "DELETE"
+      },
+      {
+        "table_name": "catalog_store_links",
+        "privilege_type": "DELETE"
+      },
+      {
+        "table_name": "catalog_store_links",
+        "privilege_type": "INSERT"
+      },
+      {
+        "table_name": "catalog_store_links",
+        "privilege_type": "UPDATE"
+      },
+      {
+        "table_name": "categories",
+        "privilege_type": "UPDATE"
+      },
+      {
+        "table_name": "categories",
+        "privilege_type": "DELETE"
+      },
+      {
+        "table_name": "categories",
+        "privilege_type": "INSERT"
+      },
+      {
+        "table_name": "commission_payments",
+        "privilege_type": "INSERT"
+      },
+      {
+        "table_name": "commission_payments",
+        "privilege_type": "UPDATE"
+      },
+      {
+        "table_name": "commission_payments",
+        "privilege_type": "DELETE"
+      },
+      {
+        "table_name": "commission_reception_links",
+        "privilege_type": "UPDATE"
+      },
+      {
+        "table_name": "commission_reception_links",
+        "privilege_type": "INSERT"
+      },
+      {
+        "table_name": "commission_reception_links",
+        "privilege_type": "DELETE"
+      },
+      {
+        "table_name": "commission_rule_products",
+        "privilege_type": "INSERT"
+      },
+      {
+        "table_name": "commission_rule_products",
+        "privilege_type": "DELETE"
+      },
+      {
+        "table_name": "commission_rule_products",
+        "privilege_type": "UPDATE"
+      },
+      {
+        "table_name": "commission_rule_versions",
+        "privilege_type": "UPDATE"
+      },
+      {
+        "table_name": "commission_rule_versions",
+        "privilege_type": "DELETE"
+      }
+    ],
+    "triggers": [
+      {
+        "total": 175
+      }
+    ],
+    "indices": [
+      {
+        "total": 728
+      }
+    ],
+    "funciones_multiples_firmas": [],
+    "funciones_deprecated": [
+      {
+        "proname": "receive_production_output_deprecated_4arg"
+      },
+      {
+        "proname": "withdraw_production_item_deprecated_6arg"
+      },
+      {
+        "proname": "withdraw_production_item_deprecated_9arg"
+      }
+    ],
+    "ptxxx": []
+  }
+}

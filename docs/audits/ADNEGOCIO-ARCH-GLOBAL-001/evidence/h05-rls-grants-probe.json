@@ -1,0 +1,833 @@
+{
+  "project": "wthkddeleylijmonclxg",
+  "generated": "2026-12-09T18:09:39.020Z",
+  "proposito": "H-05 reclasificación: políticas RLS + grants + demostración profiles.plan (read-only)",
+  "politicas": [
+    {
+      "tabla": "ai_api_keys",
+      "politica": "Users can manage their own AI keys",
+      "cmd": "*",
+      "using_expr": "(auth.uid() = user_id)",
+      "with_check_expr": null,
+      "roles": null
+    },
+    {
+      "tabla": "audit_logs",
+      "politica": "Audit logs select",
+      "cmd": "r",
+      "using_expr": "(( SELECT profiles.role\n   FROM profiles\n  WHERE (profiles.id = ( SELECT auth.uid() AS uid))) = 'admin'::user_role)",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "audit_logs",
+      "politica": "audit_logs_insert_authenticated",
+      "cmd": "a",
+      "using_expr": null,
+      "with_check_expr": "(user_id = auth.uid())",
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "audit_logs",
+      "politica": "audit_logs_select_own_and_managed",
+      "cmd": "r",
+      "using_expr": "(is_global_admin() OR ((store_id IS NOT NULL) AND has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])))",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "audit_logs",
+      "politica": "cta_family_audit_logs_insert",
+      "cmd": "a",
+      "using_expr": null,
+      "with_check_expr": "true",
+      "roles": "{costpro_transaction_adjuster}"
+    },
+    {
+      "tabla": "audit_logs",
+      "politica": "cta_family_audit_logs_select",
+      "cmd": "r",
+      "using_expr": "true",
+      "with_check_expr": null,
+      "roles": "{costpro_transaction_adjuster}"
+    },
+    {
+      "tabla": "cash_closures",
+      "politica": "Cash closures unified",
+      "cmd": "*",
+      "using_expr": "has_store_access(store_id)",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "cash_closures",
+      "politica": "cash_closures_delete_rls",
+      "cmd": "d",
+      "using_expr": "(EXISTS ( SELECT 1\n   FROM user_store_memberships m\n  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::membership_status) AND (m.store_id = cash_closures.store_id))))",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "cash_closures",
+      "politica": "cash_closures_insert_rls",
+      "cmd": "a",
+      "using_expr": null,
+      "with_check_expr": "(EXISTS ( SELECT 1\n   FROM user_store_memberships m\n  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::membership_status) AND (m.store_id = cash_closures.store_id))))",
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "cash_closures",
+      "politica": "cash_closures_select_rls",
+      "cmd": "r",
+      "using_expr": "(EXISTS ( SELECT 1\n   FROM user_store_memberships m\n  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::membership_status) AND (m.store_id = cash_closures.store_id))))",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "cash_closures",
+      "politica": "cash_closures_tenant_insert_with_check",
+      "cmd": "a",
+      "using_expr": null,
+      "with_check_expr": "(store_id = ANY (current_user_store_ids()))",
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "cash_closures",
+      "politica": "cash_closures_update_rls",
+      "cmd": "w",
+      "using_expr": "(EXISTS ( SELECT 1\n   FROM user_store_memberships m\n  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::membership_status) AND (m.store_id = cash_closures.store_id))))",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "products",
+      "politica": "products_delete_rls",
+      "cmd": "d",
+      "using_expr": "(EXISTS ( SELECT 1\n   FROM user_store_memberships m\n  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::membership_status) AND (m.store_id = products.store_id))))",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "products",
+      "politica": "products_select_rls",
+      "cmd": "r",
+      "using_expr": "(EXISTS ( SELECT 1\n   FROM user_store_memberships m\n  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::membership_status) AND (m.store_id = products.store_id))))",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "products",
+      "politica": "products_tenant_delete",
+      "cmd": "d",
+      "using_expr": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = current_user_tenant_id()) AND is_admin())\n    ELSE is_admin()\nEND",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "products",
+      "politica": "products_tenant_insert",
+      "cmd": "a",
+      "using_expr": null,
+      "with_check_expr": "((tenant_id = current_user_tenant_id()) AND (store_id = ANY (current_user_store_ids())))",
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "products",
+      "politica": "products_tenant_select",
+      "cmd": "r",
+      "using_expr": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = current_user_tenant_id()) AND (is_admin() OR (store_id = ANY (current_user_store_ids()))))\n    ELSE (is_admin() OR has_store_access(store_id))\nEND",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "products",
+      "politica": "products_tenant_update",
+      "cmd": "w",
+      "using_expr": "((tenant_id = current_user_tenant_id()) AND (is_admin() OR (store_id = ANY (current_user_store_ids()))))",
+      "with_check_expr": "((tenant_id = current_user_tenant_id()) AND (store_id = ANY (current_user_store_ids())))",
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "profiles",
+      "politica": "cta_family_profiles_select",
+      "cmd": "r",
+      "using_expr": "true",
+      "with_check_expr": null,
+      "roles": "{costpro_transaction_adjuster}"
+    },
+    {
+      "tabla": "profiles",
+      "politica": "profiles_delete_admin",
+      "cmd": "d",
+      "using_expr": "is_admin()",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "profiles",
+      "politica": "profiles_insert_admin",
+      "cmd": "a",
+      "using_expr": null,
+      "with_check_expr": "is_admin()",
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "profiles",
+      "politica": "profiles_tenant_select",
+      "cmd": "r",
+      "using_expr": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((id = auth.uid()) OR is_admin_with_access(active_store_id) OR (is_admin() AND (tenant_id = current_user_tenant_id())))\n    ELSE ((id = auth.uid()) OR is_admin() OR (created_by = auth.uid()) OR is_managed_user(id))\nEND",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "profiles",
+      "politica": "profiles_tenant_update",
+      "cmd": "w",
+      "using_expr": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((id = auth.uid()) OR (is_admin() AND (tenant_id = current_user_tenant_id())))\n    ELSE ((id = auth.uid()) OR is_admin())\nEND",
+      "with_check_expr": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((id = auth.uid()) OR (is_admin() AND (tenant_id = current_user_tenant_id())))\n    ELSE ((id = auth.uid()) OR is_admin())\nEND",
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "rss_feeds",
+      "politica": "RSS manage",
+      "cmd": "*",
+      "using_expr": "(( SELECT profiles.role\n   FROM profiles\n  WHERE (profiles.id = ( SELECT auth.uid() AS uid))) = ANY (ARRAY['admin'::user_role, 'manager'::user_role, 'encargado'::user_role]))",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "rss_feeds",
+      "politica": "RSS select",
+      "cmd": "r",
+      "using_expr": "true",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "rss_settings",
+      "politica": "RSS settings manage",
+      "cmd": "*",
+      "using_expr": "(( SELECT profiles.role\n   FROM profiles\n  WHERE (profiles.id = ( SELECT auth.uid() AS uid))) = ANY (ARRAY['admin'::user_role, 'manager'::user_role, 'encargado'::user_role]))",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "rss_settings",
+      "politica": "RSS settings select",
+      "cmd": "r",
+      "using_expr": "true",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "tax_configurations",
+      "politica": "cta_family_tax_configurations_select",
+      "cmd": "r",
+      "using_expr": "true",
+      "with_check_expr": null,
+      "roles": "{costpro_transaction_adjuster}"
+    },
+    {
+      "tabla": "tax_configurations",
+      "politica": "tax_configurations_delete",
+      "cmd": "d",
+      "using_expr": "(((store_id IS NULL) AND is_admin()) OR ((store_id IS NOT NULL) AND (is_admin() OR has_store_role_as(auth.uid(), store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text]))))",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "tax_configurations",
+      "politica": "tax_configurations_insert",
+      "cmd": "a",
+      "using_expr": null,
+      "with_check_expr": "(((store_id IS NULL) AND is_admin()) OR ((store_id IS NOT NULL) AND (is_admin() OR has_store_role_as(auth.uid(), store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text]))))",
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "tax_configurations",
+      "politica": "tax_configurations_select",
+      "cmd": "r",
+      "using_expr": "((store_id IS NULL) OR has_store_access(store_id))",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "tax_configurations",
+      "politica": "tax_configurations_update",
+      "cmd": "w",
+      "using_expr": "(((store_id IS NULL) AND is_admin()) OR ((store_id IS NOT NULL) AND (is_admin() OR has_store_role_as(auth.uid(), store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text]))))",
+      "with_check_expr": "(((store_id IS NULL) AND is_admin()) OR ((store_id IS NOT NULL) AND (is_admin() OR has_store_role_as(auth.uid(), store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text]))))",
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "telegram_messages",
+      "politica": "telegram_messages_select",
+      "cmd": "r",
+      "using_expr": "((store_id IN ( SELECT m.store_id\n   FROM user_store_memberships m\n  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::membership_status)))) OR (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'admin'::user_role)))))",
+      "with_check_expr": null,
+      "roles": null
+    },
+    {
+      "tabla": "telegram_messages",
+      "politica": "telegram_messages_write",
+      "cmd": "*",
+      "using_expr": "((store_id IN ( SELECT m.store_id\n   FROM user_store_memberships m\n  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::membership_status) AND (m.role = ANY (ARRAY['admin'::user_role, 'manager'::user_role, 'encargado'::user_role]))))) OR (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'admin'::user_role)))))",
+      "with_check_expr": "((store_id IN ( SELECT m.store_id\n   FROM user_store_memberships m\n  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::membership_status) AND (m.role = ANY (ARRAY['admin'::user_role, 'manager'::user_role, 'encargado'::user_role]))))) OR (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'admin'::user_role)))))",
+      "roles": null
+    },
+    {
+      "tabla": "user_store_memberships",
+      "politica": "memberships_delete_admin",
+      "cmd": "d",
+      "using_expr": "(is_global_admin() OR has_store_role(store_id, ARRAY['admin'::text]))",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "user_store_memberships",
+      "politica": "memberships_insert_admin_manager",
+      "cmd": "a",
+      "using_expr": null,
+      "with_check_expr": "(is_global_admin() OR has_store_role(store_id, ARRAY['admin'::text, 'manager'::text]))",
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "user_store_memberships",
+      "politica": "memberships_select_own_and_managed",
+      "cmd": "r",
+      "using_expr": "((user_id = auth.uid()) OR is_global_admin() OR has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text]))",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "user_store_memberships",
+      "politica": "memberships_update_admin",
+      "cmd": "w",
+      "using_expr": "(is_global_admin() OR has_store_role(store_id, ARRAY['admin'::text]))",
+      "with_check_expr": "(is_global_admin() OR has_store_role(store_id, ARRAY['admin'::text]))",
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "whatsapp_configs",
+      "politica": "whatsapp_configs_select",
+      "cmd": "r",
+      "using_expr": "((store_id IN ( SELECT m.store_id\n   FROM user_store_memberships m\n  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::membership_status)))) OR (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'admin'::user_role)))))",
+      "with_check_expr": null,
+      "roles": null
+    },
+    {
+      "tabla": "whatsapp_configs",
+      "politica": "whatsapp_configs_write",
+      "cmd": "*",
+      "using_expr": "((store_id IN ( SELECT m.store_id\n   FROM user_store_memberships m\n  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::membership_status) AND (m.role = ANY (ARRAY['admin'::user_role, 'manager'::user_role]))))) OR (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'admin'::user_role)))))",
+      "with_check_expr": "((store_id IN ( SELECT m.store_id\n   FROM user_store_memberships m\n  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::membership_status) AND (m.role = ANY (ARRAY['admin'::user_role, 'manager'::user_role]))))) OR (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'admin'::user_role)))))",
+      "roles": null
+    },
+    {
+      "tabla": "whatsapp_messages",
+      "politica": "whatsapp_messages_select",
+      "cmd": "r",
+      "using_expr": "((store_id IN ( SELECT m.store_id\n   FROM user_store_memberships m\n  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::membership_status)))) OR (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'admin'::user_role)))))",
+      "with_check_expr": null,
+      "roles": null
+    },
+    {
+      "tabla": "whatsapp_messages",
+      "politica": "whatsapp_messages_write",
+      "cmd": "*",
+      "using_expr": "((store_id IN ( SELECT m.store_id\n   FROM user_store_memberships m\n  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::membership_status) AND (m.role = ANY (ARRAY['admin'::user_role, 'manager'::user_role]))))) OR (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'admin'::user_role)))))",
+      "with_check_expr": "((store_id IN ( SELECT m.store_id\n   FROM user_store_memberships m\n  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::membership_status) AND (m.role = ANY (ARRAY['admin'::user_role, 'manager'::user_role]))))) OR (EXISTS ( SELECT 1\n   FROM profiles p\n  WHERE ((p.id = auth.uid()) AND (p.role = 'admin'::user_role)))))",
+      "roles": null
+    }
+  ],
+  "grants": [
+    {
+      "table_name": "ai_api_keys",
+      "grantee": "anon",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "ai_api_keys",
+      "grantee": "anon",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "ai_api_keys",
+      "grantee": "anon",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "ai_api_keys",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "ai_api_keys",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "ai_api_keys",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "audit_logs",
+      "grantee": "anon",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "audit_logs",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "cash_closures",
+      "grantee": "anon",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "cash_closures",
+      "grantee": "anon",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "cash_closures",
+      "grantee": "anon",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "cash_closures",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "cash_closures",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "cash_closures",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "products",
+      "grantee": "anon",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "products",
+      "grantee": "anon",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "products",
+      "grantee": "anon",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "products",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "products",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "products",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "profiles",
+      "grantee": "anon",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "profiles",
+      "grantee": "anon",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "profiles",
+      "grantee": "anon",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "profiles",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "profiles",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "profiles",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "rss_feeds",
+      "grantee": "anon",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "rss_feeds",
+      "grantee": "anon",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "rss_feeds",
+      "grantee": "anon",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "rss_feeds",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "rss_feeds",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "rss_feeds",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "rss_settings",
+      "grantee": "anon",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "rss_settings",
+      "grantee": "anon",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "rss_settings",
+      "grantee": "anon",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "rss_settings",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "rss_settings",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "rss_settings",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "tax_configurations",
+      "grantee": "anon",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "tax_configurations",
+      "grantee": "anon",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "tax_configurations",
+      "grantee": "anon",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "tax_configurations",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "tax_configurations",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "tax_configurations",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "telegram_messages",
+      "grantee": "anon",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "telegram_messages",
+      "grantee": "anon",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "telegram_messages",
+      "grantee": "anon",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "telegram_messages",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "telegram_messages",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "telegram_messages",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "user_store_memberships",
+      "grantee": "anon",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "user_store_memberships",
+      "grantee": "anon",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "user_store_memberships",
+      "grantee": "anon",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "user_store_memberships",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "user_store_memberships",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "user_store_memberships",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "whatsapp_configs",
+      "grantee": "anon",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "whatsapp_configs",
+      "grantee": "anon",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "whatsapp_configs",
+      "grantee": "anon",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "whatsapp_configs",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "whatsapp_configs",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "whatsapp_configs",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "whatsapp_messages",
+      "grantee": "anon",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "whatsapp_messages",
+      "grantee": "anon",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "whatsapp_messages",
+      "grantee": "anon",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "whatsapp_messages",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "whatsapp_messages",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "whatsapp_messages",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    }
+  ],
+  "columnas": [
+    {
+      "table_name": "ai_api_keys",
+      "column_name": "id",
+      "data_type": "uuid",
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "ai_api_keys",
+      "column_name": "user_id",
+      "data_type": "uuid",
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "ai_api_keys",
+      "column_name": "provider",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "ai_api_keys",
+      "column_name": "label",
+      "data_type": "text",
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "ai_api_keys",
+      "column_name": "is_active",
+      "data_type": "boolean",
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "ai_api_keys",
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "ai_api_keys",
+      "column_name": "updated_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "ai_api_keys",
+      "column_name": "api_key_encrypted",
+      "data_type": "bytea",
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "profiles",
+      "column_name": "id",
+      "data_type": "uuid",
+      "is_nullable": "NO"
+    },
+    {
+      "table_name": "profiles",
+      "column_name": "role",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "YES"
+    },
+    {
+      "table_name": "profiles",
+      "column_name": "plan",
+      "data_type": "USER-DEFINED",
+      "is_nullable": "NO"
+    }
+  ],
+  "usuarios_muestra": [
+    {
+      "id": "c3333333-3333-3333-3333-333333333333",
+      "email": "cajero@demo.com",
+      "plan": "free",
+      "role": "clerk"
+    },
+    {
+      "id": "b4444444-4444-4444-4444-444444444444",
+      "email": "almacen@demo.com",
+      "plan": "free",
+      "role": "warehouse"
+    },
+    {
+      "id": "e2222222-2222-2222-2222-222222222222",
+      "email": "encargado@demo.com",
+      "plan": "free",
+      "role": "encargado"
+    }
+  ],
+  "resumen_profiles": [
+    {
+      "tabla": "profiles",
+      "politica": "cta_family_profiles_select",
+      "cmd": "r",
+      "using_expr": "true",
+      "with_check_expr": null,
+      "roles": "{costpro_transaction_adjuster}"
+    },
+    {
+      "tabla": "profiles",
+      "politica": "profiles_delete_admin",
+      "cmd": "d",
+      "using_expr": "is_admin()",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "profiles",
+      "politica": "profiles_insert_admin",
+      "cmd": "a",
+      "using_expr": null,
+      "with_check_expr": "is_admin()",
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "profiles",
+      "politica": "profiles_tenant_select",
+      "cmd": "r",
+      "using_expr": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((id = auth.uid()) OR is_admin_with_access(active_store_id) OR (is_admin() AND (tenant_id = current_user_tenant_id())))\n    ELSE ((id = auth.uid()) OR is_admin() OR (created_by = auth.uid()) OR is_managed_user(id))\nEND",
+      "with_check_expr": null,
+      "roles": "{authenticated}"
+    },
+    {
+      "tabla": "profiles",
+      "politica": "profiles_tenant_update",
+      "cmd": "w",
+      "using_expr": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((id = auth.uid()) OR (is_admin() AND (tenant_id = current_user_tenant_id())))\n    ELSE ((id = auth.uid()) OR is_admin())\nEND",
+      "with_check_expr": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((id = auth.uid()) OR (is_admin() AND (tenant_id = current_user_tenant_id())))\n    ELSE ((id = auth.uid()) OR is_admin())\nEND",
+      "roles": "{authenticated}"
+    }
+  ],
+  "simulacion_profiles_plan": {
+    "usuario": {
+      "id": "c3333333-3333-3333-3333-333333333333",
+      "email": "cajero@demo.com",
+      "plan": "free"
+    },
+    "politicas_UPDATE_evaluadas": [
+      {
+        "nota": "NO EXISTE política UPDATE sobre profiles — evaluar denegación por defecto (RLS)"
+      }
+    ]
+  },
+  "simulacion_cross_user": {
+    "usuario_A": "cajero@demo.com",
+    "usuario_B": "almacen@demo.com",
+    "evaluaciones": []
+  },
+  "nota_sesion": "Generado en la sesión de ajuste final (2026-12-10) — corrección de consistencia del PR #1812. Las BD fueron consultadas read-only."
+}

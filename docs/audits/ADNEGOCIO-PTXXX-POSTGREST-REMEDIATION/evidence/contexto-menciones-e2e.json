@@ -1,0 +1,146 @@
+[
+  {
+    "proname": "adjust_total_amount",
+    "contexto": "THEN RAISE EXCEPTION 'ERR_REASON_REQUIRED' USING ERRCODE = 'PT013'; END IF;\n  IF p_new_tot"
+  },
+  {
+    "proname": "adjust_total_amount",
+    "contexto": "0 THEN RAISE EXCEPTION 'ERR_INVALID_TOTAL' USING ERRCODE = 'PT012'; END IF;\n  v_lock_key :"
+  },
+  {
+    "proname": "adjust_total_amount",
+    "contexto": "AISE EXCEPTION 'ERR_TRANSACTION_NOT_FOUND' USING ERRCODE = 'PT016'; END IF;\n  SELECT COALE"
+  },
+  {
+    "proname": "adjust_total_amount",
+    "contexto": "THEN RAISE EXCEPTION 'ERR_UNAUTHENTICATED' USING ERRCODE = 'PT014'; END IF;\n  IF NOT publi"
+  },
+  {
+    "proname": "adjust_total_amount",
+    "contexto": "RAISE EXCEPTION 'ERR_TOTAL_BELOW_PAYMENTS' USING ERRCODE = 'PT002'; END IF;\n  IF v_old_tot"
+  },
+  {
+    "proname": "adjust_total_amount",
+    "contexto": "() THEN RAISE EXCEPTION 'ERR_UNAUTHORIZED' USING ERRCODE = 'PT015'; END IF;\n  IF p_reason "
+  },
+  {
+    "proname": "create_sale_v2",
+    "contexto": "io: la\n    -- autoridad financiera sigue siendo §13.7 + I1b/PT011.\n    IF v_item ? 'paymen"
+  },
+  {
+    "proname": "create_sale_v2",
+    "contexto": "e de la fila USD = tasa servidor §13.7). El\n  -- invariante PT011 (Σ amount_cup = total) s"
+  },
+  {
+    "proname": "create_sale_v2",
+    "contexto": "',\n            p_sale_currency, v_usd_rate USING ERRCODE = 'PT009';\n        END IF;\n      "
+  },
+  {
+    "proname": "create_sale_v2",
+    "contexto": " MLC. Got: %',\n            p_sale_currency USING ERRCODE = 'PT004';\n        END IF;\n      "
+  },
+  {
+    "proname": "create_sale_v2",
+    "contexto": "%',\n        p_sale_currency, v_server_rate USING ERRCODE = 'PT009';\n    END IF;\n    IF p_s"
+  },
+  {
+    "proname": "create_sale_v2",
+    "contexto": ", or MLC. Got: %',\n        p_sale_currency USING ERRCODE = 'PT004';\n    END IF;\n    v_zell"
+  },
+  {
+    "proname": "create_sale_v2",
+    "contexto": "v_pending_transfer_cup, v_calculated_total USING ERRCODE = 'PT011';\n    END IF;\n    -- R-1"
+  },
+  {
+    "proname": "create_sale_v2",
+    "contexto": "01).\n    -- Antes, un array no vacío arbitrario desactivaba PT011 por completo:\n    -- ven"
+  },
+  {
+    "proname": "protect_transactions_total_amount",
+    "contexto": "ount() RPC.',\n        current_user\n        USING ERRCODE = 'PT008';\n    END IF;\n  END IF;\n"
+  },
+  {
+    "proname": "regularize_sale_payment",
+    "contexto": "AISE EXCEPTION 'ERR_TRANSACTION_NOT_FOUND' USING ERRCODE = 'PT016';\n    END IF;\n\n    -- 3)"
+  },
+  {
+    "proname": "regularize_sale_payment",
+    "contexto": "        RAISE EXCEPTION 'ERR_UNAUTHORIZED' USING ERRCODE = 'PT015';\n    END IF;\n    IF p_u"
+  },
+  {
+    "proname": "regularize_sale_payment",
+    "contexto": "        RAISE EXCEPTION 'ERR_UNAUTHORIZED' USING ERRCODE = 'PT015';\n    END IF;\n    IF p_r"
+  },
+  {
+    "proname": "regularize_sale_payment",
+    "contexto": "     RAISE EXCEPTION 'ERR_REASON_REQUIRED' USING ERRCODE = 'PT013';\n    END IF;\n    IF p_i"
+  },
+  {
+    "proname": "regularize_sale_payment",
+    "contexto": "E EXCEPTION 'ERR_IDEMPOTENCY_KEY_REQUIRED' USING ERRCODE = 'PT014';\n    END IF;\n\n    -- 2)"
+  },
+  {
+    "proname": "regularize_sale_payment",
+    "contexto": "        RAISE EXCEPTION 'ERR_UNAUTHORIZED' USING ERRCODE = 'PT015';\n    END IF;\n\n    -- 4)"
+  },
+  {
+    "proname": "regularize_sale_payment",
+    "contexto": "     RAISE EXCEPTION 'ERR_INVALID_AMOUNTS' USING ERRCODE = 'PT012';\n    END IF;\n    v_new_"
+  },
+  {
+    "proname": "regularize_sale_payment",
+    "contexto": "al=%', v_sum_pays, v_new_total\n            USING ERRCODE = 'PT011';\n    END IF;\n\n    -- 11"
+  },
+  {
+    "proname": "reverse_devolution",
+    "contexto": "'method', '');\n      END IF;\n      -- espejo del invariante PT005 de payment_transactions "
+  },
+  {
+    "proname": "update_transaction_taxes",
+    "contexto": "record;\n  v_reason text;\nBEGIN\n  -- WHO (1): autenticación (PT014)\n  IF v_actor IS NULL TH"
+  },
+  {
+    "proname": "update_transaction_taxes",
+    "contexto": "e corrección tributaria', v_status;\n  END IF;\n\n  -- MOTIVO (PT013): obligatorio 1..500 tra"
+  },
+  {
+    "proname": "update_transaction_taxes",
+    "contexto": "al := v_subtotal - v_discount + v_new_tax;\n\n  -- INVARIANTE PT002: el pago registrado nunc"
+  },
+  {
+    "proname": "update_transaction_taxes",
+    "contexto": "- Mutación (owner costpro_transaction_adjuster: única clase PT008)\n  UPDATE public.transac"
+  },
+  {
+    "proname": "validate_payment_transactions_invariants",
+    "contexto": "sistencia de tasa del pago (PT006). */ IF NEW.transaction_"
+  },
+  {
+    "proname": "validate_payment_transactions_invariants",
+    "contexto": "E EXCEPTION 'ERR_PAYMENT_DELETE_FORBIDDEN' USING ERRCODE = 'PT007'; END IF; IF NEW.currenc"
+  },
+  {
+    "proname": "validate_payment_transactions_invariants",
+    "contexto": "SE EXCEPTION 'ERR_MULTIPLE_EXCHANGE_RATES' USING ERRCODE = 'PT006'; END IF; END; END IF; R"
+  },
+  {
+    "proname": "validate_payment_transactions_invariants",
+    "contexto": "AISE EXCEPTION 'ERR_PAYMENT_EXCEEDS_TOTAL' USING ERRCODE = 'PT001'; END IF; SELECT exchang"
+  },
+  {
+    "proname": "validate_payment_transactions_invariants",
+    "contexto": "EXCEPTION 'ERR_PAYMENT_CUP_RATE_MUST_BE_1' USING ERRCODE = 'PT003'; END IF; IF NEW.currenc"
+  },
+  {
+    "proname": "validate_payment_transactions_invariants",
+    "contexto": "N 'ERR_PAYMENT_FOREIGN_RATE_MUST_EXCEED_1' USING ERRCODE = 'PT004'; END IF; IF NEW.payment"
+  },
+  {
+    "proname": "validate_payment_transactions_invariants",
+    "contexto": "EN RAISE EXCEPTION 'ERR_ZELLE_NOT_FOR_CUP' USING ERRCODE = 'PT005'; END IF; IF TG_OP = 'UP"
+  },
+  {
+    "proname": "validate_payment_transactions_invariants",
+    "contexto": "on contra-asientos simétricos — tampoco se suman como pago (PT001) ni participan de la con"
+  }
+]

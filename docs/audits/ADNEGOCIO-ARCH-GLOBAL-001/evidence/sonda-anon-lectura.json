@@ -1,0 +1,139 @@
+{
+  "generated": "2026-12-09T16:55:02.030Z",
+  "tipo": "sonda-anon-lectura-read-only",
+  "resultados": [
+    {
+      "tabla": "payment_transactions",
+      "status": 200,
+      "expuesto": true,
+      "content_range": "*/0",
+      "body": "[]"
+    },
+    {
+      "tabla": "transactions",
+      "status": 200,
+      "expuesto": true,
+      "content_range": "*/0",
+      "body": "[]"
+    },
+    {
+      "tabla": "profiles",
+      "status": 200,
+      "expuesto": true,
+      "content_range": "*/0",
+      "body": "[]"
+    },
+    {
+      "tabla": "audit_logs",
+      "status": 200,
+      "expuesto": true,
+      "content_range": "*/0",
+      "body": "[]"
+    },
+    {
+      "tabla": "exchange_rates",
+      "status": 200,
+      "expuesto": true,
+      "content_range": "*/0",
+      "body": "[]"
+    },
+    {
+      "tabla": "commission_payments",
+      "status": 200,
+      "expuesto": true,
+      "content_range": "*/0",
+      "body": "[]"
+    },
+    {
+      "tabla": "workers",
+      "status": 200,
+      "expuesto": true,
+      "content_range": "*/0",
+      "body": "[]"
+    },
+    {
+      "tabla": "tax_configurations",
+      "status": 200,
+      "expuesto": true,
+      "content_range": "*/0",
+      "body": "[]"
+    },
+    {
+      "tabla": "sales_transactions",
+      "status": 200,
+      "expuesto": true,
+      "content_range": "*/0",
+      "body": "[]"
+    },
+    {
+      "tabla": "roles",
+      "status": 200,
+      "expuesto": true,
+      "content_range": "*/0",
+      "body": "[]"
+    },
+    {
+      "tabla": "system_health_logs",
+      "status": 200,
+      "expuesto": true,
+      "content_range": "*/0",
+      "body": "[]"
+    },
+    {
+      "tabla": "learning_cards",
+      "status": 200,
+      "expuesto": true,
+      "content_range": "*/0",
+      "body": "[]"
+    },
+    {
+      "tabla": "rss_feeds",
+      "status": 200,
+      "expuesto": true,
+      "content_range": "*/0",
+      "body": "[]"
+    },
+    {
+      "tabla": "service_types",
+      "status": 200,
+      "expuesto": true,
+      "content_range": "*/0",
+      "body": "[]"
+    },
+    {
+      "tabla": "backup_table_registry",
+      "status": 200,
+      "expuesto": true,
+      "content_range": "*/0",
+      "body": "[]"
+    },
+    {
+      "tabla": "commission_rules",
+      "status": 200,
+      "expuesto": true,
+      "content_range": "*/0",
+      "body": "[]"
+    }
+  ],
+  "resumen": {
+    "total_probadas": 16,
+    "expuestas": [
+      "payment_transactions",
+      "transactions",
+      "profiles",
+      "audit_logs",
+      "exchange_rates",
+      "commission_payments",
+      "workers",
+      "tax_configurations",
+      "sales_transactions",
+      "roles",
+      "system_health_logs",
+      "learning_cards",
+      "rss_feeds",
+      "service_types",
+      "backup_table_registry",
+      "commission_rules"
+    ]
+  }
+}

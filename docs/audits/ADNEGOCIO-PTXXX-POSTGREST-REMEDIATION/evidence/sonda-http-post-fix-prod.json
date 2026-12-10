@@ -1,0 +1,14 @@
+{
+  "generated": "2026-12-09T16:36:56.983Z",
+  "tipo": "sonda-post-fix-produccion-no-destructiva",
+  "sondas": {
+    "P3_regularize": {
+      "status": 400,
+      "body": "{\"code\":\"P0001\",\"details\":null,\"hint\":null,\"message\":\"ERR_UNAUTHORIZED\"}"
+    },
+    "control_anon": {
+      "status": 401,
+      "body": "{\"code\":\"PGRST301\",\"details\":null,\"hint\":null,\"message\":\"Expected 3 parts in JWT; got 1\"}"
+    }
+  }
+}

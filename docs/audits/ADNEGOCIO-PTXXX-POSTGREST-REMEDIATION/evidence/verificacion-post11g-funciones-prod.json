@@ -1,0 +1,166 @@
+{
+  "generated": "2026-12-09T16:35:49.414Z",
+  "project": "wthkddeleylijmonclxg",
+  "funciones": {
+    "adjust_total_amount(3)": {
+      "funcion": "adjust_total_amount",
+      "args": "p_transaction_id uuid, p_new_total numeric, p_reason text",
+      "n_args": 3,
+      "pt_clausulas": 0,
+      "pt_detalle": [],
+      "mensajes_err": [
+        "ERR_INVALID_TOTAL",
+        "ERR_REASON_REQUIRED",
+        "ERR_TOTAL_BELOW_PAYMENTS",
+        "ERR_TRANSACTION_NOT_FOUND",
+        "ERR_UNAUTHENTICATED",
+        "ERR_UNAUTHORIZED"
+      ],
+      "security_definer": true,
+      "search_path": "public",
+      "acl": "{costpro_transaction_adjuster=X/costpro_transaction_adjuster,authenticated=X/costpro_transaction_adjuster}"
+    },
+    "create_sale_v2(36)": {
+      "funcion": "create_sale_v2",
+      "args": "p_store_id uuid, p_seller_id uuid, p_items jsonb, p_payment_method text, p_discount_type text, p_discount_value numeric, p_applied_taxes jsonb, p_tax_amount numeric, p_total_amount numeric, p_subtotal numeric, p_cash_amount numeric, p_transfer_amount numeric, p_zelle_amount numeric, p_sale_currency text, p_sale_exchange_rate numeric, p_customer_id uuid, p_customer_name text, p_supervisor_user_id uuid, p_idempotency_key text, p_operation_date timestamp with time zone, p_user_id uuid, p_supervisor_token_jti text, p_supervisor_scope jsonb, p_discount_reason text, p_notes text, p_payment_incidents jsonb, p_cash_received_cup numeric, p_cash_received_usd numeric, p_change_given_cup numeric, p_change_given_usd numeric, p_change_currency text, p_payment_components jsonb, p_customer_code text, p_customer_address text, p_customer_ci text, p_customer_phone text",
+      "n_args": 36,
+      "pt_clausulas": 0,
+      "pt_detalle": [],
+      "mensajes_err": [
+        "ERR_APPLIED_TAX_INVALID",
+        "ERR_CASH_SETTLEMENT_INVALID",
+        "ERR_CASH_SETTLEMENT_MISMATCH",
+        "ERR_CASH_SETTLEMENT_NOT_APPLICABLE",
+        "ERR_DISCOUNT_REASON_INVALID",
+        "ERR_DISCOUNT_REASON_REQUIRED",
+        "ERR_EXCHANGE_RATE_UNAVAILABLE",
+        "ERR_IDEMPOTENCY_KEY_REUSE",
+        "ERR_INCIDENT_ARITHMETIC_MISMATCH",
+        "ERR_INCIDENT_DOES_NOT_EXPLAIN_DIFFERENCE",
+        "ERR_INCIDENT_INVALID_STRUCTURE",
+        "ERR_INSUFFICIENT_STOCK",
+        "ERR_INVALID_CURRENCY",
+        "ERR_INVALID_DISCOUNT",
+        "ERR_INVALID_PRICE",
+        "ERR_ITEM_PAYMENTS_INVALID",
+        "ERR_NEGATIVE_SALE",
+        "ERR_OVERPAYMENT_UNREGISTERED_CHANGE",
+        "ERR_PAYMENT_COMPONENTS_INVALID",
+        "ERR_PAYMENT_INVARIANT_VIOLATED",
+        "ERR_PAYMENT_METHOD_INVALID",
+        "ERR_PAYMENT_MISMATCH",
+        "ERR_PRODUCT_COST_UNAVAILABLE",
+        "ERR_PRODUCT_NOT_FOUND",
+        "ERR_PRODUCT_ZERO_WAC_NOT_DOCUMENTED",
+        "ERR_RATE_REQUIRED_FOR_INCIDENT",
+        "ERR_RATE_STALE",
+        "ERR_SELLER_MISMATCH",
+        "ERR_SELLER_REQUIRED",
+        "ERR_STORE_MISMATCH",
+        "ERR_SUPERVISOR_REQUIRED",
+        "ERR_SUPERVISOR_SCOPE_VIOLATION",
+        "ERR_SUPERVISOR_TOKEN_REQUIRED",
+        "ERR_SUPERVISOR_TOKEN_REUSED",
+        "ERR_SUPERVISOR_UNAUTHORIZED",
+        "ERR_TOTAL_MISMATCH",
+        "ERR_TRANSFER_IDENTITY_REQUIRED",
+        "ERR_UNAUTHORIZED",
+        "ERR_ZELLE_REQUIRES_RATE"
+      ],
+      "security_definer": true,
+      "search_path": "public",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    "protect_transactions_total_amount(0)": {
+      "funcion": "protect_transactions_total_amount",
+      "args": "",
+      "n_args": 0,
+      "pt_clausulas": 0,
+      "pt_detalle": [],
+      "mensajes_err": [
+        "ERR_TOTAL_AMOUNT_IMMUTABLE"
+      ],
+      "security_definer": false,
+      "search_path": "public",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    },
+    "regularize_sale_payment(10)": {
+      "funcion": "regularize_sale_payment",
+      "args": "p_transaction_id uuid, p_reason text, p_user_id uuid, p_idempotency_key text, p_new_cash numeric, p_new_zelle_cup numeric, p_new_zelle_usd numeric, p_new_zelle_rate numeric, p_new_transfer numeric, p_new_subtotal numeric",
+      "n_args": 10,
+      "pt_clausulas": 0,
+      "pt_detalle": [],
+      "mensajes_err": [
+        "ERR_IDEMPOTENCY_KEY_REQUIRED",
+        "ERR_INVALID_AMOUNTS",
+        "ERR_PAYMENT_EXCEEDS_TOTAL",
+        "ERR_PAYMENT_INVARIANT_VIOLATED",
+        "ERR_REASON_REQUIRED",
+        "ERR_TRANSACTION_NOT_ADJUSTABLE",
+        "ERR_TRANSACTION_NOT_FOUND",
+        "ERR_UNAUTHORIZED"
+      ],
+      "security_definer": true,
+      "search_path": "public",
+      "acl": "{costpro_transaction_adjuster=X/costpro_transaction_adjuster,service_role=X/costpro_transaction_adjuster}"
+    },
+    "validate_payment_transactions_invariants(0)": {
+      "funcion": "validate_payment_transactions_invariants",
+      "args": "",
+      "n_args": 0,
+      "pt_clausulas": 0,
+      "pt_detalle": [],
+      "mensajes_err": [
+        "ERR_MULTIPLE_EXCHANGE_RATES",
+        "ERR_PAYMENT_CUP_RATE_MUST_BE_1",
+        "ERR_PAYMENT_DELETE_FORBIDDEN",
+        "ERR_PAYMENT_EXCEEDS_TOTAL",
+        "ERR_PAYMENT_FOREIGN_RATE_MUST_EXCEED_1",
+        "ERR_ZELLE_NOT_FOR_CUP"
+      ],
+      "security_definer": false,
+      "search_path": "public",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    }
+  },
+  "ledger": {
+    "filas": [
+      {
+        "id": 98,
+        "sha256": "f1ca8513182c7aeb613adf5960ddaad74082d9f92954564410fbdf6ec9f1fa3f",
+        "applied_at": "2026-12-09 16:10:58.178971+00",
+        "mechanism": "owner_authorized_management_api (§11g)",
+        "notes": "PTXXX-001 lote F1 — ajustadores CTA (adjust_total_amount + regularize_sale_payment): 14 cláusulas ERRCODE PTxxx retiradas, mensajes/semántica/ACL INTACTOS. Autorización expresa encargo §8."
+      },
+      {
+        "id": 99,
+        "sha256": "ff03b93e97fa06dd2e5c694f15826b78400c323e8ac3858fe959c12345eecf88",
+        "applied_at": "2026-12-09 16:11:01.952301+00",
+        "mechanism": "owner_authorized_management_api (§11g)",
+        "notes": "PTXXX-001 lote F2 — triggers de invariantes (validate_payment_transactions_invariants + protect_transactions_total_amount): 7 cláusulas retiradas. Defecto latente D1 (PT001/NEW.amount_cup NULL en BEFORE) documentado en expediente, NO corregido (fuera de alcance)."
+      },
+      {
+        "id": 100,
+        "sha256": "48fb3509cfb4c53a7c5d505c946e774d93b2414ea72217d12e14e13811a2195b",
+        "applied_at": "2026-12-09 16:11:05.945184+00",
+        "mechanism": "owner_authorized_management_api (§11g)",
+        "notes": "PTXXX-001 lote F3 — VARIANTE PRODUCTIVA de create_sale_v2 (cuerpo vivo /36 SIN p_transfer_pending — CxC 20261201130000 pendiente de compuerta §11g; la re-emisión del stream /37 referenciaría columnas inexistentes): 5 cláusulas ERRCODE retiradas. En el stream de migraciones 20261209010200 lleva el cu"
+      }
+    ],
+    "total": {
+      "n": 96,
+      "max_id": 100
+    }
+  },
+  "resumen": {
+    "funciones_vivas": 5,
+    "pt_clausulas_total": 0,
+    "pt_por_funcion": "adjust_total_amount/3: 0 · create_sale_v2/36: 0 · protect_transactions_total_amount/0: 0 · regularize_sale_payment/10: 0 · validate_payment_transactions_invariants/0: 0",
+    "funciones_con_mencion_pt": [
+      "create_sale_v2 [solo comentario]",
+      "reverse_devolution [solo comentario]",
+      "update_transaction_taxes [solo comentario]",
+      "validate_payment_transactions_invariants [solo comentario]"
+    ]
+  }
+}
