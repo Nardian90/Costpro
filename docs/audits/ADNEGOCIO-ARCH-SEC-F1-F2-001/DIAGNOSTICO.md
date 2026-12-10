@@ -92,8 +92,8 @@ El trigger SEC-005 (`trg_profiles_privileged_cols_guard` → `profiles_block_pri
 | Manifiestos compartidos reconciliados sin pérdida | ✅ replay MATCH; main 256 / F1+F2 257 / F3 257, sin duplicados ni omisiones; F3 intacta |
 | TypeScript y lint | ✅ scoped tsc 0 err · ESLint 0 err 0 warn |
 | Suite aplicable aprobada | ✅ unit api 78 archivos 871/871 · bola 12/12 · E2E 26/26 · sql/writers/replay PASS |
-| Build validado | ⏳ CI del PR (build local no ejecutable por RAM/Flake documentado — mismo gate que certificó 9/9 en a0f8ef184) |
-| PR actualizado con evidencia | ✅ commits de continuación + comentario con resultados |
+| Build validado | ✅ CI del PR e2929f3f1: 10/10 SUCCESS (TypeCheck+Lint+Unit+Build) + E2E Aislado 238/238 (spec F1 26/26, net delta 0) |
+| PR actualizado con evidencia | ✅ commit e2929f3f1 + comentario #issuecomment-7599111018 con resultados |
 | Worklog actualizado | ✅ sesión 2 completa |
 | Sin regresiones conocidas | ✅ (D1-D4 documentados como riesgos residuales con fix preparado) |
 

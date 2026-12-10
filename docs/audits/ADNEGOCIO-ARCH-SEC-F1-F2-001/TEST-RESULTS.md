@@ -71,7 +71,7 @@ Se ejecutó el smoke set del workflow CI (filtro completo + spec nueva + sync-ba
 | Unit `arch-sec-f1-store-filter-and-writes.test.ts` (nuevo) | **18/18 PASS** — contrato de filtro ×3 rutas + escritura cross-store sin mutación (PATCH/DELETE/distribute/links) + legítima preservada |
 | Unit `arch-sec-f1-bola-cross-store.test.ts` (sesión 1) | **21/21 PASS** (sin regresión por el filtro nuevo) |
 | Suite completa `src/__tests__/api/` | **78 archivos, 871/871 PASS** · control negativo: sin los cambios de código, exactamente los 3 tests de contrato del filtro fallan |
-| E2E spec extendida (26 tests) | `--list` OK (26); corrida completa contra BD aislada pendiente de ejecutar en el run E2E de la continuación (los 15 originales ya pasaron 15/15 en dos corridas) |
+| E2E spec extendida (26 tests) | **26/26 PASS local** (2.1 min, BD aislada, net delta 0) **y 238/238 PASS en CI** (E2E Aislado, 6.6 min — spec F1 completa en posiciones 1-26, Guardrail net delta = 0, claves del entorno actualizadas por el propietario) |
 | Validación reversible hardening DB (CostproE2E) | **12/12 verdes** (`evidence/f1-db-hardening-rollback-validation.json`): 4 gaps BASE reproducidos, 4 cierres FIX demostrados (42501 ×2, 1 visible, importe 0), legítima 50→50, net-zero 0 |
 | Re-verificación F2 producción (read-only) | 0 políticas · 0 grants anon/authenticated · RLS+FORCE · 1641 filas · ledger fila 102 íntegra (`evidence/f2-reverify-prod.json`) |
 
