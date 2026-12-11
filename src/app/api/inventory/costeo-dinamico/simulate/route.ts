@@ -82,10 +82,13 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
     .select('id, product_id, quantity, unit_cost, moneda_recepcion, tasa_cambio_recepcion, receipt_id')
     .in('product_id', productIds);
 
+  // ARCH-SEC-F1 (continuación): mismo filtro EXPLÍCITO de tienda del GET —
+  // el join a received_services se acota a la tienda analizada (!inner).
   const { data: serviceDistributions } = await supabase
     .from('service_cost_distributions')
-    .select('product_id, distribution_amount, received_services(service_type_name)')
-    .in('product_id', productIds);
+    .select('product_id, distribution_amount, received_services!inner(service_type_name)')
+    .in('product_id', productIds)
+    .eq('received_services.store_id', store_id);
 
   const { data: commissionLinks } = await supabase
     .from('commission_reception_links')

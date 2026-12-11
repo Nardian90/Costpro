@@ -1,0 +1,129 @@
+{
+  "generated": "2026-12-10T19:57:04.288Z",
+  "proposito": "exploración piloto E2E (read-only)",
+  "tiendas": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "id": "9635e633-387f-411d-bc15-7d2b6179aae4",
+        "name": "Enervida",
+        "miembros_activos": 2
+      },
+      {
+        "id": "da11a5ec-0000-4000-8000-000000000001",
+        "name": "REHEARSAL-STORE",
+        "miembros_activos": 0
+      },
+      {
+        "id": "da11a5ec-0000-4000-8000-000000000101",
+        "name": "FINAL-REHEARSAL",
+        "miembros_activos": 0
+      },
+      {
+        "id": "da11a5ec-0000-4000-8000-000000000501",
+        "name": "FINAL-REHEARSAL-V5",
+        "miembros_activos": 0
+      },
+      {
+        "id": "46d82282-8bb6-4c76-be0e-2b61e100fc09",
+        "name": "FINAL-46d82282",
+        "miembros_activos": 1
+      },
+      {
+        "id": "cc8e9683-2480-42c0-adc1-d9fc675f385a",
+        "name": "CP5 Tienda A 1792934812253",
+        "miembros_activos": 0
+      }
+    ]
+  },
+  "usuarios_piloto": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "user_id": "cc0000c1-0000-4000-8000-00000000000a",
+        "rol_global": "encargado",
+        "store_id": "cc0000b1-0000-4000-8000-00000000000a",
+        "rol_tienda": "encargado",
+        "status": "active"
+      },
+      {
+        "user_id": "cc0000c1-0000-4000-8000-00000000000a",
+        "rol_global": "encargado",
+        "store_id": "cc0000b2-0000-4000-8000-00000000000a",
+        "rol_tienda": "encargado",
+        "status": "active"
+      }
+    ]
+  },
+  "servicios_por_tienda": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "store_id": "1c59fdf3-2795-4625-a2bf-14a0ce120311",
+        "servicios": 4
+      },
+      {
+        "store_id": "bbbbbbbb-0000-0000-0000-000000000001",
+        "servicios": 2
+      }
+    ]
+  },
+  "recepciones_por_tienda": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "store_id": "11111111-aaaa-4bbb-8ccc-00000000e2e1",
+        "recepciones": 1
+      }
+    ]
+  },
+  "ejemplo_servicio": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "id": "97ba2e0a-4494-467e-84f3-3fb673259788",
+        "store_id": "1c59fdf3-2795-4625-a2bf-14a0ce120311",
+        "status": "active",
+        "service_number": "SMK-004"
+      },
+      {
+        "id": "22a21f05-ad42-47a2-b362-89d427241102",
+        "store_id": "1c59fdf3-2795-4625-a2bf-14a0ce120311",
+        "status": "active",
+        "service_number": "SMK-003"
+      },
+      {
+        "id": "50d8270f-1ba1-4a03-bd0a-0d78036b18d0",
+        "store_id": "1c59fdf3-2795-4625-a2bf-14a0ce120311",
+        "status": "active",
+        "service_number": "SMK-002"
+      }
+    ]
+  },
+  "ejemplo_recepcion_con_items": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "receipt_id": "3dd13315-3d88-4b71-b477-286f993275cb",
+        "store_id": "11111111-aaaa-4bbb-8ccc-00000000e2e1",
+        "status": "active",
+        "items": 2
+      }
+    ]
+  },
+  "funcion_viva": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "def": "CREATE OR REPLACE FUNCTION public.get_product_cost_analysis(p_product_id uuid, p_store_id uuid)\n RETURNS TABLE(receipt_id uuid, receipt_date timestamp with time zone, quantity integer, unit_cost double precision, service_type text, service_amount numeric, total_cost numeric, unit_cost_final numeric)\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public', 'pg_temp'\nAS $function$\n  SELECT \n    ri.receipt_id,\n    r.reception_date,\n    ri.quantity,\n    ri.unit_cost,\n    st.name AS service_type,\n    COALESCE(scd.distribution_amount, 0) AS service_amount,\n    ri.unit_cost * ri.quantity + COALESCE(scd.distribution_amount, 0) AS total_cost,\n    CASE WHEN ri.quantity > 0 \n      THEN (ri.unit_cost * ri.quantity + COALESCE(scd.distribution_amount, 0)) / ri.quantity \n      ELSE 0 END AS unit_cost_final\n  FROM receipt_items ri\n  JOIN receipts r ON r.id = ri.receipt_id\n  LEFT JOIN service_cost_distributions scd ON scd.receipt_item_id = ri.id\n  LEFT JOIN received_services rs ON rs.id = scd.service_id AND rs.status = 'active'\n  LEFT JOIN service_types st ON st.id = rs.service_type_id\n  WHERE ri.product_id = p_product_id\n    AND r.store_id = p_store_id\n    AND r.status = 'active'\n  ORDER BY r.reception_date DESC;\n$function$\n"
+      }
+    ]
+  }
+}

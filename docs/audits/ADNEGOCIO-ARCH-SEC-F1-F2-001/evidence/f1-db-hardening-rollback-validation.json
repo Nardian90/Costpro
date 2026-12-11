@@ -1,0 +1,122 @@
+{
+  "project": "lguovmvrozxgssupkwpf",
+  "generated": "2026-12-10T20:02:21.606Z",
+  "proposito": "F1 validación reversible del hardening DB preparado (BEGIN…ROLLBACK, net-zero)",
+  "actores": {
+    "usuario": "cc0000c1-0000-4000-8000-00000000000a",
+    "tienda_accesible": "cc0000b1-0000-4000-8000-00000000000a",
+    "tienda_victima": "11111111-aaaa-4bbb-8ccc-00000000e2e1"
+  },
+  "base_d1_srl_cross": {
+    "status": 201,
+    "ok": true,
+    "body": []
+  },
+  "base_d2_scd_cross": {
+    "status": 201,
+    "ok": true,
+    "body": []
+  },
+  "base_d4_spol_visible": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "visibles": 2
+      }
+    ]
+  },
+  "base_d3_rpc_victima": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "service_amount": "70",
+        "service_type": null
+      }
+    ]
+  },
+  "fix_d1_srl_cross": {
+    "status": 400,
+    "ok": false,
+    "body": {
+      "message": "Failed to run sql query: ERROR:  42501: new row violates row-level security policy for table \"service_reception_links\"\n"
+    }
+  },
+  "fix_d2_scd_cross": {
+    "status": 400,
+    "ok": false,
+    "body": {
+      "message": "Failed to run sql query: ERROR:  42501: new row violates row-level security policy for table \"service_cost_distributions\"\n"
+    }
+  },
+  "fix_d4_spol_visible": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "visibles": 1
+      }
+    ]
+  },
+  "fix_d3_rpc_victima": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "service_amount": "0"
+      }
+    ]
+  },
+  "fix_rpc_legitimo_antes": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "service_amount": "50"
+      }
+    ]
+  },
+  "fix_rpc_legitimo_despues": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "service_amount": "50"
+      }
+    ]
+  },
+  "legit_srl_antes": {
+    "status": 201,
+    "ok": true,
+    "body": []
+  },
+  "legit_srl_despues": {
+    "status": 201,
+    "ok": true,
+    "body": []
+  },
+  "net_zero": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "servicios": 0,
+        "recepciones": 0,
+        "items": 0,
+        "pos": 0,
+        "srl": 0,
+        "scd": 0
+      }
+    ]
+  },
+  "rpc_hash_persistente": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "hash": "84c542ba34aa9a2dc43a73414f28d125"
+      }
+    ]
+  }
+}

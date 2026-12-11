@@ -6,7 +6,7 @@
 
 ### ── OLA 1 — SEGURIDAD P1 (ejecución inmediata, sin dependencias entre sí) ──
 
-#### ARCH-SEC-F1 — Cierre BOLA cross-store en 2 rutas API
+#### ARCH-SEC-F1 — Cierre BOLA cross-store en 2 rutas API — ✅ EJECUTADA 2026-12-10 (ADNEGOCIO-ARCH-SEC-F1+F2-001, PR sin fusionar: fix/arch-sec-f1-f2-20261210)
 - **Problema:** `/api/inventory/estructura-costo` y `/api/received-services/analysis` aceptan `store_id` del cliente y consultan con service-role sin verificar membresía → cualquier usuario autenticado lee costos/comisiones/tasas de cualquier tienda.
 - **Evidencia:** H-01 (DIAGNOSTICO §3; verificación de código de primera mano; estructura-costo/route.ts:27,35-90; received-services/analysis/route.ts:15,19; RPC get_product_cost_analysis sin auth-check — 20260625000001:172-207). Alcance probatorio: la ausencia de check está probada por inspección de código (determinista); NO se reprodujo con sesión real de producción (misión read-only); por eso esta misión DEBE cerrar el ciclo con la reproducción E2E de denegación.
 - **Archivos:** 2 route.ts (+ opcional re-emisión de get_product_cost_analysis con gate interno si se elige la variante RPC).
@@ -16,7 +16,7 @@
 - **Criterio de aceptación:** 403 verificable E2E para no-miembro; batería existente sin regresión; gate BOLA actualizado.
 - **Independiente:** sí.
 
-#### ARCH-SEC-F2 — Cierre de lectura cross-store de idempotency_registry
+#### ARCH-SEC-F2 — Cierre de lectura cross-store de idempotency_registry — ✅ EJECUTADA 2026-12-10 (migración 20261210120000 aplicada a producción bajo CP-INFRA-019, ledger fila 102; PR sin fusionar)
 - **Problema:** política `FOR ALL TO authenticated USING true` hace legible el registro completo (1637 filas, resultados de operaciones incluidos) para cualquier usuario autenticado.
 - **Evidencia:** H-02 (empírico: SET LOCAL ROLE authenticated → 1637/1637 filas; migración 20260810000012 con comentario que contradice la política).
 - **Archivos:** 1 migración SQL (DROP POLICY + CREATE con filtro por tienda o revocación SELECT a authenticated y lectura vía RPC SD).
@@ -59,10 +59,10 @@
 ### ── OLA 3 — CONSOLIDACIÓN DE GATEWAYS (dominio por dominio) ──
 
 #### ARCH-GW-F6 — Retirar las 39 escrituras directas UI→tabla (paquetes por dominio)
-- **Problema:** H-05 — 39 escrituras en 14 archivos bypassan los gateways. Reclasificadas en 6 categorías con evidencia RLS (DIAGNOSTICO §3 H-05): (a) `profiles.plan` — único P1, auto-elevación de suscripción; (b) `ai_api_keys` ×3; (c) financieras `cash_closures`/`tax_configurations`/`products` ×6; (d) mensajería/config ×10; (e) pick3 huérfano ×19; (f) 2 RPC + 2 Storage aparte.
+- **Problema:** H-05 — 39 escrituras en 14 archivos bypassan los gateways. Reclasificadas en 6 categorías con evidencia RLS (DIAGNOSTICO §3 H-05): (a) `profiles.plan` ×1 — auto-elevación VERIFICADA COMO NO EXPLOTABLE el 2026-12-10 (trigger SEC-005 activo: 42501 COSTPRO_GUARD efectivo, dictamen Caso A en `docs/audits/ADNEGOCIO-ARCH-SEC-F1-F2-001/H05-SEC005-VERIFICATION.md`); (b) `ai_api_keys` ×3; (c) financieras `cash_closures`/`tax_configurations`/`products` ×6; (d) mensajería/config ×10; (e) pick3 huérfano ×19; (f) 2 RPC + 2 Storage aparte. H-05 completo reclasificado P1→P2 (deuda funcional/arquitectónica).
 - **Evidencia:** DATA-ACCESS-MAP §2 + DIAGNOSTICO §3 H-05 (reconteo v2 + RLS/grants por tabla).
 - **Empaquetado sugerido (cada sub-PR independiente):**
-  - F6a **Config/Usuarios (P1)**: SettingsView plan (categoría a — la única P1; mover a ruta admin de planes con verificación de autoridad) + taxes/ai_keys → rutas /api/store-config/* con Zod + auditoría. La más sensible.
+  - F6a **Config/Usuarios (P2 — antes P1)**: SettingsView plan (categoría a; trigger SEC-005 contiene la elevación, pero la escritura directa debe migrarse a gateway con verificación de autoridad explícita) + taxes/ai_keys → rutas /api/store-config/* con Zod + auditoría. La más sensible del paquete.
   - F6b **Catálogo**: SalesCatalogView/StoreCatalogView/recalculate-on-price-change → rutas existentes (visibility) + /api/catalog/products bulk.
   - F6c **Mensajería**: telegram/whatsapp ×6 tablas → gateway /api/telegram|whatsapp con store-membership (resuelve también H-08 anon-identity).
   - F6d **Caja**: cash-service → RPC de cierre (o ruta /api/cash-closures con servicio).

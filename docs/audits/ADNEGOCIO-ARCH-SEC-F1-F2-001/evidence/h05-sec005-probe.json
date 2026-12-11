@@ -1,0 +1,336 @@
+{
+  "project": "wthkddeleylijmonclxg",
+  "generated": "2026-12-10T12:24:55.418Z",
+  "proposito": "PREFLIGHT H-05/SEC-005 — estado vivo del guard de columns privilegiadas de profiles (read-only)",
+  "funcion_profiles_block_privileged_update": [
+    {
+      "oid": 144298,
+      "proname": "profiles_block_privileged_update",
+      "args": "",
+      "security_definer": true,
+      "proconfig": [
+        "search_path=public, pg_temp"
+      ],
+      "owner": "postgres",
+      "anon_exec": false,
+      "auth_exec": true,
+      "svc_exec": true,
+      "public_exec": false
+    }
+  ],
+  "triggers_before_update_profiles": [
+    {
+      "tgname": "prevent_hard_delete_profile",
+      "tgenabled": "O",
+      "tgisinternal": false,
+      "tgtype": 11,
+      "tgenabled_desc": "origin (enabled)",
+      "definicion": "CREATE TRIGGER prevent_hard_delete_profile BEFORE DELETE ON public.profiles FOR EACH ROW EXECUTE FUNCTION prevent_hard_delete_profile()"
+    },
+    {
+      "tgname": "trg_cp_infra_020_block_truncate",
+      "tgenabled": "A",
+      "tgisinternal": false,
+      "tgtype": 34,
+      "tgenabled_desc": "always",
+      "definicion": "CREATE TRIGGER trg_cp_infra_020_block_truncate BEFORE TRUNCATE ON public.profiles FOR EACH STATEMENT EXECUTE FUNCTION block_truncate()"
+    },
+    {
+      "tgname": "trg_prevent_self_privilege_escalation",
+      "tgenabled": "O",
+      "tgisinternal": false,
+      "tgtype": 19,
+      "tgenabled_desc": "origin (enabled)",
+      "definicion": "CREATE TRIGGER trg_prevent_self_privilege_escalation BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION prevent_self_privilege_escalation()"
+    },
+    {
+      "tgname": "trg_profiles_privileged_cols_guard",
+      "tgenabled": "O",
+      "tgisinternal": false,
+      "tgtype": 19,
+      "tgenabled_desc": "origin (enabled)",
+      "definicion": "CREATE TRIGGER trg_profiles_privileged_cols_guard BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION profiles_block_privileged_update()"
+    },
+    {
+      "tgname": "trg_sync_profile_role",
+      "tgenabled": "O",
+      "tgisinternal": false,
+      "tgtype": 23,
+      "tgenabled_desc": "origin (enabled)",
+      "definicion": "CREATE TRIGGER trg_sync_profile_role BEFORE INSERT OR UPDATE OF role_id ON public.profiles FOR EACH ROW EXECUTE FUNCTION fn_sync_profile_role()"
+    },
+    {
+      "tgname": "trigger_audit_profile_changes",
+      "tgenabled": "O",
+      "tgisinternal": false,
+      "tgtype": 29,
+      "tgenabled_desc": "origin (enabled)",
+      "definicion": "CREATE TRIGGER trigger_audit_profile_changes AFTER INSERT OR DELETE OR UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION audit_profile_changes()"
+    },
+    {
+      "tgname": "trigger_enforce_encargado_user_limit",
+      "tgenabled": "O",
+      "tgisinternal": false,
+      "tgtype": 7,
+      "tgenabled_desc": "origin (enabled)",
+      "definicion": "CREATE TRIGGER trigger_enforce_encargado_user_limit BEFORE INSERT ON public.profiles FOR EACH ROW EXECUTE FUNCTION enforce_encargado_user_limit()"
+    },
+    {
+      "tgname": "trigger_validate_active_store",
+      "tgenabled": "O",
+      "tgisinternal": false,
+      "tgtype": 23,
+      "tgenabled_desc": "origin (enabled)",
+      "definicion": "CREATE TRIGGER trigger_validate_active_store BEFORE INSERT OR UPDATE OF active_store_id, role ON public.profiles FOR EACH ROW EXECUTE FUNCTION validate_active_store()"
+    }
+  ],
+  "cuerpo_y_hash": [
+    {
+      "hash_actual": "421bd3645353d93f518331bbd7b2033a",
+      "hash_documentado_sec005": "421bd3645353d93f518331bbd7b2033a",
+      "coincide": true,
+      "definicion": "CREATE OR REPLACE FUNCTION public.profiles_block_privileged_update()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public', 'pg_temp'\nAS $function$\nBEGIN\n  IF auth.uid() IS NULL THEN\n    RETURN NEW;\n  END IF;\n  IF public.is_admin() THEN\n    RETURN NEW;\n  END IF;\n  IF NEW.id IS DISTINCT FROM OLD.id\n     OR NEW.plan IS DISTINCT FROM OLD.plan\n     OR NEW.role IS DISTINCT FROM OLD.role\n     OR NEW.roles IS DISTINCT FROM OLD.roles\n     OR NEW.role_id IS DISTINCT FROM OLD.role_id\n     OR NEW.is_active IS DISTINCT FROM OLD.is_active\n     OR NEW.max_stores_limit IS DISTINCT FROM OLD.max_stores_limit\n     OR NEW.max_users_limit IS DISTINCT FROM OLD.max_users_limit\n     OR NEW.tenant_id IS DISTINCT FROM OLD.tenant_id\n     OR NEW.created_by IS DISTINCT FROM OLD.created_by\n  THEN\n    RAISE EXCEPTION 'COSTPRO_GUARD: el plan y las columnas de privilegio de un perfil solo puede modificarlas un administrador (FASE 24.6-1)'\n      USING ERRCODE = '42501';\n  END IF;\n  RETURN NEW;\nEND;\n$function$\n"
+    }
+  ],
+  "condicion_new_plan": {
+    "contiene_plan_distinct": true,
+    "contiene_is_admin_bypass": true,
+    "contiene_auth_uid_null_passthrough": true,
+    "errcode": "42501",
+    "mensaje_excepcion": "COSTPRO_GUARD: el plan y las columnas de privilegio de un perfil solo puede modificarlas un administrador (FASE 24.6-1)"
+  },
+  "acl_funcion": [
+    {
+      "owner": "postgres",
+      "proacl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}"
+    }
+  ],
+  "grants_profiles": [
+    {
+      "grantee": "anon",
+      "privilege_type": "DELETE"
+    },
+    {
+      "grantee": "anon",
+      "privilege_type": "INSERT"
+    },
+    {
+      "grantee": "anon",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "anon",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "grantee": "authenticated",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "grantee": "service_role",
+      "privilege_type": "DELETE"
+    },
+    {
+      "grantee": "service_role",
+      "privilege_type": "INSERT"
+    },
+    {
+      "grantee": "service_role",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "grantee": "service_role",
+      "privilege_type": "SELECT"
+    },
+    {
+      "grantee": "service_role",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "grantee": "service_role",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "grantee": "service_role",
+      "privilege_type": "UPDATE"
+    }
+  ],
+  "semantica_plan": [
+    {
+      "tabla": "profiles",
+      "column_name": "plan",
+      "data_type": "USER-DEFINED",
+      "udt_name": "plan_t",
+      "is_nullable": "NO",
+      "column_default": "'free'::plan_t",
+      "character_maximum_length": null
+    },
+    {
+      "tabla": "profiles",
+      "column_name": "role",
+      "data_type": "USER-DEFINED",
+      "udt_name": "user_role",
+      "is_nullable": "YES",
+      "column_default": "'clerk'::user_role",
+      "character_maximum_length": null
+    },
+    {
+      "tabla": "profiles",
+      "column_name": "tenant_id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "YES",
+      "column_default": null,
+      "character_maximum_length": null
+    },
+    {
+      "tabla": "tenants",
+      "column_name": "id",
+      "data_type": "uuid",
+      "udt_name": "uuid",
+      "is_nullable": "NO",
+      "column_default": "gen_random_uuid()",
+      "character_maximum_length": null
+    },
+    {
+      "tabla": "tenants",
+      "column_name": "plan",
+      "data_type": "USER-DEFINED",
+      "udt_name": "plan_t",
+      "is_nullable": "NO",
+      "column_default": "'free'::plan_t",
+      "character_maximum_length": null
+    }
+  ],
+  "enum_values_plan": [],
+  "referencias_update_plan_en_funciones": [
+    {
+      "proname": "create_store_with_membership"
+    },
+    {
+      "proname": "managed_create_user_v2"
+    },
+    {
+      "proname": "managed_hard_delete_user"
+    },
+    {
+      "proname": "managed_soft_delete_user"
+    },
+    {
+      "proname": "managed_update_tenant_plan"
+    },
+    {
+      "proname": "managed_update_user"
+    },
+    {
+      "proname": "on_auth_user_created"
+    },
+    {
+      "proname": "reconcile_orphan_user"
+    }
+  ],
+  "role_memberships": [
+    {
+      "role": "anon",
+      "member": "authenticator",
+      "admin_option": false
+    },
+    {
+      "role": "anon",
+      "member": "postgres",
+      "admin_option": true
+    },
+    {
+      "role": "authenticated",
+      "member": "authenticator",
+      "admin_option": false
+    },
+    {
+      "role": "authenticated",
+      "member": "postgres",
+      "admin_option": true
+    },
+    {
+      "role": "authenticator",
+      "member": "postgres",
+      "admin_option": true
+    },
+    {
+      "role": "ci_gate_ro",
+      "member": "postgres",
+      "admin_option": true
+    },
+    {
+      "role": "costpro_snapshot_owner",
+      "member": "postgres",
+      "admin_option": true
+    },
+    {
+      "role": "costpro_snapshot_restorer",
+      "member": "postgres",
+      "admin_option": true
+    },
+    {
+      "role": "costpro_transaction_adjuster",
+      "member": "postgres",
+      "admin_option": true
+    },
+    {
+      "role": "costpro_transaction_adjuster",
+      "member": "postgres",
+      "admin_option": false
+    },
+    {
+      "role": "pg_create_subscription",
+      "member": "postgres",
+      "admin_option": true
+    },
+    {
+      "role": "pg_monitor",
+      "member": "postgres",
+      "admin_option": true
+    },
+    {
+      "role": "pg_read_all_data",
+      "member": "postgres",
+      "admin_option": true
+    },
+    {
+      "role": "pg_signal_backend",
+      "member": "postgres",
+      "admin_option": true
+    },
+    {
+      "role": "service_role",
+      "member": "authenticator",
+      "admin_option": false
+    },
+    {
+      "role": "service_role",
+      "member": "postgres",
+      "admin_option": true
+    },
+    {
+      "role": "supabase_privileged_role",
+      "member": "postgres",
+      "admin_option": false
+    },
+    {
+      "role": "warehouse_staff",
+      "member": "postgres",
+      "admin_option": true
+    }
+  ]
+}

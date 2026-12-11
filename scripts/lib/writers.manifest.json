@@ -8,6 +8,7 @@
     "scripts/apply-rpc-fix.sh",
     "scripts/apply-sql-migration.js",
     "scripts/apply_migration_20260824000002.mjs",
+    "scripts/archsec-f2-apply.mjs",
     "scripts/archsec-f3-apply-prod.mjs",
     "scripts/auditoria-17-1-servicios-usd.mjs",
     "scripts/b8-apply-prod.mjs",
