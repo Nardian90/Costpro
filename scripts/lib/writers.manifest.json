@@ -1,6 +1,6 @@
 {
   "_doc": "Manifiesto de scripts ESCRITORES Supabase en scripts/ (CP-INFRA-019-FOLLOWUP fix D). Lo verifica scripts/lib/check-writers.mjs en CI: todo archivo con señal de endpoint Supabase + operación de escritura (SQL/RPC/método POST-PATCH-PUT-DELETE) DEBE estar aquí. guardProtected = invoca assert-not-production con el destino real; isolationProtected = protegido por assert-isolated-db (CP-INFRA-011); exceptions = no protegido, justificación obligatoria. Un script NUEVO con señal de escritor y sin entrada aquí rompe CI.",
-  "_updated": "ADNEGOCIO-ARCH-SEC-F3-001 (2026-12-10): +archsec-f3-apply-prod.mjs (guardProtected, canal §11g audit_events) +e2e/archsec-f3-battery-e2e.mjs (isolationProtected, batería H-03 sobre BD aislada)",
+  "_updated": "ADNEGOCIO-ARCH-SEC-D1-D4-001 (2026-12-11): +archsec-d1d4-apply-prod.mjs (guardProtected, canal §11g dominio Servicios Recibidos) +e2e/archsec-d1d4-battery-e2e.mjs (isolationProtected, batería D1-D4 sobre BD aislada)",
   "guardProtected": [
     "scripts/apply-migration-mgmt.ts",
     "scripts/apply-migration.cjs",
@@ -8,6 +8,7 @@
     "scripts/apply-rpc-fix.sh",
     "scripts/apply-sql-migration.js",
     "scripts/apply_migration_20260824000002.mjs",
+    "scripts/archsec-d1d4-apply-prod.mjs",
     "scripts/archsec-f2-apply.mjs",
     "scripts/archsec-f3-apply-prod.mjs",
     "scripts/auditoria-17-1-servicios-usd.mjs",
@@ -129,6 +130,7 @@
     "scripts/cp-log-unif-001-cleanup.mjs",
     "scripts/cpsec-fx-e2e-posture.mjs",
     "scripts/dev-price-list-e2e-evidence.ts",
+    "scripts/e2e/archsec-d1d4-battery-e2e.mjs",
     "scripts/e2e/archsec-f3-battery-e2e.mjs",
     "scripts/e2e/cleanup-r05-residuos-e2e.mjs",
     "scripts/e2e/cp-catmaestro001-f5-cleanup.mjs",
