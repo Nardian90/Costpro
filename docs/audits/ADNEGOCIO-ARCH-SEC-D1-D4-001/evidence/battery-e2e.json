@@ -1,0 +1,150 @@
+{
+  "mision": "ADNEGOCIO-ARCH-SEC-D1-D4-001",
+  "base": "CostproE2E (lguovmvrozxgssupkwpf) — BD aislada",
+  "migracion": "supabase/migrations/20261211120000_arch_sec_d1_d4_received_services_hardening.sql",
+  "sha256": "c9e34b75dee11689570b5cac3a3f289ed9c69de2f63574e884f0d42d1f98114b",
+  "actores": {
+    "usuario": "cc0000c1-0000-4000-8000-00000000000a",
+    "tienda_accesible": "cc0000b1-0000-4000-8000-00000000000a",
+    "tienda_victima": "11111111-aaaa-4bbb-8ccc-00000000e2e1"
+  },
+  "resultados": [
+    {
+      "grupo": "D1",
+      "nombre": "vínculo servicio B1 → recepción QA denegado (42501)",
+      "ok": true,
+      "detalle": "{\"message\":\"Failed to run sql query: ERROR:  42501: new row violates row-level security policy for table \\\"service_reception_links\\\"\\n\"}"
+    },
+    {
+      "grupo": "D2",
+      "nombre": "distribución servicio B1 → ítem QA denegada (42501)",
+      "ok": true,
+      "detalle": "{\"message\":\"Failed to run sql query: ERROR:  42501: new row violates row-level security policy for table \\\"service_cost_distributions\\\"\\n\"}"
+    },
+    {
+      "grupo": "D4",
+      "nombre": "lectura cross-store invisible (vínculos del experimento visibles = 1)",
+      "ok": true,
+      "detalle": "[{\"visibles\":1}]"
+    },
+    {
+      "grupo": "D3",
+      "nombre": "importe externo excluido del análisis de la víctima (service_amount 0)",
+      "ok": true,
+      "detalle": "[{\"service_amount\":\"0\"}]"
+    },
+    {
+      "grupo": "LEgit",
+      "nombre": "vínculo misma-tienda permitido",
+      "ok": true,
+      "detalle": "[{\"insertado\":1}]"
+    },
+    {
+      "grupo": "LEgit",
+      "nombre": "distribución misma-tienda permitida",
+      "ok": true,
+      "detalle": "[{\"insertado\":1}]"
+    },
+    {
+      "grupo": "LEgit",
+      "nombre": "RPC legítimo misma-tienda conserva importe (50)",
+      "ok": true,
+      "detalle": "[{\"service_amount\":\"50\"}]"
+    },
+    {
+      "grupo": "LEgit",
+      "nombre": "service_role: RPC + INSERT legítimo operativo",
+      "ok": true,
+      "detalle": "201"
+    },
+    {
+      "grupo": "CONTRATO",
+      "nombre": "firma del RPC intacta",
+      "ok": true,
+      "detalle": "p_product_id uuid, p_store_id uuid"
+    },
+    {
+      "grupo": "CONTRATO",
+      "nombre": "retorno del RPC intacto",
+      "ok": true,
+      "detalle": "TABLE(receipt_id uuid, receipt_date timestamp with time zone, quantity integer, unit_cost double precision, service_type"
+    },
+    {
+      "grupo": "CONTRATO",
+      "nombre": "SECURITY DEFINER intacto",
+      "ok": true,
+      "detalle": "true"
+    },
+    {
+      "grupo": "CONTRATO",
+      "nombre": "search_path intacto",
+      "ok": true,
+      "detalle": "search_path=pg_catalog, public, pg_temp"
+    },
+    {
+      "grupo": "CONTRATO",
+      "nombre": "ACL intacta (postgres=X y service_role=X)",
+      "ok": true,
+      "detalle": "postgres=X/postgres,service_role=X/postgres"
+    },
+    {
+      "grupo": "CONTRATO",
+      "nombre": "políticas no relacionadas del dominio intactas (7)",
+      "ok": true,
+      "detalle": "7"
+    },
+    {
+      "grupo": "NETZERO",
+      "nombre": "cero residuos del experimento (datos comerciales intactos)",
+      "ok": true,
+      "detalle": "{\"servicios\":0,\"recepciones\":0,\"items\":0,\"pos\":0,\"srl\":0,\"scd\":0}"
+    },
+    {
+      "grupo": "IDEM",
+      "nombre": "re-ejecución sin error",
+      "ok": true,
+      "detalle": "201"
+    },
+    {
+      "grupo": "RBK",
+      "nombre": "rollback aplicado sin error",
+      "ok": true,
+      "detalle": "201"
+    },
+    {
+      "grupo": "RBK",
+      "nombre": "rollback restaura el PRE (spol USING true, RPC sin acote)",
+      "ok": true,
+      "detalle": "{\"us_spol\":\"true\",\"rpc_acotado\":false}"
+    },
+    {
+      "grupo": "RBK",
+      "nombre": "re-aplicación de la migración tras el rollback sin error",
+      "ok": true,
+      "detalle": "201"
+    },
+    {
+      "grupo": "RBK",
+      "nombre": "estado endurecido restaurado (RPC acotado + spol acotada)",
+      "ok": true,
+      "detalle": "{\"rpc_acotado\":true,\"us_spol\":\"(EXISTS ( SELECT 1\\n   FROM received_services rs\\n  WHERE ((rs.id = service_production_order_links.service_id) AND has_store_access(rs.store_id))))\"}"
+    }
+  ],
+  "resumen": {},
+  "pre": {
+    "wc_srl": "(EXISTS ( SELECT 1\n   FROM received_services rs\n  WHERE ((rs.id = service_reception_links.service_id) AND has_store_access(rs.store_id))))",
+    "wc_scd": "(EXISTS ( SELECT 1\n   FROM received_services rs\n  WHERE ((rs.id = service_cost_distributions.service_id) AND has_store_access(rs.store_id))))",
+    "us_spol": "true",
+    "rpc_acotado": false,
+    "politicas_dominio": 10
+  },
+  "contrato": {
+    "args": "p_product_id uuid, p_store_id uuid",
+    "ret": "TABLE(receipt_id uuid, receipt_date timestamp with time zone, quantity integer, unit_cost double precision, service_type text, service_amount numeric, total_cost numeric, unit_cost_final numeric)",
+    "sd": true,
+    "sp": "search_path=pg_catalog, public, pg_temp",
+    "acl": "postgres=X/postgres,service_role=X/postgres",
+    "preservadas": 7
+  },
+  "captura": "2026-12-11T13:45:04.090Z"
+}
