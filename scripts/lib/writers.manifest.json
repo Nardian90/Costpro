@@ -1,6 +1,6 @@
 {
   "_doc": "Manifiesto de scripts ESCRITORES Supabase en scripts/ (CP-INFRA-019-FOLLOWUP fix D). Lo verifica scripts/lib/check-writers.mjs en CI: todo archivo con señal de endpoint Supabase + operación de escritura (SQL/RPC/método POST-PATCH-PUT-DELETE) DEBE estar aquí. guardProtected = invoca assert-not-production con el destino real; isolationProtected = protegido por assert-isolated-db (CP-INFRA-011); exceptions = no protegido, justificación obligatoria. Un script NUEVO con señal de escritor y sin entrada aquí rompe CI.",
-  "_updated": "ADNEGOCIO-ARCH-SEC-D1-D4-001 (2026-12-11): +archsec-d1d4-apply-prod.mjs (guardProtected, canal §11g dominio Servicios Recibidos) +e2e/archsec-d1d4-battery-e2e.mjs (isolationProtected, batería D1-D4 sobre BD aislada)",
+  "_updated": "2026-12-11 ciclo R-09 (CICLO-DIARIO-RISK-LOOP): validador E2E de R-09 con guard canónico assert-isolated-db (espejo CJS) | fusiones arch-sec del día: +archsec-f3-battery-e2e.mjs y +archsec-d1d4-battery-e2e.mjs (isolationProtected); +archsec-f3-apply-prod.mjs, archsec-f2-apply.mjs y archsec-d1d4-apply-prod.mjs (guardProtected)",
   "guardProtected": [
     "scripts/apply-migration-mgmt.ts",
     "scripts/apply-migration.cjs",
@@ -199,7 +199,8 @@
     "scripts/sc006-e2e-verification.mjs",
     "scripts/sc006-real-reception-evidence.mjs",
     "scripts/val004-apply-e2e.mjs",
-    "scripts/val004-e2e-prototype.mjs"
+    "scripts/val004-e2e-prototype.mjs",
+    "scripts/r09/e2e-validate-r09.mjs"
   ],
   "exceptions": {
     "scripts/audit_kardex_live.cjs": "Herramienta histórica de una misión puntual ya ejecutada (one-shot, evidenciada en docs/audits/): señales de escritura en SQL/strings/fetch pero sin flujo productivo recurrente. No se cablea el guard en este PR (alcance limitado a los defectos demostrados); re-ejecutarla contra producción exige hoy revisión manual explícita.",
