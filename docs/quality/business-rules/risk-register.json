@@ -1,6 +1,6 @@
 {
-  "version": "2.2",
-  "updated": "2026-12-10",
+  "version": "2.3",
+  "updated": "2026-12-11",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
     "human_view": "docs/quality/business-rules/RISK-REGISTER.md",
@@ -167,7 +167,7 @@
       "status": "IN_REVIEW",
       "priority": "P2",
       "owner": "agente-diario",
-      "last_action": "2026-12-10",
+      "last_action": "2026-12-11",
       "evidence": [
         "20261125120000:435-459,787-793 (brecha: estructura por línea validada, Σ(filas)↔Σ(componentes) jamás cruzada server-side)",
         "20261209120000_cp_pos002_payment_distribution_reconciliation.sql: re-emisión de create_sale_v2 (37 args vigentes desde 20261201130000) a partir del CUERPO SANEADO PTXXX-001 + bloque §13.8 fail-closed ERR_PAYMENT_DISTRIBUTION_MISMATCH antes de cualquier escritura",
@@ -176,7 +176,8 @@
         "coordinación PTXXX-001 (hallazgo D2 del expediente ADNEGOCIO-PTXXX-POSTGREST-REMEDIATION): la re-emisión parte del cuerpo sin cláusulas custom de SQLSTATE (guard CI permanente; parity byte a byte verificada contra evidence/e2e-hotfix-create_sale_v2.sql — 0 cláusulas, mensajes ERR_* conservados, guard test 23/23 local)",
         "batería RPC en BD aislada CostproE2E re-ejecutada 2026-12-10 con el cuerpo saneado: 10/10 con claims simulados y ROLLBACK, cero residuos (scripts/r08/e2e-validate-r08.mjs, tolerancia de estado post-fix ya aplicado por D2): T1 canónica éxito · T2 falsificada rechazada con P0001 estándar (sin 502) · T3 divergencia USD por grupo · T4 legacy éxito · T5 idempotente",
         "sonda R-08 en risk-scan.mjs (vigila el guard en la ÚLTIMA re-emisión de create_sale_v2)",
-        "PR #1814 del ciclo 2026-12-09/10 (rama fix/risk-08-20261209, rebasada a main 7c6f3b767)"
+        "PR #1814 del ciclo 2026-12-09/10 (rama fix/risk-08-20261209, rebasada a main 7c6f3b767)",
+        "2026-12-11: reparación ×2 del PR #1814 tras los avances de main (arch-sec b778170d6 y 4d58e55e9 #1817) — merges `90ad7c5c7` y `5a13c6cda`: writers.manifest fusionado (isolationProtected 75), manifiesto replay regenerado 260 --check MATCH, guard test 23/23, CI re-lanzado, PR mergeable=true de nuevo; sigue decision-ready (§6 fila 3)"
       ],
       "note": "IN_REVIEW con PR decision-ready. El agente NO fusiona (§6 fila 3): el diff re-emite create_sale_v2, superficie de POS-001 (CRÍTICA certificada) — misión de remediación independiente + autorización del propietario aunque el cambio sea estrictamente aditivo. Sanitizado 2026-12-10 según coordinación PTXXX-001 D2 (0 cláusulas custom de SQLSTATE; guard CI 23/23; manifiesto replay 257 con --check MATCH). Tras el merge: SOLVED; VERIFIED tras aplicación §11g en producción (canal gobernado; en producción vive la firma /36 — drift documentado en ci-gate-allowlist.json, la migración requiere que 20261201130000 se aplique primero). El canal legacy (pools sin componentes) queda fuera del alcance de la reconciliación (hoy sin señal, igual que antes — sin regresión)."
     },
@@ -186,12 +187,21 @@
       "rule": "POS-003",
       "severity": "ALTO",
       "klass": "AUTO",
-      "status": "OPEN",
+      "status": "IN_REVIEW",
       "priority": "P2",
       "owner": "agente-diario",
-      "last_action": "2026-11-30",
+      "last_action": "2026-12-11",
       "evidence": [
-        "20261125120000:1138,1159-1169"
+        "20261125120000:1138,1159-1169 vs :453-457 (asimetría: filas por línea exigen referencia ERR_ITEM_PAYMENTS_INVALID; componentes del ledger la aceptaban vacía)",
+        "20261211130000_cp_pos003_component_transfer_reference.sql: re-emisión de create_sale_v2 (37 args vigentes desde 20261201130000) desde el CUERPO SANEADO PTXXX-001 + bloque §13.8 (fix R-08) INTACTO + bloque §13.8b — ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED (P0001 estándar) antes de cualquier escritura",
+        "alcance conservador idéntico a §13.8: solo canal de componentes con carrito completo de filas; canal de pools sin filas (campos legado) NO se toca — cero falsos positivos sobre flujos canónicos",
+        "parity byte a byte con la migración R-08 verificada en la construcción: diferencias limitadas a cabecera, DECLARE (3 vars), §13.8b y COMMENT final",
+        "guard CI ptxxx-001-saneamiento-migration.test.ts 23/23 (0 cláusulas custom de SQLSTATE)",
+        "simulación semántica 10/10 (scripts/r09/validate-r09-reference.mjs — C1-C10)",
+        "batería RPC en BD aislada CostproE2E 11/11 (scripts/r09/e2e-validate-r09.mjs, guard canónico assert-isolated-db con E2E_TARGET_KIND=project): APPLY idempotente, T2 rechaza con P0001 sin 502, higiene ROLLBACK cero residuos",
+        "manifiesto replay 260 migraciones --check MATCH; sonda R-09 en risk-scan.mjs (13 sondas, modelo §9)",
+        "PR del ciclo decision-ready — NO fusionado por el agente (§6 fila 3: re-emisión de create_sale_v2, superficie POS-001 CRÍTICA certificada)",
+        "coordinación de PRs: replay por timestamp — 20261209120000 (#1814, R-08) corre antes que 20261211130000; estado final idéntico en cualquier orden de fusión; fusionar #1814 ANTES o solo este PR (incluye R-08 completo); colisión de timestamp con la migración de #1817 (20261211120000) detectada y resuelta renombrando a 20261211130000"
       ]
     },
     {
