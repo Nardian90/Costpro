@@ -159,6 +159,12 @@ async function cleanup() {
   // Los payrolls creados dinámicamente por los tests D9/D10 (numeración
   // NOM-00000X del document_sequences) también se limpian: las tiendas EE son
   // exclusivas de este script, todo payrolls suyo es del fixture.
+  // H-04 (ADNEGOCIO-ARCH-E2E-F4-001, 2026-12-12): las claves de idempotencia
+  // deterministas EE-MTX-* quedaban registradas en idempotency_registry tras
+  // una corrida con guard estricto → la corrida SIGUIENTE fallaba D9/D10 con
+  // ERR_IDEMPOTENCY_KEY_REUSED. Se limpian aquí (el fixture es exclusivo de
+  // este script; borra solo sus propias claves).
+  await q(`DELETE FROM public.idempotency_registry WHERE idempotency_key IN ('EE-MTX-ENC','EE-MTX-CLK','EE-MTX-USU','EE-MTX-ADMPLAT','EE-MTX-ADMSTO')`);
   await q(`DELETE FROM public.payroll_item_concepts WHERE item_id IN (
     SELECT i.id FROM public.payroll_items i
     WHERE i.payroll_id IN (SELECT id FROM public.payrolls WHERE store_id IN ($1,$2,$3)))`,

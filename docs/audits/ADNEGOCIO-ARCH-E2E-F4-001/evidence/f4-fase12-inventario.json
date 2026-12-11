@@ -1,0 +1,1226 @@
+{
+  "generado": "2026-12-12",
+  "mision": "ADNEGOCIO-ARCH-E2E-F4-001",
+  "fase": "1-2",
+  "funciones_prod": [
+    {
+      "proname": "account_payroll",
+      "args": "p_payroll_id uuid, p_user_id uuid",
+      "result": "jsonb",
+      "security_definer": true,
+      "config": "{search_path=public}",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "def_md5": "55af2931dd230abd771a412a6159ea4b",
+      "exec_authenticated": true,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "activate_master_product",
+      "args": "p_master_id uuid, p_store_id uuid, p_user_id uuid, p_operational_class product_operational_class",
+      "result": "jsonb",
+      "security_definer": true,
+      "config": "{search_path=public}",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "def_md5": "1cb0ec120152559a2bed4188c13fa945",
+      "exec_authenticated": true,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "can_manage_payroll_as",
+      "args": "p_user_id uuid, p_store_id uuid",
+      "result": "boolean",
+      "security_definer": true,
+      "config": "{\"search_path=public, pg_temp\"}",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "def_md5": "c18b6cd30a356abd3d7c0576d7b7212c",
+      "exec_authenticated": false,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "can_read_payroll_store",
+      "args": "p_store_id uuid",
+      "result": "boolean",
+      "security_definer": true,
+      "config": "{\"search_path=public, pg_temp\"}",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "def_md5": "e165aaf1b6d6020e888b8ff7387b24d9",
+      "exec_authenticated": true,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "confirm_payroll",
+      "args": "p_payroll_id uuid, p_user_id uuid",
+      "result": "jsonb",
+      "security_definer": true,
+      "config": "{search_path=public}",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "def_md5": "48d249e2d0d06846103be72f70fb78e7",
+      "exec_authenticated": true,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "create_payroll",
+      "args": "p_store_id uuid, p_tipo_nomina text, p_period_start date, p_period_end date, p_payment_method text, p_cheque_number text, p_cheque_date date, p_reintegro_number text, p_reintegro_date date, p_notes text, p_items jsonb, p_idempotency_key text, p_user_id uuid",
+      "result": "jsonb",
+      "security_definer": true,
+      "config": "{search_path=public}",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "def_md5": "1a183a6bbf68c2e9e6426bc185e40bf5",
+      "exec_authenticated": true,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "has_store_access_as",
+      "args": "p_user_id uuid, p_store_id uuid",
+      "result": "boolean",
+      "security_definer": true,
+      "config": "{search_path=public}",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "def_md5": "108814f379965b9955ffb3c7c841a102",
+      "exec_authenticated": false,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "is_party_store_connected",
+      "args": "p_tenant_id uuid, p_store_id uuid",
+      "result": "boolean",
+      "security_definer": true,
+      "config": "{\"search_path=public, pg_temp\"}",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "def_md5": "a3c6a2f4cae3b5f575c671a28632b722",
+      "exec_authenticated": true,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "mark_payroll_paid",
+      "args": "p_payroll_id uuid, p_user_id uuid",
+      "result": "jsonb",
+      "security_definer": true,
+      "config": "{search_path=public}",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "def_md5": "abbd8ea4fd3802cebec3f5405c05d064",
+      "exec_authenticated": true,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "set_worker_salary_rate",
+      "args": "p_worker_id uuid, p_rate_type text, p_rate_amount numeric, p_currency text, p_valid_from date, p_user_id uuid",
+      "result": "jsonb",
+      "security_definer": true,
+      "config": "{search_path=public}",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "def_md5": "ad04f77ad3c4453a0fc65dee5e7066eb",
+      "exec_authenticated": true,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "update_payroll",
+      "args": "p_payroll_id uuid, p_tipo_nomina text, p_period_start date, p_period_end date, p_payment_method text, p_cheque_number text, p_cheque_date date, p_reintegro_number text, p_reintegro_date date, p_notes text, p_items jsonb, p_user_id uuid",
+      "result": "jsonb",
+      "security_definer": true,
+      "config": "{search_path=public}",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "def_md5": "21599664f3eb02255de4a00de7aadb3c",
+      "exec_authenticated": true,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "void_payroll",
+      "args": "p_payroll_id uuid, p_reason text, p_user_id uuid",
+      "result": "jsonb",
+      "security_definer": true,
+      "config": "{search_path=public}",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "def_md5": "1083427abf220b8d24a40114b0f85a4f",
+      "exec_authenticated": true,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    }
+  ],
+  "funciones_e2e": [
+    {
+      "proname": "account_payroll",
+      "args": "p_payroll_id uuid, p_user_id uuid",
+      "result": "jsonb",
+      "security_definer": true,
+      "config": "{search_path=public}",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "def_md5": "55af2931dd230abd771a412a6159ea4b",
+      "exec_authenticated": true,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "activate_master_product",
+      "args": "p_master_id uuid, p_store_id uuid, p_user_id uuid, p_operational_class product_operational_class",
+      "result": "jsonb",
+      "security_definer": true,
+      "config": "{search_path=public}",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "def_md5": "1cb0ec120152559a2bed4188c13fa945",
+      "exec_authenticated": true,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "can_manage_payroll_as",
+      "args": "p_user_id uuid, p_store_id uuid",
+      "result": "boolean",
+      "security_definer": true,
+      "config": "{\"search_path=public, pg_temp\"}",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "def_md5": "c18b6cd30a356abd3d7c0576d7b7212c",
+      "exec_authenticated": false,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "can_read_payroll_store",
+      "args": "p_store_id uuid",
+      "result": "boolean",
+      "security_definer": true,
+      "config": "{\"search_path=public, pg_temp\"}",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "def_md5": "e165aaf1b6d6020e888b8ff7387b24d9",
+      "exec_authenticated": true,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "confirm_payroll",
+      "args": "p_payroll_id uuid, p_user_id uuid",
+      "result": "jsonb",
+      "security_definer": true,
+      "config": "{search_path=public}",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "def_md5": "48d249e2d0d06846103be72f70fb78e7",
+      "exec_authenticated": true,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "create_payroll",
+      "args": "p_store_id uuid, p_tipo_nomina text, p_period_start date, p_period_end date, p_payment_method text, p_cheque_number text, p_cheque_date date, p_reintegro_number text, p_reintegro_date date, p_notes text, p_items jsonb, p_idempotency_key text, p_user_id uuid",
+      "result": "jsonb",
+      "security_definer": true,
+      "config": "{search_path=public}",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "def_md5": "1a183a6bbf68c2e9e6426bc185e40bf5",
+      "exec_authenticated": true,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "has_store_access_as",
+      "args": "p_user_id uuid, p_store_id uuid",
+      "result": "boolean",
+      "security_definer": true,
+      "config": "{search_path=public}",
+      "acl": "{postgres=X/postgres,service_role=X/postgres}",
+      "def_md5": "108814f379965b9955ffb3c7c841a102",
+      "exec_authenticated": false,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "is_party_store_connected",
+      "args": "p_tenant_id uuid, p_store_id uuid",
+      "result": "boolean",
+      "security_definer": true,
+      "config": "{\"search_path=public, pg_temp\"}",
+      "acl": "{=X/postgres,postgres=X/postgres,anon=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "def_md5": "cd20d2145160cb33a4b6acf06e0248fe",
+      "exec_authenticated": true,
+      "exec_anon": true,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "mark_payroll_paid",
+      "args": "p_payroll_id uuid, p_user_id uuid",
+      "result": "jsonb",
+      "security_definer": true,
+      "config": "{search_path=public}",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "def_md5": "abbd8ea4fd3802cebec3f5405c05d064",
+      "exec_authenticated": true,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "set_worker_salary_rate",
+      "args": "p_worker_id uuid, p_rate_type text, p_rate_amount numeric, p_currency text, p_valid_from date, p_user_id uuid",
+      "result": "jsonb",
+      "security_definer": true,
+      "config": "{search_path=public}",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "def_md5": "ad04f77ad3c4453a0fc65dee5e7066eb",
+      "exec_authenticated": true,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "update_payroll",
+      "args": "p_payroll_id uuid, p_tipo_nomina text, p_period_start date, p_period_end date, p_payment_method text, p_cheque_number text, p_cheque_date date, p_reintegro_number text, p_reintegro_date date, p_notes text, p_items jsonb, p_user_id uuid",
+      "result": "jsonb",
+      "security_definer": true,
+      "config": "{search_path=public}",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "def_md5": "21599664f3eb02255de4a00de7aadb3c",
+      "exec_authenticated": true,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    },
+    {
+      "proname": "void_payroll",
+      "args": "p_payroll_id uuid, p_reason text, p_user_id uuid",
+      "result": "jsonb",
+      "security_definer": true,
+      "config": "{search_path=public}",
+      "acl": "{postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}",
+      "def_md5": "1083427abf220b8d24a40114b0f85a4f",
+      "exec_authenticated": true,
+      "exec_anon": false,
+      "exec_service_role": true,
+      "owner": "postgres"
+    }
+  ],
+  "diff_lineas": {
+    "account_payroll": [
+      "IDENTICOS"
+    ],
+    "activate_master_product": [
+      "IDENTICOS"
+    ],
+    "can_manage_payroll_as": [
+      "IDENTICOS"
+    ],
+    "can_read_payroll_store": [
+      "IDENTICOS"
+    ],
+    "confirm_payroll": [
+      "IDENTICOS"
+    ],
+    "create_payroll": [
+      "IDENTICOS"
+    ],
+    "has_store_access_as": [
+      "IDENTICOS"
+    ],
+    "is_party_store_connected": [
+      "- -- CI-GATE secdef_no_auth: guard de identidad (fail-closed). Sin JWT y sin",
+      "- -- service_role no hay capacidad de evaluar la conexión.",
+      "- SELECT (auth.uid() IS NOT NULL OR auth.role() = 'service_role') AND EXISTS (",
+      "+ SELECT EXISTS ("
+    ],
+    "mark_payroll_paid": [
+      "IDENTICOS"
+    ],
+    "set_worker_salary_rate": [
+      "IDENTICOS"
+    ],
+    "update_payroll": [
+      "IDENTICOS"
+    ],
+    "void_payroll": [
+      "IDENTICOS"
+    ]
+  },
+  "politicas_prod": [
+    {
+      "schemaname": "public",
+      "tablename": "payroll_item_concepts",
+      "policyname": "payroll_item_concepts_admin_privacy",
+      "cmd": "SELECT",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM (payroll_items i\n     JOIN payrolls p ON ((p.id = i.payroll_id)))\n  WHERE ((i.id = payroll_item_concepts.item_id) AND can_read_payroll_store(p.store_id))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "payroll_item_concepts",
+      "policyname": "payroll_item_concepts_admin_privacy_write",
+      "cmd": "ALL",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM (payroll_items i\n     JOIN payrolls p ON ((p.id = i.payroll_id)))\n  WHERE ((i.id = payroll_item_concepts.item_id) AND can_read_payroll_store(p.store_id))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM (payroll_items i\n     JOIN payrolls p ON ((p.id = i.payroll_id)))\n  WHERE ((i.id = payroll_item_concepts.item_id) AND can_read_payroll_store(p.store_id))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "payroll_items",
+      "policyname": "payroll_items_admin_privacy",
+      "cmd": "SELECT",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM payrolls p\n  WHERE ((p.id = payroll_items.payroll_id) AND can_read_payroll_store(p.store_id))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "payroll_items",
+      "policyname": "payroll_items_admin_privacy_write",
+      "cmd": "ALL",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM payrolls p\n  WHERE ((p.id = payroll_items.payroll_id) AND can_read_payroll_store(p.store_id))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM payrolls p\n  WHERE ((p.id = payroll_items.payroll_id) AND can_read_payroll_store(p.store_id))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "payrolls",
+      "policyname": "payrolls_admin_privacy",
+      "cmd": "SELECT",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "can_read_payroll_store(store_id)",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "payrolls",
+      "policyname": "payrolls_admin_privacy_write",
+      "cmd": "ALL",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "can_read_payroll_store(store_id)",
+      "with_check": "can_read_payroll_store(store_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "worker_salary_rates",
+      "policyname": "worker_salary_rates_admin_privacy",
+      "cmd": "SELECT",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "can_read_payroll_store(store_id)",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "worker_salary_rates",
+      "policyname": "worker_salary_rates_admin_privacy_write",
+      "cmd": "ALL",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "can_read_payroll_store(store_id)",
+      "with_check": "can_read_payroll_store(store_id)"
+    }
+  ],
+  "politicas_e2e": [
+    {
+      "schemaname": "public",
+      "tablename": "payroll_item_concepts",
+      "policyname": "payroll_item_concepts_admin_privacy",
+      "cmd": "SELECT",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM (payroll_items i\n     JOIN payrolls p ON ((p.id = i.payroll_id)))\n  WHERE ((i.id = payroll_item_concepts.item_id) AND can_read_payroll_store(p.store_id))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "payroll_item_concepts",
+      "policyname": "payroll_item_concepts_admin_privacy_write",
+      "cmd": "ALL",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM (payroll_items i\n     JOIN payrolls p ON ((p.id = i.payroll_id)))\n  WHERE ((i.id = payroll_item_concepts.item_id) AND can_read_payroll_store(p.store_id))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM (payroll_items i\n     JOIN payrolls p ON ((p.id = i.payroll_id)))\n  WHERE ((i.id = payroll_item_concepts.item_id) AND can_read_payroll_store(p.store_id))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "payroll_items",
+      "policyname": "payroll_items_admin_privacy",
+      "cmd": "SELECT",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM payrolls p\n  WHERE ((p.id = payroll_items.payroll_id) AND can_read_payroll_store(p.store_id))))",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "payroll_items",
+      "policyname": "payroll_items_admin_privacy_write",
+      "cmd": "ALL",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "(EXISTS ( SELECT 1\n   FROM payrolls p\n  WHERE ((p.id = payroll_items.payroll_id) AND can_read_payroll_store(p.store_id))))",
+      "with_check": "(EXISTS ( SELECT 1\n   FROM payrolls p\n  WHERE ((p.id = payroll_items.payroll_id) AND can_read_payroll_store(p.store_id))))"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "payrolls",
+      "policyname": "payrolls_admin_privacy",
+      "cmd": "SELECT",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "can_read_payroll_store(store_id)",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "payrolls",
+      "policyname": "payrolls_admin_privacy_write",
+      "cmd": "ALL",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "can_read_payroll_store(store_id)",
+      "with_check": "can_read_payroll_store(store_id)"
+    },
+    {
+      "schemaname": "public",
+      "tablename": "worker_salary_rates",
+      "policyname": "worker_salary_rates_admin_privacy",
+      "cmd": "SELECT",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "can_read_payroll_store(store_id)",
+      "with_check": null
+    },
+    {
+      "schemaname": "public",
+      "tablename": "worker_salary_rates",
+      "policyname": "worker_salary_rates_admin_privacy_write",
+      "cmd": "ALL",
+      "roles": "{authenticated}",
+      "permissive": "PERMISSIVE",
+      "qual": "can_read_payroll_store(store_id)",
+      "with_check": "can_read_payroll_store(store_id)"
+    }
+  ],
+  "grants_prod": [
+    {
+      "table_name": "payroll_item_concepts",
+      "privilege_type": "SELECT",
+      "grantee": "authenticated"
+    },
+    {
+      "table_name": "payroll_item_concepts",
+      "privilege_type": "DELETE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_item_concepts",
+      "privilege_type": "INSERT",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_item_concepts",
+      "privilege_type": "REFERENCES",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_item_concepts",
+      "privilege_type": "SELECT",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_item_concepts",
+      "privilege_type": "TRIGGER",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_item_concepts",
+      "privilege_type": "TRUNCATE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_item_concepts",
+      "privilege_type": "UPDATE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_items",
+      "privilege_type": "SELECT",
+      "grantee": "authenticated"
+    },
+    {
+      "table_name": "payroll_items",
+      "privilege_type": "DELETE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_items",
+      "privilege_type": "INSERT",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_items",
+      "privilege_type": "REFERENCES",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_items",
+      "privilege_type": "SELECT",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_items",
+      "privilege_type": "TRIGGER",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_items",
+      "privilege_type": "TRUNCATE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_items",
+      "privilege_type": "UPDATE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payrolls",
+      "privilege_type": "SELECT",
+      "grantee": "authenticated"
+    },
+    {
+      "table_name": "payrolls",
+      "privilege_type": "DELETE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payrolls",
+      "privilege_type": "INSERT",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payrolls",
+      "privilege_type": "REFERENCES",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payrolls",
+      "privilege_type": "SELECT",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payrolls",
+      "privilege_type": "TRIGGER",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payrolls",
+      "privilege_type": "TRUNCATE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payrolls",
+      "privilege_type": "UPDATE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "worker_salary_rates",
+      "privilege_type": "SELECT",
+      "grantee": "authenticated"
+    },
+    {
+      "table_name": "worker_salary_rates",
+      "privilege_type": "DELETE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "worker_salary_rates",
+      "privilege_type": "INSERT",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "worker_salary_rates",
+      "privilege_type": "REFERENCES",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "worker_salary_rates",
+      "privilege_type": "SELECT",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "worker_salary_rates",
+      "privilege_type": "TRIGGER",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "worker_salary_rates",
+      "privilege_type": "TRUNCATE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "worker_salary_rates",
+      "privilege_type": "UPDATE",
+      "grantee": "service_role"
+    }
+  ],
+  "grants_e2e": [
+    {
+      "table_name": "payroll_item_concepts",
+      "privilege_type": "SELECT",
+      "grantee": "authenticated"
+    },
+    {
+      "table_name": "payroll_item_concepts",
+      "privilege_type": "DELETE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_item_concepts",
+      "privilege_type": "INSERT",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_item_concepts",
+      "privilege_type": "REFERENCES",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_item_concepts",
+      "privilege_type": "SELECT",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_item_concepts",
+      "privilege_type": "TRIGGER",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_item_concepts",
+      "privilege_type": "TRUNCATE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_item_concepts",
+      "privilege_type": "UPDATE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_items",
+      "privilege_type": "SELECT",
+      "grantee": "authenticated"
+    },
+    {
+      "table_name": "payroll_items",
+      "privilege_type": "DELETE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_items",
+      "privilege_type": "INSERT",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_items",
+      "privilege_type": "REFERENCES",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_items",
+      "privilege_type": "SELECT",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_items",
+      "privilege_type": "TRIGGER",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_items",
+      "privilege_type": "TRUNCATE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payroll_items",
+      "privilege_type": "UPDATE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payrolls",
+      "privilege_type": "SELECT",
+      "grantee": "authenticated"
+    },
+    {
+      "table_name": "payrolls",
+      "privilege_type": "DELETE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payrolls",
+      "privilege_type": "INSERT",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payrolls",
+      "privilege_type": "REFERENCES",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payrolls",
+      "privilege_type": "SELECT",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payrolls",
+      "privilege_type": "TRIGGER",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payrolls",
+      "privilege_type": "TRUNCATE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "payrolls",
+      "privilege_type": "UPDATE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "worker_salary_rates",
+      "privilege_type": "SELECT",
+      "grantee": "authenticated"
+    },
+    {
+      "table_name": "worker_salary_rates",
+      "privilege_type": "DELETE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "worker_salary_rates",
+      "privilege_type": "INSERT",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "worker_salary_rates",
+      "privilege_type": "REFERENCES",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "worker_salary_rates",
+      "privilege_type": "SELECT",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "worker_salary_rates",
+      "privilege_type": "TRIGGER",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "worker_salary_rates",
+      "privilege_type": "TRUNCATE",
+      "grantee": "service_role"
+    },
+    {
+      "table_name": "worker_salary_rates",
+      "privilege_type": "UPDATE",
+      "grantee": "service_role"
+    }
+  ],
+  "rls_prod": [
+    {
+      "relname": "payroll_item_concepts",
+      "rls": true,
+      "force_rls": true
+    },
+    {
+      "relname": "payroll_items",
+      "rls": true,
+      "force_rls": true
+    },
+    {
+      "relname": "payrolls",
+      "rls": true,
+      "force_rls": true
+    },
+    {
+      "relname": "worker_salary_rates",
+      "rls": true,
+      "force_rls": true
+    }
+  ],
+  "rls_e2e": [
+    {
+      "relname": "payroll_item_concepts",
+      "rls": true,
+      "force_rls": true
+    },
+    {
+      "relname": "payroll_items",
+      "rls": true,
+      "force_rls": true
+    },
+    {
+      "relname": "payrolls",
+      "rls": true,
+      "force_rls": true
+    },
+    {
+      "relname": "worker_salary_rates",
+      "rls": true,
+      "force_rls": true
+    }
+  ],
+  "replay_state_e2e": [
+    {
+      "nombre": "20261105130000_cp_clasificador_maestro_base.sql",
+      "sha256": "d59135474eac9406b58cd68826f3107ad2f287ac1dc9169f90596bb2570575b6",
+      "posicion": 122,
+      "estado": "aplicada",
+      "error": null,
+      "aplicado_en": "2026-12-11 17:35:05.370115+00"
+    },
+    {
+      "nombre": "20261114180000_cp_sec_payroll_privacy.sql",
+      "sha256": "0578ebb1ea4b56c042e7260c9804e599feef10e7234950ec97aa62ad45c87fec",
+      "posicion": 161,
+      "estado": "aplicada",
+      "error": null,
+      "aplicado_en": "2026-12-11 17:36:34.326566+00"
+    },
+    {
+      "nombre": "20261116140000_cp_reception_master_catalog_integrity.sql",
+      "sha256": "094527e6f5d3c18411b164925327c616b3512413105333a4f294c98cddb6cfaf",
+      "posicion": 176,
+      "estado": "aplicada",
+      "error": null,
+      "aplicado_en": "2026-12-11 17:36:39.028011+00"
+    },
+    {
+      "nombre": "20261128153100_cp_fin_f2_rpc_management_gate.sql",
+      "sha256": "936ce2d466ff38f42ee83b936b0862f7956a47cfbe10c0c2fc7cec1cb525292c",
+      "posicion": 229,
+      "estado": "aplicada",
+      "error": null,
+      "aplicado_en": "2026-12-11 17:36:44.094846+00"
+    },
+    {
+      "nombre": "20261128153400_cp_fin_f5_reversal_fixes.sql",
+      "sha256": "81d53fa0fadff6fe2955fb53505e00d95011314fa9d5a83a99c850b7523310a3",
+      "posicion": 232,
+      "estado": "aplicada",
+      "error": null,
+      "aplicado_en": "2026-12-11 17:36:48.257553+00"
+    },
+    {
+      "nombre": "20261201120000_vales_salida_editar_revision.sql",
+      "sha256": "efe2a3c671864207cb84721888e8d5b8bea51b5742dcf6039a4fd56ae3add686",
+      "posicion": 242,
+      "estado": "aplicada",
+      "error": null,
+      "aplicado_en": "2026-12-03 21:25:25.297031+00"
+    },
+    {
+      "nombre": "20261201130000_cuentas_por_cobrar_ventas.sql",
+      "sha256": "7dfa34a9d95f0a7dd19fc684240b1a2a30779a59895ab2523881f594f2addf5d",
+      "posicion": 243,
+      "estado": "aplicada",
+      "error": null,
+      "aplicado_en": "2026-12-03 21:25:30.541496+00"
+    },
+    {
+      "nombre": "20261208120000_receipts_invoice_normalized_identity.sql",
+      "sha256": "c324a64a56e62d3dc2921068e5cd55f8113410d30c26f67285863ad5671234f5",
+      "posicion": 252,
+      "estado": "aplicada",
+      "error": null,
+      "aplicado_en": "2026-12-08 15:49:18.261505+00"
+    }
+  ],
+  "ledger_cols": [
+    {
+      "column_name": "id",
+      "data_type": "bigint"
+    },
+    {
+      "column_name": "version",
+      "data_type": "text"
+    },
+    {
+      "column_name": "file",
+      "data_type": "text"
+    },
+    {
+      "column_name": "sha256",
+      "data_type": "text"
+    },
+    {
+      "column_name": "applied_at",
+      "data_type": "timestamp with time zone"
+    },
+    {
+      "column_name": "mechanism",
+      "data_type": "text"
+    },
+    {
+      "column_name": "evidence",
+      "data_type": "text"
+    },
+    {
+      "column_name": "applied_by",
+      "data_type": "text"
+    },
+    {
+      "column_name": "status",
+      "data_type": "text"
+    },
+    {
+      "column_name": "notes",
+      "data_type": "text"
+    }
+  ],
+  "ledger_total": [
+    {
+      "n": 99,
+      "max_id": 103
+    }
+  ],
+  "ledger_filas_80_90": [
+    {
+      "id": 80,
+      "version": "20261121130000",
+      "file": "20261121130000_cp_log_unification_master_visibility.sql",
+      "sha256": "45cd5d63490c743019553b1863852b8e773f04acd79c7686d9638bac6ed8ba95",
+      "applied_at": "2026-11-21 16:10:33.388182+00",
+      "mechanism": "management_api",
+      "evidence": "docs/audits/CP-LOG-UNIFICATION-001_2026-11-21.md",
+      "applied_by": "cp-log-unif-001-apply-prod.mjs",
+      "status": "applied",
+      "notes": "PARTE 1 — unión maestra en búsqueda POS/Recepciones + gate ERR_RECEIPT_NOT_PAYABLE"
+    },
+    {
+      "id": 81,
+      "version": "20261121130100",
+      "file": "20261121130100_cp_log_unification_pos_transfer_reference.sql",
+      "sha256": "a60ab0a036f95a65c536f07410294e4eb6356de6607ac27f7678145fb7dda444",
+      "applied_at": "2026-11-21 16:10:35.366014+00",
+      "mechanism": "management_api",
+      "evidence": "docs/audits/CP-LOG-UNIFICATION-001_2026-11-21.md",
+      "applied_by": "cp-log-unif-001-apply-prod.mjs",
+      "status": "applied",
+      "notes": "PARTE 2 — referencia de transferencia por componente en create_sale_v2"
+    },
+    {
+      "id": 82,
+      "version": "20261121200000",
+      "file": "20261121200000_cp_log_unification_master_visibility.sql",
+      "sha256": "45cd5d63490c743019553b1863852b8e773f04acd79c7686d9638bac6ed8ba95",
+      "applied_at": "2026-11-21 16:21:58.974581+00",
+      "mechanism": "management_api",
+      "evidence": "docs/audits/CP-LOG-UNIFICATION-001_2026-11-21.md",
+      "applied_by": "cp-log-unif-001-apply-prod.mjs",
+      "status": "applied",
+      "notes": "PARTE 1 — unión maestra en búsqueda POS/Recepciones + gate ERR_RECEIPT_NOT_PAYABLE"
+    },
+    {
+      "id": 83,
+      "version": "20261121200100",
+      "file": "20261121200100_cp_log_unification_pos_transfer_reference.sql",
+      "sha256": "a60ab0a036f95a65c536f07410294e4eb6356de6607ac27f7678145fb7dda444",
+      "applied_at": "2026-11-21 16:22:00.901143+00",
+      "mechanism": "management_api",
+      "evidence": "docs/audits/CP-LOG-UNIFICATION-001_2026-11-21.md",
+      "applied_by": "cp-log-unif-001-apply-prod.mjs",
+      "status": "applied",
+      "notes": "PARTE 2 — referencia de transferencia por componente en create_sale_v2"
+    },
+    {
+      "id": 84,
+      "version": "20261129140000",
+      "file": "supabase/migrations/20261129140000_cp_master_ensure_fin_init.sql",
+      "sha256": "1630a72650696c86f3a78b5d26636dfd6363d7fe6a9e9e630e05d9759593f85f",
+      "applied_at": "2026-11-30 00:00:00+00",
+      "mechanism": "owner_authorized_management_api (§11g)",
+      "evidence": "PR #1754 (merge 2026-11-29T18:12:33Z) · worklog CP-MASTER-001 Ciclo 3 FASE 3 (PRE/POST 13/13, idempotencia --check 13/13) · verificación en vivo 2026-11-30: función ensure_fin_initialization + trigger fin_trg_stores_init presentes en producción",
+      "applied_by": "agente (cp-master-p2-apply-prod.mjs, Ciclo 3) con delegación del propietario",
+      "status": "reconstructed_historical",
+      "notes": "REGISTRO RECONSTRUIDO — no es migración estándar de Supabase. La migración crea ensure_fin_initialization (transaccional, idempotente por guardas: tienda con generación activa → ya_inicializada) y trigger fin_trg_stores_init AFTER INSERT ON stores (todo-o-nada). FECHA: la operación no deja marca de BD (solo DDL); 2026-11-30T00:00Z es la CONVENCIÓN de fecha-de-sesión del worklog Ciclo 3 (2026-11-29/30), NO la hora exacta de ejecución (la sesión continuó del 29 al 30 y la aplicación fue posterior al merge 18:12Z del 29). Sin creación de datos en producción (tiendas existentes ya inicializadas: ENERVIDA/PP/Costpro Prueba protegidas por la guarda)."
+    },
+    {
+      "id": 85,
+      "version": "CP-MASTER-001-G1",
+      "file": "supabase/migrations/20261128153000..153600 (7 archivos: cp_fin_f2_book_read_management, cp_fin_f2_rpc_management_gate, cp_fin_f3_rule_scope_guard, cp_fin_f4_ledger_append_only, cp_fin_f5_reversal_fixes, cp_infra_021_truncate_fin_payroll, cp_fin_f2_snapshots_generations_management)",
+      "sha256": "8d3d7824ed6016c2f6c03f25b720fa57f864d2d47384a2a17341441dd2b9bfcd · 936ce2d466ff38f42ee83b936b0862f7956a47cfbe10c0c2fc7cec1cb525292c · 1b16883109cc0e97eb11b6d0f9a39940ce31266b2e01b15391c796c718d174a0 · 4fe552458f56be7014a4423ed869ea8492a890afb169d8ef997f03c707632c7c · 81d53fa0fadff6fe2955fb53505e00d95011314fa9d5a83a99c850b7523310a3 · 4cd9346276250e1774fdd9de5ff281ea35f97468d5b7503fb3b631bebbc82a81 · 02d1239a608a409db83afe7ed120b4f7624d0c036b012e79242ed63a56c42a8d",
+      "applied_at": "2026-11-30 00:00:00+00",
+      "mechanism": "owner_authorized_sql_console (§11g, compuerta G1)",
+      "evidence": "PR #1743 (merge 2026-11-28T17:06:02Z) · worklog CP-MASTER-001 Ciclo 4 (G1 EJECUTADA — 16/16 + SMOKE fail-closed) · verificación en vivo 2026-11-30 (solo lectura): triggers de inmutabilidad del libro presentes, 16/16 frenos TRUNCATE ENABLE ALWAYS, gates p_user_id en las 6 fin_get_*",
+      "applied_by": "agente CP-MASTER-001 (Ciclo 4) con frase exacta del propietario",
+      "status": "reconstructed_historical",
+      "notes": "REGISTRO RECONSTRUIDO — no es migración estándar de Supabase. F2 SELECT del libro para gestión · F2 gates p_user_id en 6 RPC fin_get_* · F3 fin_rule_scope_guard · F4 append-only del libro · F5 fix residual amount_cup · freno TRUNCATE 16 tablas fin_*/nómina · gestión de snapshots/generaciones. Cada migración con PRECOND interno + rollback probado. FECHA: sin marca de BD (DDL por consola); 2026-11-30 = fecha de sesión del worklog Ciclo 4, NO la hora exacta."
+    },
+    {
+      "id": 86,
+      "version": "CP-MASTER-001-G-INIT",
+      "file": "(operación de datos §11g — ensure_fin_initialization ×2, sin archivo de migración)",
+      "sha256": "n/a (operación de datos §11g — sin archivo)",
+      "applied_at": "2026-11-29 19:51:29.463+00",
+      "mechanism": "owner_authorized_sql_console (§11g, compuerta G-INIT)",
+      "evidence": "BD (verificado en vivo 2026-11-30, solo lectura): GEN-0 activas Ferro 8eb56fa3-7e22-408e-a44b-8f14cdd7f52f / Shaddai bc94e3d0-32c3-4f2f-8e42-d46a341f9451 con created_at=2026-11-29T19:51:29.463Z; aperturas 0,00 CUP status applied; APERTURA_FIN posted (evento apertura) · worklog Ciclo 4 (G-INIT EJECUTADA — 16/16) · contadores 6→8 generaciones, 1→3 aperturas, fin_entries 4423→4425, movimientos sin cambio",
+      "applied_by": "agente CP-MASTER-001 (Ciclo 4) con frase exacta del propietario",
+      "status": "reconstructed_historical",
+      "notes": "REGISTRO RECONSTRUIDO — no es migración estándar de Supabase. Operación de DATOS (GEN-0 + apertura 0,00 documentada + APERTURA_FIN posted sin movimientos; modelo GEN-0 idéntico al canónico de ENERVIDA). FECHA: EXACTA de la BD (created_at/applied_at/posted_at 2026-11-29T19:51:29.463Z, ambas tiendas en la misma marca). Idempotencia re-verificada: re-ejecutar devuelve ya_inicializada ×2."
+    },
+    {
+      "id": 87,
+      "version": "CP-MASTER-001-G-QA",
+      "file": "(operación de datos §11g — eliminación de tiendas sintéticas, sin archivo de migración)",
+      "sha256": "n/a (operación de datos §11g — sin archivo)",
+      "applied_at": "2026-11-29 19:57:21.305+00",
+      "mechanism": "owner_authorized_sql_console (§11g, compuerta G-QA)",
+      "evidence": "BD (verificado en vivo 2026-11-30, solo lectura): stores count=5 (7→5); audit_logs id 1d286e2e-37ae-40e1-81a7-b7bc38c6c82d CHANGE_ACTIVE_STORE active_store_id=NULL (2026-11-29T19:57:21.305Z, traza legítima de la purga) · worklog Ciclo 4 (G-QA EJECUTADA: barrido de 93 tablas, membresías 22→20, productos 453→451, audit_logs 12.910→12.903, Costpro (Prueba) intacta, trigger auditor re-activado) · DOS ABORTOS fail-closed documentados (trigger_audit_store_changes FK; trazas intermedias trg_sec026) · evidencia histórica de la decisión del 14-nov (cp_cost_nominal_20261114_audit, wac_change_log) CONSERVADA",
+      "applied_by": "agente CP-MASTER-001 (Ciclo 4) con frase exacta del propietario",
+      "status": "reconstructed_historical",
+      "notes": "REGISTRO RECONSTRUIDO — no es migración estándar de Supabase. Operación de DATOS (borrado físico de tiendas 6691b866-a7cd-409b-b1e5-dd9bc2ad9d7a y 30c3a373-2012-4728-8f51-d8d8ad73eb17 en UNA transacción con auditor de la app deshabilitado SOLO dentro de la transacción y re-activado). FECHA: EXACTA de la BD (traza de la transacción). Los 2 abortos fail-closed previos NO modificaron datos (verificado por el propio mecanismo)."
+    },
+    {
+      "id": 88,
+      "version": "CP-MASTER-001-G2-M13",
+      "file": "(operación de datos §11g — fin_post_document VALE_SALIDA ×4, sin archivo de migración)",
+      "sha256": "n/a (operación de datos §11g — sin archivo)",
+      "applied_at": "2026-11-29 20:01:50.988+00",
+      "mechanism": "owner_authorized_sql_console (§11g, compuerta G2-M13)",
+      "evidence": "BD (verificado en vivo 2026-11-30, solo lectura): 4 asientos posted/evento reconocimiento/GEN-3 90027e24-fd42-4510-9ae9-babfca06ec62 con D GAS_VALES / C ACT_INVENTARIO por 16.801 + 1 + 1 + 5 = 16.808 CUP (VS-000241/242/243/244-2026, posted_at idéntico 2026-11-29T20:01:50.988Z), vales INTACTOS, idempotencia (asientos previos) NULL · worklog Ciclo 4 (G2-M13 EJECUTADA: fin_entries 4425→4429, movimientos 14890→14898, balance 0,00) · docs/audits/CP-MASTER-001/G2-M13-PROPOSAL.md (propuesta certificada PRE) · battery cp-g2m13-battery.mjs G2M13-BATTERY-PASS en E2E aislada",
+      "applied_by": "agente CP-MASTER-001 (Ciclo 4) con frase exacta del propietario",
+      "status": "reconstructed_historical",
+      "notes": "REGISTRO RECONSTRUIDO — no es migración estándar de Supabase. Operación de DATOS (contabilización — sin tocar documentos operativos). FECHA: EXACTA de la BD (posted_at de los 4 asientos, misma marca transaccional)."
+    },
+    {
+      "id": 89,
+      "version": "CP-MASTER-001-G2-PP",
+      "file": "(operación de datos §11g — fin_post_document VENTA ×69 + VALE_SALIDA ×1, sin archivo de migración)",
+      "sha256": "n/a (operación de datos §11g — sin archivo)",
+      "applied_at": "2026-11-29 20:07:14.568+00",
+      "mechanism": "owner_authorized_sql_console (§11g, compuerta G2-PP)",
+      "evidence": "BD (verificado en vivo 2026-11-30, solo lectura): 70 asientos con posted_at=2026-11-29T20:07:14.568Z en GEN-0 de Puerto Padre 899d2503-d000-41d2-89f0-0827f4ac37ab (69 VENTA + 1 VALE_SALIDA VS-000002-2026 por 45,00) · worklog Ciclo 4 (G2-PP EJECUTADA — 19/19: EF_CUP +1.382.640 en 63 asientos · EF_USD +629.630 en 6 · BANCOS +97.100 en 13 · ING_VENTAS +2.109.370 · COSTO 207/−207 · GAS_VALES 45/−45 · 291 movimientos · fin_entries 4429→4499 · documentos INTACTOS · balance 0,00) · paquete-puerto-padre-cp-master-001.xlsx (69 filas exactas)",
+      "applied_by": "agente CP-MASTER-001 (Ciclo 4) con frase exacta del propietario",
+      "status": "reconstructed_historical",
+      "notes": "REGISTRO RECONSTRUIDO — no es migración estándar de Supabase. Operación de DATOS en UNA transacción todo-o-nada. DIVERGENCIA DOCUMENTADA (no ocultada): 6 de las 69 ventas se cobraron en EFECTIVO USD por 629.630,00 CUP — el paquete presentado decía «cero USD»; el motor VENTA v4 las registró en ACT_EFECTIVO_USD con los totales del paquete IDÉNTICOS. FECHA: EXACTA de la BD (posted_at del lote)."
+    },
+    {
+      "id": 90,
+      "version": "20261129150000",
+      "file": "supabase/migrations/20261129150000_cp_master_fin_coverage_report.sql",
+      "sha256": "3c606964add41869bf74b61e8e7b222fd9ce674f1cc2498ae57727a40b6e04aa",
+      "applied_at": "2026-11-30 00:00:00+00",
+      "mechanism": "owner_authorized_manual_execution (§11g)",
+      "evidence": "PR #1755 (merge 2026-11-29T18:34:47Z) · batería scripts/e2e/cp-master-p3-coverage-battery.mjs BATTERY-PASS (CostproE2E) · auditoría de seguridad CP-CYCLE5-FINAL-CLOSURE-001 (2026-11-30): SHA-256 de pg_get_functiondef en producción 17719b849faf5f3a48ac457861195936902cc1c7d879e4da973b5f9efd1886fb (cuerpo idéntico a la migración), search_path fijo public,pg_temp, EXECUTE authenticated+service_role (PUBLIC/anon revocados), gate fail-closed 4/4 pruebas, validación funcional RPC vs SQL independiente PASS (29/29 filas histórico, 24/24 en 2026-11, aislamiento por tienda OK)",
+      "applied_by": "agente (sesión Ciclo 5) con autorización condicional del propietario",
+      "status": "reconstructed_historical",
+      "notes": "REGISTRO RECONSTRUIDO — no es migración estándar de Supabase. RPC de SOLO LECTURA (STABLE, SECURITY DEFINER, search_path fijo) con gate de gestión fail-closed. FECHA: la operación no deja marca de BD (solo DDL de función); 2026-11-30 = fecha de sesión del Ciclo 5, NO la hora exacta de ejecución. La función está verificada viva en producción desde la auditoría del 2026-11-30 (evidencia reproducible en el PR)."
+    }
+  ],
+  "ledger_ultimas5": [
+    {
+      "id": 103,
+      "version": "20261211120000",
+      "file": "supabase/migrations/20261211120000_arch_sec_d1_d4_received_services_hardening.sql",
+      "sha256": "c9e34b75dee11689570b5cac3a3f289ed9c69de2f63574e884f0d42d1f98114b",
+      "applied_at": "2026-12-11 14:28:26.18361+00",
+      "mechanism": "management_api",
+      "evidence": "docs/audits/ADNEGOCIO-ARCH-SEC-D1-D4-001/ (canal §11g)",
+      "applied_by": "owner_authorized:security-cycle-closure",
+      "status": "applied",
+      "notes": "ARCH-SEC-D1-D4 cierre D1-D4 (derivados F1+F2): WITH CHECK bilateral en srl_insert_authenticated (D1) y scd_insert_authenticated (D2), spol_read acotada por tienda (D4), RPC get_product_cost_analysis con acote de tienda en el propio join de scd (D3). Contrato del RPC (firma/SD/search_path/ACL) verificado PRE=POST. Cero DML. Filas intactas."
+    },
+    {
+      "id": 102,
+      "version": "20261210120000",
+      "file": "supabase/migrations/20261210120000_archsec_f2_idempotency_registry_isolation.sql",
+      "sha256": "89306baaaf5694ff4269fa59ad9cef24a1b148bfec65894abe8608b9b380ed50",
+      "applied_at": "2026-12-10 14:22:49.560359+00",
+      "mechanism": "owner_authorized_management_api (§11g, CP-INFRA-019 doble flag)",
+      "evidence": "docs/audits/ADNEGOCIO-ARCH-SEC-F1-F2-001/ (misión ARCH-SEC-F1+F2)",
+      "applied_by": "owner",
+      "status": "applied",
+      "notes": "ARCH-SEC-F2 (H-02): retiro de la política idem_reg_service_role_all (FOR ALL TO authenticated USING true) + REVOKE ALL a anon/authenticated sobre idempotency_registry. RLS ENABLE+FORCE sin cambios; service_role conserva grants; funciones SD intactas (postgres/service_role bypassrls); cero cambios de datos."
+    },
+    {
+      "id": 101,
+      "version": "20261210130000",
+      "file": "supabase/migrations/20261210130000_arch_sec_f3_audit_events_harden.sql",
+      "sha256": "0f20bf82fe22be2ce500d63bcd07c3a3655433a83cc65714ff39025cab55da7e",
+      "applied_at": "2026-12-10 13:59:57.910802+00",
+      "mechanism": "management_api",
+      "evidence": "docs/audits/ADNEGOCIO-ARCH-SEC-F3-001/ (canal §11g)",
+      "applied_by": "owner_authorized:arch-sec-f3",
+      "status": "applied",
+      "notes": "ARCH-SEC-F3 cierre H-03 (P2): endurecimiento public.audit_events — REVOKE ALL a anon/authenticated/PUBLIC, DROP 3 políticas PERMISSIVE contradictorias, RLS sin policies (deny-all), 0 DML, filas/hash intactos, canales privilegiados (postgres/service_role bypassrls) conservados."
+    },
+    {
+      "id": 100,
+      "version": "20261209010200",
+      "file": "supabase/migrations/20261209010200_ptxxx_f3_create_sale_v2.sql",
+      "sha256": "48fb3509cfb4c53a7c5d505c946e774d93b2414ea72217d12e14e13811a2195b",
+      "applied_at": "2026-12-09 16:11:05.945184+00",
+      "mechanism": "owner_authorized_management_api (§11g)",
+      "evidence": "docs/audits/ADNEGOCIO-PTXXX-POSTGREST-REMEDIATION/ (PR #1811, merge 450eb1017)",
+      "applied_by": "owner",
+      "status": "applied",
+      "notes": "PTXXX-001 lote F3 — VARIANTE PRODUCTIVA de create_sale_v2 (cuerpo vivo /36 SIN p_transfer_pending — CxC 20261201130000 pendiente de compuerta §11g; la re-emisión del stream /37 referenciaría columnas inexistentes): 5 cláusulas ERRCODE retiradas. En el stream de migraciones 20261209010200 lleva el cuerpo /37; cuando 20261201130000 se aplique a producción, aplicar después la del stream."
+    },
+    {
+      "id": 99,
+      "version": "20261209010100",
+      "file": "supabase/migrations/20261209010100_ptxxx_f2_triggers_invariantes.sql",
+      "sha256": "ff03b93e97fa06dd2e5c694f15826b78400c323e8ac3858fe959c12345eecf88",
+      "applied_at": "2026-12-09 16:11:01.952301+00",
+      "mechanism": "owner_authorized_management_api (§11g)",
+      "evidence": "docs/audits/ADNEGOCIO-PTXXX-POSTGREST-REMEDIATION/ (PR #1811, merge 450eb1017)",
+      "applied_by": "owner",
+      "status": "applied",
+      "notes": "PTXXX-001 lote F2 — triggers de invariantes (validate_payment_transactions_invariants + protect_transactions_total_amount): 7 cláusulas retiradas. Defecto latente D1 (PT001/NEW.amount_cup NULL en BEFORE) documentado en expediente, NO corregido (fuera de alcance)."
+    }
+  ],
+  "fin11g": {
+    "solo_e2e": [
+      "normalize_invoice_key",
+      "register_sale_receivable_payment",
+      "update_vale_salida_pending"
+    ],
+    "solo_prod": [],
+    "identicos": [
+      "fin_entry_reversal_residual",
+      "fin_get_balance_sheet",
+      "fin_get_category_detail",
+      "fin_get_dashboard",
+      "fin_get_document_types_status",
+      "fin_get_income_statement",
+      "fin_get_reconciliation",
+      "fin_t12_block_receipt_annulment"
+    ],
+    "distintos": [
+      "fin_compute_metrics",
+      "update_payment_status"
+    ]
+  }
+}

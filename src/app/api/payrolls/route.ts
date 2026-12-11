@@ -10,9 +10,9 @@
  *
  * TRUST BOUNDARY (misma arquitectura que /api/vale-salida):
  *   - store_id  → EXPLÍCITO del body (la tienda que la UI está operando),
- *                validado por el RPC con has_store_access_as(JWT). Si el body
- *                no lo trae (clientes/scripts legacy), se deriva de
- *                profiles.active_store_id como antes.
+ *                validado por el RPC con can_manage_payroll_as(JWT; nivel
+ *                administrativo). Si el body no lo trae (clientes/scripts
+ *                legacy), se deriva de profiles.active_store_id como antes.
  *                FIX 2026-11-13 (trabajadores↔nóminas): antes SIEMPRE se
  *                derivaba del perfil, que puede divergir de la tienda activa
  *                de la sesión (p. ej. perfil con active_store_id huérfano por
@@ -36,8 +36,10 @@
  *
  * Cualquier intento de enviar user_id o totales es ignorado. El store_id del
  * body NUNCA elude la autorización: create_payroll exige
- * has_store_access_as(p_user_id, p_store_id) (membresía activa o rol
- * administrativo de plataforma) — un store_id ajeno devuelve
+ * can_manage_payroll_as(p_user_id, p_store_id) (nivel administrativo —
+ * superadmin, admin de plataforma del tenant o admin de tienda; migración
+ * 20261114180000 §CP-SEC-PAYROLL) — un miembro no admin (encargado/clerk/
+ * usuario/warehouse/costo/tenant_admin) o un store_id ajeno devuelve
  * ERR_UNAUTHORIZED (403).
  */
 
@@ -76,7 +78,8 @@ const itemSchema = z.object({
 
 const createPayrollSchema = z.object({
   // FIX 2026-11-13 (trabajadores↔nóminas): tienda explícita de la UI. La
-  // autorización NO se relaja: create_payroll valida has_store_access_as.
+  // autorización NO se relaja: create_payroll valida can_manage_payroll_as
+  // (nivel administrativo — 20261114180000).
   store_id: uuidLoose.optional(),
   tipo_nomina: z.enum(['sueldos', 'jornales', 'vacaciones', 'licencias', 'subsidios', 'movilizados', 'otros']),
   period_start: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'period_start YYYY-MM-DD' }),
@@ -106,7 +109,9 @@ async function getHandler(req: NextRequest, session: AuthenticatedSession) {
     return NextResponse.json({ error: 'store_id es requerido' }, { status: 400 });
   }
 
-  // RLS: cliente de sesión — payrolls_store_isolation filtra por tienda.
+  // RLS: cliente de sesión — payrolls_admin_privacy restringe la lectura de
+  // datos salariales a perfiles administrativos (20261114180000); el miembro
+  // no admin de la tienda ve 0 filas.
   const supabase = getSupabaseForSession(session);
   let query = supabase
     .from('payrolls')
@@ -164,7 +169,7 @@ async function postHandler(request: NextRequest, session: AuthenticatedSession) 
   // store_id: EXPLÍCITO del body cuando la UI lo envía (tienda operada);
   // si no viene (clientes legacy / scripts de verificación), se deriva del
   // perfil del usuario como antes. La autorización real la mantiene el RPC
-  // (has_store_access_as sobre el store_id resuelto — JWT, nunca del body).
+  // (can_manage_payroll_as sobre el store_id resuelto — JWT, nunca del body).
   const admin = getSupabaseAdminSafe();
   if (!admin) {
     return NextResponse.json({ error: 'Servicio no disponible' }, { status: 503 });
