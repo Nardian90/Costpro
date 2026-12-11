@@ -2,25 +2,25 @@
   "modo": "--inspect",
   "transporte": "api",
   "ref": "lguovmvrozxgssupkwpf",
-  "inicio": "2026-12-07T03:33:51.056Z",
+  "inicio": "2026-12-11T17:13:01.317Z",
   "pasos": [
     {
       "nombre": "identidad-management-api",
       "ok": true,
       "detalle": "nombre=CostproE2E ref=lguovmvrozxgssupkwpf region=us-east-1 estado=ACTIVE_HEALTHY",
-      "ts": "2026-12-07T03:33:51.236Z"
+      "ts": "2026-12-11T17:13:01.556Z"
     },
     {
       "nombre": "guard-identidad-sin-centinela",
       "ok": true,
       "detalle": "identidad validada (excepción §3.3)",
-      "ts": "2026-12-07T03:33:51.236Z"
+      "ts": "2026-12-11T17:13:01.556Z"
     },
     {
       "nombre": "inspeccion-read-only",
       "ok": true,
-      "detalle": "tablas_public=187 funciones_public=684 centinela=true",
-      "ts": "2026-12-07T03:34:05.905Z"
+      "detalle": "tablas_public=187 funciones_public=685 centinela=true",
+      "ts": "2026-12-11T17:13:16.486Z"
     }
   ],
   "identidad": {
@@ -219,7 +219,7 @@
       "workers",
       "z_reports"
     ],
-    "public_funciones": 684,
+    "public_funciones": 685,
     "extensiones": [
       "btree_gist@1.7",
       "pg_cron@1.6.4",
@@ -1517,6 +1517,61 @@
         "nombre": "20261204150000_pilot003_create_inventory_adjustment_draft.sql",
         "estado": "aplicada",
         "sha256": "068b92ffe00ced1a67711c8360a485050e1c83a67e0a58b3b26bff785ecce706"
+      },
+      {
+        "nombre": "20261205000000_autoridad_temporal_dia_negocio.sql",
+        "estado": "aplicada",
+        "sha256": "0bbc776b85b33a9e995e02a43cae7308f22e2cd542289280245077eb497fbd5d"
+      },
+      {
+        "nombre": "20261206120000_pilot007_bulk_update_product_prices.sql",
+        "estado": "aplicada",
+        "sha256": "d36d94fbd017cfc24fe70d2bab96b1a1df04b3fa3331c7733fa9d428eeda9e88"
+      },
+      {
+        "nombre": "20261207120000_b8_policy_c_pos_undo_300s.sql",
+        "estado": "aplicada",
+        "sha256": "602f31227a53c461d3102768ff549880ac6d0cd99642804f59a15fc2f1ba3d10"
+      },
+      {
+        "nombre": "20261207120100_b8_close_direct_void_transaction.sql",
+        "estado": "aplicada",
+        "sha256": "ebb1239c6e99611bea4f288b74eedc37741dfa6120ca50bc8ce55398c8e39c3d"
+      },
+      {
+        "nombre": "20261208000000_pilot009_grant_tax_configurations_adjuster.sql",
+        "estado": "aplicada",
+        "sha256": "4d7364dc3cb6097276c1fc4abd0542318d7816588826c9476f55458e11a8bdbe"
+      },
+      {
+        "nombre": "20261208000100_pilot009_update_transaction_taxes_errcodes.sql",
+        "estado": "aplicada",
+        "sha256": "03de30faa53ed16dce29642ad2675df91d73ffc95ed593d7bb3de6746336cc95"
+      },
+      {
+        "nombre": "20261208120000_receipts_invoice_normalized_identity.sql",
+        "estado": "aplicada",
+        "sha256": "c324a64a56e62d3dc2921068e5cd55f8113410d30c26f67285863ad5671234f5"
+      },
+      {
+        "nombre": "20261209000000_pilot010_register_reception_fix04_price.sql",
+        "estado": "aplicada",
+        "sha256": "822f0d95103ed95cc1cf0a0ba6f42d18a7f21db290c064c8510b3936527fbc42"
+      },
+      {
+        "nombre": "20261209010000_ptxxx_f1_cta_adjusters.sql",
+        "estado": "aplicada",
+        "sha256": "f1ca8513182c7aeb613adf5960ddaad74082d9f92954564410fbdf6ec9f1fa3f"
+      },
+      {
+        "nombre": "20261209010100_ptxxx_f2_triggers_invariantes.sql",
+        "estado": "aplicada",
+        "sha256": "ff03b93e97fa06dd2e5c694f15826b78400c323e8ac3858fe959c12345eecf88"
+      },
+      {
+        "nombre": "20261209010200_ptxxx_f3_create_sale_v2.sql",
+        "estado": "aplicada",
+        "sha256": "c4acf25e936496923adeee763aebae4c295f72c258093724e863f96d65e48bc1"
       },
       {
         "nombre": "BASELINE:production-schema-snapshot-20260828.sql",
