@@ -1,0 +1,70 @@
+{
+  "project": "wthkddeleylijmonclxg",
+  "generated": "2026-12-10T14:23:08.319Z",
+  "proposito": "F2 post-verificación productiva (read-only + flujo anti-replay en ROLLBACK)",
+  "authenticated_read": {
+    "status": 400,
+    "ok": false,
+    "body": {
+      "message": "Failed to run sql query: ERROR:  42501: permission denied for table idempotency_registry\nHINT:  Grant the required privileges to the current role with: GRANT SELECT ON public.idempotency_registry TO authenticated;\n"
+    }
+  },
+  "anon_read": {
+    "status": 400,
+    "ok": false,
+    "body": {
+      "message": "Failed to run sql query: ERROR:  42501: permission denied for table idempotency_registry\nHINT:  Grant the required privileges to the current role with: GRANT SELECT ON public.idempotency_registry TO anon;\n"
+    }
+  },
+  "service_role_read": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "filas": 1641
+      }
+    ]
+  },
+  "politicas": {
+    "status": 201,
+    "ok": true,
+    "body": []
+  },
+  "anti_replay": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "replay_mismo_hash": {
+          "status": "success",
+          "verify": "archsec-f2"
+        }
+      }
+    ]
+  },
+  "key_reuse_distinto_hash": {
+    "status": 400,
+    "ok": false,
+    "body": {
+      "message": "Failed to run sql query: ERROR:  P0001: ERR_IDEMPOTENCY_KEY_REUSE\nCONTEXT:  PL/pgSQL function check_idempotency(text,text,uuid,text) line 22 at RAISE\n"
+    }
+  },
+  "net_zero": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "residuos": 0
+      }
+    ]
+  },
+  "conteo": {
+    "status": 201,
+    "ok": true,
+    "body": [
+      {
+        "total": 1641
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "destino": "prod",
+  "ref": "wthkddeleylijmonclxg",
+  "aplicado_en": "2026-12-10T14:22:47.844Z",
+  "migracion": "supabase/migrations/20261210120000_archsec_f2_idempotency_registry_isolation.sql",
+  "sha256": "89306baaaf5694ff4269fa59ad9cef24a1b148bfec65894abe8608b9b380ed50",
+  "politica_incorrecta_retirada": true,
+  "sin_grants_directos": true,
+  "service_role_conserva": true,
+  "rls_habilitada": true,
+  "rls_force": true,
+  "funciones_sd_service_role": true,
+  "filas_antes": 1641,
+  "filas_despues": 1641,
+  "datos_intactos": true
+}

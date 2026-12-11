@@ -1,0 +1,377 @@
+{
+  "project": "wthkddeleylijmonclxg",
+  "generated": "2026-12-10T12:26:15.806Z",
+  "proposito": "F2 — estado vivo idempotency_registry + funciones + roles (read-only)",
+  "tabla_estado": [
+    {
+      "relname": "idempotency_keys",
+      "rls_enabled": true,
+      "rls_forced": false,
+      "owner": "postgres"
+    },
+    {
+      "relname": "idempotency_registry",
+      "rls_enabled": true,
+      "rls_forced": true,
+      "owner": "postgres"
+    }
+  ],
+  "grants": [
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "anon",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "anon",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "anon",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "anon",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "authenticated",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "authenticated",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "postgres",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "postgres",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "postgres",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "postgres",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "service_role",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "service_role",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "service_role",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "service_role",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "service_role",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "service_role",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "table_name": "idempotency_keys",
+      "grantee": "service_role",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "idempotency_registry",
+      "grantee": "authenticated",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "idempotency_registry",
+      "grantee": "postgres",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "idempotency_registry",
+      "grantee": "postgres",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "idempotency_registry",
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "table_name": "idempotency_registry",
+      "grantee": "postgres",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "idempotency_registry",
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "table_name": "idempotency_registry",
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "table_name": "idempotency_registry",
+      "grantee": "postgres",
+      "privilege_type": "UPDATE"
+    },
+    {
+      "table_name": "idempotency_registry",
+      "grantee": "service_role",
+      "privilege_type": "DELETE"
+    },
+    {
+      "table_name": "idempotency_registry",
+      "grantee": "service_role",
+      "privilege_type": "INSERT"
+    },
+    {
+      "table_name": "idempotency_registry",
+      "grantee": "service_role",
+      "privilege_type": "REFERENCES"
+    },
+    {
+      "table_name": "idempotency_registry",
+      "grantee": "service_role",
+      "privilege_type": "SELECT"
+    },
+    {
+      "table_name": "idempotency_registry",
+      "grantee": "service_role",
+      "privilege_type": "TRIGGER"
+    },
+    {
+      "table_name": "idempotency_registry",
+      "grantee": "service_role",
+      "privilege_type": "TRUNCATE"
+    },
+    {
+      "table_name": "idempotency_registry",
+      "grantee": "service_role",
+      "privilege_type": "UPDATE"
+    }
+  ],
+  "politicas": [
+    {
+      "polname": "idem_reg_service_role_all",
+      "polcmd": "*",
+      "polpermissive": true,
+      "using_expr": "true",
+      "with_check_expr": "true",
+      "roles": "{authenticated}"
+    }
+  ],
+  "columnas": [
+    {
+      "column_name": "id",
+      "data_type": "uuid",
+      "is_nullable": "NO"
+    },
+    {
+      "column_name": "idempotency_key",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "column_name": "operation",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "column_name": "record_id",
+      "data_type": "uuid",
+      "is_nullable": "NO"
+    },
+    {
+      "column_name": "param_hash",
+      "data_type": "text",
+      "is_nullable": "NO"
+    },
+    {
+      "column_name": "result",
+      "data_type": "jsonb",
+      "is_nullable": "NO"
+    },
+    {
+      "column_name": "created_at",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "NO"
+    }
+  ],
+  "roles_atributos": [
+    {
+      "rolname": "authenticated",
+      "rolbypassrls": false,
+      "rolsuper": false,
+      "rolcanlogin": false
+    },
+    {
+      "rolname": "anon",
+      "rolbypassrls": false,
+      "rolsuper": false,
+      "rolcanlogin": false
+    },
+    {
+      "rolname": "service_role",
+      "rolbypassrls": true,
+      "rolsuper": false,
+      "rolcanlogin": false
+    },
+    {
+      "rolname": "supabase_admin",
+      "rolbypassrls": true,
+      "rolsuper": true,
+      "rolcanlogin": true
+    },
+    {
+      "rolname": "postgres",
+      "rolbypassrls": true,
+      "rolsuper": false,
+      "rolcanlogin": true
+    }
+  ],
+  "funciones_idempotencia": [
+    {
+      "proname": "check_idempotency",
+      "args": "p_key text, p_operation text, p_record_id uuid, p_param_hash text",
+      "sd": true,
+      "proconfig": [
+        "search_path=public, extensions"
+      ],
+      "anon_exec": false,
+      "auth_exec": false,
+      "svc_exec": true,
+      "public_exec": false,
+      "proacl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "proname": "cleanup_expired_idempotency_keys",
+      "args": "",
+      "sd": true,
+      "proconfig": [
+        "search_path=public, extensions"
+      ],
+      "anon_exec": false,
+      "auth_exec": false,
+      "svc_exec": true,
+      "public_exec": false,
+      "proacl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "proname": "register_idempotency",
+      "args": "p_key text, p_operation text, p_record_id uuid, p_param_hash text, p_result jsonb",
+      "sd": true,
+      "proconfig": [
+        "search_path=public, extensions"
+      ],
+      "anon_exec": false,
+      "auth_exec": false,
+      "svc_exec": true,
+      "public_exec": false,
+      "proacl": "{postgres=X/postgres,service_role=X/postgres}"
+    }
+  ],
+  "conteos": [
+    {
+      "total": 1641,
+      "operaciones": 10,
+      "mas_antigua": "2026-08-09 00:03:36.050785+00",
+      "mas_reciente": "2026-12-09 20:43:10.272235+00"
+    }
+  ],
+  "operaciones_distintas": [
+    {
+      "operation": "create_sale_v2",
+      "n": 1063
+    },
+    {
+      "operation": "vale_salida",
+      "n": 391
+    },
+    {
+      "operation": "create_po",
+      "n": 114
+    },
+    {
+      "operation": "create_cash_flow_document",
+      "n": 34
+    },
+    {
+      "operation": "open_cash_shift",
+      "n": 20
+    },
+    {
+      "operation": "withdraw_v3",
+      "n": 12
+    },
+    {
+      "operation": "withdraw",
+      "n": 2
+    },
+    {
+      "operation": "vale_salida_pending",
+      "n": 2
+    },
+    {
+      "operation": "payroll",
+      "n": 2
+    },
+    {
+      "operation": "material_request",
+      "n": 1
+    }
+  ],
+  "grants_otros": []
+}

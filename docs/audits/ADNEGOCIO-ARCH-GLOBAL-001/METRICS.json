@@ -42,8 +42,8 @@
     },
     "escrituras_directas_no_justificadas": {
       "valor": 39,
-      "detalle": "39 sitios en 14 archivos = 11 componentes + 28 servicios (pick3 19 + servicios de negocio 9). Reclasificadas en 6 categorías con evidencia RLS/grants por tabla (DIAGNOSTICO §3 H-05): (a) suscripción profiles.plan ×1 — único P1; (b) credenciales ai_api_keys ×3; (c) financieras cash_closures/tax_configurations/products ×6; (d) config y mensajería ×10 (telegram 1, whatsapp 2, rss 4, user-service profiles 2, bot-service audit_logs 1); (e) módulo huérfano pick3 ×19; (f) aparte del conteo de 39: 2 RPC de escritura (manage_user_memberships con guard interno, increment_user_usage sin caller-check) + 2 uploads Storage. Nota: el conteo inicial del informe B-1 decía \"18 pick3\"; el reconteo v2 definitivo cuenta 19 (storage 5 + referral 5 + subscription 8 + Feedback 1) y 9 servicios de negocio (bot 1 + cash 2 + user 2 + rss 4)",
-      "critico": "SettingsView.tsx:586-587 actualiza profiles.plan (suscripción) directamente desde el cliente",
+      "detalle": "39 sitios en 14 archivos = 11 componentes + 28 servicios (pick3 19 + servicios de negocio 9). Reclasificadas en 6 categorías con evidencia RLS/grants por tabla (DIAGNOSTICO §3 H-05): (a) suscripción profiles.plan ×1 — verificada el 2026-12-10 como NO explotable (trigger SEC-005, dictamen Caso A); (b) credenciales ai_api_keys ×3; (c) financieras cash_closures/tax_configurations/products ×6; (d) config y mensajería ×10 (telegram 1, whatsapp 2, rss 4, user-service profiles 2, bot-service audit_logs 1); (e) módulo huérfano pick3 ×19; (f) aparte del conteo de 39: 2 RPC de escritura (manage_user_memberships con guard interno, increment_user_usage sin caller-check) + 2 uploads Storage. Nota: el conteo inicial del informe B-1 decía \"18 pick3\"; el reconteo v2 definitivo cuenta 19 (storage 5 + referral 5 + subscription 8 + Feedback 1) y 9 servicios de negocio (bot 1 + cash 2 + user 2 + rss 4)",
+      "critico": "SettingsView.tsx:586-587 actualiza profiles.plan (suscripción) directamente desde el cliente — VERIFICADO 2026-12-10: el trigger SEC-005 bloquea la elevación para no-admins (42501 COSTPRO_GUARD, dictamen Caso A); queda como deuda arquitectónica, no como vulnerabilidad explotable",
       "metodo": "Regex + verificación manual archivo:línea (informe B-1 §2) + reconteo v2 (evidence/reconteo-escrituras-v2.mjs) + evidencia RLS/grants por tabla (evidence/h05-rls-grants-probe.json, h05-simulacion-rls.json — read-only)"
     },
     "endpoints_api_inventariados": {
@@ -100,17 +100,18 @@
     },
     "deuda_seguridad_confirmada": {
       "P0": 0,
-      "P1": 4,
+      "P1": 3,
       "detalle_P1": [
         "H-01 BOLA cross-store lectura en /api/inventory/estructura-costo y /api/received-services/analysis (service-role + storeId del cliente sin check) — probado por inspección de código de primera mano; sin reproducción con sesión real de producción (read-only); la remediación ARCH-SEC-F1 exige E2E reproducible de denegación cross-store; P1 mantenido",
         "H-02 idempotency_registry legible cross-store por authenticated (1637/1637 filas — confirmado empíricamente)",
-        "H-04 BD E2E infiel en 9 funciones de autorización payroll (guards más laxos que producción)",
-        "H-05 39 escrituras directas UI→tabla sin gateway — solo profiles.plan sostiene P1 (auto-elevación de suscripción: grants + política ELSE (id=auth.uid()) + simulación read-only 1 fila propia + ruta activa SettingsView:586); las 38 restantes reclasificadas P2/P3 por evidencia RLS por tabla (DIAGNOSTICO §3 H-05)"
+        "H-04 BD E2E infiel en 9 funciones de autorización payroll (guards más laxos que producción)"
       ],
-      "P2": 12,
+      "nota_h05": "H-05 (39 escrituras directas UI→tabla) reclasificado P1→P2 el 2026-12-10 (ADNEGOCIO-ARCH-SEC-F1+F2-001, dictamen Caso A): el trigger SEC-005 (trg_profiles_privileged_cols_guard, vigente en producción con hash idéntico al certificado 421bd3645353d93f518331bbd7b2033a) bloquea EFECTIVAMENTE la elevación de profiles.plan para no-admins (42501 COSTPRO_GUARD demostrado con UPDATE real en CostproE2E; la UI además solo renderiza el cambio de plan para isAdminLevel — evidence en docs/audits/ADNEGOCIO-ARCH-SEC-F1-F2-001/H05-SEC005-VERIFICATION.md). El dictamen de la simulación RLS anterior (1 fila propia modificable) evaluaba el predicado RLS sin ejecutar UPDATE ni activar triggers; la prueba efectiva corrige esa carencia: RLS permite la autoupdate de la fila propia pero el trigger BEFORE la rechaza.",
+      "P2": 13,
       "P3": 9,
       "P4": 3,
-      "metodo": "Clasificación según criterios §6 del encargo; cada hallazgo en DIAGNOSTICO.md con evidencia"
+      "metodo": "Clasificación según criterios §6 del encargo; cada hallazgo en DIAGNOSTICO.md con evidencia",
+      "nota_h01_h02": "REMEDIADOS 2026-12-10 (ADNEGOCIO-ARCH-SEC-F1+F2-001, rama fix/arch-sec-f1-f2-20261210, PR sin fusionar): H-01 cerrado con canViewStore+UUID en ambas rutas (403 cross-store reproducible E2E, BOLA gate 7/7); H-02 cerrado con la migración 20261210120000 (DROP POLICY idem_reg_service_role_all + REVOKE a anon/authenticated) aplicada a producción bajo CP-INFRA-019 (ledger §11g fila 102, sha256 89306baa…): authenticated ve 0 filas (42501), service_role conserva acceso, anti-replay verificado (replay OK + ERR_IDEMPOTENCY_KEY_REUSE). Evidencia: docs/audits/ADNEGOCIO-ARCH-SEC-F1-F2-001/. El conteo P1:3 de esta tabla refleja el estado al cierre de la auditoría (2026-12-10 mañana); con la remediación pendiente de merge, el P1 activo restante es H-04."
     },
     "drift_base_datos": {
       "valor": 23,
