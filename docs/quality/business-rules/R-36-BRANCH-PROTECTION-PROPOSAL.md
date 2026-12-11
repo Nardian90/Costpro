@@ -33,9 +33,9 @@
   "required_status_checks": {
     "strict": true,
     "checks": [
-      { "context": "CI / TypeCheck + Lint + Unit Tests + Build", "app_id": 15368 },
-      { "context": "CI / Security Audit", "app_id": 15368 },
-      { "context": "Test Coverage / Unit & Integration Tests", "app_id": 15368 }
+      { "context": "TypeCheck + Lint + Unit Tests + Build", "app_id": 15368 },
+      { "context": "Security Audit", "app_id": 15368 },
+      { "context": "Unit & Integration Tests", "app_id": 15368 }
     ]
   },
   "enforce_admins": true,
@@ -60,11 +60,13 @@ Efecto: **no se puede** fusionar en `main` nada sin PR; los PR necesitan los 3 c
 
 ## 4. Status checks requeridos y justificación
 
-| # | Contexto requerido | Workflow / job real | Filtro `paths` | ¿Corre en TODO PR? |
+| # | Contexto requerido (formato verificado: nombre exacto del check-run) | Workflow / job real | Filtro `paths` | ¿Corre en TODO PR? |
 |---|---|---|---|---|
-| 1 | `CI / TypeCheck + Lint + Unit Tests + Build` | `ci.yml` / `quality` | ninguno | ✅ (verificado en #1816, #1813, #1817, #1819) |
-| 2 | `CI / Security Audit` | `ci.yml` / `security` | ninguno | ✅ idem |
-| 3 | `Test Coverage / Unit & Integration Tests` | `test-coverage.yml` / `unit-tests` | ninguno | ✅ idem |
+| 1 | `TypeCheck + Lint + Unit Tests + Build` | `ci.yml` / `quality` | ninguno | ✅ (verificado en #1816, #1813, #1817, #1819) |
+| 2 | `Security Audit` | `ci.yml` / `security` | ninguno | ✅ idem |
+| 3 | `Unit & Integration Tests` | `test-coverage.yml` / `unit-tests` | ninguno | ✅ idem |
+
+**Lección verificada en vivo (2026-12-12, PR #1820):** el formato de contexto que casa es el **nombre exacto del check-run (nombre de job, sin prefijo de workflow)**. Se probó primero `Workflow / Job` (p. ej. `CI / Security Audit`): el PR documental quedó `mergeable_state: blocked` durante >10 minutos con los 3 checks verdes (contexto nunca reportado → «Expected»). Al reconfigurar con los nombres bare, el estado pasó a `clean` inmediatamente. La propuesta original (2026-12-08) y el dictamen A2 ya usaban este formato correcto.
 
 **Checks NO requeridos (decisión explícita):**
 
@@ -83,7 +85,7 @@ La selección usa **solo contextos reales** (extraídos de los check-runs API de
 |---|---|---|---|
 | Exigir PR | `required_pull_request_reviews: null` (no exigía PR) | **PR requerido con 0 aprobaciones** | El encargo exige impedir cambios sin PR; con 0 aprobaciones el flujo del mantenedor único no se bloquea (la API lo acepta: HTTP 200). |
 | Linear history | `required_linear_history: true` | **`false`** | ADNegocio usa **merge commits** (los 4 PR del ciclo se fusionaron así); el encargo lo prohíbe expresamente. |
-| Contextos | Nombres de job sin prefijo | **`Workflow / Job`** (formato real de GitHub para Actions) | Los contextos de branch protection para checks de GitHub Actions son `<workflow> / <job>`; los nombres sueltos nunca casarían. |
+| Contextos | Nombres de job sin prefijo | **Nombres exactos de los check-runs** (sin prefijo) — confirmado por prueba viva | Se probó también el formato `Workflow / Job`: NO casa y bloquea el PR con checks verdes (PR #1820, sección 4). La propuesta original era correcta en el formato; solo se ajusta el conjunto de checks. |
 | Checks requeridos | 7 (incluía los filtrados por `paths`) | **3 incondicionales** | Dictamen A2 v3 + encargo: no exigir checks omitidos legítimamente en PR documentales. |
 
 Sin cambios: `strict: true`, `enforce_admins: true`, sin force-push, sin borrado, sin `lock_branch`.
@@ -92,7 +94,7 @@ Sin cambios: `strict: true`, `enforce_admins: true`, sin force-push, sin borrado
 
 **Protección configurada** (sección 3): exigencia de PR, checks, admins, force-push, borrado.
 
-**Protección verificada** (evidencia sección 7): configuración leída de vuelta por API HTTP 200; sonda R-36 verde; PR documental del 2026-12-12 (rama `fix/arch-r36-branch-protection`) fusionado por merge commit bajo la nueva política — un PR normal ejecutó sus workflows y cumplió la política de checks.
+**Protección verificada** (evidencia sección 7): configuración leída de vuelta por API HTTP 200; sonda R-36 verde; PR documental del 2026-12-12 (**#1820**, rama `fix/arch-r36-branch-protection`) — un PR normal ejecutó sus workflows (CI, Test Coverage, E2E Aislado, Vercel), cumplió la política de checks requeridos y se fusiona por **merge commit** bajo la nueva política. La corrección del formato de contextos también quedó demostrada en ese PR (`blocked` → `clean`).
 
 **Capacidad no disponible / no usada:** revisión externa de PRs (no existe un segundo revisor) — la API exige ≥1 aprobación solo si se configura; se configuró **0** en lugar de la Opción B (1 aprobación), que habría bloqueado el flujo diario. CODEOWNERS obligatorio: no habilitado (no existe configuración mantenible).
 
