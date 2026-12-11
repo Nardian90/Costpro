@@ -1,0 +1,359 @@
+{
+  "mision": "ADNEGOCIO-ARCH-SEC-F3-001",
+  "fase": "A — forense read-only producción (CostproBD)",
+  "ref_proyecto": "wthkddeleylijmonclxg",
+  "tabla": "public.audit_events",
+  "captura": "2026-12-10T12:52:07.870Z",
+  "estructura": [
+    {
+      "tabla": "audit_events",
+      "propietario": "postgres",
+      "rls_on": true,
+      "force_rls": false,
+      "solo_rls_sin_force": true,
+      "filas": 0,
+      "comentario_tabla": null
+    }
+  ],
+  "columnas": [
+    {
+      "column_name": "id",
+      "data_type": "uuid",
+      "is_nullable": "NO",
+      "column_default": "gen_random_uuid()"
+    },
+    {
+      "column_name": "tx_id",
+      "data_type": "uuid",
+      "is_nullable": "YES",
+      "column_default": "gen_random_uuid()"
+    },
+    {
+      "column_name": "actor_id",
+      "data_type": "uuid",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "column_name": "role",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "column_name": "tenant_id",
+      "data_type": "uuid",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "column_name": "store_id",
+      "data_type": "uuid",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "column_name": "action",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "column_name": "payload_hash",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "column_name": "previous_event_hash",
+      "data_type": "text",
+      "is_nullable": "YES",
+      "column_default": null
+    },
+    {
+      "column_name": "utc_timestamp",
+      "data_type": "timestamp with time zone",
+      "is_nullable": "YES",
+      "column_default": "(now() AT TIME ZONE 'utc'::text)"
+    },
+    {
+      "column_name": "event_hash",
+      "data_type": "text",
+      "is_nullable": "NO",
+      "column_default": null
+    },
+    {
+      "column_name": "seq_id",
+      "data_type": "bigint",
+      "is_nullable": "NO",
+      "column_default": "nextval('audit_events_seq_id_seq'::regclass)"
+    }
+  ],
+  "politicas": [
+    {
+      "nombre": "Deny direct writes to audit_events",
+      "comando": "a",
+      "usando": null,
+      "with_check": "false",
+      "permissive": true,
+      "roles": "PUBLIC"
+    },
+    {
+      "nombre": "Deny modifications to audit_events",
+      "comando": "*",
+      "usando": "true",
+      "with_check": "false",
+      "permissive": true,
+      "roles": "PUBLIC"
+    },
+    {
+      "nombre": "audit_events_tenant_select",
+      "comando": "r",
+      "usando": "\nCASE\n    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN (tenant_id = current_user_tenant_id())\n    ELSE false\nEND",
+      "with_check": null,
+      "permissive": true,
+      "roles": "authenticated"
+    }
+  ],
+  "grants": [
+    {
+      "grantee": "anon",
+      "privilege_type": "DELETE",
+      "is_grantable": "NO"
+    },
+    {
+      "grantee": "anon",
+      "privilege_type": "INSERT",
+      "is_grantable": "NO"
+    },
+    {
+      "grantee": "anon",
+      "privilege_type": "SELECT",
+      "is_grantable": "NO"
+    },
+    {
+      "grantee": "anon",
+      "privilege_type": "UPDATE",
+      "is_grantable": "NO"
+    },
+    {
+      "grantee": "authenticated",
+      "privilege_type": "DELETE",
+      "is_grantable": "NO"
+    },
+    {
+      "grantee": "authenticated",
+      "privilege_type": "INSERT",
+      "is_grantable": "NO"
+    },
+    {
+      "grantee": "authenticated",
+      "privilege_type": "SELECT",
+      "is_grantable": "NO"
+    },
+    {
+      "grantee": "authenticated",
+      "privilege_type": "UPDATE",
+      "is_grantable": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "privilege_type": "DELETE",
+      "is_grantable": "YES"
+    },
+    {
+      "grantee": "postgres",
+      "privilege_type": "INSERT",
+      "is_grantable": "YES"
+    },
+    {
+      "grantee": "postgres",
+      "privilege_type": "REFERENCES",
+      "is_grantable": "YES"
+    },
+    {
+      "grantee": "postgres",
+      "privilege_type": "SELECT",
+      "is_grantable": "YES"
+    },
+    {
+      "grantee": "postgres",
+      "privilege_type": "TRIGGER",
+      "is_grantable": "YES"
+    },
+    {
+      "grantee": "postgres",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": "YES"
+    },
+    {
+      "grantee": "postgres",
+      "privilege_type": "UPDATE",
+      "is_grantable": "YES"
+    },
+    {
+      "grantee": "service_role",
+      "privilege_type": "DELETE",
+      "is_grantable": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "privilege_type": "INSERT",
+      "is_grantable": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "privilege_type": "REFERENCES",
+      "is_grantable": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "privilege_type": "SELECT",
+      "is_grantable": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "privilege_type": "TRIGGER",
+      "is_grantable": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "privilege_type": "TRUNCATE",
+      "is_grantable": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "privilege_type": "UPDATE",
+      "is_grantable": "NO"
+    }
+  ],
+  "triggers": [],
+  "secuencias": [
+    {
+      "objeto": "idx_audit_events_tenant_id",
+      "deptype": "a",
+      "columna": "tenant_id"
+    },
+    {
+      "objeto": "idx_audit_events_tenant_id",
+      "deptype": "a",
+      "columna": "tenant_id"
+    },
+    {
+      "objeto": "audit_events_seq_id_seq",
+      "deptype": "a",
+      "columna": "seq_id"
+    },
+    {
+      "objeto": "idx_audit_events_seq_id",
+      "deptype": "a",
+      "columna": "seq_id"
+    }
+  ],
+  "stats": [
+    {
+      "relname": "audit_events",
+      "n_live_tup": 0,
+      "n_tup_ins": 0,
+      "n_tup_upd": 0,
+      "n_tup_del": 0,
+      "seq_scan": 24,
+      "seq_tup_read": 0,
+      "idx_scan": 0,
+      "last_seq_scan": "2026-12-10 12:51:37.691776+00",
+      "last_autovacuum": null,
+      "last_autoanalyze": null
+    }
+  ],
+  "pgss": [
+    {
+      "ejecutor": "postgres",
+      "calls": 7,
+      "ms": "3.0",
+      "q": "SELECT count(*)::int AS n FROM audit_events WHERE actor_id = $1"
+    },
+    {
+      "ejecutor": "postgres",
+      "calls": 5,
+      "ms": "4.4",
+      "q": "COPY public.audit_events (id, tx_id, actor_id, role, tenant_id, store_id, action, payload_hash, previous_event_hash, utc_timestamp, event_hash, seq_id) TO stdout"
+    },
+    {
+      "ejecutor": "postgres",
+      "calls": 5,
+      "ms": "11.9",
+      "q": "SELECT last_value, is_called FROM public.audit_events_seq_id_seq"
+    },
+    {
+      "ejecutor": "postgres",
+      "calls": 3,
+      "ms": "57.5",
+      "q": "LOCK TABLE auth.users, auth.refresh_tokens, auth.instances, auth.audit_log_entries, auth.schema_migrations, auth.identities, auth.sessions, auth.mfa_factors, auth.mfa_challenges, a"
+    },
+    {
+      "ejecutor": "postgres",
+      "calls": 3,
+      "ms": "22.3",
+      "q": "SELECT\n    c.relname AS tabla,\n    pg_get_userbyid(c.relowner) AS propietario,\n    c.relrowsecurity AS rls_on,\n    c.relforcerowsecurity AS force_rls,\n    c.relrowsecurity AND NOT "
+    },
+    {
+      "ejecutor": "anon",
+      "calls": 1,
+      "ms": "0.0",
+      "q": "WITH pgrst_source AS ( SELECT \"public\".\"audit_events\".\"id\" FROM \"public\".\"audit_events\"   LIMIT $1 OFFSET $2 )  SELECT $3::bigint AS total_result_set, pg_catalog.count(_postgrest_t"
+    },
+    {
+      "ejecutor": "service_role",
+      "calls": 1,
+      "ms": "0.0",
+      "q": "WITH pgrst_source AS ( SELECT \"public\".\"audit_events\".\"id\" FROM \"public\".\"audit_events\"   LIMIT $1 OFFSET $2 )  SELECT $3::bigint AS total_result_set, pg_catalog.count(_postgrest_t"
+    },
+    {
+      "ejecutor": "postgres",
+      "calls": 1,
+      "ms": "51.1",
+      "q": "SELECT (SELECT count(*) FROM store_exchange_rates) AS ser, (SELECT count(*) FROM idempotency_registry) AS idem, (SELECT count(*) FROM audit_events) AS ae\n\n-- source: POST /v1/proje"
+    }
+  ],
+  "stats_funciones": [
+    {
+      "_error": "pg_stat_all_tables",
+      "msg": "HTTP 400: {\"message\":\"Failed to run sql query: ERROR:  42703: column \\\"n_tup_insert\\\" does not exist\\nLINE 2:   SELECT n_tup_insert, n_tup_update, n_tup_delete, n_tup_hot_update\\n                 ^\\nH"
+    }
+  ],
+  "funciones_que_referencian": [
+    {
+      "proname": "log_audit_event",
+      "propietario": "postgres",
+      "security_definer": true,
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    },
+    {
+      "proname": "verify_audit_chain",
+      "propietario": "postgres",
+      "security_definer": true,
+      "acl": "{postgres=X/postgres,service_role=X/postgres}"
+    }
+  ],
+  "vistas_dependientes": [
+    {
+      "viewname": "v_rls_tenant_backfill_audit"
+    }
+  ],
+  "fks_hacia_audit_events": [],
+  "fks_desde_audit_events": [],
+  "sondas_http": {
+    "anon": {
+      "sonda": "anon REST GET /rest/v1/audit_events",
+      "http": 200,
+      "body_head": "[]",
+      "content_range": "*/*"
+    },
+    "service_role": {
+      "sonda": "service_role REST GET /rest/v1/audit_events",
+      "http": 200,
+      "body_head": "[]",
+      "content_range": "*/*"
+    }
+  }
+}
