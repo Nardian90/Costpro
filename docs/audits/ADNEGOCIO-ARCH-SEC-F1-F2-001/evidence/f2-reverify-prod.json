@@ -1,0 +1,47 @@
+{
+  "project": "wthkddeleylijmonclxg",
+  "generated": "2026-12-10T19:48:36.683Z",
+  "proposito": "F2 — re-verificación post-sesión (read-only, sin escrituras)",
+  "rls": [
+    {
+      "relname": "idempotency_registry",
+      "rls_enabled": true,
+      "rls_forced": true
+    }
+  ],
+  "politicas": [],
+  "grants_directos": [],
+  "conteo": [
+    {
+      "filas": 1641
+    }
+  ],
+  "funciones_acl": [
+    {
+      "proname": "check_idempotency",
+      "tiene_acl": true
+    },
+    {
+      "proname": "cleanup_expired_idempotency_keys",
+      "tiene_acl": true
+    },
+    {
+      "proname": "register_idempotency",
+      "tiene_acl": true
+    }
+  ],
+  "ledger_fila_102": [
+    {
+      "id": 102,
+      "version": "20261210120000",
+      "file": "supabase/migrations/20261210120000_archsec_f2_idempotency_registry_isolation.sql",
+      "sha256": "89306baaaf5694ff4269fa59ad9cef24a1b148bfec65894abe8608b9b380ed50",
+      "applied_at": "2026-12-10 14:22:49.560359+00",
+      "mechanism": "owner_authorized_management_api (§11g, CP-INFRA-019 doble flag)",
+      "evidence": "docs/audits/ADNEGOCIO-ARCH-SEC-F1-F2-001/ (misión ARCH-SEC-F1+F2)",
+      "applied_by": "owner",
+      "status": "applied",
+      "notes": "ARCH-SEC-F2 (H-02): retiro de la política idem_reg_service_role_all (FOR ALL TO authenticated USING true) + REVOKE ALL a anon/authenticated sobre idempotency_registry. RLS ENABLE+FORCE sin cambios; service_role conserva grants; funciones SD intactas (postgres/service_role bypassrls); cero cambios de datos."
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "_doc": "Manifiesto de scripts ESCRITORES Supabase en scripts/ (CP-INFRA-019-FOLLOWUP fix D). Lo verifica scripts/lib/check-writers.mjs en CI: todo archivo con señal de endpoint Supabase + operación de escritura (SQL/RPC/método POST-PATCH-PUT-DELETE) DEBE estar aquí. guardProtected = invoca assert-not-production con el destino real; isolationProtected = protegido por assert-isolated-db (CP-INFRA-011); exceptions = no protegido, justificación obligatoria. Un script NUEVO con señal de escritor y sin entrada aquí rompe CI.",
-  "_updated": "2026-12-10 ciclo R-08 (CICLO-DIARIO-RISK-LOOP): validador E2E de R-08 con guard canónico assert-isolated-db (isolationProtected)",
+  "_updated": "2026-12-10 ciclo R-08 (CICLO-DIARIO-RISK-LOOP): validador E2E de R-08 con guard canónico assert-isolated-db (isolationProtected) | fusion 2026-12-11 con main (ADNEGOCIO-ARCH-SEC-F3): +archsec-f3-battery-e2e.mjs (isolationProtected), +archsec-f3-apply-prod.mjs y archsec-f2-apply.mjs (guardProtected)",
   "guardProtected": [
     "scripts/apply-migration-mgmt.ts",
     "scripts/apply-migration.cjs",
@@ -120,7 +120,9 @@
     "scripts/validar-ciclo-divisa-devoluciones.mjs",
     "scripts/validar-fix-17-1-servicios-usd.mjs",
     "scripts/validar-fix-dryrun-pagos.mjs",
-    "scripts/validar-semantica-ventas-usd.mjs"
+    "scripts/validar-semantica-ventas-usd.mjs",
+    "scripts/archsec-f2-apply.mjs",
+    "scripts/archsec-f3-apply-prod.mjs"
   ],
   "isolationProtected": [
     "scripts/cleanup-e2e-offers-manual.mjs",
@@ -195,7 +197,8 @@
     "scripts/sc006-e2e-verification.mjs",
     "scripts/sc006-real-reception-evidence.mjs",
     "scripts/val004-apply-e2e.mjs",
-    "scripts/val004-e2e-prototype.mjs"
+    "scripts/val004-e2e-prototype.mjs",
+    "scripts/e2e/archsec-f3-battery-e2e.mjs"
   ],
   "exceptions": {
     "scripts/audit_kardex_live.cjs": "Herramienta histórica de una misión puntual ya ejecutada (one-shot, evidenciada en docs/audits/): señales de escritura en SQL/strings/fetch pero sin flujo productivo recurrente. No se cablea el guard en este PR (alcance limitado a los defectos demostrados); re-ejecutarla contra producción exige hoy revisión manual explícita.",

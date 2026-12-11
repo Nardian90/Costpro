@@ -163,13 +163,18 @@ async function getHandler(req: NextRequest, session: AuthenticatedSession) {
     .in('product_id', productIds);
 
   // 5. Obtener servicios vinculados (service_cost_distributions)
+  // ARCH-SEC-F1 (continuación): filtro EXPLÍCITO de tienda sobre el join a
+  // received_services (el cliente administrativo no pasa por RLS) + embed
+  // !inner para que una distribución con servicio de OTRA tienda quede
+  // EXCLUIDA del cálculo (no solo sin el detalle embebido).
   const { data: serviceDistributions } = await supabase
     .from('service_cost_distributions')
     .select(`
       product_id, distribution_amount,
-      received_services(service_type_name, total_amount, currency, exchange_rate)
+      received_services!inner(service_type_name, total_amount, currency, exchange_rate)
     `)
-    .in('product_id', productIds);
+    .in('product_id', productIds)
+    .eq('received_services.store_id', storeId);
 
   // 6. Obtener comisiones vinculadas
   const { data: commissionLinks } = await supabase
