@@ -80,6 +80,37 @@ Canal gobernado `scripts/archsec-d1d4-apply-prod.mjs`:
 lectura cross-store invisible; misma-tienda operativa; `service_role` operativo; RPC
 firma+ACL intactas; F2/F3 siguen aplicadas; net-zero.
 
+### 5.1 Resultado real de la aplicación (2026-12-11, certificado)
+
+- **PRE** capturado en vivo (idéntico al de Fase 0) → **PREFLIGHT OK** → SQL aplicado
+  transaccionalmente (verificación interna fail-closed superada) → `NOTIFY pgrst
+  'reload schema'` → **POST 13/13 marcas funcionales OK**.
+- **Ledger §11g:** fila 103 `20261211120000` `applied` `2026-12-11T14:28:26Z`
+  mechanism `management_api`, sha256 `c9e34b75dee11689570b5cac3a3f289ed9c69de2f63574e884f0d42d1f98114b`
+  (= archivo repo = manifest replay posición 259).
+- **Certificación final de 11 superficies** (worklog §Sesión 2, Fase 8): D1/D2
+  bilaterales y D4 acotada en el catálogo vivo; RPC con acote y contrato íntegro
+  (sonda positiva real: producto con 7 receipt_items → HTTP 200, 7 filas,
+  unit_cost 9000, total_cost 135000, service_amount 0 — sin contaminación); REST
+  anon: spol `[]`, audit_events 401 `42501`, idempotency_registry 401 `42501`;
+  REST service_role: spol 1 fila, RPC 200; filas srl=0/scd=0/spol=1/rs=82/idem=1642
+  intactas (cero DML); `main` `4d58e55e97` 8/8 checks + Vercel Production READY.
+
+### 5.2 Incidente de registro y recuperación (documentado — aplicador v1 → v2)
+
+- **Incidente:** el aplicador v1 evaluaba la marca `ledger_sin_duplicar` en el POST
+  **antes** del INSERT del ledger: marca imposible de cumplir en ese punto → el
+  script abortó (exit 1) tras el endurecimiento efectivo (13/13 marcas funcionales
+  OK) y sin registrar la fila §11g. El endurecimiento en producción quedó correcto y
+  completo; solo faltaba el registro de auditoría.
+- **Recuperación (sin escrituras manuales fuera del canal gobernado):** aplicador
+  corregido a **v2** — (a) el POST de marcas ya no incluye la marca de ledger antes
+  del INSERT; (b) la rama «YA APLICADO» recupera el registro si la fila está ausente
+  (INSERT idempotente solo-adición + verificación final); (c) verificación final tras
+  el INSERT. Re-ejecución con doble flag + `--confirm-prod`: registró la fila 103 y
+  verificó exactamente 1 fila para `20261211120000`. La corrección v2 se integra a
+  `main` por el PR documental del cierre del ciclo.
+
 ## 6. Rollback productivo (solo decisión expresa del propietario)
 
 Restaura exactamente el PRE documentado. **ADVERTENCIA: reabre los hallazgos D1-D4.**
