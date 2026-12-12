@@ -1,5 +1,5 @@
 {
-  "version": "2.5",
+  "version": "2.6",
   "updated": "2026-12-12",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
@@ -315,14 +315,20 @@
       "rule": "PRO-002",
       "severity": "ALTO",
       "klass": "AUTO",
-      "status": "OPEN",
+      "status": "IN_REVIEW",
       "priority": "P2",
       "owner": "agente-diario",
-      "last_action": "2026-11-30",
+      "last_action": "2026-12-12",
       "evidence": [
         "20260726000002:26-28",
-        "customers/route.ts:57-75"
-      ]
+        "customers/route.ts:57-75",
+        "Migracion 20261212130000_cp_pro002_customer_dedup_identity.sql: funciones IMMUTABLE normalize_customer_ci/name + guard fail-closed ERR_CUSTOMER_DUPLICATE (lista conflictos, no silencia ni borra) + idx_customers_store_ci_local UNIQUE parcial (store_id, ci normalizada) SOLO clientes LOCALES (master_party_id IS NULL) y activos; homonimos sin ci legitimos (sin UNIQUE por nombre); idx_customers_store_name_norm_active (no unico) para el pre-check",
+        "POST /api/customers: pre-check amigable 409 CUSTOMER_DUPLICATE (ci igual, o nombre normalizado + telefono iguales) + ultima linea fail-closed (23505 -> 409) para carreras y variantes de espaciado; clave CUSTOMER_DUPLICATE añadida a src/lib/api-errors.ts",
+        "Writers cubiertos (estandar S7): ruta legacy + alta 100% local del clasificador (20261105130100, cae bajo el indice) + filas vinculadas (dedup propio v_already_c/R-15, insertadas sin ci); create_sale_v2 (POS-001 CRITICA certificada) NO inserta clientes — sin re-emision, superficie critica intacta",
+        "Bateria REAL en BD AISLADA CostproE2E 13/13 (scripts/r16/e2e-validate-r16.mjs, guard canonico assert-isolated-db + E2E_TARGET_KIND=project): indice unico con predicado documentado, T3 duplicado exacto -> 23505, T4 variante de espaciado -> 23505, T1 homonimos ok, T5 soft-deleted libera ci, T6 vinculada fuera del indice, T7 idempotencia, higiene cero residuos",
+        "Manifiesto replay 261 --check MATCH; writers 77 isolationProtected; sonda R-16 girada a cerrada con la migracion presente; escaneo de secretos del diff: 0 reales"
+      ],
+      "note": "Fix del ciclo 2026-12-12 en rama fix/risk-16-20261212 (main 5432a324f integrado). Elegible para fusion S6 fila 2 (AUTO P2, sin reglas criticas certificadas tocadas) si validacion local + CI verdes y diff sin secretos. Tras merge: SOLVED; VERIFIED tras aplicacion S11g en produccion (canal gobernado). Residual documentado: duplicados solo-nombre (homonimos sin ci ni telefono compartido) siguen siendo posibles por diseno conservador; revision externa pendiente como deuda general."
     },
     {
       "id": "R-17",
