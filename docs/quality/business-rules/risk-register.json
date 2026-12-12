@@ -1,6 +1,6 @@
 {
-  "version": "2.2",
-  "updated": "2026-12-10",
+  "version": "2.4",
+  "updated": "2026-12-12",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
     "human_view": "docs/quality/business-rules/RISK-REGISTER.md",
@@ -164,10 +164,10 @@
       "rule": "POS-002",
       "severity": "ALTO",
       "klass": "AUTO",
-      "status": "IN_REVIEW",
+      "status": "SOLVED",
       "priority": "P2",
       "owner": "agente-diario",
-      "last_action": "2026-12-10",
+      "last_action": "2026-12-12",
       "evidence": [
         "20261125120000:435-459,787-793 (brecha: estructura por línea validada, Σ(filas)↔Σ(componentes) jamás cruzada server-side)",
         "20261209120000_cp_pos002_payment_distribution_reconciliation.sql: re-emisión de create_sale_v2 (37 args vigentes desde 20261201130000) a partir del CUERPO SANEADO PTXXX-001 + bloque §13.8 fail-closed ERR_PAYMENT_DISTRIBUTION_MISMATCH antes de cualquier escritura",
@@ -176,9 +176,10 @@
         "coordinación PTXXX-001 (hallazgo D2 del expediente ADNEGOCIO-PTXXX-POSTGREST-REMEDIATION): la re-emisión parte del cuerpo sin cláusulas custom de SQLSTATE (guard CI permanente; parity byte a byte verificada contra evidence/e2e-hotfix-create_sale_v2.sql — 0 cláusulas, mensajes ERR_* conservados, guard test 23/23 local)",
         "batería RPC en BD aislada CostproE2E re-ejecutada 2026-12-10 con el cuerpo saneado: 10/10 con claims simulados y ROLLBACK, cero residuos (scripts/r08/e2e-validate-r08.mjs, tolerancia de estado post-fix ya aplicado por D2): T1 canónica éxito · T2 falsificada rechazada con P0001 estándar (sin 502) · T3 divergencia USD por grupo · T4 legacy éxito · T5 idempotente",
         "sonda R-08 en risk-scan.mjs (vigila el guard en la ÚLTIMA re-emisión de create_sale_v2)",
-        "PR #1814 del ciclo 2026-12-09/10 (rama fix/risk-08-20261209, rebasada a main 7c6f3b767)"
+        "PR #1814 del ciclo 2026-12-09/10 (rama fix/risk-08-20261209, rebasada a main 7c6f3b767)",
+        "PR #1814 fusionado a main por autorización expresa del propietario (misión ADNEGOCIO-R08-OWNER-AUTHORIZED-MERGE-001, 2026-12-12): merge commit 689d54f5cf2c0ef98ac826a2b222af9cb8cecbe9 (método merge; padres d73a8efb44b1 + 24e30b6a604f; preflight mergeable=true/clean, 10/10 check-runs SUCCESS, Vercel Preview READY). Post-merge verificado: migración 20261209120000 presente en main; manifiesto replay 260 --check MATCH; writers 122/76/169; guard ERR_PAYMENT_DISTRIBUTION_MISMATCH en la última re-emisión de create_sale_v2 (firma /37)"
       ],
-      "note": "IN_REVIEW con PR decision-ready. El agente NO fusiona (§6 fila 3): el diff re-emite create_sale_v2, superficie de POS-001 (CRÍTICA certificada) — misión de remediación independiente + autorización del propietario aunque el cambio sea estrictamente aditivo. Sanitizado 2026-12-10 según coordinación PTXXX-001 D2 (0 cláusulas custom de SQLSTATE; guard CI 23/23; manifiesto replay 257 con --check MATCH). Tras el merge: SOLVED; VERIFIED tras aplicación §11g en producción (canal gobernado; en producción vive la firma /36 — drift documentado en ci-gate-allowlist.json, la migración requiere que 20261201130000 se aplique primero). El canal legacy (pools sin componentes) queda fuera del alcance de la reconciliación (hoy sin señal, igual que antes — sin regresión)."
+      "note": "SOLVED desde 2026-12-12: PR #1814 fusionado a main por autorización expresa del propietario (merge commit 689d54f5c; método merge; misión ADNEGOCIO-R08-OWNER-AUTHORIZED-MERGE-001 — §6 fila 3 cumplido: misión de remediación independiente + «sí» documentado del dueño). VERIFIED tras aplicación §11g en producción (canal gobernado; en producción vive la firma /36 — drift documentado en ci-gate-allowlist.json, la migración requiere que 20261201130000 se aplique primero). El canal legacy (pools sin componentes) queda fuera del alcance de la reconciliación (hoy sin señal, igual que antes — sin regresión)."
     },
     {
       "id": "R-09",

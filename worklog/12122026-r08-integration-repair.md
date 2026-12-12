@@ -206,3 +206,13 @@ conclusiones finales de los check-runs son las de la re-ejecución).
 - HEAD #1814 después del merge: `dce03a76cf14d2b4d7b20e5a693b324aa23e823b`.
 - HEAD final de la rama: el commit documental de cierre de esta misión
   (worklog + evidencia con resultados finales de CI; ver `git log -1`).
+
+## Cierre — fusión autorizada del PR #1814 (2026-12-12)
+
+El propietario autorizó expresamente la fusión (misión
+ADNEGOCIO-R08-OWNER-AUTHORIZED-MERGE-001) y esta fue ejecutada vía GitHub con
+**merge commit `689d54f5cf2c0ef98ac826a2b222af9cb8cecbe9`** (2026-12-12T13:02:01Z;
+padres `d73a8efb44b1` + `24e30b6a604f`; método merge, sin squash/rebase; HEAD final
+del PR `24e30b6a604fe66460c990571dee2e5a864dc1b1`). Verificación post-merge,
+transición R-08 → SOLVED (VERIFIED pendiente §11g) y detalle completo en
+[worklog/12122026-r08-owner-authorized-merge.md](./12122026-r08-owner-authorized-merge.md).
