@@ -1,5 +1,5 @@
 {
-  "version": "2.4",
+  "version": "2.5",
   "updated": "2026-12-12",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
@@ -187,13 +187,19 @@
       "rule": "POS-003",
       "severity": "ALTO",
       "klass": "AUTO",
-      "status": "OPEN",
+      "status": "IN_REVIEW",
       "priority": "P2",
       "owner": "agente-diario",
-      "last_action": "2026-11-30",
+      "last_action": "2026-12-12",
       "evidence": [
-        "20261125120000:1138,1159-1169"
-      ]
+        "20261125120000:1138,1159-1169",
+        "PR #1818 (rama fix/risk-09-20261211, head cb339c302): migracion 20261211130000_cp_pos003_component_transfer_reference.sql = cuerpo saneado PTXXX-001 + 13.8 (R-08) intacto + 13.8b fail-closed ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED (P0001 estandar) antes de escrituras",
+        "CI 10/10 SUCCESS en cb339c302 (TypeCheck+Lint+Unit+Build, Security Audit, TS Security, SQL Static+DB Security, UI gate, Allowlist, Unit&Integration, Vercel) + E2E Aislado (project) SUCCESS en run de dispatch 48805685135",
+        "Bateria RPC en BD AISLADA CostproE2E 11/11 (scripts/r09/e2e-validate-r09.mjs, guard canonico E2E_TARGET_KIND=project); higiene ROLLBACK cero residuos",
+        "Manifiesto replay 260 --check MATCH; writers 75 CHECK-WRITERS OK; parity byte a byte con migracion R-08 (4 zonas documentadas); sonda R-09 en escaner de la rama (13.a) hasta fusion",
+        "2026-12-12 (11f): main d107ef105 (#1819,#1820,#1821,#1822) rompio mergeability (dirty) -> tercera reparacion de integracion en curso en el ciclo de hoy"
+      ],
+      "note": "Decision-ready para el propietario: NO se fusiona por el agente (modelo operativo 6 fila 3: re-emision de create_sale_v2, superficie POS-001 CRITICA certificada). Coordinacion 12-11 vigente: con #1814 ya fusionado, fusionar SOLO #1818 tras integracion con main vigente; jamas re-fusionar #1814 despues (regresaria 13.8b). Tras merge: SOLVED; VERIFIED tras 11g (junto a CxC 20261201130000/20261209120000)."
     },
     {
       "id": "R-10",
