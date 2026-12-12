@@ -1,5 +1,5 @@
 {
-  "version": "2.10",
+  "version": "2.11",
   "updated": "2026-12-12",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
@@ -377,7 +377,7 @@
       "rule": "CAT-005",
       "severity": "ALTO",
       "klass": "HYBRID",
-      "status": "IN_REVIEW",
+      "status": "SOLVED",
       "priority": "P2",
       "owner": "propietario",
       "last_action": "2026-12-12",
@@ -385,9 +385,11 @@
         "20260827000005:128",
         "2026-12-12 (historico): verificado 2026-11-30 — la policy products_tenant_update permite UPDATE a cualquier miembro (clerk incluido), sin filtro de rol; consolidacion 20261022000001 dejo la policy como unica via de UPDATE",
         "2026-12-12: DECISION EXPRESA DEL PROPIETARIO (mision ADNEGOCIO-R19-PRICE-ROLE-ENFORCEMENT-001): el rol clerk NO puede modificar precios (price, precio_empresa, cost_price y sus monedas en products; price/precio_empresa en product_variants) — por ningun camino (individual, masivo/RPC, PostgREST directo, variantes); los demas roles y service_role/procesos internos conservan sus permisos; el clerk conserva la edicion del resto de campos",
-        "2026-12-12: fix implementado — migracion 20261212200000_cp_r19_clerk_price_lock.sql: trigger catalog_guard_clerk_price_lock (BEFORE UPDATE en products y product_variants) que solo actua con actor autenticado y cambio real de precio (IS DISTINCT FROM), reutiliza los helpers canonicos is_admin()/has_store_role_as sobre user_store_memberships y rechaza con ERR_CLERK_PRICE_CHANGE_FORBIDDEN (42501) ANTES de escribir; policies RLS intactas (una policy no puede comparar OLD vs NEW — por eso el guard es trigger); sin tocar create_sale_v2 ni RPCs certificadas; PILOT-007 (auditoria de precios) intacto"
+        "2026-12-12: fix implementado — migracion 20261212200000_cp_r19_clerk_price_lock.sql: trigger catalog_guard_clerk_price_lock (BEFORE UPDATE en products y product_variants) que solo actua con actor autenticado y cambio real de precio (IS DISTINCT FROM), reutiliza los helpers canonicos is_admin()/has_store_role_as sobre user_store_memberships y rechaza con ERR_CLERK_PRICE_CHANGE_FORBIDDEN (42501) ANTES de escribir; policies RLS intactas (una policy no puede comparar OLD vs NEW — por eso el guard es trigger); sin tocar create_sale_v2 ni RPCs certificadas; PILOT-007 (auditoria de precios) intacto",
+        "2026-12-12: fusion AUTORIZADA y EJECUTADA (mision ADNEGOCIO-R09-CLOSURE-R19-IMPLEMENTATION-001 §6): puerta integral superada sobre el head 4a2b2434d — 10/10 check-runs SUCCESS (3 obligatorios R-36 + TS Security, SQL Static, SQL DB Security, UI Supabase gate, Allowlist, E2E Aislado (project), Vercel Preview Comments) + status Vercel success (Deployment has completed); mergeable=true/clean, behind_by=0, main 97eacdb19 sin avance. Merge via API (merge_method=merge, expected_head_sha=4a2b2434d): merge commit 1d1aed35d (padres 97eacdb19 + 4a2b2434d); main apunta al merge; #1828 merged=true y cerrado. Pruebas previas en aislada: bateria scripts/r19/e2e-validate-r19.mjs 29/29 + E2E API 108/108 + higiene data-hygiene-guard PASS net delta=0",
+        "2026-12-12: R-19 -> SOLVED en el PR documental de cierre v2.11 (mision ADNEGOCIO-R09-CLOSURE-R19-IMPLEMENTATION-001 fase 2 cierre; MD+JSON mismo commit, modelo §4: PR fusionado + validacion local). NO VERIFIED: aplicacion productiva pendiente del canal gobernado §11g. Sonda R-19 vigila la regresion en main (trigger catalog_guard_clerk_price_lock en products+product_variants)"
       ],
-      "note": "R-19 IN_REVIEW — PR del fix abierto (rama fix/r19-price-role-20261212, mision ADNEGOCIO-R19-PRICE-ROLE-ENFORCEMENT-001): regla implementada en el limite de confianza efectivo (BD) con trigger de guard; pendiente la puerta de fusion del propietario (bateria REAL en BD aislada + E2E API + CI completo). Tras merge: SOLVED; VERIFIED tras evidencia del modelo operativo."
+      "note": "R-19 SOLVED por fusion AUTORIZADA del PR #1828 (merge commit 1d1aed35d, 2026-12-12; decision expresa del propietario — ADNEGOCIO-R19-PRICE-ROLE-ENFORCEMENT-001 §1 y ADNEGOCIO-R09-CLOSURE-R19-IMPLEMENTATION-001 §6, bajo puerta integral superada sobre el head 4a2b2434d). NO VERIFIED: la verificacion productiva sigue pendiente de la aplicacion gobernada §11g. Regla: clerk NO modifica precios (incluye monedas y variantes; individual, masiva, API, PostgREST directo); demas roles y service_role conservan permisos; clerk conserva la edicion del resto de campos; PILOT-007 intacto."
     },
     {
       "id": "R-20",

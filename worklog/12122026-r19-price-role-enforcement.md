@@ -35,3 +35,10 @@
 - Base: `main` `97eacdb19c865c92a1701b8a452a2028e1e72ade` (merge del PR #1827 — cierre R-09).
 - Migración: `20261212200000_cp_r19_clerk_price_lock.sql` (timestamp = momento de ejecución UTC 2026-12-12).
 - Veredicto: PR del fix abierto con toda la evidencia; fusión pendiente de la puerta integral del propietario (misión §6). Cero escrituras productivas.
+
+## Fusión autorizada y cierre (12/12/2026 — ADNEGOCIO-R09-CLOSURE-R19-IMPLEMENTATION-001 §6)
+
+- Puerta integral superada sobre el head `4a2b2434df9a3add441f59fd8823a455c53e013e`: **10/10 check-runs SUCCESS** (TypeCheck+Lint+Unit+Build, Security Audit, Unit & Integration — 3 obligatorios R-36 — más TS Security, SQL Static, SQL DB Security, UI Supabase gate, Allowlist, E2E Aislado (project), Vercel Preview Comments) + status `Vercel: success` (Deployment has completed); `mergeable=true`/`clean`, `behind_by=0`, `main` sin avance.
+- **Merge ejecutado vía API** (`merge_method=merge` + `expected_head_sha=4a2b2434d`) → **merge commit `1d1aed35d344ab750706a90e4f22e7c592535739`** (padres `97eacdb19` + `4a2b2434d`). #1828 `merged=true` y cerrado; `main` apunta al merge.
+- Post-merge verificado [MEDIDO en main]: migración `20261212200000` presente; trigger + guard presentes; `create_sale_v2` con firma /37 y ambos guards intactos; escáner exit 0 (sonda R-19 verde).
+- **R-19 → SOLVED** (registro v2.11, PR documental de cierre MD+JSON). **NO VERIFIED** hasta la aplicación gobernada §11g. Cero escrituras productivas en toda la operación.
