@@ -1,6 +1,6 @@
 # REGISTRO DE RIESGOS — COSTPRO 4 (CP-BRA-001)
 
-**Versión:** 2.2 · **Fecha:** 2026-12-10 (ciclo diario: fix R-08 saneado según coordinación PTXXX-001 D2 — reconciliación POS-002) · **Commit base:** main `7c6f3b767`
+**Versión:** 2.3 · **Fecha:** 2026-12-12 (misión ADNEGOCIO-R36-MAIN-PROTECTION-001: branch protection de `main` aplicada y verificada — R-36 VERIFIED) · **Commit base:** main `86f1d8b06`
 **Gestión:** CICLO DIARIO según [RISK-OPERATING-MODEL.md](./RISK-OPERATING-MODEL.md) · Índice machine-readable: [risk-register.json](./risk-register.json) · Escáner: [scripts/quality/risk-scan.mjs](../../../scripts/quality/risk-scan.mjs)
 **Clasificación:** CRÍTICO (dinero/movimientos incorrectos/corrupción de inventario/aislamiento/trazabilidad/operaciones ilegítimas) · ALTO (documentos, saldos, relaciones, reportes; duplicados; reconstrucción manual) · MEDIO (funcional sin impacto directo demostrado) · BAJO (usabilidad/docs/mantenimiento).
 
@@ -14,24 +14,25 @@
 
 **Política v2.0:** los hallazgos AUTO se corrigen diariamente por el agente (rama propia + PR + CI verde; jamás commits directos a `main`). Los HUMAN/HYBRID se dejan con propuesta lista para decisión del propietario. Los riesgos sobre reglas CRÍTICAS certificadas siguen requiriendo misión de remediación independiente (política v1 §remediación, vigente). Probabilidad histórica: A=alta, M=media, B=baja.
 
-## ESTADO VIVO (2026-12-10)
+## ESTADO VIVO (2026-12-12)
 
 | Métrica | Valor |
 |---|---|
-| Verificados (cerrados con evidencia) | **13** — R-01..R-06, R-10, R-11, R-14, R-15, R-18, R-25, R-26 |
-| Abiertos | **21** — 15 ALTO · 4 MEDIO · 2 BAJO |
+| Verificados (cerrados con evidencia) | **14** — R-01..R-06, R-10, R-11, R-14, R-15, R-18, R-25, R-26, R-36 |
+| Abiertos | **20** — 14 ALTO · 4 MEDIO · 2 BAJO |
 | En revisión (PR abierto, fusión §6 pendiente) | **1** — R-08 |
 | Solucionados (PR fusionado; aplicación §11g pendiente) | **1** — R-07 |
-| Abiertos por clase | AUTO 16 · HYBRID 3 (R-19, R-35, R-36) · HUMAN 2 (R-13, R-28) |
+| Abiertos por clase | AUTO 16 · HYBRID 2 (R-19, R-35) · HUMAN 2 (R-13, R-28) |
 | Aceptados (política, no defecto) | 1 — R-31 |
 
-**Últimos movimientos (2026-12-10):** continuidad del ciclo 2026-12-09 (reanudado desde el worklog: main avanzó a `7c6f3b767` con PTXXX-001 F1-F3 y el cierre #1812; 1 PR abierto ajeno al ciclo, #1813). **R-08 (POS-002) sigue IN_REVIEW — fix saneado según el hallazgo D2 del expediente PTXXX-001:** la re-emisión de `create_sale_v2` ahora parte del CUERPO SANEADO (0 cláusulas custom de SQLSTATE; parity byte a byte con el hotfix `evidence/e2e-hotfix-create_sale_v2.sql`; guard CI permanente 23/23 local) + bloque §13.8 que reconcilia server-side Σ(filas por línea) por (método, moneda) contra Σ(componentes), fail-closed `ERR_PAYMENT_DISTRIBUTION_MISMATCH` antes de cualquier escritura; alcance conservador sin falsos positivos demostrados sobre los flujos canónicos (vuelto, incidencias, transferencia pendiente, canal legacy sin filas). Validación de hoy: simulación semántica 9/9, guard test 23/23, batería RPC en la BD aislada CostproE2E re-ejecutada 10/10 (T2/T3 rechazan con `P0001` estándar — sin 502) y manifiesto replay 257 con `--check` MATCH. **NO fusionado por el agente:** el diff re-emite `create_sale_v2`, superficie de POS-001 (CRÍTICA certificada) — §6 fila 3 exige misión de remediación independiente y autorización del propietario; PR decision-ready. Sonda R-08 en el escáner (12 sondas). Reconciliación sin cambios de estado: nada en IN_REVIEW heredado; R-07 sigue SOLVED (la migración `20261208120000` NO fue aplicada en producción).
+**Últimos movimientos (2026-12-12):** misión ADNEGOCIO-R36-MAIN-PROTECTION-001 — **R-36 (OPS-002) VERIFIED.** Branch protection real de `main` aplicada por API (repo público: todas las funciones gratuitas): PR requerido antes de fusionar con **0 aprobaciones** (repo de mantenedor único — deuda de revisión externa documentada), status checks requeridos = los 3 incondicionales verificados empíricamente en los PR #1816/#1813/#1817/#1819 (`CI / TypeCheck + Lint + Unit Tests + Build`, `CI / Security Audit`, `Test Coverage / Unit & Integration Tests`, con `strict`), `enforce_admins` activo, force-push y borrado bloqueados, `required_linear_history` OFF (estrategia merge commits intacta), sin bypass ni restricciones de push adicionales. Evidencia: `PUT` HTTP 200, `GET /branches/main` → `protected:true`, `GET /branches/main/protection` HTTP 200, sonda `--probe R-36` verde (REMOTE_CHECK=1); diseño, límites y comandos reproducibles en [R-36-BRANCH-PROTECTION-PROPOSAL.md](./R-36-BRANCH-PROTECTION-PROPOSAL.md). La configuración se aplicó ANTES del PR documental (rama `fix/arch-r36-branch-protection`), que a su vez sirve de prueba viva de la política.
 
-## ABIERTOS — ALTO (15)
+**Movimientos 2026-12-10:** continuidad del ciclo 2026-12-09 (reanudado desde el worklog: main avanzó a `7c6f3b767` con PTXXX-001 F1-F3 y el cierre #1812; 1 PR abierto ajeno al ciclo, #1813). **R-08 (POS-002) sigue IN_REVIEW — fix saneado según el hallazgo D2 del expediente PTXXX-001:** la re-emisión de `create_sale_v2` ahora parte del CUERPO SANEADO (0 cláusulas custom de SQLSTATE; parity byte a byte con el hotfix `evidence/e2e-hotfix-create_sale_v2.sql`; guard CI permanente 23/23 local) + bloque §13.8 que reconcilia server-side Σ(filas por línea) por (método, moneda) contra Σ(componentes), fail-closed `ERR_PAYMENT_DISTRIBUTION_MISMATCH` antes de cualquier escritura; alcance conservador sin falsos positivos demostrados sobre los flujos canónicos (vuelto, incidencias, transferencia pendiente, canal legacy sin filas). Validación de hoy: simulación semántica 9/9, guard test 23/23, batería RPC en la BD aislada CostproE2E re-ejecutada 10/10 (T2/T3 rechazan con `P0001` estándar — sin 502) y manifiesto replay 257 con `--check` MATCH. **NO fusionado por el agente:** el diff re-emite `create_sale_v2`, superficie de POS-001 (CRÍTICA certificada) — §6 fila 3 exige misión de remediación independiente y autorización del propietario; PR decision-ready. Sonda R-08 en el escáner (12 sondas). Reconciliación sin cambios de estado: nada en IN_REVIEW heredado; R-07 sigue SOLVED (la migración `20261208120000` NO fue aplicada en producción).
+
+## ABIERTOS — ALTO (14)
 
 | ID | Regla | Hallazgo | Evidencia | Clase | Verificación | Prioridad |
 |---|---|---|---|---|---|---|
-| R-36 | OPS-002 | Rama `main` SIN branch protection real (la API responde 404 «Branch not protected»); el SOP lo prohibe por disciplina, no por enforcement. **2026-12-08:** propuesta decision-ready publicada | `GET /repos/.../branches/main/protection` = 404 re-verificado 2026-12-08; [R-36-BRANCH-PROTECTION-PROPOSAL.md](./R-36-BRANCH-PROTECTION-PROPOSAL.md) | HYBRID | `risk-scan.mjs --probe R-36` (remota con `REMOTE_CHECK=1`) | **P1** |
 | R-35 | SEC-004 | Credenciales de larga vida (PAT, service_role, access token) sin calendario de rotación ni revocación de emergencia documentada. **Hallazgo 2026-12-08:** patrón de clave API Google (AIzaSy…) en el NOMBRE de una rama remota residual (2026-03-09) y capturado en `audit-evidence/20260911-rem-po-1-recovery/raws/03-remote-refs.txt:3`; la clave NO está en código | expediente commiteado `0b7e726fc` (2026-09-11); sonda con patrón AIzaSy (2026-12-08) | HYBRID | `risk-scan.mjs --probe R-35` (CERO secretos versionados; señala el expediente) | P2 |
 | R-09 | POS-003 | Referencia de transferencia no exigida server-side en `p_payment_components` (ledger) | `20261125120000:1138,1159-1169` vs `:453-457` | AUTO | sin sonda v1 | P2 |
 | R-16 | PRO-002 | Clientes duplicables (sin UNIQUE name/CI; alta sin dedup). Verificado 2026-11-30: `customers/route.ts` sin lógica de dedup | `20260726000002:26-28`; `customers/route.ts:57-75` | AUTO | `risk-scan.mjs --probe R-16` | P2 |
@@ -83,12 +84,13 @@
 |---|---|---|---|---|---|
 | R-07 | PUR-002 | Dedup de factura por identidad de texto sin normalización de grafías (gap restante tras el hardening v2.23.0: `F-100` vs `f-100` / espacios internos) | `20261208120000_receipts_invoice_normalized_identity.sql`: `normalize_invoice_key` IMMUTABLE (trim → colapso de espacios → mayúsculas; conservadora, sin plegar acentos) + UNIQUE `idx_receipts_store_invoice_normalized` (store_id, clave) con guard fail-closed `ERR_INVOICE_NORMALIZED_CONFLICTS`. Cubre todos los writers de `receipts` sin tocar RPCs vivas (PUR-001 intacta). VERIFIED tras aplicación §11g | 2026-12-08 | sonda R-07 verde · PR del ciclo 2026-12-08 |
 
-## VERIFICADOS — HISTÓRICO (13)
+## VERIFICADOS — HISTÓRICO (14)
 
 Todos los críticos originales están cerrados. La cadena principal venta→pago→inventario está certificada (CP-BRA-R06-FINAL-CERTIFICATION-001, 16/16 reglas críticas).
 
 | ID | Regla | Hallazgo (resumen) | Resolución | Fecha | Evidencia |
 |---|---|---|---|---|---|
+| R-36 | OPS-002 | Rama `main` sin branch protection real (API 404 «Branch not protected»); el SOP lo prohibe por disciplina, no por enforcement | Branch protection aplicada por API (misión ADNEGOCIO-R36-MAIN-PROTECTION-001): PR requerido con 0 aprobaciones (mantenedor único), 3 status checks incondicionales con `strict`, `enforce_admins`, sin force-push ni borrado, linear history OFF (merge commits); diseño, límites y comandos reproducibles en [R-36-BRANCH-PROTECTION-PROPOSAL.md](./R-36-BRANCH-PROTECTION-PROPOSAL.md) | 2026-12-12 | `GET /branches/main/protection` HTTP 200 · `protected:true` · sonda `--probe R-36` verde |
 | R-18 | CAT-004 | Variantes mutables por upsert directo del cliente sin RPC/auditoría; `price_change_history` solo client-side | PILOT-007 Catalog Write Gateway: variantes por `POST/PATCH/DELETE /api/catalog` (withAuth+zod+rateLimit, autorización server-side) y RPC transaccional `bulk_update_product_prices` con historial server-side; 0 mutaciones cliente (verificado) | 2026-12-08 | PR #1798 · `20261206120000` · sonda R-18 verde |
 | R-10 | DOC-002/POS | CI/nombre del cliente con transferencia exigidos solo en frontend | El PR #1742 incluía FASE 2 backend (commit 182136e11): puerta fail-closed `ERR_TRANSFER_IDENTITY_REQUIRED` en `create_sale_v2` (nombre+CI+teléfono del pagador); lib de mapeo + tests; pools legacy fuera de alcance (documentado) | 2026-12-08 | PR #1742 · `20261128120000_cp_pos_transfer_identity_validation.sql` · sonda R-10 verde |
 | R-01 | FIN-002/REP-001 | Rama `production_order\|work` perdida al reemitir el trigger de pagos | Trigger reemitido con las 3 ramas + gate/lock en register_supplier_payment (20261126140000), §11g 9/9 | 2026-11-25 | PR #1717 · docs/audits/CP-BRA-REMEDIATION-001/ |
@@ -102,6 +104,10 @@ Todos los críticos originales están cerrados. La cadena principal venta→pago
 | R-25 | FIN-002/FIN-011 | Vías single de pagos a OT con cliente de sesión contra ACL service_role-only | Vías single con cliente administrativo tras gate `canManageStore`; batería E2E 16/16 vía API real | 2026-11-27 | PR #1728 · R25-R26-REMEDIATION.md §1 |
 | R-26 | FIN-002/FIN-011 | Pre-check de `register_supplier_payment_batch` no neteaba contra-filas reversal | Cambio quirúrgico del único SUM con el CASE del motor single (20261127120000); §11g aplicado (body_hash 9ab5db94) | 2026-11-27 | PRs #1729/#1730 · R25-R26-REMEDIATION.md §2 |
 | R-03 | FIN-013 | Pagos a OT vía loop no atómico sin asiento ni saldo | Rama OT del trigger + `register_ot_payment_batch` atómico por orden (20261127140000); batería 17/17; reversión de pagos OT excluida por decisión vigente | 2026-11-27 | PR #1732 · CP-BRA-FINAL-COMPLIANCE-CLOSURE-001 |
+
+## GOBERNANZA — misión R-36 2026-12-12 (protección de `main`)
+
+Misión ADNEGOCIO-R36-MAIN-PROTECTION-001 (autorización expresa del propietario: inspección, configuración de la protección de `main`, documentación y PR documental con merge commit). **Fase 0 — auditoría:** `GET /branches/main` → `protected:false`; `GET /branches/main/protection` → 404; `GET /rulesets` → `[]` (sin reglas, sin restricciones de push, sin requisitos de PR, sin checks requeridos, sin bypass); `main` = `86f1d8b06a576211856ee482a7e4f09cb13d3680` (SHA de referencia del cierre de seguridad — sin deriva) con los PR #1816/#1813/#1817/#1819 merged por merge commit. **Fase 1 — diseño** validado contra los workflows reales y el dictamen A2 (2026-10-21): se exigen SOLO los 3 checks incondicionales (los gates con `paths:` no se reportan en PRs documentales — evidencia viva #1437 y #1819, quedan en «Expected» indefinidamente si se exigen); gates por rutas y E2E Aislado siguen corriendo como gates visibles de workflow. **Fase 2 — implementación** por API (branch protection clásica; repo público = todas las funciones gratuitas). **Fase 3 — verificación** por API de los 9 controles + sonda R-36 verde. **Fase 5 — integración:** PR documental en rama exclusiva `fix/arch-r36-branch-protection`, fusionado por merge commit bajo la nueva política (comprueba que un PR normal ejecuta sus workflows y cumple la política de checks). Residual documentado: revisión externa de PRs (mantenedor único, 0 aprobaciones), gates por rutas/E2E no requeridos, escape administrativo auditable.
 
 ## GOBERNANZA — ciclo diario 2026-12-10 (continuidad v2.2)
 
@@ -150,8 +156,8 @@ Método (todo reproducible): API de GitHub (PRs fusionados, protección de rama)
 
 ## Distribución y lectura
 
-- **ABIERTOS: 21** (15 ALTO · 4 MEDIO · 2 BAJO) + 1 IN_REVIEW (R-08, PR decision-ready) + 1 SOLVED (§11g pendiente) + 13 VERIFIED + 1 ACCEPTED = 37 riesgos registrados.
+- **ABIERTOS: 20** (14 ALTO · 4 MEDIO · 2 BAJO) + 1 IN_REVIEW (R-08, PR decision-ready) + 1 SOLVED (§11g pendiente) + 14 VERIFIED + 1 ACCEPTED = 37 riesgos registrados.
 - Los 7 críticos originales están VERIFICADOS; 16/16 reglas críticas certificadas (CP-BRA-R06-FINAL-CERTIFICATION-001).
 - Patrón dominante histórico (4/7 críticos): writer nuevo o re-emisión que no reemitió todas las rutas de una regla ya existente → respaldo del requisito §7 del estándar.
-- Prioridad inmediata: **fusión de R-08 (sí/no del propietario — PR decision-ready con batería en aislada 10/10)**, luego R-36 (P1, propuesta decision-ready lista) y los AUTO P2 restantes (R-09, R-16, R-21, R-33) para el ciclo diario. R-07 espera aplicación §11g en producción.
+- Prioridad inmediata: **fusión de R-08 (sí/no del propietario — PR decision-ready con batería en aislada 10/10)** y los AUTO P2 restantes (R-09, R-16, R-21, R-33) para el ciclo diario. R-07 espera aplicación §11g en producción. R-36 cerrado 2026-12-12 (branch protection de `main` aplicada y verificada — ver VERIFICADOS y GOBERNANZA de hoy).
 - El índice machine-readable (`risk-register.json`) es la fuente para el agente; este MD es la vista humana. `risk-scan.mjs` valida que ambas vistas estén siempre sincronizadas.

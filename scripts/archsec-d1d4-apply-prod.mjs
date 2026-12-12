@@ -13,7 +13,13 @@
  *     + NOTIFY pgrst (recarga PostgREST);
  *   · POST: verificación de marcas re-ejecutables (--check);
  *   · registro en public.production_migration_ledger (solo-adición, idempotente)
- *     con sha256 del artefacto aplicado.
+ *     con sha256 del artefacto aplicado, con verificación final tras el INSERT.
+ *
+ *   v2 (2026-12-11, corrección post-aplicación del ciclo CLOSURE): (a) el POST
+ *   de marcas ya NO incluye «ledger_sin_duplicar» antes del INSERT (era una
+ *   marca evaluada antes de poder cumplirse — abortaba sin registrar el ledger
+ *   pese a 13/13 marcas funcionales OK); (b) la rama «YA APLICADO» recupera el
+ *   registro §11g si la fila del ledger está ausente (INSERT idempotente).
  *
  *   Check producción: ALLOW_PROD=read-only node scripts/archsec-d1d4-apply-prod.mjs --check
  *   Aplicación:      ALLOW_PROD=read-only ALLOW_PROD_WRITE=I_UNDERSTAND \
@@ -99,8 +105,35 @@ console.log(JSON.stringify({
   preservadas: pre.preservadas, filas: [pre.filas_srl, pre.filas_scd, pre.filas_spol], ledger_ya: pre.ledger_ya,
 }, null, 1));
 
+/* ── Registro §11g en production_migration_ledger (solo-adición, idempotente) ─ */
+async function insertLedgerRow() {
+  await runSql(`
+    INSERT INTO public.production_migration_ledger
+      (version, file, sha256, applied_at, mechanism, evidence, applied_by, status, notes)
+    VALUES (
+      '${LEDGER_VERSION}',
+      '${MIG_FILE}',
+      '${fileSha}',
+      now(),
+      'management_api',
+      'docs/audits/ADNEGOCIO-ARCH-SEC-D1-D4-001/ (canal §11g)',
+      'owner_authorized:security-cycle-closure',
+      'applied',
+      'ARCH-SEC-D1-D4 cierre D1-D4 (derivados F1+F2): WITH CHECK bilateral en srl_insert_authenticated (D1) y scd_insert_authenticated (D2), spol_read acotada por tienda (D4), RPC get_product_cost_analysis con acote de tienda en el propio join de scd (D3). Contrato del RPC (firma/SD/search_path/ACL) verificado PRE=POST. Cero DML. Filas intactas.'
+    );`);
+}
+
 if (pre.rpc_acotado === true && String(pre.us_spol).includes('has_store_access')) {
-  console.log('\n→ Endurecimiento D1-D4 YA APLICADO en producción (RPC acotado + spol acotada). Nada que hacer.');
+  console.log('\n→ Endurecimiento D1-D4 YA APLICADO en producción (RPC acotado + spol acotada).');
+  if (Number(pre.ledger_ya) === 0) {
+    console.log('   Fila del ledger AUSENTE — recuperación del registro §11g (INSERT idempotente, solo-adición).');
+    await insertLedgerRow();
+    const ledger = (await runSql(`SELECT count(*)::int AS n FROM public.production_migration_ledger WHERE version='${LEDGER_VERSION}'`))[0];
+    console.log(`   Fila registrada (verificación: ${Number(ledger.n)} fila(s) para ${LEDGER_VERSION}).`);
+    if (Number(ledger.n) !== 1) { console.error('   FALLO: la fila del ledger no quedó registrada.'); process.exit(1); }
+  } else {
+    console.log('   Fila del ledger presente — nada que hacer.');
+  }
   process.exit(0);
 }
 
@@ -165,7 +198,6 @@ async function checkMarks() {
     filas_srl_conservadas: Number(post.filas_srl) === Number(pre.filas_srl),
     filas_scd_conservadas: Number(post.filas_scd) === Number(pre.filas_scd),
     filas_spol_conservadas: Number(post.filas_spol) === Number(pre.filas_spol),
-    ledger_sin_duplicar: Number(post.ledger_ya) === 1,
   };
   let allOk = true;
   for (const [k, ok] of Object.entries(marks)) {
@@ -182,24 +214,16 @@ if (!allOk) { console.error('FALLO: marcas ausentes tras aplicar. DETENER y diag
 console.log('\n== Registro en production_migration_ledger ==');
 const yaExiste = Number(post.ledger_ya) === 1;
 if (!yaExiste) {
-  await runSql(`
-    INSERT INTO public.production_migration_ledger
-      (version, file, sha256, applied_at, mechanism, evidence, applied_by, status, notes)
-    VALUES (
-      '${LEDGER_VERSION}',
-      '${MIG_FILE}',
-      '${fileSha}',
-      now(),
-      'management_api',
-      'docs/audits/ADNEGOCIO-ARCH-SEC-D1-D4-001/ (canal §11g)',
-      'owner_authorized:security-cycle-closure',
-      'applied',
-      'ARCH-SEC-D1-D4 cierre D1-D4 (derivados F1+F2): WITH CHECK bilateral en srl_insert_authenticated (D1) y scd_insert_authenticated (D2), spol_read acotada por tienda (D4), RPC get_product_cost_analysis con acote de tienda en el propio join de scd (D3). Contrato del RPC (firma/SD/search_path/ACL) verificado PRE=POST. Cero DML. Filas intactas.'
-    );`);
+  await insertLedgerRow();
   console.log('Fila INSERTada en el ledger (solo-adición).');
 } else {
   console.log('Ya existe fila del ledger para esta versión — no se duplica.');
 }
+console.log('\n== Verificación final del registro ==');
+const ledgerFinal = (await runSql(`SELECT count(*)::int AS n FROM public.production_migration_ledger WHERE version='${LEDGER_VERSION}'`))[0];
+const ledgerOk = Number(ledgerFinal.n) === 1;
+console.log(`  ${ledgerOk ? 'OK  ' : 'FAIL'} ledger_registrado (${ledgerFinal.n} fila(s) para ${LEDGER_VERSION})`);
+if (!ledgerOk) { console.error('FALLO: la fila del ledger no quedó registrada.'); process.exit(1); }
 
 console.log(`\nDatos INTACTOS: srl=${pre.filas_srl} scd=${pre.filas_scd} spol=${pre.filas_spol} filas PRE→POST idéntico.`);
 console.log('\n→ Endurecimiento D1-D4 aplicado y verificado en producción.');

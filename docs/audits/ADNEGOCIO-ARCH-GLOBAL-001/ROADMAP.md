@@ -6,7 +6,7 @@
 
 ### ── OLA 1 — SEGURIDAD P1 (ejecución inmediata, sin dependencias entre sí) ──
 
-#### ARCH-SEC-F1 — Cierre BOLA cross-store en 2 rutas API — ✅ EJECUTADA 2026-12-10 (ADNEGOCIO-ARCH-SEC-F1+F2-001, PR sin fusionar: fix/arch-sec-f1-f2-20261210)
+#### ARCH-SEC-F1 — Cierre BOLA cross-store en 2 rutas API — ✅ EJECUTADA, FUSIONADA Y VERIFICADA EN PRODUCCIÓN (ADNEGOCIO-ARCH-SEC-F1+F2-001, PR #1816 MERGED 2026-12-11 `cfe4e3db5`)
 - **Problema:** `/api/inventory/estructura-costo` y `/api/received-services/analysis` aceptan `store_id` del cliente y consultan con service-role sin verificar membresía → cualquier usuario autenticado lee costos/comisiones/tasas de cualquier tienda.
 - **Evidencia:** H-01 (DIAGNOSTICO §3; verificación de código de primera mano; estructura-costo/route.ts:27,35-90; received-services/analysis/route.ts:15,19; RPC get_product_cost_analysis sin auth-check — 20260625000001:172-207). Alcance probatorio: la ausencia de check está probada por inspección de código (determinista); NO se reprodujo con sesión real de producción (misión read-only); por eso esta misión DEBE cerrar el ciclo con la reproducción E2E de denegación.
 - **Archivos:** 2 route.ts (+ opcional re-emisión de get_product_cost_analysis con gate interno si se elige la variante RPC).
@@ -16,7 +16,7 @@
 - **Criterio de aceptación:** 403 verificable E2E para no-miembro; batería existente sin regresión; gate BOLA actualizado.
 - **Independiente:** sí.
 
-#### ARCH-SEC-F2 — Cierre de lectura cross-store de idempotency_registry — ✅ EJECUTADA 2026-12-10 (migración 20261210120000 aplicada a producción bajo CP-INFRA-019, ledger fila 102; PR sin fusionar)
+#### ARCH-SEC-F2 — Cierre de lectura cross-store de idempotency_registry — ✅ EJECUTADA, FUSIONADA Y VERIFICADA EN PRODUCCIÓN (migración 20261210120000 aplicada a producción bajo CP-INFRA-019, ledger fila 102; PR #1816 MERGED 2026-12-11 `cfe4e3db5`; anon REST → 42501 re-verificado en el cierre del ciclo)
 - **Problema:** política `FOR ALL TO authenticated USING true` hace legible el registro completo (1637 filas, resultados de operaciones incluidos) para cualquier usuario autenticado.
 - **Evidencia:** H-02 (empírico: SET LOCAL ROLE authenticated → 1637/1637 filas; migración 20260810000012 con comentario que contradice la política).
 - **Archivos:** 1 migración SQL (DROP POLICY + CREATE con filtro por tienda o revocación SELECT a authenticated y lectura vía RPC SD).
@@ -26,7 +26,7 @@
 - **Criterio de aceptación:** authenticated ve 0 filas; 148+ E2E de regresión PASS (especialmente sync/checkout idempotentes).
 - **Independiente:** sí.
 
-#### ARCH-SEC-F3 — Limpieza de audit_events (superficie muerta)
+#### ARCH-SEC-F3 — Limpieza de audit_events (superficie muerta) — ✅ EJECUTADA, FUSIONADA Y VERIFICADA EN PRODUCCIÓN (ADNEGOCIO-ARCH-SEC-F3-001, migración 20261210130000 aplicada, ledger fila 101; PR #1813 MERGED 2026-12-11 `b778170d6`; RLS+0 políticas+anon 42501 re-verificados en el cierre)
 - **Problema:** grants CRUD a anon+authenticated + política PERMISSIVE "Deny…" USING true PUBLIC (contradictoria) en tabla vacía sin triggers.
 - **Evidencia:** H-03 (pg_policy + grants + 0 filas + 0 triggers).
 - **Archivos:** 1 migración (REVOKE ALL a anon/authenticated/PUBLIC + DROP de las 2 políticas contradictorias o conversión a RESTRICTIVE).
@@ -34,6 +34,11 @@
 - **Tests:** sonda anon (400/401), verificación de que ninguna ruta la toca (grep).
 - **Criterio:** anon sin acceso efectivo; superficie declarada en expediente.
 - **Independiente:** sí.
+
+#### ARCH-SEC-D14 — Cierre D1-D4 de rutas alternativas PostgREST + RPC (dominio Servicios Recibidos) — ✅ EJECUTADA, FUSIONADA Y APLICADA A PRODUCCIÓN (ADNEGOCIO-ARCH-SEC-D1-D4-001, derivados de F1+F2 §2.4/§2.5; migración única `20261211120000`, ledger fila 103; PR #1817 MERGED 2026-12-11 `4d58e55e97`; batería E2E 20/20 net-zero; 11 superficies certificadas en vivo — worklog `11122026-arch-sec-d1-d4.md`)
+- **Problema:** D1/D2 WITH CHECK unilaterales en `service_reception_links`/`service_cost_distributions` (INSERT cross-store por PostgREST directo), D3 RPC `get_product_cost_analysis` sin acote de tienda en el propio join de `scd` (importe contaminado), D4 `spol_read USING(true)` (lectura cross-store).
+- **Evidencia:** hallazgos D1-D4 de ARCH-SEC-F1+F2-001 §2.4/§2.5 + PRE capturado en vivo en producción (2026-12-11).
+- **Criterio cumplido:** D1/D2 → 42501 cross-store; D3 → importe externo excluido (70→0 en batería); D4 → invisible cross-store; RPC legítimo 50→50; contrato íntegro; net-zero; rollback documentado (reabre D1-D4 — solo decisión expresa del propietario).
 
 ### ── OLA 2 — FIDELIDAD DEL SISTEMA DE CERTIFICACIÓN (antes de la próxima misión funcional) ──
 
@@ -158,4 +163,4 @@ OLA 4:  F9 ∥ F10 ∥ F11          (consistencia; F11 coordinado con F5)
 OLA 5:  F12 ∥ F14 (rápidas) → F13 → F15 → F16   (mantenibilidad; F16 con producto)
 ```
 
-**Próxima misión recomendada: ARCH-SEC-F1+F2+F3 empaquetadas** (una PR de superficie mínima, tres remediaciones P1 independientes, tests de denegación E2E, cero cambios de reglas de negocio) — máximo beneficio de seguridad por unidad de riesgo. Alternativa si el propietario prefiere estabilidad del pipeline: **ARCH-E2E-F4 primero** (todo lo demás se certifica sobre esa base).
+**Próxima misión recomendada: ARCH-E2E-F4 (fidelidad E2E — H-04, único P1 activo)** — OLA 1 (F1, F2, F3 y derivados D1-D4) completada y verificada en producción el 2026-12-11; la confianza del pipeline de certificación exige restablecer la fidelidad de la BD aislada antes de las OLA 3+.

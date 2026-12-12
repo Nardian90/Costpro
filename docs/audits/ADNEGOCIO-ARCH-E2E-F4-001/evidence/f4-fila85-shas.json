@@ -1,0 +1,43 @@
+{
+  "f2/fin_get_balance_sheet": {
+    "prod_presente": true,
+    "coincide_normalizado": false
+  },
+  "f2/fin_get_income_statement": {
+    "prod_presente": true,
+    "coincide_normalizado": false
+  },
+  "f2/fin_get_dashboard": {
+    "prod_presente": true,
+    "coincide_normalizado": false
+  },
+  "f2/fin_get_category_detail": {
+    "prod_presente": true,
+    "coincide_normalizado": false
+  },
+  "f2/fin_get_document_types_status": {
+    "prod_presente": true,
+    "coincide_normalizado": false
+  },
+  "f2/fin_get_reconciliation": {
+    "prod_presente": true,
+    "coincide_normalizado": false
+  },
+  "f5/fin_entry_reversal_residual": {
+    "prod_presente": true,
+    "coincide_normalizado": false
+  },
+  "f5/fin_t12_block_receipt_annulment": {
+    "prod_presente": true,
+    "coincide_normalizado": false
+  },
+  "shas_fila85_en_repo": {
+    "20261128153000_cp_fin_f2_book_read_management.sql": true,
+    "20261128153100_cp_fin_f2_rpc_management_gate.sql": true,
+    "20261128153200_cp_fin_f3_rule_scope_guard.sql": true,
+    "20261128153300_cp_fin_f4_ledger_append_only.sql": true,
+    "20261128153400_cp_fin_f5_reversal_fixes.sql": true,
+    "20261128153500_cp_infra_021_truncate_fin_payroll.sql": true,
+    "20261128153600_cp_fin_f2_snapshots_generations_management.sql": true
+  }
+}

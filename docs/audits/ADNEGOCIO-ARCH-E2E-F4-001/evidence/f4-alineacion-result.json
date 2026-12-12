@@ -1,0 +1,10 @@
+{
+  "pasos": [
+    {
+      "a_is_party_store_connected": "alineado a prod (guard + ACL)"
+    },
+    {
+      "b_acl_11_funciones": "alineadas a prod"
+    }
+  ]
+}

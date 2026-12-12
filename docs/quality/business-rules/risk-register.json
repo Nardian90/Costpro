@@ -611,17 +611,19 @@
       "rule": "OPS-002",
       "severity": "ALTO",
       "klass": "HYBRID",
-      "status": "OPEN",
+      "status": "VERIFIED",
       "priority": "P1",
       "owner": "propietario",
-      "last_action": "2026-12-08",
+      "last_action": "2026-12-12",
       "evidence": [
-        "GET /branches/main/protection = 404 verificado 2026-11-30",
-        "docs/branch-protection.md describe reglas nunca aplicadas",
-        "404 re-verificado 2026-12-08 (REMOTE_CHECK=1)",
-        "propuesta exacta lista: docs/quality/business-rules/R-36-BRANCH-PROTECTION-PROPOSAL.md"
+        "GET /branches/main/protection = 404 verificado 2026-11-30 (estado anterior)",
+        "404 re-verificado 2026-12-08 (REMOTE_CHECK=1); propuesta decision-ready publicada",
+        "2026-12-12 (mision ADNEGOCIO-R36-MAIN-PROTECTION-001): branch protection aplicada por API, PUT HTTP 200",
+        "2026-12-12: GET /branches/main = protected:true; GET /branches/main/protection = 200 (PR requerido con 0 aprobaciones, 3 checks incondicionales strict, enforce_admins, force-push y borrado bloqueados, linear history OFF)",
+        "sonda risk-scan.mjs --probe R-36 (REMOTE_CHECK=1) verde: HTTP 200",
+        "configuracion, limitaciones y comandos reproducibles: docs/quality/business-rules/R-36-BRANCH-PROTECTION-PROPOSAL.md"
       ],
-      "note": "AUTO: agente verifica diariamente y prepara la configuracion exacta. HUMAN: propietario habilita en Settings (requiere permisos admin) o autoriza via API con PAT con scope administration. 2026-12-08: propuesta decision-ready publicada (R-36-BRANCH-PROTECTION-PROPOSAL.md)."
+      "note": "AUTO: la sonda remota verifica diariamente que la proteccion siga activa (regresion = HTTP 404). HUMAN (deuda documentada): revision externa de PRs (repo de mantenedor unico, 0 aprobaciones requeridas); rotacion de credenciales de larga vida en R-35. 2026-12-12: proteccion aplicada y verificada; sin bypass (enforce_admins activo, restrictions null); el escape unico es administrativo (editar o desactivar la proteccion, accion registrada en el audit log de GitHub)."
     }
   ]
 }

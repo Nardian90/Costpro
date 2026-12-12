@@ -111,7 +111,7 @@
       "P3": 9,
       "P4": 3,
       "metodo": "Clasificación según criterios §6 del encargo; cada hallazgo en DIAGNOSTICO.md con evidencia",
-      "nota_h01_h02": "REMEDIADOS 2026-12-10 (ADNEGOCIO-ARCH-SEC-F1+F2-001, rama fix/arch-sec-f1-f2-20261210, PR sin fusionar): H-01 cerrado con canViewStore+UUID en ambas rutas (403 cross-store reproducible E2E, BOLA gate 7/7); H-02 cerrado con la migración 20261210120000 (DROP POLICY idem_reg_service_role_all + REVOKE a anon/authenticated) aplicada a producción bajo CP-INFRA-019 (ledger §11g fila 102, sha256 89306baa…): authenticated ve 0 filas (42501), service_role conserva acceso, anti-replay verificado (replay OK + ERR_IDEMPOTENCY_KEY_REUSE). Evidencia: docs/audits/ADNEGOCIO-ARCH-SEC-F1-F2-001/. El conteo P1:3 de esta tabla refleja el estado al cierre de la auditoría (2026-12-10 mañana); con la remediación pendiente de merge, el P1 activo restante es H-04."
+      "nota_h01_h02": "REMEDIADOS Y FUSIONADOS 2026-12-11 (ciclo ADNEGOCIO-SECURITY-CYCLE-CLOSURE-001): H-01 cerrado con canViewStore+UUID en ambas rutas (403 cross-store reproducible E2E, BOLA gate 12/12) — PR #1816 MERGED cfe4e3db5; H-02 cerrado con la migración 20261210120000 aplicada a producción bajo CP-INFRA-019 (ledger §11g fila 102, sha256 89306baa…): anon REST → 42501, service_role conserva acceso, anti-replay intacto, 1642 filas preservadas — re-verificado en vivo en el cierre; H-03 cerrado con la migración 20261210130000 (ledger fila 101, sha256 0f20bf82…) — PR #1813 MERGED b778170d6: RLS on, 0 políticas, grants solo postgres+service_role, anon REST → 42501, 0 filas — re-verificado en vivo; derivados D1-D4 del dominio Servicios Recibidos cerrados por ADNEGOCIO-ARCH-SEC-D1-D4-001 — PR #1817 MERGED 4d58e55e97, migración 20261211120000 aplicada (ledger fila 103, sha256 c9e34b75…), batería E2E 20/20 net-zero, 11 superficies certificadas en producción (D1/D2 bilaterales, D4 acotada, D3 RPC acotado en el propio join de scd, contrato íntegro). Evidencia: docs/audits/ADNEGOCIO-ARCH-SEC-F1-F2-001/, docs/audits/ADNEGOCIO-ARCH-SEC-F3-001/, docs/audits/ADNEGOCIO-ARCH-SEC-D1-D4-001/ y worklogs 10122026-arch-sec-f1-f2.md, 10122026-arch-sec-f3.md, 11122026-arch-sec-d1-d4.md. El conteo P1:3 de esta tabla refleja el estado al cierre de la auditoría (2026-12-10); con el ciclo fusionado y aplicado, el P1 activo restante es H-04."
     },
     "drift_base_datos": {
       "valor": 23,
@@ -141,13 +141,13 @@
         "R-IF-2: drift fin f2/f5 + CxC entre stream/E2E y producción: 10 funciones contables de cuerpo + 3 solo-E2E → E2E prueba reglas contables que producción aún no tiene (y viceversa al aplicar)",
         "R-IF-3: D1 heredado (PT001 código muerto — invariante de sobrepago muerto en INSERT por columna generada NULL en trigger BEFORE)",
         "R-IF-4: 51 rutas escriben directo con service-role (autorización solo en la ruta) — una sola ruta olvidada = escritura sin control",
-        "R-IF-5: idempotency_registry legible cross-store (H-02) expone claves/record_ids/resultados de operaciones financieras"
+        "R-IF-5: idempotency_registry legible cross-store (H-02) expone claves/record_ids/resultados de operaciones financieras — REMEDIADO (H-02, PR #1816 + ledger 102; anon REST 42501 re-verificado en el cierre 2026-12-11)"
       ]
     },
     "riesgos_aislamiento_multitienda": {
       "lista": [
-        "R-AM-1: H-01 estructura-costo y received-services/analysis (BOLA lectura cross-store confirmado por inspección de código)",
-        "R-AM-2: H-02 idempotency_registry (confirmado empíricamente 1637/1637)",
+        "R-AM-1: H-01 estructura-costo y received-services/analysis (BOLA lectura cross-store confirmado por inspección de código) — REMEDIADO (H-01, PR #1816; denegación E2E reproducible 26/26)",
+        "R-AM-2: H-02 idempotency_registry (confirmado empíricamente 1637/1637) — REMEDIADO (H-02 + derivados D1-D4, PR #1816/#1817, ledgers 102/103; verificado en el cierre 2026-12-11)",
         "R-AM-3: familia whatsapp (5 rutas) usa cliente anon sin identidad del usuario tras withAuth — la autorización de tienda depende solo de la lógica de la ruta",
         "R-AM-4: rutas fiscales dependen de auth.uid() dentro de RPC invocado con service-role (fail-closed dudoso: disponibilidad, no fuga)",
         "R-AM-5: rol costpro_transaction_adjuster con grants UPDATE cross-store directos (latente — solo postgres es miembro hoy)",

@@ -5,7 +5,7 @@
  * SC-4-06 firma «revisa y aprueba»: draft → confirmed. Valida la consistencia totales↔líneas (ERR_INCONSISTENT_TOTALS) y fija reviewed_by/at.
  *
  * TRUST BOUNDARY: user_id del JWT (session.user.id), NUNCA del body.
- * El RPC revalida has_store_access_as contra la tienda del documento.
+ * El RPC revalida can_manage_payroll_as (nivel administrativo, 20261114180000) contra la tienda del documento.
  */
 
 import { NextRequest, NextResponse } from 'next/server';

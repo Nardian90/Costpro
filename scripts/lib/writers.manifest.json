@@ -1,6 +1,6 @@
 {
   "_doc": "Manifiesto de scripts ESCRITORES Supabase en scripts/ (CP-INFRA-019-FOLLOWUP fix D). Lo verifica scripts/lib/check-writers.mjs en CI: todo archivo con señal de endpoint Supabase + operación de escritura (SQL/RPC/método POST-PATCH-PUT-DELETE) DEBE estar aquí. guardProtected = invoca assert-not-production con el destino real; isolationProtected = protegido por assert-isolated-db (CP-INFRA-011); exceptions = no protegido, justificación obligatoria. Un script NUEVO con señal de escritor y sin entrada aquí rompe CI.",
-  "_updated": "2026-12-11 ciclo R-08/R-09 (CICLO-DIARIO-RISK-LOOP): reparación x2 de la rama R-08 tras merges de arch-sec (#1816/#1813 + #1817 D1-D4) | fusiones: +archsec-f3-battery-e2e.mjs y +archsec-d1d4-battery-e2e.mjs (isolationProtected), +archsec-f3-apply-prod.mjs, archsec-f2-apply.mjs y archsec-d1d4-apply-prod.mjs (guardProtected)",
+  "_updated": "ADNEGOCIO-R08-INTEGRATION-REPAIR-001 (2026-12-12): union semantica al integrar main d73a8efb4 (#1819 docs D1-D4 v2, #1820 R-36 proteccion de main, #1821 F4 fidelidad payroll) en la rama R-08. Se conservan TODAS las entradas de main (verify-e2e-fidelity.mjs, archsec-f3-battery-e2e.mjs, archsec-d1d4-battery-e2e.mjs en isolationProtected; archsec-f2-apply.mjs, archsec-f3-apply-prod.mjs, archsec-d1d4-apply-prod.mjs en guardProtected) con el ORDEN exacto de main. Unica adicion R-08: scripts/r08/e2e-validate-r08.mjs (isolationProtected, guard canonico assert-isolated-db contra CostproE2E). scripts/r08/validate-r08-reconciliation.mjs queda fuera del manifiesto (simulacion pura, sin endpoint Supabase). Union: 122 guardProtected + 76 isolationProtected + 169 exceptions, cero entradas perdidas vs ambos padres.",
   "guardProtected": [
     "scripts/apply-migration-mgmt.ts",
     "scripts/apply-migration.cjs",
@@ -8,6 +8,9 @@
     "scripts/apply-rpc-fix.sh",
     "scripts/apply-sql-migration.js",
     "scripts/apply_migration_20260824000002.mjs",
+    "scripts/archsec-d1d4-apply-prod.mjs",
+    "scripts/archsec-f2-apply.mjs",
+    "scripts/archsec-f3-apply-prod.mjs",
     "scripts/auditoria-17-1-servicios-usd.mjs",
     "scripts/b8-apply-prod.mjs",
     "scripts/check-pilot003-rpc.mjs",
@@ -120,16 +123,15 @@
     "scripts/validar-ciclo-divisa-devoluciones.mjs",
     "scripts/validar-fix-17-1-servicios-usd.mjs",
     "scripts/validar-fix-dryrun-pagos.mjs",
-    "scripts/validar-semantica-ventas-usd.mjs",
-    "scripts/archsec-f2-apply.mjs",
-    "scripts/archsec-f3-apply-prod.mjs",
-    "scripts/archsec-d1d4-apply-prod.mjs"
+    "scripts/validar-semantica-ventas-usd.mjs"
   ],
   "isolationProtected": [
     "scripts/cleanup-e2e-offers-manual.mjs",
     "scripts/cp-log-unif-001-cleanup.mjs",
     "scripts/cpsec-fx-e2e-posture.mjs",
     "scripts/dev-price-list-e2e-evidence.ts",
+    "scripts/e2e/archsec-d1d4-battery-e2e.mjs",
+    "scripts/e2e/archsec-f3-battery-e2e.mjs",
     "scripts/e2e/cleanup-r05-residuos-e2e.mjs",
     "scripts/e2e/cp-catmaestro001-f5-cleanup.mjs",
     "scripts/e2e/cp-catmaestro001-f5-setup.mjs",
@@ -174,6 +176,7 @@
     "scripts/e2e/verify-nominas-api.mjs",
     "scripts/e2e/verify-nominas-pg.mjs",
     "scripts/e2e/verify-operational-classification-pg.mjs",
+    "scripts/e2e/verify-e2e-fidelity.mjs",
     "scripts/e2e/verify-payroll-privacy-pg.mjs",
     "scripts/e2e/verify-product-commission-pg.mjs",
     "scripts/e2e/verify-trabajadores-nominas.mjs",
@@ -198,9 +201,7 @@
     "scripts/sc006-e2e-verification.mjs",
     "scripts/sc006-real-reception-evidence.mjs",
     "scripts/val004-apply-e2e.mjs",
-    "scripts/val004-e2e-prototype.mjs",
-    "scripts/e2e/archsec-f3-battery-e2e.mjs",
-    "scripts/e2e/archsec-d1d4-battery-e2e.mjs"
+    "scripts/val004-e2e-prototype.mjs"
   ],
   "exceptions": {
     "scripts/audit_kardex_live.cjs": "Herramienta histórica de una misión puntual ya ejecutada (one-shot, evidenciada en docs/audits/): señales de escritura en SQL/strings/fetch pero sin flujo productivo recurrente. No se cablea el guard en este PR (alcance limitado a los defectos demostrados); re-ejecutarla contra producción exige hoy revisión manual explícita.",
