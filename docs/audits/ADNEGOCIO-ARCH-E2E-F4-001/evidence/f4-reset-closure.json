@@ -1,0 +1,24 @@
+{
+  "reset": [
+    "20261105130000_cp_clasificador_maestro_base.sql",
+    "20261114180000_cp_sec_payroll_privacy.sql",
+    "20261116140000_cp_reception_master_catalog_integrity.sql",
+    "20261117120000_cp_reception_import_name_authority.sql",
+    "20261125120100_cp_recep001_master_sku_consecutivo.sql",
+    "20261128120000_cpbra_r06_reception_authorization.sql",
+    "20261128153100_cp_fin_f2_rpc_management_gate.sql",
+    "20261128153400_cp_fin_f5_reversal_fixes.sql",
+    "20261209000000_pilot010_register_reception_fix04_price.sql"
+  ],
+  "pos": {
+    "20261105130000_cp_clasificador_maestro_base.sql": 123,
+    "20261114180000_cp_sec_payroll_privacy.sql": 162,
+    "20261116140000_cp_reception_master_catalog_integrity.sql": 176,
+    "20261117120000_cp_reception_import_name_authority.sql": 178,
+    "20261125120100_cp_recep001_master_sku_consecutivo.sql": 207,
+    "20261128120000_cpbra_r06_reception_authorization.sql": 227,
+    "20261128153100_cp_fin_f2_rpc_management_gate.sql": 229,
+    "20261128153400_cp_fin_f5_reversal_fixes.sql": 232,
+    "20261209000000_pilot010_register_reception_fix04_price.sql": 253
+  }
+}

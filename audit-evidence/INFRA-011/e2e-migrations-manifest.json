@@ -162,10 +162,10 @@
   },
   "src_dir": "supabase/migrations",
   "out_dir": ".e2e-migrations",
-  "total_considerados": 675,
-  "total_incluidos": 260,
+  "total_considerados": 677,
+  "total_incluidos": 262,
   "total_excluidos": 415,
-  "digest": "10d7cb061f48adf9bcb369b62a5e2bc352b579b6b7913ef3bd2e790be7de76a7",
+  "digest": "0484e763f165ce80e30f2e5972dd1d0e8b5dbc3424ebd8080bb11143553dc55d",
   "archivos": [
     {
       "nombre": "202401230001_add_get_users_for_encargado.sql",
@@ -6708,6 +6708,17 @@
       "sha256_generado": "c4acf25e936496923adeee763aebae4c295f72c258093724e863f96d65e48bc1"
     },
     {
+      "nombre": "20261209120000_cp_pos002_payment_distribution_reconciliation.sql",
+      "bytes": 91561,
+      "sha256_original": "4ea9c6259bf91c3c29d9f340cb8b8a5bee37eaaea8da6f67fde8fc9a26c45309",
+      "estado": "incluido",
+      "razon": null,
+      "timestamp": "20261209",
+      "observaciones": [],
+      "posicion": 257,
+      "sha256_generado": "4ea9c6259bf91c3c29d9f340cb8b8a5bee37eaaea8da6f67fde8fc9a26c45309"
+    },
+    {
       "nombre": "20261210120000_archsec_f2_idempotency_registry_isolation.sql",
       "bytes": 5982,
       "sha256_original": "89306baaaf5694ff4269fa59ad9cef24a1b148bfec65894abe8608b9b380ed50",
@@ -6715,7 +6726,7 @@
       "razon": null,
       "timestamp": "20261210",
       "observaciones": [],
-      "posicion": 257,
+      "posicion": 258,
       "sha256_generado": "89306baaaf5694ff4269fa59ad9cef24a1b148bfec65894abe8608b9b380ed50"
     },
     {
@@ -6726,7 +6737,7 @@
       "razon": null,
       "timestamp": "20261210",
       "observaciones": [],
-      "posicion": 258,
+      "posicion": 259,
       "sha256_generado": "0f20bf82fe22be2ce500d63bcd07c3a3655433a83cc65714ff39025cab55da7e"
     },
     {
@@ -6737,7 +6748,7 @@
       "razon": null,
       "timestamp": "20261211",
       "observaciones": [],
-      "posicion": 259,
+      "posicion": 260,
       "sha256_generado": "c9e34b75dee11689570b5cac3a3f289ed9c69de2f63574e884f0d42d1f98114b"
     },
     {
@@ -6748,8 +6759,19 @@
       "razon": null,
       "timestamp": "20261211",
       "observaciones": [],
-      "posicion": 260,
+      "posicion": 261,
       "sha256_generado": "c7b59a9fb59f079aa64ba0ce4cc0c9178d0cbabe52f49ae04bb01e132b59e6d8"
+    },
+    {
+      "nombre": "20261212130000_cp_pro002_customer_dedup_identity.sql",
+      "bytes": 7582,
+      "sha256_original": "61375b827a09e271663fc8e4400ed029577d7b490858318f07ca0d80d21ba5d4",
+      "estado": "incluido",
+      "razon": null,
+      "timestamp": "20261212",
+      "observaciones": [],
+      "posicion": 262,
+      "sha256_generado": "61375b827a09e271663fc8e4400ed029577d7b490858318f07ca0d80d21ba5d4"
     },
     {
       "nombre": "AUDIT_FIXES.md",

@@ -1,0 +1,115 @@
+{
+  "f5_fin_entry_reversal_residual": {
+    "stream_presente": true,
+    "prod_presente": true,
+    "coincide_stream": false
+  },
+  "f5_fin_t12_block_receipt_annulment": {
+    "stream_presente": true,
+    "prod_presente": true,
+    "coincide_stream": false
+  },
+  "f2_fin_get_balance_sheet": {
+    "stream_presente": true,
+    "coincide_stream": false
+  },
+  "f2_fin_get_dashboard": {
+    "stream_presente": true,
+    "coincide_stream": false
+  },
+  "f2_fin_get_reconciliation": {
+    "stream_presente": true,
+    "coincide_stream": false
+  },
+  "f2_fin_get_income_statement": {
+    "stream_presente": true,
+    "coincide_stream": false
+  },
+  "f2_fin_get_category_detail": {
+    "stream_presente": true,
+    "coincide_stream": false
+  },
+  "f2_fin_get_document_types_status": {
+    "stream_presente": true,
+    "coincide_stream": false
+  },
+  "diff_fin_compute_metrics": [
+    "- t.sale_currency, t.sale_exchange_rate, t.total_amount, t.id",
+    "- INTO v_store, v_docnum, v_date, v_status, v_cur, v_rate, v_amt, v_id",
+    "- 'diferencia_cobro_debe_cup', round(greatest(v_total_cup - v_total_cob, 0), 2),",
+    "+ -- MEJORA 3.2B (ADN-OPS-SALES-IMPROVEMENTS-001): estado de cobro de la venta",
+    "+ -- (cob_pendiente_cup para ventas con cuenta por cobrar).",
+    "+ v_pay_status text;",
+    "+ v_cob_pendiente numeric := 0;",
+    "+ t.sale_currency, t.sale_exchange_rate, t.total_amount, t.id,",
+    "+ t.payment_status",
+    "+ INTO v_store, v_docnum, v_date, v_status, v_cur, v_rate, v_amt, v_id,",
+    "+ v_pay_status",
+    "+ -- MEJORA 3.2B: venta con cuenta por cobrar (payment_status",
+    "+ -- partial/unpaid) — la porción NO cobrada se imputa a ACT_CXC (regla",
+    "+ -- v-cxc) en lugar de a ING_DESCUENTOS (diferencia de cobro). La",
+    "+ -- diferencia de cobro clásica queda reducida por el pendiente para no",
+    "+ -- duplicar la imputación.",
+    "+ v_cob_pendiente := CASE",
+    "+ WHEN coalesce(v_pay_status, 'paid') IN ('partial', 'unpaid')",
+    "+ THEN greatest(v_total_cup - v_total_cob, 0)",
+    "+ ELSE 0",
+    "+ END;",
+    "+ 'cob_pendiente_cup', round(v_cob_pendiente, 2),",
+    "+ 'diferencia_cobro_debe_cup', round(greatest(v_total_cup - v_total_cob - v_cob_pendiente, 0), 2),",
+    "+ -- MEJORA 3.2B: evento 'pago' (cobro posterior de la cuenta por cobrar",
+    "+ -- desde Cuentas por Cobrar) — MISMA estructura que RECEPCION: importe,",
+    "+ -- medio y moneda reales del pago para que la regla resuelva la cuenta",
+    "+ -- financiera canónica (medio × moneda)."
+  ],
+  "diff_update_payment_status": [
+    "+ -- MEJORA 3.2B: rama 'sale' (moneda/tasa del documento de venta).",
+    "+ v_cur_doc TEXT;",
+    "+ v_rate_doc NUMERIC;",
+    "+ ELSIF v_ref_type = 'sale' THEN",
+    "+ -- MEJORA 3.2B (ADN-OPS-SALES-IMPROVEMENTS-001): ventas con cuenta por",
+    "+ -- cobrar (transferencia pendiente). MISMO mecanismo que receipts/servicios",
+    "+ -- /OT: los cobros posteriores (payment_transactions ref_type='sale',",
+    "+ -- insertados por register_sale_receivable_payment o por reversiones)",
+    "+ -- recalculan paid_amount/payment_status de la venta. El total de",
+    "+ -- referencia es el equivalente en CUP (moneda del documento × tasa).",
+    "+ SELECT total_amount, sale_currency, sale_exchange_rate, status",
+    "+ INTO v_total, v_cur_doc, v_rate_doc, v_doc_status",
+    "+ FROM transactions WHERE id = v_ref_id;",
+    "+ -- Venta anulada: no se actualizan saldos (espejo de la rama OT voided).",
+    "+ v_total := round(CASE",
+    "+ WHEN COALESCE(v_cur_doc, 'CUP') = 'CUP' OR COALESCE(v_rate_doc, 0) <= 0",
+    "+ THEN COALESCE(v_total, 0)",
+    "+ ELSE COALESCE(v_total, 0) * v_rate_doc END, 2);",
+    "+ WHERE ref_type = 'sale' AND ref_id = v_ref_id;",
+    "+ WHEN v_paid >= v_total - 0.01 THEN 'paid'",
+    "+ -- transactions solo persiste paid_amount/payment_status (mínimo pie para",
+    "+ -- el mecanismo de Cuentas por Cobrar; el detalle por método vive en el",
+    "+ -- ledger payment_transactions y en el motor de partida doble).",
+    "+ UPDATE transactions SET",
+    "+ paid_amount = ROUND(v_paid, 2),",
+    "+ payment_status = v_status"
+  ],
+  "triggers_inmut_e2e": [
+    {
+      "tabla": "fin_entries",
+      "tgname": "fin_trg_entries_generation"
+    },
+    {
+      "tabla": "fin_entries",
+      "tgname": "fin_trg_entries_immutable"
+    },
+    {
+      "tabla": "fin_entries",
+      "tgname": "trg_cp_infra_020_block_truncate"
+    },
+    {
+      "tabla": "fin_movements",
+      "tgname": "fin_trg_movements_immutable"
+    },
+    {
+      "tabla": "fin_movements",
+      "tgname": "trg_cp_infra_020_block_truncate"
+    }
+  ]
+}

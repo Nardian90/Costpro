@@ -1,0 +1,47 @@
+{
+  "generado": "2026-12-11T17:56:16.455Z",
+  "modo": "full",
+  "ref": "lguovmvrozxgssupkwpf",
+  "prod": "wthkddeleylijmonclxg",
+  "funciones_prod": 677,
+  "funciones_e2e": 685,
+  "cuerpos_identicos": 674,
+  "divergencias_declaradas": 12,
+  "checks": [
+    {
+      "id": "F1.cuerpos-prod-e2e-exactos",
+      "ok": true,
+      "detalle": "prod=677 e2e=685 · 674 idénticas + 12 declaradas"
+    },
+    {
+      "id": "F2.a-sd-sin-execute-anon-public",
+      "ok": true,
+      "detalle": "0 funciones SD con grant anon/PUBLIC"
+    },
+    {
+      "id": "F2.b-service-role-only",
+      "ok": true,
+      "detalle": "5/5 sin EXECUTE para authenticated"
+    },
+    {
+      "id": "F3.a-politicas-nomina-sin-laxas",
+      "ok": true,
+      "detalle": "0 políticas *_store_isolation"
+    },
+    {
+      "id": "F3.b-politicas-privacy-completas",
+      "ok": true,
+      "detalle": "8/8 políticas admin_privacy(+_write)"
+    },
+    {
+      "id": "F3.c-rls-forced-4-tablas",
+      "ok": true,
+      "detalle": "4/4"
+    },
+    {
+      "id": "F4.guards-9-funciones-H04",
+      "ok": true,
+      "detalle": "9/9"
+    }
+  ]
+}
