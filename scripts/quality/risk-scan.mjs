@@ -104,6 +104,28 @@ const probes = {
     const ok = guard && migration;
     return { open: !ok, note: `reconciliación POS-002 (filas↔componentes): última re-emisión de create_sale_v2=${latest ?? "ninguna"}; guard ERR_PAYMENT_DISTRIBUTION_MISMATCH en ella=${guard}; migración del fix presente=${migration} (todas true = riesgo cerrado)` };
   },
+  "R-09": () => {
+    // IN_REVIEW 2026-12-11 (referencia de transferencia en componentes §13.8b).
+    // Regresión = una re-emisión POSTERIOR de create_sale_v2 pierde el guard
+    // ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED. Conservadora: mira la ÚLTIMA
+    // re-emisión por nombre de archivo (una re-emisión futura sin el guard
+    // debe fallar aunque el fix antiguo siga en el historial).
+    const dir = path.join(REPO, "supabase/migrations");
+    let latest = null, guard = false;
+    try {
+      const files = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
+      for (const f of files) {
+        const c = read(path.join(dir, f));
+        if (!c) continue;
+        if (/CREATE\s+OR\s+REPLACE\s+FUNCTION\s+(public\.)?create_sale_v2\b/i.test(c)) {
+          latest = f;
+          guard = /ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED/.test(c);
+        }
+      }
+    } catch { /* ignore */ }
+    const ok = guard;
+    return { open: !ok, note: `referencia de transferencia en componentes (POS-003): última re-emisión de create_sale_v2=${latest ?? "ninguna"}; guard ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED en ella=${guard} (true = riesgo cerrado)` };
+  },
   "R-30": () => {
     const vit = read(path.join(REPO, "vitest.config.ts")) ?? "";
     const doc = read(path.join(REPO, "docs/branch-protection.md")) ?? "";
