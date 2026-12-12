@@ -166,9 +166,17 @@ const probes = {
           if (!/products_tenant_update/i.test(b)) continue;
           if (/(has_store_role_as|NOT\s+.*clerk|clerk[^;]{0,40}no|role\s*IN\s*\(\s*'?(admin|manager|encargado))/i.test(b)) restricted = true;
         }
+        // R-19 cerrado por TRIGGER de guard (mision ADNEGOCIO-R19-PRICE-ROLE-ENFORCEMENT-001):
+        // las policies RLS no comparan OLD vs NEW, por lo que el control de rol para
+        // precios vive en catalog_guard_clerk_price_lock (BEFORE UPDATE en products y
+        // product_variants) — se detecta por sus cuatro marcadores en la migracion.
+        if (/catalog_guard_clerk_price_lock/i.test(c)
+            && /ERR_CLERK_PRICE_CHANGE_FORBIDDEN/.test(c)
+            && /trg_products_clerk_price_lock/i.test(c)
+            && /trg_product_variants_clerk_price_lock/i.test(c)) restricted = true;
       }
     } catch { /* ignore */ }
-    return { open: !restricted, note: `filtro de rol DENTRO de products_tenant_update=${restricted} (false = riesgo abierto; memberships simples NO cuentan)` };
+    return { open: !restricted, note: `control de rol para precios presente=${restricted} (policy con filtro de rol o trigger catalog_guard_clerk_price_lock en products+product_variants; false = riesgo abierto; memberships simples NO cuentan)` };
   },
   "R-16": () => {
     const dir = path.join(REPO, "supabase/migrations");
