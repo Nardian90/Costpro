@@ -1,5 +1,5 @@
 {
-  "version": "2.6",
+  "version": "2.7",
   "updated": "2026-12-12",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
@@ -315,7 +315,7 @@
       "rule": "PRO-002",
       "severity": "ALTO",
       "klass": "AUTO",
-      "status": "IN_REVIEW",
+      "status": "SOLVED",
       "priority": "P2",
       "owner": "agente-diario",
       "last_action": "2026-12-12",
@@ -326,9 +326,10 @@
         "POST /api/customers: pre-check amigable 409 CUSTOMER_DUPLICATE (ci igual, o nombre normalizado + telefono iguales) + ultima linea fail-closed (23505 -> 409) para carreras y variantes de espaciado; clave CUSTOMER_DUPLICATE añadida a src/lib/api-errors.ts",
         "Writers cubiertos (estandar S7): ruta legacy + alta 100% local del clasificador (20261105130100, cae bajo el indice) + filas vinculadas (dedup propio v_already_c/R-15, insertadas sin ci); create_sale_v2 (POS-001 CRITICA certificada) NO inserta clientes — sin re-emision, superficie critica intacta",
         "Bateria REAL en BD AISLADA CostproE2E 13/13 (scripts/r16/e2e-validate-r16.mjs, guard canonico assert-isolated-db + E2E_TARGET_KIND=project): indice unico con predicado documentado, T3 duplicado exacto -> 23505, T4 variante de espaciado -> 23505, T1 homonimos ok, T5 soft-deleted libera ci, T6 vinculada fuera del indice, T7 idempotencia, higiene cero residuos",
-        "Manifiesto replay 261 --check MATCH; writers 77 isolationProtected; sonda R-16 girada a cerrada con la migracion presente; escaneo de secretos del diff: 0 reales"
+        "Manifiesto replay 261 --check MATCH; writers 77 isolationProtected; sonda R-16 girada a cerrada con la migracion presente; escaneo de secretos del diff: 0 reales",
+        "2026-12-12 cierre: PR #1824 (head 28b7af76683d34750f16bd4a88467dd96d08ceb2) mergeable=true/clean con CI 10/10 SUCCESS (3 obligatorios R-36 + E2E Aislado project + SQL Static/DB Security + TS Security + Allowlist + Vercel) -> FUSIONADO a main por el agente segun S6 fila 2 (AUTO P2: validacion local verde + CI verde + diff sin secretos + SIN reglas CRITICAS certificadas tocadas: create_sale_v2/POS-001 intacta, sin re-emision de funciones). Merge commit cdc32748c7a9bfeb52931588bca965d79720c413 (metodo merge, proteccion R-36 aplicada por GitHub). Post-merge medido: main == cdc32748c, migracion 20261212130000 presente, manifiesto --check MATCH, escaner verde (12 sondas, sonda R-16 cerrada en main). VERIFIED tras aplicacion S11g."
       ],
-      "note": "Fix del ciclo 2026-12-12 en rama fix/risk-16-20261212 (main 5432a324f integrado). Elegible para fusion S6 fila 2 (AUTO P2, sin reglas criticas certificadas tocadas) si validacion local + CI verdes y diff sin secretos. Tras merge: SOLVED; VERIFIED tras aplicacion S11g en produccion (canal gobernado). Residual documentado: duplicados solo-nombre (homonimos sin ci ni telefono compartido) siguen siendo posibles por diseno conservador; revision externa pendiente como deuda general."
+      "note": "SOLVED el 2026-12-12 (PR #1824 fusionado, merge cdc32748c, S6 fila 2). VERIFIED tras aplicacion S11g de 20261212130000 en produccion por canal gobernado (junto a R-07 20261208120000 y R-08 20261209120000). La sonda R-16 vigila la regresion en main (cerrada desde el merge). Residual documentado: duplicados solo-nombre (homonimos sin ci ni telefono compartido) siguen siendo posibles por diseno conservador."
     },
     {
       "id": "R-17",
