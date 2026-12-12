@@ -197,6 +197,7 @@
     "scripts/pilot007-apply-e2e.mjs",
     "scripts/provision-e2e-offers-identity.mjs",
     "scripts/r08/e2e-validate-r08.mjs",
+    "scripts/r16/e2e-validate-r16.mjs",
     "scripts/rate-limit-concurrency-proof.mjs",
     "scripts/sc006-e2e-verification.mjs",
     "scripts/sc006-real-reception-evidence.mjs",

@@ -39,6 +39,7 @@ export const API_ERRORS = {
   BULK_IMPORT_INVALID_PRICES: { key: 'apiErrors.bulkImportInvalidPrices', status: 400, defaultMessage: 'Costo y precio deben ser numéricos' },
   BULK_IMPORT_RLS_DENIED: { key: 'apiErrors.bulkImportRlsDenied', status: 403, defaultMessage: 'Sin permisos para insertar/actualizar productos' },
   BULK_IMPORT_CONFLICT: { key: 'apiErrors.bulkImportConflict', status: 409, defaultMessage: 'Conflicto de datos: SKU duplicado' },
+  CUSTOMER_DUPLICATE: { key: 'apiErrors.customerDuplicate', status: 409, defaultMessage: 'Cliente duplicado: ya existe un cliente local activo con la misma ci, o con el mismo nombre y teléfono' },
   BULK_IMPORT_FAILED: { key: 'apiErrors.bulkImportFailed', status: 500, defaultMessage: 'Error al importar productos' },
   STORE_ACCESS_DENIED: { key: 'apiErrors.storeAccessDenied', status: 403, defaultMessage: 'Sin acceso a la tienda especificada' },
   STORE_TENANT_MISMATCH: { key: 'apiErrors.storeTenantMismatch', status: 403, defaultMessage: 'La tienda pertenece a otra organización' },
