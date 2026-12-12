@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * e2e-validate-r09.mjs — validación REAL de la migración
- * 20261211120000_cp_pos003_component_transfer_reference.sql contra la
+ * 20261211130000_cp_pos003_component_transfer_reference.sql contra la
  * BD AISLADA CostproE2E (guard canónico; producción PROHIBIDA).
  *
  * Fases:
@@ -97,7 +97,7 @@ check('PRE', 'create_sale_v2 vigente con firma /37 — estado pre-fix (sin guard
   `guard R-08=${preDef.guard_r08}, guard R-09=${preDef.guard_r09} (${preDef.guard_r09 ? 'ya presente — idempotencia' : 'pre-fix'})`);
 
 // ═══ 2. Aplicación ═══
-const mig = readFileSync(join(REPO, 'supabase/migrations/20261211120000_cp_pos003_component_transfer_reference.sql'), 'utf8');
+const mig = readFileSync(join(REPO, 'supabase/migrations/20261211130000_cp_pos003_component_transfer_reference.sql'), 'utf8');
 const app = await q(mig);
 check('APPLY', 'migración R-09 aplicada sin error (DDL batch)', app.ok, app.ok ? '' : app.text.slice(0, 200));
 

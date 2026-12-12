@@ -4,7 +4,7 @@
  * ciclo diario 2026-12-11) con la MISMA detección de canal que §13.8 (R-08).
  *
  * Reproduce en JS la lógica plpgsql insertada en
- * 20261211120000_cp_pos003_component_transfer_reference.sql:
+ * 20261211130000_cp_pos003_component_transfer_reference.sql:
  *   · canal de componentes (array válido de p_payment_components),
  *   · carrito completo de filas (todo ítem que aporta pago usa payments[]),
  *   · TODO componente transfer/external_transfer (zelle normalizado) con
