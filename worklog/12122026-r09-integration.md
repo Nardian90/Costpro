@@ -67,9 +67,36 @@ Instantáneas de higiene idénticas entre baterías (transactions=29 · payment_
 
 Configuración usada sin swap de `.env` de archivo: variables E2E exportadas en el shell del proceso (mismo efecto que la técnica de alias del CI; el `.env` principal del checkout nunca se tocó desde esta misión).
 
-## Fase 6 — Documentación, push y CI
+## Fase 6 — Documentación, push y CI [MEDIDO]
 
-(Registro v2.8, cuerpo del PR actualizado, push fast-forward `32d3eccd` → head final, verificación de checks. A completar.)
+- Commit del fix de validadores: `b66edee22` (sobre `32d3eccd6`); commit documental: `76b087700` (registro v2.8 MD+JSON con la trazabilidad completa de la 3ª reparación validada + GOBERNANZA de la misión + fila R-09 actualizada + este worklog).
+- Push **fast-forward** `32d3eccd6..76b087700` a la rama del PR #1818 (sin force-push; URL efímera, token jamás persistido en `.git/config`).
+- Cuerpo del PR #1818 actualizado por API (metadatos, sin commit): evidencia integrada, coordinación vigente (#1814 ya fusionado — este PR es el único pendiente), corrección del validador documentada.
+- Escaneo de secretos del diff final (9 archivos: los 8 del PR + este worklog): **0 coincidencias reales**.
+- DoD de sesión: `.env` principal (15 campos) + `.env.txt` en el checkout principal + réplica `download/costpro-env.txt`; PM2 online; health 200 con la configuración del propietario.
+
+### CI sobre el head `76b087700` [MEDIDO] — 10/10 check-runs SUCCESS
+
+| Check (check-run) | Resultado |
+|---|---|
+| TypeCheck + Lint + Unit Tests + Build | **SUCCESS** (obligatorio R-36) |
+| Security Audit | **SUCCESS** (obligatorio R-36) |
+| Unit & Integration Tests | **SUCCESS** tras re-ejecución `rerun-failed-jobs` (hallazgo 3 abajo) (obligatorio R-36) |
+| E2E Aislado (project) | **SUCCESS** — incluye `build-migrations-replay --check` → MATCH y suite Playwright aislada |
+| SQL Static Checks · SQL DB Security Checks | **SUCCESS** |
+| TypeScript Security Checks | **SUCCESS** |
+| Allowlist Review | **SUCCESS** |
+| UI Supabase Direct Access Gate | **SUCCESS** |
+| Vercel Preview Comments | **SUCCESS** |
+| Vercel Preview (deployment) | **READY** (`dpl_FfJX3Jy4awym1K5JM2gqToX7rQGm`, `costpro-jjqcdx62f-nardian90s-projects.vercel.app`) |
+
+**Hallazgo 3 — flakiness preexistente (documentado, sin cambio de código):** en la 1ª corrida del Test Coverage (run `48989098395`) falló **1 test de 8062** — `src/__tests__/components/vales-salida-crear-flujo.test.tsx > 9 · Guardar en Revisión hace POST a /api/vale-salida/pending` (componente UI del vale de salida; área NO tocada por el diff: migración SQL + scripts r09 + manifiestos + registros). El mismo test pasó en los heads `32d3eccd6` y `main` minutos antes. Re-ejecutado vía `rerun-failed-jobs` (API) → **SUCCESS sin ningún cambio** — flakiness confirmado, mismo tratamiento que ADNEGOCIO-R08-INTEGRATION-REPAIR-001.
+
+### Estado remoto final del PR #1818 [MEDIDO]
+
+`open` · sin fusionar · head `76b087700` · base `d37c7b782` · `mergeable=true` · `mergeable_state=blocked` (únicamente por la protección de rama R-36: revisión del propietario; **cero conflictos**) · `behind_by=0` · 6 commits ahead (3 originales + merge `32d3eccd6` + `b66edee22` + `76b087700`) + este commit de cierre documental. **La fusión queda reservada al propietario (§6 fila 3 — superficie POS-001 CRÍTICA certificada). Cero escrituras productivas durante toda la misión.**
+
+El commit de cierre (este worklog completado con los resultados finales de CI) es el head definitivo de la misión — ver `git log -1`.
 
 ## SHAs de trazabilidad
 
@@ -77,5 +104,5 @@ Configuración usada sin swap de `.env` de archivo: variables E2E exportadas en 
 - HEAD original de R-09: `cb339c302a4de139d3f9a56f07a3a0606927f01d` (3 commits propios: `75c9cf911`, `49347bc82`, `cb339c302` — preservados en la rama remota).
 - Integración local (superseded): merge `08f36c0fb` + fix validadores `cfffc77a9` (rama local, nunca publicada).
 - Integración remota (sesión paralela): `32d3eccd6` (merge main `d37c7b782`).
-- Head final de esta misión: `b66edee22` (fix validadores sobre `32d3eccd6`) + commit documental de cierre.
+- Head final de esta misión: `76b08770010dd0b59d9747e46d8d5961f0600261` (docs v2.8 sobre `b66edee22`/`32d3eccd6`) + el commit de cierre documental de este worklog.
 - Fusión del PR #1818: NO ejecutada — reservada al propietario (§6 fila 3).
