@@ -359,9 +359,9 @@ Método de construcción (resumen; detalle en STANDARD-CP-BRA-001.md §1):
 - **Evidencia:** R-18.
 
 ### CAT-005 · Precios editables por cualquier rol de tienda
-- **Estado:** AUSENTE (control de rol) · **Severidad:** ALTA · **Cumplimiento:** FALTA
-- **Descripción:** `products_tenant_update` permite UPDATE a cualquier miembro (clerk incluido) — `is_admin() OR store ∈ current_user_store_ids()` sin filtro de rol; el control de desvío ≥15% en venta con supervisor es el único freno server-side en el punto de venta.
-- **Evidencia:** `20260827000005_audit_f3p001_rls_write_isolation.sql:128-138`; `20260926000001_esec_price_integrity.sql:6-17`; R-19.
+- **Estado:** PRESENTE (control de rol, decisión expresa del propietario) · **Severidad:** ALTA · **Cumplimiento:** CUMPLE
+- **Descripción:** el rol `clerk` NO puede modificar precios (price, precio_empresa, cost_price y sus monedas en `products`; price/precio_empresa en `product_variants`), por ningún camino — edición individual, masiva (RPC `bulk_update_product_prices`, upsert de importación), PostgREST/RPC directo o variantes. Implementado como trigger de guard `catalog_guard_clerk_price_lock` (BEFORE UPDATE sobre `products` y `product_variants`, migración `20261212200000`): solo actúa con actor autenticado y cambio real de precio (IS DISTINCT FROM), usa los helpers canónicos `is_admin()`/`has_store_role_as` sobre `user_store_memberships` y rechaza con `ERR_CLERK_PRICE_CHANGE_FORBIDDEN` (42501) ANTES de escribir (fail-closed, sin escrituras parciales). Los demás roles y `service_role`/procesos internos conservan sus permisos; el clerk conserva la edición del resto de campos; PILOT-007 (auditoría de precios) intacta. Las policies RLS siguen vigentes para el aislamiento tenant/tienda (una policy no puede comparar OLD vs NEW — por eso el guard es trigger).
+- **Evidencia:** migración `20261212200000_cp_r19_clerk_price_lock.sql`; batería REAL en BD aislada (`scripts/r19/e2e-validate-r19.mjs`, 12+ casos por rol/camino); spec E2E `e2e/catalog-clerk-price-lock.spec.ts`; R-19.
 
 ---
 
