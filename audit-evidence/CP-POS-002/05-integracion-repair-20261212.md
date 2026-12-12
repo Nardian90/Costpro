@@ -119,12 +119,53 @@ Escrituras de pruebas: EXCLUSIVAMENTE contra CostproE2E
 **Cero escrituras en producción** (CostproBD `wthkddeleylijmonclxg` intocada; el
 guard canónico rechaza su ref sin conectar).
 
-## 4. Resultado
+## 4. CI sobre los SHA publicados (FASE 4, [MEDIDO])
 
-- GitHub PR #1814 tras el push: `mergeable=true`, `mergeable_state=blocked`
-  (únicamente por protección de rama R-36 / checks pendientes del SHA final; ya
-  NO por conflictos — era `dirty`).
+Todos los gates de seguridad/estáticos VERDES en ambos SHA desde la primera
+corrida. Dos workflows unit fallaron inicialmente por flakiness PREEXISTENTE de
+main (ver §5) y el E2E Aislado falló una vez por rate-limit de infraestructura
+(dos corridas E2E completas consecutivas sobre el mismo proyecto aislado; el
+delta entre ambos SHA es SOLO documental — 2 archivos .md). Tras re-ejecución
+vía API fuera de las condiciones adversas: **10/10 check-runs SUCCESS en ambos
+SHA**; **Vercel Preview READY** (deployment Preview success; el deployment
+per-PR «failure→inactive» es patrón sistemático de Vercel, idéntico en el PR
+#1821 fusionado en verde).
+
+| Check (check-run) | dce03a76c (merge) | b18369373 (docs) |
+|---|---|---|
+| TypeCheck + Lint + Unit Tests + Build | SUCCESS (run 48916594361) | SUCCESS (run 48918186841) |
+| Security Audit | SUCCESS (run 48916594386) | SUCCESS (run 48918186717) |
+| TypeScript Security Checks | SUCCESS | SUCCESS |
+| SQL Static Checks | SUCCESS (run 48916594448) | SUCCESS (run 48918186675) |
+| SQL DB Security Checks | SUCCESS | SUCCESS |
+| Allowlist Review | SUCCESS | SUCCESS |
+| UI Supabase Direct Access Gate | SUCCESS | SUCCESS |
+| Unit & Integration Tests | SUCCESS (run 48916594379) | SUCCESS (run 48918186649) |
+| E2E Aislado (project) | SUCCESS (run 48916594742, 252 specs) | SUCCESS (run 48918186634, 252 specs, net delta 0) |
+| Vercel Preview | READY | READY (deployment 8488236318) |
+
+URLs: `https://github.com/Nardian90/Costpro/actions/runs/<run_id>`.
+
+## 5. Hallazgos separados de la reparación (NO corregidos aquí, por regla 11)
+
+1. **Flakiness de frontera de fecha en main**: `transfers-gateway-routes.test.ts`
+   calcula «hoy» en UTC (`toISOString`) mientras la ruta valida contra el día de
+   negocio **America/Havana** (`checkNotFutureOperationDate`). Entre 00:00 y
+   05:00 UTC el test falla (422 vs 200). Reproducido en `origin/main` puro a las
+   02:14 UTC; el CI de main pasó a las 20:22 UTC (fuera de ventana). Fix
+   recomendado (mision aparte): alinear el helper `isoDay` del test al día de
+   negocio Habana. Confirmado: 18/18 PASS a las 05:03 UTC (fechas alineadas).
+2. **Rate-limit de E2E en corridas consecutivas**: dos suites E2E completas
+   seguidas sobre CostproE2E pueden agotar cuota y provocar 429 en specs de
+   checkout (2 specs de transaction-taxes). Recomendación: espaciar o
+   serializar corridas E2E sobre el mismo proyecto aislado.
+
+## 6. Resultado
+
+- GitHub PR #1814 tras la reparación: `mergeable=true`, `mergeable_state=blocked`
+  (únicamente por protección de rama R-36 / requerimiento de revisión del
+  propietario; ya NO por conflictos — era `dirty`).
 - El PR permanece ABIERTO para revisión y autorización del propietario (§6 fila 3
   de CERTIFICATION-POLICY: superficie POS-001 certificada).
 - No se fusionó el PR. No se tocó el PR #1818 (R-09). No se aplicaron migraciones
-  a producción. No se usó `--force`.
+  a producción. No se usó `--force`. Cero escrituras en producción.

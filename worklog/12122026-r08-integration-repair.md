@@ -105,53 +105,104 @@ Cuerpo final de `create_sale_v2` (verificación programática):
 Escrituras de prueba SOLO en CostproE2E (`lguovmvrozxgssupkwpf`). Producción
 (CostproBD) sin una sola escritura (guard canónico fail-closed).
 
-## Fase 4 — CI sobre el SHA dce03a76c y hallazgo de flakiness preexistente
+## Fase 4 — CI sobre los SHA publicados y hallazgos de flakiness preexistente
 
-Push `5a13c6cda..dce03a76c`. Checks del SHA dce03a76c (GitHub Actions):
-Security Audit, TypeScript Security Checks, SQL Static, SQL DB Security,
-Allowlist Review, UI Supabase Direct Access Gate, Vercel Preview Comments y
-**E2E Aislado (project): SUCCESS**. Dos checks fallaron:
-TypeCheck+Lint+Unit+Build y Unit & Integration Tests — **1 único test**:
-`src/__tests__/api/transfers-gateway-routes.test.ts` >
-«operation_date válida (hoy) → se propaga a la RPC» (esperado 200, recibido 422);
-7967 tests pasaron.
+Push del merge `5a13c6cda..dce03a76c` y del commit documental
+`dce03a76c..b18369373`. Checks iniciales: todos los gates de seguridad/estáticos
+VERDES en ambos SHA (Security Audit, TypeScript Security Checks, SQL Static,
+SQL DB Security, Allowlist Review, UI Supabase Direct Access Gate, Vercel
+Preview Comments, **Vercel Preview deployment READY** — environment Preview
+`success`; el deployment per-PR «failure→inactive» es patrón sistemático de
+Vercel, idéntico en el PR #1821 ya fusionado en verde). Fallaron 2 checks en
+dce03a76c y 3 en b18369373 — ambos por flakiness PREEXISTENTE de main, no por
+regresión R-08 (evidencia abajo). Re-ejecutados vía API
+(`rerun-failed-jobs`) fuera de las condiciones adversas → **10/10 SUCCESS en
+AMBOS SHA**.
 
-**Diagnóstico (regla de la misión: obtener el error real, clasificar, no
-esconder):** NO es regresión de R-08 ni conflicto de integración. Es
-**flakiness preexistente de main por frontera de fecha**:
+### Hallazgo 1 — flakiness de frontera de fecha (preexistente en main)
 
-- El test calcula «hoy» con `new Date().toISOString()` (**fecha UTC**).
-- La ruta valida con `checkNotFutureOperationDate` → `todayBusinessDay()`
-  (**día de negocio America/Havana**, UTC−5 — `src/lib/pos/operation-date.ts`).
-- Entre **00:00 y 05:00 UTC**, la fecha UTC es posterior al día Habana → el
-  «hoy» del test es futuro para la ruta → 422 `ERR_FUTURE_OPERATION_DATE`.
-- **Evidencia:** reproducido localmente en la rama y **en `origin/main` puro
-  (d73a8efb4)** a las 02:14 UTC — mismo fallo exacto en main. El CI de main pasó
-  porque corrió fuera de esa ventana temporal.
-- Ninguno de los archivos implicados (ruta, lib, test) es tocado por R-08.
-- **Decisión:** NO se corrige aquí (regla 11: regla de negocio certificada ajena
-  a R-08 — MISIÓN FECHA OPERATIVA 2026-10-17; el fix correcto es alinear el
-  helper `isoDay` del test al día de negocio Habana en una misión aparte).
-  Se documenta como hallazgo para el propietario y se re-ejecuta CI fuera de la
-  ventana (el push documental final se hace tras las 05:00 UTC; ver Fase 5).
+- Síntoma: 1 único test unitario falla — `src/__tests__/api/transfers-gateway-routes.test.ts`
+  > «operation_date válida (hoy) → se propaga a la RPC» (esperado 200, recibido
+  422 `ERR_FUTURE_OPERATION_DATE`); 7967 tests pasan.
+- Causa raíz: el test calcula «hoy» con `new Date().toISOString()` (**fecha
+  UTC**), pero la ruta valida con `checkNotFutureOperationDate` →
+  `todayBusinessDay()` (**día de negocio America/Havana**, UTC−5;
+  `src/lib/pos/operation-date.ts`). Entre **00:00 y 05:00 UTC** la fecha UTC es
+  posterior al día Habana → el «hoy» del test es futuro para la ruta → 422.
+- Evidencia de preexistencia en main: reproducido localmente **en `origin/main`
+  puro (d73a8efb4) a las 02:14 UTC** con el mismo fallo exacto; el CI de main
+  pasó porque corrió a las 20:22 UTC (fuera de la ventana). Ninguno de los
+  archivos implicados (ruta, lib, test) es tocado por R-08.
+- Confirmación de la ventana: re-ejecución local del test a las **05:03 UTC
+  (fechas alineadas) → 18/18 PASS**.
+- **Decisión:** NO se corrige aquí (regla 11: regla de negocio certificada
+  ajena a R-08 — MISIÓN FECHA OPERATIVA 2026-10-17). El fix correcto (alinear
+  el helper `isoDay` del test al día de negocio Habana) queda documentado para
+  una misión aparte del propietario.
+- Re-ejecución post-ventana (05:04 UTC): workflows CI y Test Coverage de
+  ambos SHA → **SUCCESS**.
+
+### Hallazgo 2 — flakiness de rate-limit en E2E Aislado (infraestructura)
+
+- Síntoma: en b18369373 (commit SOLO documental: 2 archivos .md) el workflow
+  E2E Aislado falla con **2 specs** de `e2e/flows/transaction-taxes.spec.ts`
+  (E2E-TAX-006/007, superficie PILOT-009): `POST /api/pos/checkout` →
+  **429 «Too many requests»** (esperado 200). 250 specs pasan; guardrail
+  **net delta = 0** (cero residuos).
+- Causa: rate-limit del proyecto aislado por dos corridas E2E completas
+  consecutivas (la de dce03a76c terminó 02:11 UTC; la de b18369373 arrancó
+  02:18 UTC). El mismo código (idéntico en ambos SHA — el delta es solo .md)
+  pasó E2E limpio en dce03a76c.
+- **Decisión:** documentado (regla de la misión: infraestructura no se declara
+  PASS por anticipado); re-ejecutado tras 2+ horas de enfriamiento → SUCCESS.
+- Recomendación para el propietario: espaciar corridas E2E consecutivas sobre
+  el mismo proyecto aislado (o serializarlas) si el ritmo de misiones lo exige.
+
+### Tabla final de checks (todos SUCCESS [MEDIDO], 05:04–05:13 UTC)
+
+| Check (check-run) | dce03a76c (merge) | b18369373 (final) |
+|---|---|---|
+| TypeCheck + Lint + Unit Tests + Build | SUCCESS (run 48916594361, #2661) | SUCCESS (run 48918186841, #2662) |
+| Security Audit | SUCCESS (run 48916594386, #849) | SUCCESS (run 48918186717, #850) |
+| TypeScript Security Checks | SUCCESS | SUCCESS |
+| SQL Static Checks | SUCCESS (run 48916594448, #577) | SUCCESS (run 48918186675, #578) |
+| SQL DB Security Checks | SUCCESS | SUCCESS |
+| Allowlist Review | SUCCESS | SUCCESS |
+| UI Supabase Direct Access Gate | SUCCESS | SUCCESS |
+| Unit & Integration Tests | SUCCESS (run 48916594379, #2476) | SUCCESS (run 48918186649, #2477) |
+| E2E Aislado (project) | SUCCESS (run 48916594742, #645) | SUCCESS (run 48918186634, #646) |
+| Vercel Preview | READY (deployment success) | READY (deployment 8488236318 success) |
+
+URLs: `https://github.com/Nardian90/Costpro/actions/runs/<run_id>` con los IDs
+de la tabla. Los runs 48916594361/48916594379/48918186841/48918186649
+(unit) y 48918186634 (E2E) son re-ejecuciones `rerun-failed-jobs` (las
+conclusiones finales de los check-runs son las de la re-ejecución).
 
 ## Fase 5 — Documentación y estado final del PR
 
-- Evidencia nueva: `audit-evidence/CP-POS-002/05-integracion-repair-20261212.md`.
-- Este worklog en la raíz de `worklog/`.
-- PR #1814 tras el push del merge: `mergeable=true`, `mergeable_state=blocked`
-  (protección de rama R-36 + checks del SHA final; ya NO `dirty`). El PR
-  permanece ABIERTO — la fusión es decisión del propietario (§6 fila 3:
-  superficie POS-001 certificada).
+- Evidencia nueva: `audit-evidence/CP-POS-002/05-integracion-repair-20261212.md`
+  (actualizada con la tabla final de CI).
+- Este worklog en la raíz de `worklog/` (esta revisión añade los resultados
+  finales de CI y los 2 hallazgos de flakiness).
+- PR #1814 tras la reparación: `mergeable=true`, `mergeable_state=blocked`
+  (únicamente por protección de rama R-36: requerimiento de revisión/aprobación
+  del propietario; ya NO `dirty`, cero conflictos). El PR permanece ABIERTO —
+  la fusión es decisión del propietario (§6 fila 3: superficie POS-001
+  certificada). Diff del PR vs main: exclusivamente los 5 archivos R-08
+  (2 manifiestos compartidos resueltos + 3 archivos propios), cero cambios
+  ajenos, cero secretos.
 - PR #1818 (R-09): verificado abierto y sin modificaciones de esta misión
-  (última actualización previa al inicio). Su integración es misión aparte.
+  (última actualización 2026-12-11T14:29:39Z, previa al inicio). Su
+  integración es misión aparte.
 - Cero escrituras en producción; cero migraciones aplicadas a producción;
-  sin `git push --force`; sin cierre ni fusión del PR.
+  sin `git push --force`; sin cierre ni fusión del PR; migración R-09 y
+  flujos de payroll F4 sin tocar.
 
 ## SHAs de trazabilidad
 
 - `main` antes: `d73a8efb44b1604f37f7b7eee5bc53a3a5298af0` (== `main` después:
-  no avanzó durante la misión).
+  no avanzó durante la misión; verificado al cierre).
 - HEAD #1814 antes: `5a13c6cda2ed8d412a7a0af931020d77878248ee`.
 - HEAD #1814 después del merge: `dce03a76cf14d2b4d7b20e5a693b324aa23e823b`.
-- HEAD final (documentación): ver commit final de la rama (docs + evidencia).
+- HEAD final de la rama: el commit documental de cierre de esta misión
+  (worklog + evidencia con resultados finales de CI; ver `git log -1`).
