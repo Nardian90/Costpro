@@ -59,7 +59,7 @@
 - **Alcance real rebaselined (7 candidatas, verificadas individualmente en vivo el 2026-12-12 — ver `docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/PRODUCTION-PREFLIGHT.md`):**
   1. `20261201120000` — vales de salida (edición de pendientes): `update_vale_salida_pending` ausente en producción.
   2. `20261201130000` — cuentas por cobrar: columnas `payment_status`/`paid_amount`, lógica 3.2B (`cob_pendiente`/ACT_CXC), `register_sale_receivable_payment`, regla VENTA v2 y **cambio de firma `create_sale_v2` /36→/37** — ausentes todas en producción.
-  3. `20261208120000` — receipts identidad normalizada: `normalize_invoice_key` e índice ausentes en producción (el exacto B1 sigue vivo). **1 conflicto de datos detectado (FAC-0009, 2 recibos) que debe resolverse antes.**
+  3. Receipts identidad normalizada — **paso productivo: correctiva `20261213120000`** (supersede §11g de `20261208120000`, que permanece intacta en el stream y NO se ejecuta literalmente en producción): `normalize_invoice_key` e índice final ausentes en producción (el exacto B1 sigue vivo). **FAC-0009 resuelto POR DISEÑO el 2026-12-13** (identidad definitiva = tienda + proveedor normalizado + factura normalizada; 0 conflictos bajo la clave final; las dos recepciones históricas intactas — decisión del propietario, misión R-07 fusionada vía PRs #1832/#1833).
   4. `20261209120000` — R-08: guard `ERR_PAYMENT_DISTRIBUTION_MISMATCH` ausente del cuerpo vivo (producción /36).
   5. `20261211130000` — R-09: guard `ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED` ausente del cuerpo vivo.
   6. `20261212130000` — R-16: funciones de normalización e índices de dedup ausentes; 0 conflictos de datos.
@@ -67,7 +67,7 @@
 - **Estado:** NINGUNA de las 7 está aplicada en producción; NINGUNA figura en el ledger (última fila = 103, D1-D4). En CostproE2E: vales/CxC/receipts aplicadas con fila de replay; R-08/R-16/R-19 con efectos vivos pero sin fila de replay; **R-09 NO aplicada de forma persistente en la aislada** (hallazgo del preflight: desincronización a corregir dentro de F5 antes de re-certificar).
 - **Dependencia estructural:** **CxC (`20261201130000`) es dependencia previa de R-08 y R-09** (la re-emisión /37 sobre una producción /36 crearía un overload — caso documentado). Orden cronológico del stream satisface todas las dependencias: vales → CxC → receipts → R-08 → R-09 → R-16 → R-19.
 - **La firma `/37` y ambos guards R-08/R-09 se conservan como objetivo de la cadena de ventas** (estado final del stream: última re-emisión = R-09).
-- **Riesgo:** alto (aplicación productiva contable) → exige autorización expresa del propietario, resolución previa del conflicto FAC-0009, POST-checks de datos (conteos fin_entries/fin_movements, backfill de 1.072 transacciones) y E2E re-certificada post-estado.
+- **Riesgo:** alto (aplicación productiva contable) → exige autorización expresa del propietario, respaldo verificable, POST-checks de datos (conteos fin_entries/fin_movements, backfill de 1.072 transacciones) y E2E re-certificada post-estado. La «resolución previa del conflicto FAC-0009» de la redacción original quedó resuelta por diseño el 2026-12-13 (identidad con proveedor) — ya no es precondición.
 - **Plan ejecutable listo (fase 4 de la misión de rebaseline):** tandas A (capa de datos aditiva: vales/receipts/R-16/R-19), B (CxC aislada), C (R-08 → R-09), con PRE/POST por migración, rollback por cambio y evidencia §11g — ver PRODUCTION-PREFLIGHT.md §7. **No ejecutado; pendiente de autorización.**
 - **Criterio de cierre:** ledger al día (7 filas nuevas); firma /37 + ambos guards vivos en producción; surface re-certificado; E2E re-sincronizada y re-certificada; R-07/R-08/R-09/R-16/R-19 → VERIFIED.
 - **Dependencias:** F4 ✓ completada (la certificación E2E post-aplicación confía en el pipeline).
@@ -170,7 +170,7 @@
 
 | Riesgo | Estado | Nota |
 |---|---|---|
-| R-07 (PUR-002, dedup de factura) | **SOLVED** | VERIFIED pendiente de la aplicación gobernada §11g de `20261208120000` (receipts identidad normalizada, F5) |
+| R-07 (PUR-002, dedup de factura) | **SOLVED** | VERIFIED pendiente de la aplicación gobernada §11g de la **correctiva `20261213120000`** (paso A2 de F5; supersede de la histórica `20261208120000`, que NO se ejecuta literalmente en producción — actualizado 2026-12-13) |
 | R-08 (POS-002, reconciliación de distribuciones de pago) | **SOLVED** | VERIFIED pendiente de la aplicación gobernada §11g (`20261209120000`; requiere CxC `20261201130000` primero; en producción vive la firma /36) |
 | R-09 (POS-003, referencia de transferencia) | **SOLVED** | VERIFIED pendiente de la aplicación gobernada §11g (`20261211130000`; junto a CxC y R-08) |
 | R-16 (PRO-002, dedup de clientes) | **SOLVED** | VERIFIED pendiente de la aplicación gobernada §11g (`20261212130000`) |
@@ -199,4 +199,4 @@ OLA 5:  F12 ∥ F14 (rápidas) → F13 → F15 → F16   (mantenibilidad; F16 co
 
 La secuencia admite ajuste si el preflight o la aplicación de F5 descubren una dependencia distinta; cualquier cambio se documenta con justificación concreta (p. ej., el hallazgo §4 del preflight F5 añade la re-sincronización de la aislada como paso obligatorio dentro de F5).
 
-**Próxima misión recomendada: ARCH-FIN-F5 — aplicación gobernada §11g de las 7 migraciones candidatas** (preflight READ-ONLY completado con evidencia en `docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/`; plan ejecutable listo en PRODUCTION-PREFLIGHT.md §7; requiere autorización expresa del propietario, resolución previa del conflicto FAC-0009 y respaldo). F4 está cerrada; OLA 1 completa y verificada.
+**Próxima misión recomendada: ARCH-FIN-F5 — aplicación gobernada §11g de las 7 migraciones candidatas** (paso receipts = correctiva `20261213120000`; preflight READ-ONLY completado con evidencia en `docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/`; plan ejecutable listo en PRODUCTION-PREFLIGHT.md §7; requiere autorización expresa del propietario y respaldo — FAC-0009 resuelto por diseño el 2026-12-13). F4 está cerrada; OLA 1 completa y verificada.
