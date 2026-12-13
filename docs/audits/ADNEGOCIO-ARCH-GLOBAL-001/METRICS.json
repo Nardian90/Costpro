@@ -278,7 +278,7 @@
       "higiene_e2e": "net delta = 0",
       "manifiesto_replay": "264 --check MATCH"
     },
-    "riesgos": "R-07 → IN_REVIEW (registro v2.12 MD+JSON mismo commit); SOLVED al fusionar el PR; VERIFIED tras la aplicación §11g de la correctiva (paso A2 del plan F5 actualizado)",
+    "riesgos": "R-07 → SOLVED con la fusión del PR #1832 (merge commit b3c43392a, 2026-12-13; registro v2.13 MD+JSON mismo commit); NO VERIFIED — la aplicación §11g de la correctiva queda pendiente del canal gobernado (paso A2 del plan F5; FAC-0009 resuelto por diseño, sin resolución de datos previa)",
     "nota_f5": "docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/PRODUCTION-PREFLIGHT.md actualizado: paso A2 = correctiva 20261213120000; conflicto FAC-0009 resuelto por diseño; mecanismo de supersede §11g documentado (fila del ledger con nota; ledger-sync-check sin sonda para 20261208120000)"
   }
 }
