@@ -91,6 +91,7 @@ const DECLARED = {
   cuerpo: [
     { fn: 'fin_compute_metrics', razon: 'E2E = stream (CxC 20261201130000); producción pendiente §11g — ARCH-FIN-F5.' },
     { fn: 'update_payment_status', razon: 'E2E = stream (CxC 20261201130000); producción pendiente §11g — ARCH-FIN-F5.' },
+    { fn: 'register_reception', razon: 'E2E = stream correctivo R-07 (20261213120000, precheck de factura consciente del proveedor); producción vive el cuerpo PILOT-010 pendiente §11g — ARCH-FIN-F5.' },
   ],
   // Funciones SOLO en E2E: helpers del aislado + stream-ahead §11g + firma /37.
   soloE2E: [
@@ -101,6 +102,10 @@ const DECLARED = {
     { fn: 'e2e_probe5', razon: 'sonda CP-INFRA-011 del entorno aislado.' },
     { fn: 'e2e_probe_looponly', razon: 'sonda CP-INFRA-011 del entorno aislado.' },
     { fn: 'normalize_invoice_key', razon: 'E2E = stream (receipts 20261208120000); producción pendiente §11g — ARCH-FIN-F5.' },
+    { fn: 'normalize_supplier_key', razon: 'E2E = stream correctivo R-07 (20261213120000); producción pendiente §11g — ARCH-FIN-F5.' },
+    { fn: 'normalize_customer_ci', razon: 'E2E = stream (R-16 20261212130000, aplicada por su validación aislada sin fila de replay — hallazgo §4 del preflight F5); producción pendiente §11g — ARCH-FIN-F5.' },
+    { fn: 'normalize_customer_name', razon: 'E2E = stream (R-16 20261212130000, aplicada por su validación aislada sin fila de replay — hallazgo §4 del preflight F5); producción pendiente §11g — ARCH-FIN-F5.' },
+    { fn: 'catalog_guard_clerk_price_lock', razon: 'E2E = stream (R-19 20261212200000, aplicada por su validación aislada sin fila de replay — hallazgo §4 del preflight F5); producción pendiente §11g — ARCH-FIN-F5.' },
     { fn: 'register_sale_receivable_payment', razon: 'E2E = stream (CxC 20261201130000); producción pendiente §11g — ARCH-FIN-F5.' },
     { fn: 'update_vale_salida_pending', razon: 'E2E = stream (vales 20261201120000); producción pendiente §11g — ARCH-FIN-F5.' },
   ],
