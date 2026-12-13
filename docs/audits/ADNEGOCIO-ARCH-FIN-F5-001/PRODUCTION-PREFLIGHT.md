@@ -31,7 +31,7 @@
 | 6 | `20261212130000` R-16 dedup de clientes | `20261212130000_cp_pro002_customer_dedup_identity.sql` | `61375b827a09e271…` | 7,6 KB |
 | 7 | `20261212200000` R-19 bloqueo de precios clerk | `20261212200000_cp_r19_clerk_price_lock.sql` | `09bbea8ebb2622a7…` | 6,8 KB |
 
-Las 7 están presentes en `main` (fusionadas vía PR #1821/#1814/#1818/#1824/#1828 y las preexistentes del stream). Los SHA-256 coinciden con los registrados en el replay de la BD aislada para las 3 primeras (ver §3).
+Las 7 están presentes en `main` (fusionadas vía PR #1771 —vales+CxC, ADN-OPS-SALES-IMPROVEMENTS-001—, PR #1807 —receipts, cierre R-07— y PR #1814/#1818/#1824/#1828 —R-08/R-09/R-16/R-19—; F4, PR #1821, no añadió archivos de migración al stream: su alcance fue la re-aplicación de cuerpos a la BD aislada). Los SHA-256 coinciden con los registrados en el replay de la BD aislada para las 3 primeras (ver §3).
 
 ---
 

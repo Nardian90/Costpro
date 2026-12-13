@@ -97,6 +97,40 @@ solo si el propietario decide revertir CxC completa).
   R-16/R-19 no reabiertos; RISK-REGISTER no modificado; commits directos a main: ninguno; checkout
   de otra misión: no tocado; suite 252/252 no repetida (sin razón técnica).
 
+## Fase 6 — Revisión de calidad y re-verificación en vivo (2026-12-13, ronda 2)
+
+Ronda de revisión pedida por el propietario mientras el CI espera la ventana horaria:
+
+- **Re-verificación READ-ONLY en vivo (ronda 2):** todos los marcadores del preflight siguen
+  intactos — ledger producción 99 filas/max 103, **0/7 candidatas con fila**, `create_sale_v2`
+  producción /36 sin guards, 6 funciones clave ausentes, conflicto receipts 1 grupo (FAC-0009),
+  triggers R-19 0; E2E ledger 8/58, replay 276/271, **4 sin fila** (R-08/R-09/R-16/R-19),
+  `create_sale_v2` E2E /37 + R-08 sí + R-09 no, centinela true. Cero DDL/DML (solo SELECT).
+- **Reconciliación main ↔ evidence:** 7/7 archivos de migración presentes en `main` con SHA-256
+  idéntico al registrado en `evidence/f5-preflight-20261212.json`; última fila de replay E2E =
+  posición 259 (D1-D4), como documenta el dossier §4.
+- **Corrección documental (este commit):** el dossier §1 atribuía la fusión de receipts al
+  PR #1821 (F4); la atribución exacta es **#1771** (vales+CxC, ADN-OPS), **#1807** (receipts,
+  R-07) y #1814/#1818/#1824/#1828 (R-08/R-09/R-16/R-19); F4 no añadió archivos de migración
+  al stream. Verificado con `git log --diff-filter=A` + API de PRs por commit. La distinción
+  fusionadas/aplicadas del dossier era correcta; solo la cita de PRs se precisó.
+- **Fallo de CI diagnosticado como PREEXISTENTE y horario (no del PR):** los dos jobs fallidos
+  (Unit & Integration Tests; TypeCheck+Lint+Unit+Build) fallan por **un único test de 8062**:
+  `operation_date válida (hoy)` en `src/__tests__/api/transfers-gateway-routes.test.ts`
+  (PILOT-009, en main desde antes de este PR — **no está en el diff**). Mecanismo: el test
+  calcula «hoy» con el reloj UTC del runner (`new Date().toISOString()` → 2026-12-13) y la
+  ruta valida con `todayBusinessDay()` = hoy en **America/Havana** (2026-12-12 a las 02:3x
+  UTC) → la fecha se rechaza como futura (422 ERR_FUTURE_OPERATION_DATE) cuando el test
+  espera 200. Ventana de fallo: 00:00–05:00 UTC diarias (mientras la fecha UTC va adelantada
+  a la de La Habana). tsc y eslint pasan; Security Audit, Vercel Preview y E2E Aislado SUCCESS.
+  **Procedimiento acordado con el propietario:** tras las 05:00 UTC re-ejecutar SOLO los jobs
+  fallidos sobre el SHA definitivo; sin cambios de código funcional ni ampliación del alcance
+  del PR para «arreglarlo».
+- **Revisión integral del diff (ronda 2):** 6 archivos, solo `docs/` + `worklog/`; 0 archivos de
+  código/migraciones/permisos; escaneo estricto de valores reales de secretos (tokens completos,
+  contraseñas) = **0 coincidencias** (las 2 alertas del escaneo literal son el propio texto del
+  worklog que nombra los patrones escaneados).
+
 ## Fusión autorizada (§5 del encargo — fase de cierre de esta misión)
 
 - Rama `docs/arch-roadmap-f5-rebaseline-20261212`; PR creado por API contra `main`.
