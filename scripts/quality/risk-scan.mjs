@@ -64,21 +64,36 @@ function checkConsistency(reg) {
 // ---------------------------------------------------------------- sondas (solo lectura)
 const probes = {
   "R-07": () => {
-    // SOLVED 2026-12-08 (identidad canónica de factura). Regresión = la
-    // migración con la identidad normalizada desaparece de main o la clave
-    // deja de ser IMMUTABLE (índice funcional roto).
+    // IN_REVIEW 2026-12-13 (ADNEGOCIO-R07-SUPPLIER-INVOICE-IDENTITY-
+    // CORRECTION-001): identidad de factura = TIENDA + PROVEEDOR + NÚMERO
+    // NORMALIZADO (decisión del propietario). La correctiva
+    // 20261213120000 sustituye a las unicidades sin proveedor (B1 exacta
+    // y R-07 20261208120000, supersede productiva documentada) y hace el
+    // precheck de register_reception consciente del proveedor.
+    // Regresión = la migración correctiva desaparece de main, la identidad
+    // pierde al proveedor, o las claves dejan de ser IMMUTABLE.
     const dir = path.join(REPO, "supabase/migrations");
-    let identity = false, immutable = false;
+    let corrective = false, supplierIdentity = false, immutable = false, precheck = false;
     try {
       for (const f of readdirSync(dir)) {
         if (!f.endsWith(".sql")) continue;
         const c = read(path.join(dir, f));
         if (!c) continue;
-        if (/idx_receipts_store_invoice_normalized/.test(c) && /normalize_invoice_key/.test(c)) identity = true;
+        if (/20261213120000_receipts_supplier_invoice_identity_correction\.sql/.test(f)) {
+          corrective = true;
+          // La unicidad FINAL incluye al proveedor en la MISMA migración
+          // correctiva (la histórica 20261208120000 se conserva por
+          // integridad del replay pero está superseded en producción).
+          if (/idx_receipts_store_supplier_invoice_normalized/.test(c)
+              && /public\.normalize_supplier_key\(supplier\)/.test(c)
+              && /public\.normalize_invoice_key\(reference_doc\)/.test(c)) supplierIdentity = true;
+          // Precheck amigable consciente del proveedor (ERR_INVOICE_DUPLICATE).
+          if (/normalize_supplier_key\(p_supplier\)/.test(c)) precheck = true;
+        }
         if (/CREATE\s+OR\s+REPLACE\s+FUNCTION\s+(public\.)?normalize_invoice_key[\s\S]{0,200}IMMUTABLE/i.test(c)) immutable = true;
       }
     } catch { /* ignore */ }
-    return { open: !(identity && immutable), note: `identidad canónica de factura: índice normalizado=${identity}; función IMMUTABLE=${immutable} (ambas true = riesgo cerrado)` };
+    return { open: !(corrective && supplierIdentity && immutable && precheck), note: `identidad de factura tienda+proveedor+factura (decisión 2026-12-13): migración correctiva=${corrective}; unicidad con proveedor=${supplierIdentity}; función IMMUTABLE=${immutable}; precheck proveedor=${precheck} (todas true = riesgo cerrado)` };
   },
   "R-08": () => {
     // IN_REVIEW 2026-12-09 (reconciliación POS-002 en create_sale_v2 §13.8).
