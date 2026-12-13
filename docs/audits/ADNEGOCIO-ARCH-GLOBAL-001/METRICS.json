@@ -121,7 +121,8 @@
     "migraciones_pendientes_aplicacion_productiva": {
       "valor": 5,
       "detalle": "Migraciones del stream incluidas en replay E2E pero NO en ledger §11g de producción: 20261128153100 (fin f2 rpc management gate), 20261128153400 (fin f5 reversal fixes), 20261201120000 (vales salida editar), 20261201130000 (cuentas por cobrar), 20261208120000 (receipts invoice normalized identity). NOTA: 20261128153100/153400 podrían estar cubiertas por la fila 85 del ledger (lote 20261128153000..153600) — el cuerpo vivo de prod difiere del stream en esas funciones, lo que indica que NO quedaron aplicadas efectivamente; requiere verificación por misión dedicada",
-      "nota": "El resto del stream (577 archivos) fue aplicado históricamente antes de la gobernanza §11g o está excluido del replay por diseño (671-256=415 archivos absorbidos por baseline/exclusiones documentadas)"
+      "nota": "El resto del stream (577 archivos) fue aplicado históricamente antes de la gobernanza §11g o está excluido del replay por diseño (671-256=415 archivos absorbidos por baseline/exclusiones documentadas)",
+      "lectura_actualizada_2026_12_12": "CORRECCIÓN (misión ADNEGOCIO-ARCH-ROADMAP-F5-REBASELINE-001): el valor 5 y este detalle son la lectura histórica del 2026-12-09 (fuente: drift-prod-e2e-funciones.json + drift-causa-raiz.json) y se conservan como línea base. F4 (docs/audits/ADNEGOCIO-ARCH-E2E-F4-001/MIGRATION-RECONCILIATION.md) refutó la lectura: 20261128153100 y 20261128153400 están APLICADAS en producción y cubiertas por la fila 85 del ledger (7/7 SHA verificados, efectos verificados en vivo 2026-12-12) → 3 pendientes reales en ese momento. Tras las fusiones posteriores de R-08/R-09/R-16/R-19 el conjunto de candidatas §11g asciende a 7 — ver bloque 'estado_post_f4_cierres' (clave de este archivo) y docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/PRODUCTION-PREFLIGHT.md."
     },
     "dependencias_arquitectonicas_criticas": {
       "lista": [
@@ -194,5 +195,60 @@
     "Cobertura BOLA de las 326 rutas una a una (bola-contract-test muestrea 5; la cobertura exhaustiva es trabajo de misión dedicada)",
     "Causa raíz operativa exacta del H-04 (por qué el cuerpo vivo E2E de la familia payroll no corresponde a la migración registrada como aplicada el 2026-11-14 — los logs del apilador de entonces ya no existen)",
     "Vercel: estado de deploy registrado como información (commit e11b5257e re-disparó deploy; build CI PASS del mismo SHA) — fuera de criterio de bloqueo según encargo §8"
-  ]
+  ],
+  "estado_post_f4_cierres": {
+    "mision": "ADNEGOCIO-ARCH-ROADMAP-F5-REBASELINE-001",
+    "fecha": "2026-12-12",
+    "fuente": "Preflight READ-ONLY en vivo (Management API, SELECT exclusivamente) contra producción wthkddeleylijmonclxg y CostproE2E lguovmvrozxgssupkwpf; expediente docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/PRODUCTION-PREFLIGHT.md con evidencia evidence/f5-preflight-20261212.json; GitHub API (main 98f745aa, PRs fusionados)",
+    "nota_metodologica": "Este bloque NO re-mide los indicadores de la auditoría del 2026-12-09: aquellas cifras siguen siendo la línea base histórica con su fecha y fuente originales. Solo se registran estados nuevos, verificados en vivo y fechados.",
+    "fidelidad_e2e_h04": {
+      "estado": "CERRADO por ADNEGOCIO-ARCH-E2E-F4-001 (PR #1821 MERGED 2026-12-11, merge commit d73a8efb4)",
+      "evidencia_fecha": "2026-12-12",
+      "cuerpos_identicos_prod_e2e": 674,
+      "divergencias_declaradas": 12,
+      "drift_no_declarado": 0,
+      "gate_fidelidad_full": "7/7 PASS",
+      "gate_fidelidad_ci": "3/3 PASS",
+      "verificador_nomina": "36/36 PASS (antes 16/36)",
+      "suite_e2e_final": "252/252 PASS (0 failed/flaky/skipped)",
+      "guardrail_higiene": "net delta = 0",
+      "nota_posterior": "La certificación «cero drift no declarado» quedó desfasada tras las aplicaciones de validación R-08/R-16/R-19 en la aislada sin registro de replay (hallazgo §4 del preflight F5: create_sale_v2 vivo en E2E = post-R-08 SIN §13.8b de R-09; 4 migraciones recientes sin fila en e2e_infra.e2e_migrations_replay_state). F5 re-sincroniza y re-certifica."
+    },
+    "riesgos_cerrados_despues_de_f4": {
+      "fuente": "RISK-REGISTER.md v2.11 / risk-register.json (2026-12-12) — no modificados por la misión de rebaseline",
+      "R_08": "SOLVED — VERIFIED pendiente de aplicación gobernada §11g (migración 20261209120000; PR #1814, merge 689d54f5c; requiere CxC 20261201130000 primero)",
+      "R_09": "SOLVED — VERIFIED pendiente de aplicación gobernada §11g (migración 20261211130000; PR #1818, merge 600946c5)",
+      "R_16": "SOLVED — VERIFIED pendiente de aplicación gobernada §11g (migración 20261212130000; PR #1824, merge cdc32748c)",
+      "R_19": "SOLVED — VERIFIED pendiente de aplicación gobernada §11g (migración 20261212200000; PR #1828, merge 1d1aed35d)",
+      "conteo_solucionados": "5 (R-07, R-08, R-09, R-16, R-19) — todos con VERIFIED pendiente §11g"
+    },
+    "migraciones_pendientes_aplicacion_productiva_estado_2026_12_12": {
+      "valor": 7,
+      "detalle": "7 candidatas §11g verificadas individualmente en vivo (2026-12-12), ninguna aplicada en producción ni registrada en el ledger (última fila = 103, D1-D4): 20261201120000 vales, 20261201130000 CxC (firma /36→/37), 20261208120000 receipts (1 conflicto de datos FAC-0009 a resolver antes), 20261209120000 R-08, 20261211130000 R-09, 20261212130000 R-16, 20261212200000 R-19. 20261128153100/20261128153400 NO están pendientes (aplicadas, cubiertas por fila 85).",
+      "dependencia_estructural": "CxC 20261201130000 es dependencia previa de R-08/R-09 (re-emisión /37 sobre /36 crearía overload)",
+      "en_costproe2e": "vales/CxC/receipts aplicadas con fila de replay; R-08/R-16/R-19 con efectos vivos sin fila de replay; R-09 NO aplicada de forma persistente"
+    },
+    "deuda_original_vs_resuelta_vs_pendiente": {
+      "deuda_original_auditoria_2026_12_09": {
+        "hallazgos_p0_p1_p2_p3_p4": "0 / 3 / 13 / 9 / 3 (línea base histórica, fuente DIAGNOSTICO §6)",
+        "drift_base_datos": "23 funciones (línea base histórica; fuente drift-prod-e2e-funciones.json)",
+        "migraciones_pendientes_lectura_inicial": "5 (lectura histórica corregida: 3 reales + 2 ya aplicadas)",
+        "escrituras_directas_ui_tabla": "39 (línea base histórica H-05, reclasificado P1→P2 el 2026-12-10)"
+      },
+      "deuda_resuelta_posterior": {
+        "H_01_H_02_H_03_D1_D4": "REMEDIADOS, aplicados y verificados en producción (PR #1816/#1813/#1817; ledger filas 101/102/103) — 2026-12-11",
+        "H_04_fidelidad_e2e": "RESUELTO por F4 (PR #1821) — 2026-12-12, con la salvedad post-validaciones documentada arriba",
+        "riesgos_resueltos_funcionales": "R-08, R-09, R-16, R-19 SOLVED (PRs #1814/#1818/#1824/#1828 fusionados con autorización expresa) — pendiente su aplicación §11g",
+        "r_36_branch_protection": "VERIFIED (2026-12-11, PR #1820; re-protección efectiva de main)"
+      },
+      "deuda_pendiente_produccion": {
+        "migraciones_11g": "7 candidatas (ver detalle arriba) — objetivo de ARCH-FIN-F5",
+        "conflicto_de_datos_bloqueante": "1 grupo de receipts colisiona bajo clave normalizada (FAC-0009, 2 recibos) — resolver antes de la tanda de receipts",
+        "desincronizacion_e2e_stream": "create_sale_v2 en E2E sin R-09 + 4 migraciones sin fila de replay — re-sincronizar dentro de F5 antes de re-certificar",
+        "ola_3_globals": "F6 (39 escrituras directas), F7 (servicio finanzas), F8 (67 rutas service-role) — sin iniciar, empaquetados por dominio",
+        "ola_4_ola_5": "F9-F16 sin cambios de estado desde la auditoría (sin evidencia posterior que obligue a ajustar su descripción)"
+      }
+    },
+    "mediciones_no_repetidas": "Los demás indicadores de la línea base (rpc_vivas=677, politicas_rls=452, grants_escritura_anon=60, endpoints=326, etc.) NO se re-midieron: mantienen su fecha y fuente originales (auditoría 2026-12-09, repositorio @ e11b5257e + BD read-only). No se declaran porcentajes globales de avance: no existe medición comparable."
+  }
 }

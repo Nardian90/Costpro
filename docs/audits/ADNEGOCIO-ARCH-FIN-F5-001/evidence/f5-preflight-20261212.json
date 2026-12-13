@@ -1,0 +1,654 @@
+{
+ "main_files_sha256": {
+  "20261201120000": {
+   "file": "20261201120000_vales_salida_editar_revision.sql",
+   "sha256": "efe2a3c671864207cb84721888e8d5b8bea51b5742dcf6039a4fd56ae3add686"
+  },
+  "20261201130000": {
+   "file": "20261201130000_cuentas_por_cobrar_ventas.sql",
+   "sha256": "7dfa34a9d95f0a7dd19fc684240b1a2a30779a59895ab2523881f594f2addf5d"
+  },
+  "20261208120000": {
+   "file": "20261208120000_receipts_invoice_normalized_identity.sql",
+   "sha256": "c324a64a56e62d3dc2921068e5cd55f8113410d30c26f67285863ad5671234f5"
+  },
+  "20261209120000": {
+   "file": "20261209120000_cp_pos002_payment_distribution_reconciliation.sql",
+   "sha256": "4ea9c6259bf91c3c29d9f340cb8b8a5bee37eaaea8da6f67fde8fc9a26c45309"
+  },
+  "20261211130000": {
+   "file": "20261211130000_cp_pos003_component_transfer_reference.sql",
+   "sha256": "c7b59a9fb59f079aa64ba0ce4cc0c9178d0cbabe52f49ae04bb01e132b59e6d8"
+  },
+  "20261212130000": {
+   "file": "20261212130000_cp_pro002_customer_dedup_identity.sql",
+   "sha256": "61375b827a09e271663fc8e4400ed029577d7b490858318f07ca0d80d21ba5d4"
+  },
+  "20261212200000": {
+   "file": "20261212200000_cp_r19_clerk_price_lock.sql",
+   "sha256": "09bbea8ebb2622a76ad0448fb6461ed775a45172f4b06c3f302c93550b96b75c"
+  }
+ },
+ "produccion": {
+  "ledger_fila85": [
+   {
+    "id": 85,
+    "version": "CP-MASTER-001-G1",
+    "file": "supabase/migrations/20261128153000..153600 (7 archivos: cp_fin_f2_book_read_management, cp_fin_f2_rpc_management_gate, cp_fin_f3_rule_scope_guard, cp_fin_f4_ledger_append_only, cp_fin_f5_reversal_fixes, cp_infra_021_truncate_fin_payroll, cp_fin_f2_snapshots_generations_management)",
+    "applied_at": "2026-11-30 00:00:00+00",
+    "mechanism": "owner_authorized_sql_console (\u00a711g, compuerta G1)",
+    "status": "reconstructed_historical"
+   }
+  ],
+  "ledger_candidatos": {
+   "20261201120000": [],
+   "20261201130000": [],
+   "20261208120000": [],
+   "20261209120000": [],
+   "20261211130000": [],
+   "20261212130000": [],
+   "20261212200000": []
+  },
+  "ledger_tail": [
+   {
+    "id": 103,
+    "version": "20261211120000",
+    "file": "supabase/migrations/20261211120000_arch_sec_d1_d4_received",
+    "applied_at": "2026-12-11 14:28:26.18361+00",
+    "mechanism": "management_api",
+    "status": "applied"
+   },
+   {
+    "id": 102,
+    "version": "20261210120000",
+    "file": "supabase/migrations/20261210120000_archsec_f2_idempotency_",
+    "applied_at": "2026-12-10 14:22:49.560359+00",
+    "mechanism": "owner_authorized_management_api (\u00a711g, CP-INFRA-019 doble flag)",
+    "status": "applied"
+   },
+   {
+    "id": 101,
+    "version": "20261210130000",
+    "file": "supabase/migrations/20261210130000_arch_sec_f3_audit_event",
+    "applied_at": "2026-12-10 13:59:57.910802+00",
+    "mechanism": "management_api",
+    "status": "applied"
+   },
+   {
+    "id": 100,
+    "version": "20261209010200",
+    "file": "supabase/migrations/20261209010200_ptxxx_f3_create_sale_v2",
+    "applied_at": "2026-12-09 16:11:05.945184+00",
+    "mechanism": "owner_authorized_management_api (\u00a711g)",
+    "status": "applied"
+   },
+   {
+    "id": 99,
+    "version": "20261209010100",
+    "file": "supabase/migrations/20261209010100_ptxxx_f2_triggers_invar",
+    "applied_at": "2026-12-09 16:11:01.952301+00",
+    "mechanism": "owner_authorized_management_api (\u00a711g)",
+    "status": "applied"
+   },
+   {
+    "id": 98,
+    "version": "20261209010000",
+    "file": "supabase/migrations/20261209010000_ptxxx_f1_cta_adjusters.",
+    "applied_at": "2026-12-09 16:10:58.178971+00",
+    "mechanism": "owner_authorized_management_api (\u00a711g)",
+    "status": "applied"
+   },
+   {
+    "id": 97,
+    "version": "20261209000000",
+    "file": "supabase/migrations/20261209000000_pilot010_register_recep",
+    "applied_at": "2026-12-09 04:06:39.203588+00",
+    "mechanism": "CP-INFRA-019 (Management API, sesi\u00f3n agente PILOT-010)",
+    "status": "applied"
+   },
+   {
+    "id": 96,
+    "version": "20261208000100",
+    "file": "supabase/migrations/20261208000100_pilot009_update_transac",
+    "applied_at": "2026-12-08 15:55:24.854746+00",
+    "mechanism": "owner_authorized_management_api (\u00a711g)",
+    "status": "applied"
+   },
+   {
+    "id": 95,
+    "version": "20261208000000",
+    "file": "supabase/migrations/20261208000000_pilot009_grant_tax_conf",
+    "applied_at": "2026-12-08 15:55:19.024294+00",
+    "mechanism": "owner_authorized_management_api (\u00a711g)",
+    "status": "applied"
+   },
+   {
+    "id": 94,
+    "version": "20261207120100",
+    "file": "supabase/migrations/20261207120100_b8_close_direct_void_tr",
+    "applied_at": "2026-12-07 11:50:12+00",
+    "mechanism": "owner_authorized_management_api (\u00a711g)",
+    "status": "applied"
+   },
+   {
+    "id": 93,
+    "version": "20261207120000",
+    "file": "supabase/migrations/20261207120000_b8_policy_c_pos_undo_30",
+    "applied_at": "2026-12-07 11:12:09+00",
+    "mechanism": "owner_authorized_management_api (\u00a711g)",
+    "status": "applied"
+   },
+   {
+    "id": 92,
+    "version": "20261202000000",
+    "file": "supabase/migrations/20261202000000_recep_gw_sync_product_s",
+    "applied_at": "2026-12-02 20:05:05.245998+00",
+    "mechanism": "owner_authorized_management_api (\u00a711g)",
+    "status": "applied"
+   }
+  ],
+  "ledger_count": [
+   {
+    "filas": 99,
+    "max_id": 103
+   }
+  ],
+  "schema_migrations_existe": [
+   {
+    "n": 1
+   }
+  ],
+  "replay_state": {
+   "20261201120000": [
+    {
+     "__error__": 400,
+     "body": "{\"message\":\"Failed to run sql query: ERROR:  42P01: relation \\\"e2e_infra.e2e_migrations_replay_state\\\" does not exist\\nLINE 1: SELECT nombre, sha256, posicion, estado, aplicado_en FROM e2e_infra.e2e_migrations_replay_state WHERE nombre LIKE '%20261201120000%'\\n                                                                  ^\\n\"}",
+     "tag": "SELECT nombre, sha256, posicion, estado, aplicado_en FROM e2e_infra.e2e_migrations_replay_state WHERE nombre L"
+    }
+   ],
+   "20261201130000": [
+    {
+     "__error__": 400,
+     "body": "{\"message\":\"Failed to run sql query: ERROR:  42P01: relation \\\"e2e_infra.e2e_migrations_replay_state\\\" does not exist\\nLINE 1: SELECT nombre, sha256, posicion, estado, aplicado_en FROM e2e_infra.e2e_migrations_replay_state WHERE nombre LIKE '%20261201130000%'\\n                                                                  ^\\n\"}",
+     "tag": "SELECT nombre, sha256, posicion, estado, aplicado_en FROM e2e_infra.e2e_migrations_replay_state WHERE nombre L"
+    }
+   ],
+   "20261208120000": [
+    {
+     "__error__": 400,
+     "body": "{\"message\":\"Failed to run sql query: ERROR:  42P01: relation \\\"e2e_infra.e2e_migrations_replay_state\\\" does not exist\\nLINE 1: SELECT nombre, sha256, posicion, estado, aplicado_en FROM e2e_infra.e2e_migrations_replay_state WHERE nombre LIKE '%20261208120000%'\\n                                                                  ^\\n\"}",
+     "tag": "SELECT nombre, sha256, posicion, estado, aplicado_en FROM e2e_infra.e2e_migrations_replay_state WHERE nombre L"
+    }
+   ],
+   "20261209120000": [
+    {
+     "__error__": 400,
+     "body": "{\"message\":\"Failed to run sql query: ERROR:  42P01: relation \\\"e2e_infra.e2e_migrations_replay_state\\\" does not exist\\nLINE 1: SELECT nombre, sha256, posicion, estado, aplicado_en FROM e2e_infra.e2e_migrations_replay_state WHERE nombre LIKE '%20261209120000%'\\n                                                                  ^\\n\"}",
+     "tag": "SELECT nombre, sha256, posicion, estado, aplicado_en FROM e2e_infra.e2e_migrations_replay_state WHERE nombre L"
+    }
+   ],
+   "20261211130000": [
+    {
+     "__error__": 400,
+     "body": "{\"message\":\"Failed to run sql query: ERROR:  42P01: relation \\\"e2e_infra.e2e_migrations_replay_state\\\" does not exist\\nLINE 1: SELECT nombre, sha256, posicion, estado, aplicado_en FROM e2e_infra.e2e_migrations_replay_state WHERE nombre LIKE '%20261211130000%'\\n                                                                  ^\\n\"}",
+     "tag": "SELECT nombre, sha256, posicion, estado, aplicado_en FROM e2e_infra.e2e_migrations_replay_state WHERE nombre L"
+    }
+   ],
+   "20261212130000": [
+    {
+     "__error__": 400,
+     "body": "{\"message\":\"Failed to run sql query: ERROR:  42P01: relation \\\"e2e_infra.e2e_migrations_replay_state\\\" does not exist\\nLINE 1: SELECT nombre, sha256, posicion, estado, aplicado_en FROM e2e_infra.e2e_migrations_replay_state WHERE nombre LIKE '%20261212130000%'\\n                                                                  ^\\n\"}",
+     "tag": "SELECT nombre, sha256, posicion, estado, aplicado_en FROM e2e_infra.e2e_migrations_replay_state WHERE nombre L"
+    }
+   ],
+   "20261212200000": [
+    {
+     "__error__": 400,
+     "body": "{\"message\":\"Failed to run sql query: ERROR:  42P01: relation \\\"e2e_infra.e2e_migrations_replay_state\\\" does not exist\\nLINE 1: SELECT nombre, sha256, posicion, estado, aplicado_en FROM e2e_infra.e2e_migrations_replay_state WHERE nombre LIKE '%20261212200000%'\\n                                                                  ^\\n\"}",
+     "tag": "SELECT nombre, sha256, posicion, estado, aplicado_en FROM e2e_infra.e2e_migrations_replay_state WHERE nombre L"
+    }
+   ]
+  },
+  "replay_state_total": [
+   {
+    "__error__": 400,
+    "body": "{\"message\":\"Failed to run sql query: ERROR:  42P01: relation \\\"e2e_infra.e2e_migrations_replay_state\\\" does not exist\\nLINE 1: SELECT count(*) AS total, count(*) FILTER (WHERE estado='aplicada') AS aplicadas FROM e2e_infra.e2e_migrations_replay_state\\n                                                                                              ^\\n\"}",
+    "tag": "SELECT count(*) AS total, count(*) FILTER (WHERE estado='aplicada') AS aplicadas FROM e2e_infra.e2e_migrations"
+   }
+  ],
+  "funciones": {
+   "update_vale_salida_pending": {
+    "overloads": 0,
+    "sig": []
+   },
+   "normalize_invoice_key": {
+    "overloads": 0,
+    "sig": []
+   },
+   "register_sale_receivable_payment": {
+    "overloads": 0,
+    "sig": []
+   },
+   "normalize_customer_ci": {
+    "overloads": 0,
+    "sig": []
+   },
+   "normalize_customer_name": {
+    "overloads": 0,
+    "sig": []
+   },
+   "catalog_guard_clerk_price_lock": {
+    "overloads": 0,
+    "sig": []
+   },
+   "update_payment_status": {
+    "overloads": 1,
+    "sig": [
+     "update_payment_status()"
+    ]
+   },
+   "fin_compute_metrics": {
+    "overloads": 1,
+    "sig": [
+     "fin_compute_metrics(text,uuid,text,uuid)"
+    ]
+   },
+   "create_sale_v2": {
+    "overloads": 1,
+    "sig": [
+     "create_sale_v2(uuid,uuid,jsonb,text,text,numeric,jsonb,numeric,numeric,numeric,numeric,numeric,numeric,text,numeric,uuid,text,uuid,text,timestamp with time zone,uuid,text,jsonb,text,text,jsonb,numeric,numeric,numeric,numeric,text,jsonb,text,text,text,text)"
+    ]
+   }
+  },
+  "create_sale_v2_detalle": {
+   "pronargs": [
+    {
+     "pronargs": 36
+    }
+   ],
+   "tiene_p_transfer_pending": false,
+   "guard_R08_ERR_PAYMENT_DISTRIBUTION_MISMATCH": false,
+   "guard_R09_ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED": false,
+   "bloque_13_8": false
+  },
+  "markers": {
+   "fin_compute_metrics": {
+    "marker": "cob_pendiente_cup",
+    "presente": false
+   },
+   "update_payment_status": {
+    "marker": "'sale'",
+    "presente": false
+   }
+  },
+  "transactions_cols": [],
+  "fin_rule_versions_venta_v_cxc": [
+   {
+    "n": 0
+   }
+  ],
+  "indices": {
+   "idx_receipts_store_invoice_normalized": [],
+   "idx_receipts_store_reference_doc": [
+    {
+     "indexname": "idx_receipts_store_reference_doc"
+    }
+   ],
+   "idx_customers_store_ci_local": [],
+   "idx_customers_store_name_norm_active": []
+  },
+  "triggers": {
+   "trg_products_clerk_price_lock": [
+    {
+     "n": 0
+    }
+   ],
+   "trg_product_variants_clerk_price_lock": [
+    {
+     "n": 0
+    }
+   ]
+  },
+  "conflictos_receipts_normalizados": [
+   {
+    "grupos": 1
+   }
+  ],
+  "conflictos_customers_ci_normalizada": [
+   {
+    "grupos": 0
+   }
+  ],
+  "muestras_conflictos_receipts": [
+   {
+    "store": "5e6fe821-5465-48b1-b3f1-3aa3182edc38",
+    "k": "FAC-0009",
+    "filas": 2
+   }
+  ],
+  "muestras_conflictos_customers": [],
+  "volumetria": {
+   "receipts_con_refdoc": [
+    {
+     "n": 109
+    }
+   ],
+   "customers_locales_activos": [
+    {
+     "n": 1
+    }
+   ],
+   "issue_slips_pending": [
+    {
+     "n": 0
+    }
+   ],
+   "transactions_totales": [
+    {
+     "n": 1072
+    }
+   ],
+   "payment_transactions_sale": [
+    {
+     "n": 1134
+    }
+   ]
+  }
+ },
+ "e2e": {
+  "ledger_fila85": [],
+  "ledger_candidatos": {
+   "20261201120000": [],
+   "20261201130000": [],
+   "20261208120000": [],
+   "20261209120000": [],
+   "20261211130000": [],
+   "20261212130000": [],
+   "20261212200000": []
+  },
+  "ledger_tail": [
+   {
+    "id": 58,
+    "version": "20261129150000",
+    "file": "supabase/migrations/20261129150000_cp_master_fin_coverage_",
+    "applied_at": "2026-11-30 00:00:00+00",
+    "mechanism": "owner_authorized_manual_execution (\u00a711g)",
+    "status": "reconstructed_historical"
+   },
+   {
+    "id": 57,
+    "version": "CP-MASTER-001-G2-PP",
+    "file": "(operaci\u00f3n de datos \u00a711g \u2014 fin_post_document VENTA \u00d769 + V",
+    "applied_at": "2026-11-29 20:07:14.568+00",
+    "mechanism": "owner_authorized_sql_console (\u00a711g, compuerta G2-PP)",
+    "status": "reconstructed_historical"
+   },
+   {
+    "id": 56,
+    "version": "CP-MASTER-001-G2-M13",
+    "file": "(operaci\u00f3n de datos \u00a711g \u2014 fin_post_document VALE_SALIDA \u00d7",
+    "applied_at": "2026-11-29 20:01:50.988+00",
+    "mechanism": "owner_authorized_sql_console (\u00a711g, compuerta G2-M13)",
+    "status": "reconstructed_historical"
+   },
+   {
+    "id": 55,
+    "version": "CP-MASTER-001-G-QA",
+    "file": "(operaci\u00f3n de datos \u00a711g \u2014 eliminaci\u00f3n de tiendas sint\u00e9tic",
+    "applied_at": "2026-11-29 19:57:21.305+00",
+    "mechanism": "owner_authorized_sql_console (\u00a711g, compuerta G-QA)",
+    "status": "reconstructed_historical"
+   },
+   {
+    "id": 54,
+    "version": "CP-MASTER-001-G-INIT",
+    "file": "(operaci\u00f3n de datos \u00a711g \u2014 ensure_fin_initialization \u00d72, s",
+    "applied_at": "2026-11-29 19:51:29.463+00",
+    "mechanism": "owner_authorized_sql_console (\u00a711g, compuerta G-INIT)",
+    "status": "reconstructed_historical"
+   },
+   {
+    "id": 53,
+    "version": "CP-MASTER-001-G1",
+    "file": "supabase/migrations/20261128153000..153600 (7 archivos: cp",
+    "applied_at": "2026-11-30 00:00:00+00",
+    "mechanism": "owner_authorized_sql_console (\u00a711g, compuerta G1)",
+    "status": "reconstructed_historical"
+   },
+   {
+    "id": 52,
+    "version": "20261129140000",
+    "file": "supabase/migrations/20261129140000_cp_master_ensure_fin_in",
+    "applied_at": "2026-11-30 00:00:00+00",
+    "mechanism": "owner_authorized_management_api (\u00a711g)",
+    "status": "reconstructed_historical"
+   },
+   {
+    "id": 1,
+    "version": "TEST-E2E-2026-11-06",
+    "file": "(fila de prueba del sandbox \u2014 T2 D2.5)",
+    "applied_at": "2026-11-06 12:54:30.248171+00",
+    "mechanism": "owner_manual",
+    "status": "baseline"
+   }
+  ],
+  "ledger_count": [
+   {
+    "filas": 8,
+    "max_id": 58
+   }
+  ],
+  "schema_migrations_existe": [
+   {
+    "n": 0
+   }
+  ],
+  "replay_state": {
+   "20261201120000": [
+    {
+     "nombre": "20261201120000_vales_salida_editar_revision.sql",
+     "sha256": "efe2a3c671864207cb84721888e8d5b8bea51b5742dcf6039a4fd56ae3add686",
+     "posicion": 242,
+     "estado": "aplicada",
+     "aplicado_en": "2026-12-03 21:25:25.297031+00"
+    }
+   ],
+   "20261201130000": [
+    {
+     "nombre": "20261201130000_cuentas_por_cobrar_ventas.sql",
+     "sha256": "7dfa34a9d95f0a7dd19fc684240b1a2a30779a59895ab2523881f594f2addf5d",
+     "posicion": 243,
+     "estado": "aplicada",
+     "aplicado_en": "2026-12-03 21:25:30.541496+00"
+    }
+   ],
+   "20261208120000": [
+    {
+     "nombre": "20261208120000_receipts_invoice_normalized_identity.sql",
+     "sha256": "c324a64a56e62d3dc2921068e5cd55f8113410d30c26f67285863ad5671234f5",
+     "posicion": 252,
+     "estado": "aplicada",
+     "aplicado_en": "2026-12-08 15:49:18.261505+00"
+    }
+   ],
+   "20261209120000": [],
+   "20261211130000": [],
+   "20261212130000": [],
+   "20261212200000": []
+  },
+  "replay_state_total": [
+   {
+    "total": 276,
+    "aplicadas": 271
+   }
+  ],
+  "funciones": {
+   "update_vale_salida_pending": {
+    "overloads": 1,
+    "sig": [
+     "update_vale_salida_pending(uuid,jsonb,uuid,text,uuid)"
+    ]
+   },
+   "normalize_invoice_key": {
+    "overloads": 1,
+    "sig": [
+     "normalize_invoice_key(text)"
+    ]
+   },
+   "register_sale_receivable_payment": {
+    "overloads": 1,
+    "sig": [
+     "register_sale_receivable_payment(uuid,numeric,text,text,numeric,text,text,text,uuid,timestamp with time zone)"
+    ]
+   },
+   "normalize_customer_ci": {
+    "overloads": 1,
+    "sig": [
+     "normalize_customer_ci(text)"
+    ]
+   },
+   "normalize_customer_name": {
+    "overloads": 1,
+    "sig": [
+     "normalize_customer_name(text)"
+    ]
+   },
+   "catalog_guard_clerk_price_lock": {
+    "overloads": 1,
+    "sig": [
+     "catalog_guard_clerk_price_lock()"
+    ]
+   },
+   "update_payment_status": {
+    "overloads": 1,
+    "sig": [
+     "update_payment_status()"
+    ]
+   },
+   "fin_compute_metrics": {
+    "overloads": 1,
+    "sig": [
+     "fin_compute_metrics(text,uuid,text,uuid)"
+    ]
+   },
+   "create_sale_v2": {
+    "overloads": 1,
+    "sig": [
+     "create_sale_v2(uuid,uuid,jsonb,text,text,numeric,jsonb,numeric,numeric,numeric,numeric,numeric,numeric,text,numeric,uuid,text,uuid,text,timestamp with time zone,uuid,text,jsonb,text,text,jsonb,numeric,numeric,numeric,numeric,text,jsonb,text,text,text,text,boolean)"
+    ]
+   }
+  },
+  "create_sale_v2_detalle": {
+   "pronargs": [
+    {
+     "pronargs": 37
+    }
+   ],
+   "tiene_p_transfer_pending": true,
+   "guard_R08_ERR_PAYMENT_DISTRIBUTION_MISMATCH": true,
+   "guard_R09_ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED": false,
+   "bloque_13_8": true
+  },
+  "markers": {
+   "fin_compute_metrics": {
+    "marker": "cob_pendiente_cup",
+    "presente": true
+   },
+   "update_payment_status": {
+    "marker": "'sale'",
+    "presente": true
+   }
+  },
+  "transactions_cols": [
+   {
+    "column_name": "paid_amount"
+   },
+   {
+    "column_name": "payment_status"
+   }
+  ],
+  "fin_rule_versions_venta_v_cxc": [
+   {
+    "n": 2
+   }
+  ],
+  "indices": {
+   "idx_receipts_store_invoice_normalized": [
+    {
+     "indexname": "idx_receipts_store_invoice_normalized"
+    }
+   ],
+   "idx_receipts_store_reference_doc": [
+    {
+     "indexname": "idx_receipts_store_reference_doc"
+    }
+   ],
+   "idx_customers_store_ci_local": [
+    {
+     "indexname": "idx_customers_store_ci_local"
+    }
+   ],
+   "idx_customers_store_name_norm_active": [
+    {
+     "indexname": "idx_customers_store_name_norm_active"
+    }
+   ]
+  },
+  "triggers": {
+   "trg_products_clerk_price_lock": [
+    {
+     "n": 1
+    }
+   ],
+   "trg_product_variants_clerk_price_lock": [
+    {
+     "n": 1
+    }
+   ]
+  },
+  "conflictos_receipts_normalizados": [
+   {
+    "grupos": 0
+   }
+  ],
+  "conflictos_customers_ci_normalizada": [
+   {
+    "grupos": 0
+   }
+  ],
+  "muestras_conflictos_receipts": [],
+  "muestras_conflictos_customers": [],
+  "volumetria": {
+   "receipts_con_refdoc": [
+    {
+     "n": 1
+    }
+   ],
+   "customers_locales_activos": [
+    {
+     "n": 0
+    }
+   ],
+   "issue_slips_pending": [
+    {
+     "n": 3
+    }
+   ],
+   "transactions_totales": [
+    {
+     "n": 29
+    }
+   ],
+   "payment_transactions_sale": [
+    {
+     "n": 31
+    }
+   ]
+  },
+  "centinela": [
+   {
+    "centinela": true
+   }
+  ]
+ }
+}
