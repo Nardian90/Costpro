@@ -1,0 +1,86 @@
+{
+ "e2e_ledger": [
+  {
+   "filas": 8,
+   "max_id": 58
+  }
+ ],
+ "e2e_ledger_fila85": [],
+ "e2e_ledger_tail": [
+  {
+   "id": 58,
+   "version": "20261129150000",
+   "file": "supabase/migrations/20261129150000_cp_master_fin_covera",
+   "mechanism": "owner_authorized_manual_execution (\u00a711g)",
+   "status": "reconstructed_historical"
+  },
+  {
+   "id": 57,
+   "version": "CP-MASTER-001-G2-PP",
+   "file": "(operaci\u00f3n de datos \u00a711g \u2014 fin_post_document VENTA \u00d769 ",
+   "mechanism": "owner_authorized_sql_console (\u00a711g, compuerta G2-PP)",
+   "status": "reconstructed_historical"
+  },
+  {
+   "id": 56,
+   "version": "CP-MASTER-001-G2-M13",
+   "file": "(operaci\u00f3n de datos \u00a711g \u2014 fin_post_document VALE_SALID",
+   "mechanism": "owner_authorized_sql_console (\u00a711g, compuerta G2-M13)",
+   "status": "reconstructed_historical"
+  },
+  {
+   "id": 55,
+   "version": "CP-MASTER-001-G-QA",
+   "file": "(operaci\u00f3n de datos \u00a711g \u2014 eliminaci\u00f3n de tiendas sint\u00e9",
+   "mechanism": "owner_authorized_sql_console (\u00a711g, compuerta G-QA)",
+   "status": "reconstructed_historical"
+  },
+  {
+   "id": 54,
+   "version": "CP-MASTER-001-G-INIT",
+   "file": "(operaci\u00f3n de datos \u00a711g \u2014 ensure_fin_initialization \u00d72",
+   "mechanism": "owner_authorized_sql_console (\u00a711g, compuerta G-INIT)",
+   "status": "reconstructed_historical"
+  },
+  {
+   "id": 53,
+   "version": "CP-MASTER-001-G1",
+   "file": "supabase/migrations/20261128153000..153600 (7 archivos:",
+   "mechanism": "owner_authorized_sql_console (\u00a711g, compuerta G1)",
+   "status": "reconstructed_historical"
+  }
+ ],
+ "e2e_replay_no_aplicadas": [
+  {
+   "posicion": 1,
+   "nombre": "202401230001_add_get_users_for_encargado.sql",
+   "estado": "limpiada_para_baseline"
+  },
+  {
+   "posicion": 2,
+   "nombre": "202401230002_update_rls_for_encargado.sql",
+   "estado": "fallida"
+  },
+  {
+   "posicion": 2,
+   "nombre": "20240325000000_harden_audit_triggers.sql",
+   "estado": "limpiada_para_baseline"
+  },
+  {
+   "posicion": 3,
+   "nombre": "20240725_add_paginated_stock_ledger.sql",
+   "estado": "limpiada_para_baseline"
+  },
+  {
+   "posicion": 4,
+   "nombre": "20240801_create_inventory_adjustments.sql",
+   "estado": "fallida"
+  }
+ ],
+ "e2e_cs2_guards": [
+  {
+   "guard_r09": false,
+   "guard_r08": true
+  }
+ ]
+}
