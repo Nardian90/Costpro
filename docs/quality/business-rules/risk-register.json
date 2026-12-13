@@ -1,5 +1,5 @@
 {
-  "version": "2.12",
+  "version": "2.13",
   "updated": "2026-12-12",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
@@ -145,7 +145,7 @@
       "rule": "PUR-002",
       "severity": "ALTO",
       "klass": "AUTO",
-      "status": "IN_REVIEW",
+      "status": "SOLVED",
       "priority": "P2",
       "owner": "agente-diario",
       "last_action": "2026-12-13",
@@ -157,9 +157,10 @@
         "sonda R-07 verde 2026-12-08 (risk-scan.mjs)",
         "2026-12-13 decisión del propietario (ADNEGOCIO-R07-SUPPLIER-INVOICE-IDENTITY-CORRECTION-001): identidad = tienda + proveedor + factura normalizada; diagnóstico producción READ-ONLY 109 receipts (nombre 100%, código 14%, tax_id 9%; 0 conflictos bajo clave final; 0 filas sin identidad)",
         "migración correctiva 20261213120000_receipts_supplier_invoice_identity_correction.sql: normalize_supplier_key + idx_receipts_store_supplier_invoice_normalized UNIQUE (store, proveedor normalizado, factura normalizada) + re-emisión register_reception con precheck consciente del proveedor + guard ERR_SUPPLIER_INVOICE_NORMALIZED_CONFLICTS + verificación fail-closed; supersede §11g documentada de 20261208120000 (stream intacto)",
-        "test contrato migración 11/11 + suite adyacente 63/63 + manifiesto replay 264 --check MATCH + sonda R-07 actualizada a identidad con proveedor (2026-12-13)"
+        "test contrato migración 11/11 + suite adyacente 63/63 + manifiesto replay 264 --check MATCH + sonda R-07 actualizada a identidad con proveedor (2026-12-13)",
+        "PR #1832 fusionado a main (merge commit b3c43392aff4ec96342ac5f7a2019645218a9c2d, método merge con expected_head_sha bajo autorización expresa del encargo §7): CI 10/10 sobre el head final 9b98f6e62a (3 R-36 + E2E Aislado project + Vercel Preview READY) · batería aislada 31/31 · sonda R-07 verde en main · manifiesto replay 264 --check MATCH · CI del merge SHA 8/8 (2026-12-13)"
       ],
-      "note": "IN_REVIEW (2026-12-13, ADNEGOCIO-R07-SUPPLIER-INVOICE-IDENTITY-CORRECTION-001): el propietario decidió que la identidad única de una factura es TIENDA + PROVEEDOR + NÚMERO NORMALIZADO; la migración correctiva 20261213120000 sustituye a las unicidades sin proveedor (B1 y R-07 20261208120000 — la histórica se conserva en el stream; su aplicación productiva queda SUPERSEDA) mientras el PR de la corrección está abierto. SOLVED al fusionar; VERIFIED tras la aplicación §11g de la correctiva. El precheck amigable ERR_INVOICE_DUPLICATE (ahora consciente del proveedor) sigue siendo la primera línea; la identidad del proveedor es el nombre snapshot normalizado (único campo con 100% de cobertura real; sin fusiones aproximadas de nombres)."
+      "note": "SOLVED con la fusión del PR #1832 (2026-12-13, ADNEGOCIO-R07-SUPPLIER-INVOICE-IDENTITY-CORRECTION-001): identidad de factura = TIENDA + PROVEEDOR + NÚMERO NORMALIZADO implementada en dos capas (índice único idx_receipts_store_supplier_invoice_normalized + precheck ERR_INVOICE_DUPLICATE consciente del proveedor en register_reception), con migración correctiva 20261213120000 que SUPERSEDE productivamente a 20261208120000 (conservada en el stream; conflicto FAC-0009 resuelto por diseño, recepciones históricas intactas). VERIFIED tras la aplicación §11g de la correctiva en producción (paso A2 del plan F5, canal gobernado). El precheck amigable sigue siendo la primera línea; la identidad del proveedor es el nombre snapshot normalizado (única cobertura 100% real; sin fusiones aproximadas)."
     },
     {
       "id": "R-08",
