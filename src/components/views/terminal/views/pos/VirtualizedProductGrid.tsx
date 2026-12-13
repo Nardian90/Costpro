@@ -89,6 +89,11 @@ export function VirtualizedProductGrid({
                 left: 0,
                 width: "100%",
                 transform: `translateY(${virtualRow.start}px)`,
+                // ADNEGOCIO-RESPONSIVE-POS-TABLET-001: sin esta plantilla la fila
+                // colapsaba a 1 columna a todo lo ancho (data-columns era
+                // informativo, ninguna regla CSS lo consumía) y el grid
+                // virtualizado no coincidía con el convencional.
+                gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
               }}
               className={`grid gap-4 sm:gap-6 pb-6`}
               // CSS Grid con número dinámico de columnas
@@ -133,10 +138,14 @@ export function useGridColumnCount() {
   React.useEffect(() => {
     const update = () => {
       const w = window.innerWidth;
-      if (w < 640) setCount(1);      // sm
-      else if (w < 768) setCount(2); // md
-      else if (w < 1280) setCount(3);// xl
-      else setCount(4);              // 2xl+
+      // ADNEGOCIO-RESPONSIVE-POS-TABLET-001: tramos alineados con el grid
+      // convencional (grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4):
+      // 640 entra a 2 columnas y 1024 sube a 3, para que 768–1023px (tablet con
+      // sidebar) conserve tiles legibles en AMBAS rutas (normal y >60 productos).
+      if (w < 640) setCount(1);       // <sm: 1 columna
+      else if (w < 1024) setCount(2); // sm–lg (640–1023): 2 columnas
+      else if (w < 1280) setCount(3); // lg–xl (1024–1279): 3 columnas
+      else setCount(4);               // ≥xl (1280+): 4 columnas
     };
     update();
     window.addEventListener("resize", update);
