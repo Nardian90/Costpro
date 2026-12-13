@@ -108,8 +108,30 @@ Verificaciones de coherencia exigidas (todas OK tras la corrección):
 ## SHAs de trazabilidad
 
 - Base (`origin/main` al crear la rama): `1d0cdcdc91b182a719387970f39f1e3182d49b1d`.
-- Head de la rama documental: el commit de cierre que contiene este worklog (ver
-  `git log -1`; registrado exacto en el cuerpo del PR).
-- PR documental creado contra `main`; **NO se fusiona sin autorización expresa del
-  propietario** (el encargo lo prohíbe expresamente). CI/Vercel se verifican sobre el head
-  final y quedan reportados en el PR.
+- Commit documental (todos los cambios del expediente, incluida la primera versión de este
+  worklog): `52df446bef2d9d4e1b37b1540363cf058d08e97e`.
+- Head final de la rama: el commit de cierre que contiene esta actualización del worklog
+  (ver `git log -1`; registrado exacto en el PR #1836).
+- PR documental **#1836** creado contra `main`; **NO se fusiona sin autorización expresa
+  del propietario** (el encargo lo prohíbe expresamente).
+
+## Cierre — resultado de verificaciones del PR #1836 (sobre el head documental `52df446be`)
+
+- **CI 5/5 SUCCESS**: TypeCheck + Lint + Unit Tests + Build (obligatorio R-36) · Security
+  Audit (obligatorio R-36) · Unit & Integration Tests (obligatorio R-36) · E2E Aislado
+  (project) · Vercel Preview Comments. **Vercel: success** («Deployment has completed»,
+  estado combinado del SHA = success). PR `open`, `mergeable=true`, estado `clean`, base sin
+  avance (`1d0cdcdc9`).
+- **Incidente y corrección:** la primera corrida del job «TypeCheck + Lint + Unit Tests +
+  Build» falló en el paso «Business Rules gate (CP-BRA-001) — declaración del PR» porque el
+  cuerpo del PR inicial no incluía la sección «Reglas de negocio afectadas (CP-BRA-001)» de
+  la plantilla (`.github/pull_request_template.md`). Causa reproducida localmente con el
+  propio gate (sin dominios críticos en el diff; faltaba la sección). Corrección: cuerpo del
+  PR reescrito conforme a la plantilla (Resumen/Testing/Reglas/Checklist) con declaración
+  «NINGUNA» justificada (misión documental; PUR-002 ya certificada por el PR #1832).
+  Verificación local del gate: **PASS**. Re-ejecución del job fallido vía API de Actions:
+  **SUCCESS**. Cero cambios de código o documentos para superarlo: solo el cuerpo del PR.
+- Escaneo de secretos del diff: 0 coincidencias (re-verificado tras el commit final).
+- La misión termina con el PR ABIERTO esperando la decisión del propietario; sin fusión,
+  sin escrituras productivas, sin E2E residual pendiente (el E2E Aislado del workflow corrió
+  sobre la BD aislada, SUCCESS).
