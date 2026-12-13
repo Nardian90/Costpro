@@ -1,6 +1,8 @@
-# ROADMAP — Hoja de ruta post-auditoría ADNEGOCIO-ARCH-GLOBAL-001 (2026-12-09)
+# ROADMAP — Hoja de ruta post-auditoría ADNEGOCIO-ARCH-GLOBAL-001 (2026-12-09 · actualizado 2026-12-12)
 
-> Misiones pequeñas, ordenadas por prioridad (seguridad → integridad financiera → aislamiento → gateways → consistencia → mantenibilidad). **Ninguna se implementa en esta auditoría.** Agrupadas por dependencias reales. Cada misión es independiente salvo dependencia explícita.
+> Misiones pequeñas, ordenadas por prioridad (seguridad → integridad financiera → aislamiento → gateways → consistencia → mantenibilidad). **Ninguna se implementa en la auditoría original.** Agrupadas por dependencias reales. Cada misión es independiente salvo dependencia explícita.
+>
+> **Actualización 2026-12-12 (ADNEGOCIO-ARCH-ROADMAP-F5-REBASELINE-001):** OLA 1 verificada y aplicada; F4 cerrada con certificación completa; riesgos R-08/R-09/R-16/R-19 SOLVED (VERIFIED pendiente §11g); F5 rebaselined sobre 7 migraciones candidatas con preflight de producción completado. Ver `docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/PRODUCTION-PREFLIGHT.md`.
 
 ## OLAS DE EJECUCIÓN
 
@@ -42,26 +44,37 @@
 
 ### ── OLA 2 — FIDELIDAD DEL SISTEMA DE CERTIFICACIÓN (antes de la próxima misión funcional) ──
 
-#### ARCH-E2E-F4 — Restablecer la fidelidad de la BD aislada (H-04) + reconciliación de la fila 85 del ledger
-- **Problema:** E2E difiere de producción en 9 funciones de autorización (familia payroll: has_store_access_as vs can_manage_payroll_as) pese a registro de replay "aplicada" con sha correcto; además la fila 85 del ledger (lote fin f2 20261128153000..153600) no dejó los cuerpos vivos correspondientes.
-- **Evidencia:** H-04 + DATABASE-SECURITY §4.1 (drift-prod-e2e-funciones.json, drift-causa-raiz.json, diff create_payroll).
-- **Archivos:** scripts/e2e/* (apilador/verificador), manifiesto; potencialmente 0 migraciones (re-aplicación controlada de las existentes).
-- **Riesgo:** bajo para producción (solo BD aislada); medio para la confianza del pipeline (es el hallazgo que motiva la misión).
-- **Tests obligatorios:** verificador nuevo `verify-e2e-fidelity.mjs` — comparación hash de cuerpos vivos prod↔E2E (o E2E↔stream) como GATE; re-aplicación de 20261114180000/20261116140000/20261105130000 a E2E; corrida E2E completa post-fidelidad.
-- **Criterio de aceptación:** 0 funciones con drift no declarado entre E2E y producción (o E2E y stream); gate de fidelidad en CI; corrida E2E 148+ PASS.
-- **Dependencias:** ninguna; **bloquea la confianza de todas las misiones siguientes** → ejecutar antes de OLA 3+.
-- **Nota:** la causa operativa exacta (apilador del 14-nov) es irreconstruible; la misión corrige el estado y añade el guard, no la historia.
+#### ARCH-E2E-F4 — Restablecer la fidelidad de la BD aislada (H-04) — ✅ EJECUTADA, FUSIONADA Y CERTIFICADA (ADNEGOCIO-ARCH-E2E-F4-001, PR #1821 MERGED 2026-12-11 `d73a8efb4`)
+- **Problema original:** E2E difiere de producción en 9 funciones de autorización (familia payroll: has_store_access_as vs can_manage_payroll_as) pese a registro de replay "aplicada" con sha correcto; además la fila 85 del ledger (lote fin f2 20261128153000..153600) no dejó los cuerpos vivos correspondientes.
+- **Resolución certificada (evidencia en el expediente):**
+  - Reconciliación de la fila 85: registro fiel de una aplicación efectiva — 7/7 SHA == repo y efectos verificados en vivo en producción (gates de gestión 6/6, `fin_rule_scope_guard`, triggers de inmutabilidad, `amount_cup`, `fin_active_generation`, frenos TRUNCATE). Cero operación productiva pendiente por la fila 85.
+  - Fidelidad restaurada en la aislada: **674 cuerpos idénticos + 12 divergencias declaradas** (2 cuerpos §11g stream-ahead `fin_compute_metrics`/`update_payment_status`; firma `create_sale_v2` /36↔/37; 3 funciones solo-E2E §11g; 5 helpers `e2e_*`; 1 solo-prod) — **cero drift no declarado** según el contrato de F4.
+  - Gate de fidelidad nuevo `scripts/e2e/verify-e2e-fidelity.mjs` (FULL **7/7** con Management API; CI **3/3** con los 4 secrets del entorno) + spec `e2e/payroll-fidelity.spec.ts` en el fumador del workflow + verificador de nómina **36/36** (antes 16/36).
+  - Suite E2E final sobre el HEAD definitivo: **252/252 PASS** (0 failed/flaky/skipped) · guardrail de higiene **net delta = 0**.
+- **Cierre de H-04:** el P1 restante de la auditoría queda cerrado. Nota: la certificación «cero drift no declarado» quedó desfasada tras las aplicaciones de validación R-08/R-16/R-19 en la aislada sin registro de replay (hallazgo del preflight F5 §4); F5 re-sincroniza y re-certifica.
+- **Nota histórica:** la causa operativa exacta (apilador del 14-nov) es irreconstruible; F4 corrigió el estado y añadió el guard.
 
-#### ARCH-FIN-F5 — Reconciliación §11g de las 5 migraciones pendientes (fin f2/f5, vales, receipts, CxC)
-- **Problema:** 5 migraciones del stream no aplicadas a producción (10 funciones contables de cuerpo + 3 solo-E2E en drift); la más grande (CxC 20261201130000, 133 KB) cambia la firma de create_sale_v2 a /37.
-- **Evidencia:** H-13 (METRICS.json migraciones_pendientes; drift-causa-raiz.json; nota de que la fila 85 del ledger puede haber registrado intención sin efecto).
-- **Riesgo:** alto (aplicación productiva contable) → exige autorización expresa del propietario, POST-checks de datos (conteos fin_entries/fin_movements), y E2E re-certificada post-estado.
-- **Migraciones:** las 5 existentes (sin cambios; orden cronológico; CxC la última por la firma /37).
-- **Tests:** POST 9/9 marcas de verificación de datos + retiro de entradas allowlist (patrón PTXXX-001) + re-export surface + E2E completa.
-- **Criterio:** ledger al día; surface re-certificado; 0 drift no declarado prod↔stream.
-- **Dependencias:** **después de F4** (para confiar en la certificación E2E del estado post-aplicación).
+#### ARCH-FIN-F5 — Reconciliación §11g de las 7 migraciones candidatas — PREFLIGHT COMPLETADO (2026-12-12); APLICACIÓN PRODUCTIVA PENDIENTE DE AUTORIZACIÓN GOBERNADA §11g — REBASLINED (ADNEGOCIO-ARCH-FIN-F5-001)
+- **Problema:** migraciones del stream fusionadas a `main` pero NO aplicadas a producción ni registradas en el ledger §11g. **Lectura original (2026-12-09): «5 pendientes» — REFUTADA por F4:** `20261128153100` (fin f2) y `20261128153400` (fin f5) están APLICADAS en producción y cubiertas por la fila 85 del ledger (7/7 SHA verificados, efectos verificados en vivo) — no requieren operación productiva.
+- **Alcance real rebaselined (7 candidatas, verificadas individualmente en vivo el 2026-12-12 — ver `docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/PRODUCTION-PREFLIGHT.md`):**
+  1. `20261201120000` — vales de salida (edición de pendientes): `update_vale_salida_pending` ausente en producción.
+  2. `20261201130000` — cuentas por cobrar: columnas `payment_status`/`paid_amount`, lógica 3.2B (`cob_pendiente`/ACT_CXC), `register_sale_receivable_payment`, regla VENTA v2 y **cambio de firma `create_sale_v2` /36→/37** — ausentes todas en producción.
+  3. `20261208120000` — receipts identidad normalizada: `normalize_invoice_key` e índice ausentes en producción (el exacto B1 sigue vivo). **1 conflicto de datos detectado (FAC-0009, 2 recibos) que debe resolverse antes.**
+  4. `20261209120000` — R-08: guard `ERR_PAYMENT_DISTRIBUTION_MISMATCH` ausente del cuerpo vivo (producción /36).
+  5. `20261211130000` — R-09: guard `ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED` ausente del cuerpo vivo.
+  6. `20261212130000` — R-16: funciones de normalización e índices de dedup ausentes; 0 conflictos de datos.
+  7. `20261212200000` — R-19: trigger `catalog_guard_clerk_price_lock` y guards de precio ausentes.
+- **Estado:** NINGUNA de las 7 está aplicada en producción; NINGUNA figura en el ledger (última fila = 103, D1-D4). En CostproE2E: vales/CxC/receipts aplicadas con fila de replay; R-08/R-16/R-19 con efectos vivos pero sin fila de replay; **R-09 NO aplicada de forma persistente en la aislada** (hallazgo del preflight: desincronización a corregir dentro de F5 antes de re-certificar).
+- **Dependencia estructural:** **CxC (`20261201130000`) es dependencia previa de R-08 y R-09** (la re-emisión /37 sobre una producción /36 crearía un overload — caso documentado). Orden cronológico del stream satisface todas las dependencias: vales → CxC → receipts → R-08 → R-09 → R-16 → R-19.
+- **La firma `/37` y ambos guards R-08/R-09 se conservan como objetivo de la cadena de ventas** (estado final del stream: última re-emisión = R-09).
+- **Riesgo:** alto (aplicación productiva contable) → exige autorización expresa del propietario, resolución previa del conflicto FAC-0009, POST-checks de datos (conteos fin_entries/fin_movements, backfill de 1.072 transacciones) y E2E re-certificada post-estado.
+- **Plan ejecutable listo (fase 4 de la misión de rebaseline):** tandas A (capa de datos aditiva: vales/receipts/R-16/R-19), B (CxC aislada), C (R-08 → R-09), con PRE/POST por migración, rollback por cambio y evidencia §11g — ver PRODUCTION-PREFLIGHT.md §7. **No ejecutado; pendiente de autorización.**
+- **Criterio de cierre:** ledger al día (7 filas nuevas); firma /37 + ambos guards vivos en producción; surface re-certificado; E2E re-sincronizada y re-certificada; R-07/R-08/R-09/R-16/R-19 → VERIFIED.
+- **Dependencias:** F4 ✓ completada (la certificación E2E post-aplicación confía en el pipeline).
 
 ### ── OLA 3 — CONSOLIDACIÓN DE GATEWAYS (dominio por dominio) ──
+
+**Estado (2026-12-12):** pilotos de inventariado completados — **PILOT-007** (PR #1798 + cierre #1801, merge `5c3eecbfb`), **PILOT-008** (PR #1802 + cierre #1803, merge `6cae398be`), **PILOT-009** (PR #1808 + cierre #1809, merge `c9434905b`), **PILOT-010** (PR #1810, merge `ef7a689ee`; migración productiva `20261209000000`, ledger fila 97 §11g) — todos fusionados, certificados y verificados. La línea base UI-Supabase bajó de 438 a 293 puntos de intervención (ver METRICS). **OLA 3 NO está terminada:** persisten los objetivos globales de centralización (F6, F7, F8).
 
 #### ARCH-GW-F6 — Retirar las 39 escrituras directas UI→tabla (paquetes por dominio)
 - **Problema:** H-05 — 39 escrituras en 14 archivos bypassan los gateways. Reclasificadas en 6 categorías con evidencia RLS (DIAGNOSTICO §3 H-05): (a) `profiles.plan` ×1 — auto-elevación VERIFICADA COMO NO EXPLOTABLE el 2026-12-10 (trigger SEC-005 activo: 42501 COSTPRO_GUARD efectivo, dictamen Caso A en `docs/audits/ADNEGOCIO-ARCH-SEC-F1-F2-001/H05-SEC005-VERIFICATION.md`); (b) `ai_api_keys` ×3; (c) financieras `cash_closures`/`tax_configurations`/`products` ×6; (d) mensajería/config ×10; (e) pick3 huérfano ×19; (f) 2 RPC + 2 Storage aparte. H-05 completo reclasificado P1→P2 (deuda funcional/arquitectónica).
@@ -153,14 +166,37 @@
 - **Riesgo:** alto (reglas contables — exige decisión del propietario y regresión contable específica).
 - **Independiente:** sí (pero coordinar con contabilidad/producto).
 
-## Orden recomendado (secuencia con dependencias)
+## Riesgos recientemente cerrados (estado del registro v2.11, 2026-12-12)
+
+| Riesgo | Estado | Nota |
+|---|---|---|
+| R-07 (PUR-002, dedup de factura) | **SOLVED** | VERIFIED pendiente de la aplicación gobernada §11g de `20261208120000` (receipts identidad normalizada, F5) |
+| R-08 (POS-002, reconciliación de distribuciones de pago) | **SOLVED** | VERIFIED pendiente de la aplicación gobernada §11g (`20261209120000`; requiere CxC `20261201130000` primero; en producción vive la firma /36) |
+| R-09 (POS-003, referencia de transferencia) | **SOLVED** | VERIFIED pendiente de la aplicación gobernada §11g (`20261211130000`; junto a CxC y R-08) |
+| R-16 (PRO-002, dedup de clientes) | **SOLVED** | VERIFIED pendiente de la aplicación gobernada §11g (`20261212130000`) |
+| R-19 (CAT-005, clerk no modifica precios) | **SOLVED** | VERIFIED pendiente de la aplicación gobernada §11g (`20261212200000`) |
+
+Estados tomados del `RISK-REGISTER.md` v2.11 / `risk-register.json` (no modificados por la misión de rebaseline). Solucionados (PR fusionado; aplicación §11g pendiente): **5** — R-07, R-08, R-09, R-16, R-19. Su VERIFIED se materializa con la tanda §11g de F5 y el PR documental de cierre posterior (modelo §4 del registro).
+
+## Orden recomendado (secuencia con dependencias) — actualizado 2026-12-12
 
 ```
-OLA 1:  F1 ∥ F2 ∥ F3            (seguridad P1 — inmediato)
-OLA 2:  F4  →  F5               (fidelidad E2E → reconciliación §11g)
-OLA 3:  F6a..F6e (paquetes) → F7 → F8   (gateways; F6a/F6b pueden adelantarse a OLA 2 si se desea)
+OLA 1:  F1 ∥ F2 ∥ F3 ∥ D14        (✅ COMPLETADA — aplicada y verificada en producción; ledger filas 101/102/103)
+OLA 2:  F4 (✅ CERRADA)  →  F5    (preflight completado; aplicación productiva pendiente de autorización §11g)
+OLA 3:  F6a..F6e (paquetes) → F7 → F8   (gateways; PILOT-007..010 completados; objetivos globales F6/F7/F8 abiertos)
 OLA 4:  F9 ∥ F10 ∥ F11          (consistencia; F11 coordinado con F5)
 OLA 5:  F12 ∥ F14 (rápidas) → F13 → F15 → F16   (mantenibilidad; F16 con producto)
 ```
 
-**Próxima misión recomendada: ARCH-E2E-F4 (fidelidad E2E — H-04, único P1 activo)** — OLA 1 (F1, F2, F3 y derivados D1-D4) completada y verificada en producción el 2026-12-11; la confianza del pipeline de certificación exige restablecer la fidelidad de la BD aislada antes de las OLA 3+.
+**Secuencia posterior priorizada (2026-12-12):**
+1. **F5 — Integridad financiera:** preflight completado (ADNEGOCIO-ARCH-FIN-F5-001); aplicación productiva pendiente de autorización gobernada §11g. **Siguiente paso arquitectónico.**
+2. **F6 — Gateways:** continuar por paquetes pequeños (F6a-F6e separados), priorizando los que afectan datos sensibles y escrituras de negocio.
+3. **F11 — Contrato de base de datos:** coordinar con F5 cuando exista una dependencia real (misma ventana §11g).
+4. **F7 — Servicio de dominio de finanzas:** después de F5 (estado contable al día).
+5. **F8 — Normalización de rutas service-role:** por dominio y con autorización verificable.
+6. **F9 y F10:** contratos/errores, CSRF y rate-limit, en misiones acotadas.
+7. **F12-F16:** mantenibilidad y deuda técnica no prioritaria.
+
+La secuencia admite ajuste si el preflight o la aplicación de F5 descubren una dependencia distinta; cualquier cambio se documenta con justificación concreta (p. ej., el hallazgo §4 del preflight F5 añade la re-sincronización de la aislada como paso obligatorio dentro de F5).
+
+**Próxima misión recomendada: ARCH-FIN-F5 — aplicación gobernada §11g de las 7 migraciones candidatas** (preflight READ-ONLY completado con evidencia en `docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/`; plan ejecutable listo en PRODUCTION-PREFLIGHT.md §7; requiere autorización expresa del propietario, resolución previa del conflicto FAC-0009 y respaldo). F4 está cerrada; OLA 1 completa y verificada.
