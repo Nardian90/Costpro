@@ -6,7 +6,9 @@
  * estado REAL de una base de datos PostgreSQL (catálogos del sistema, read-only):
  *
  *   1. secdef_no_auth        — funciones SECURITY DEFINER sin verificación de
- *                              identidad (sin auth.uid ni ERR_PERMISSION_DENIED),
+ *                              identidad (sin auth.uid, sin ERR_PERMISSION_DENIED
+ *                              ni ERR_UNAUTHORIZED_STORE — los tres marcadores son
+ *                              señales de barrera fail-closed equivalente),
  *                              excluyendo funciones disparadoras.
  *   2. secdef_public_grant   — funciones SECURITY DEFINER con grants EXECUTE a
  *                              anon/PUBLIC (ninguna allowlist: hallazgo = fallo).
@@ -71,12 +73,24 @@ WHERE n.nspname = 'public'
   AND p.prosecdef = true
   AND pg_get_functiondef(p.oid) NOT LIKE '%auth.uid%'
   AND pg_get_functiondef(p.oid) NOT LIKE '%ERR_PERMISSION_DENIED%'
+  AND pg_get_functiondef(p.oid) NOT LIKE '%ERR_UNAUTHORIZED_STORE%'
   AND p.proname NOT IN (
     SELECT p2.proname FROM pg_proc p2
     JOIN pg_trigger t ON t.tgfoid = p2.oid
   )
 ORDER BY p.proname;
 `,
+    // R-21 SEC-002 (LOTE 1, 2026-12-13): la campaña REM-R2-READ (migraciones
+    // rem_r2_* 2026-09-16) añadió la barrera canónica de lectura —
+    // `auth.role() <> 'service_role'` + has_store_access (auth.uid() interno)
+    // + RAISE 'ERR_UNAUTHORIZED_STORE' USING ERRCODE='42501' — que es
+    // fail-closed de la MISMA naturaleza que ERR_PERMISSION_DENIED (identidad
+    // verificada + rechazo con código de insuficiencia de privilegio).
+    // El marcador anterior no la reconocía → 13 funciones protegidas quedaron
+    // en la allowlist como falsos positivos (medido en la aislada, expediente
+    // docs/audits/R-21-SEC002-AUTH-PRIMITIVE-LOT1-20261213/). El marcador es
+    // conservador: solo el RAISE fail-closed con 42501; una función que llama
+    // has_store_access sin RAISE propio sigue siendo hallazgo.
     allowlist: allowedNoAuthFunctions,
     match_column: 2, // proname
   },

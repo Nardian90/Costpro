@@ -162,10 +162,10 @@
   },
   "src_dir": "supabase/migrations",
   "out_dir": ".e2e-migrations",
-  "total_considerados": 679,
-  "total_incluidos": 264,
+  "total_considerados": 680,
+  "total_incluidos": 265,
   "total_excluidos": 415,
-  "digest": "5a52252043fefcb397f2950ec60675c9f1dbbd20b967c05a5485a57eb312b0d8",
+  "digest": "7436d3439544b653fa6f62f7abee4132a00a7c208da4b069fc170b177878116e",
   "archivos": [
     {
       "nombre": "202401230001_add_get_users_for_encargado.sql",
@@ -6794,6 +6794,17 @@
       "observaciones": [],
       "posicion": 264,
       "sha256_generado": "6b2cb72ded9f85702dbdd1f0a975ef6f92d8895fd3edb4e6577bf5a23f1515cd"
+    },
+    {
+      "nombre": "20261213140000_cp_sec002_auth_primitive_lot1.sql",
+      "bytes": 17445,
+      "sha256_original": "07565d60d53221ff91dc6e8483281e3ad4924360e50593cc6e186c542b7ef565",
+      "estado": "incluido",
+      "razon": null,
+      "timestamp": "20261213",
+      "observaciones": [],
+      "posicion": 265,
+      "sha256_generado": "07565d60d53221ff91dc6e8483281e3ad4924360e50593cc6e186c542b7ef565"
     },
     {
       "nombre": "AUDIT_FIXES.md",
