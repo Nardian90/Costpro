@@ -1,0 +1,19 @@
+{
+  "results": [
+    "PASS — 768px: tiles presentes",
+    "PASS — carrito tras añadir (texto: \"Carrito (1)\")",
+    "FAIL — cantidad editable en carrito (input → 2)",
+    "PASS — nombre completo recuperable en carrito (Amoladora angular 850W)",
+    "PASS — 1024px tras resize en vivo: 3 columnas (esperado 3, cart abierto reduce el tile)",
+    "PASS — 768px tras resize en vivo: 2 columnas / tile 219px (esperado 2)",
+    "PASS — modo tabla (12 filas; Producto: Amoladora angular 850W @284px)"
+  ],
+  "m1024": {
+    "cols": 3,
+    "tileW": 213
+  },
+  "m768": {
+    "cols": 2,
+    "tileW": 219
+  }
+}
