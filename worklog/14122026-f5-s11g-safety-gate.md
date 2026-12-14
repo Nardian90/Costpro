@@ -125,10 +125,11 @@ F1 solo corre en FULL).
 ## Fase 7 — Gates e integración
 
 - PR **#1839** (fix, rama independiente): migración + batería + contrato + evidencia + manifiesto
-  replay 266 + writers (batería isolationProtected). CI en curso al cierre del trabajo local
-  (6+ SUCCESS ya: Vercel Preview Comments, TS Security, Allowlist, UI Supabase Gate, SQL Static,
-  SQL DB Security, Security Audit).
-- PR documental (este): expediente §10 + runbook + scripts de auditoría (prod-audit guardProtected
+  replay 266 + writers (batería isolationProtected). **CI 10/10 SUCCESS + Vercel success sobre el
+  head final `ba3057082`** (head original `9db114cd` 10/10; tras el avance de main por #1837/R-33 se
+  sincronizó la rama con main y el CI se re-validó completo). **FUSIONADO el 2026-12-14 con merge
+  commit `6144e35b1`** (método merge + `expected_head_sha=ba3057082`, sin squash/rebase).
+- PR documental (este, rama sincronizada con main para incluir el fix #1839): expediente §10 + runbook + scripts de auditoría (prod-audit guardProtected
   con `assertNotProduction` mode read-only + sonda atomicidad isolationProtected) + evidencias +
   fix de la declaración R-21 + worklog. Fusión por merge commit con `expected_head_sha` bajo la
   puerta autorizada por el encargo (CI SUCCESS + Vercel READY + PR limpio + main sin
@@ -138,6 +139,6 @@ F1 solo corre en FULL).
 
 ## Pendiente / siguiente
 
-- Fusión de #1839 (cuando CI/Vercel/main cumplan) y del PR documental, con verificación post-merge.
+- ~~Fusión de #1839~~ (completada: merge `6144e35b1`). Del PR documental: verificación post-merge y cierre.
 - **NO se inicia la aplicación productiva:** el paquete GO (dictamen §10 + runbook) queda presentado
   al propietario para su autorización expresa por tanda. R-07 SOLVED, no VERIFIED.
