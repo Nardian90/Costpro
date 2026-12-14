@@ -651,7 +651,7 @@ export async function createReceiptDraft(
     if (
       receiptErr &&
       (receiptErr.code === '23505' ||
-        /idx_receipts_store_reference_doc|duplicate key|unique constraint/i.test(receiptErr.message))
+        /idx_receipts_store_reference_doc|idx_receipts_store_supplier_invoice_normalized|duplicate key|unique constraint/i.test(receiptErr.message))
     ) {
       throw new RecepcionesError(
         409,

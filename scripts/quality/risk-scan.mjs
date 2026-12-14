@@ -64,21 +64,36 @@ function checkConsistency(reg) {
 // ---------------------------------------------------------------- sondas (solo lectura)
 const probes = {
   "R-07": () => {
-    // SOLVED 2026-12-08 (identidad canónica de factura). Regresión = la
-    // migración con la identidad normalizada desaparece de main o la clave
-    // deja de ser IMMUTABLE (índice funcional roto).
+    // IN_REVIEW 2026-12-13 (ADNEGOCIO-R07-SUPPLIER-INVOICE-IDENTITY-
+    // CORRECTION-001): identidad de factura = TIENDA + PROVEEDOR + NÚMERO
+    // NORMALIZADO (decisión del propietario). La correctiva
+    // 20261213120000 sustituye a las unicidades sin proveedor (B1 exacta
+    // y R-07 20261208120000, supersede productiva documentada) y hace el
+    // precheck de register_reception consciente del proveedor.
+    // Regresión = la migración correctiva desaparece de main, la identidad
+    // pierde al proveedor, o las claves dejan de ser IMMUTABLE.
     const dir = path.join(REPO, "supabase/migrations");
-    let identity = false, immutable = false;
+    let corrective = false, supplierIdentity = false, immutable = false, precheck = false;
     try {
       for (const f of readdirSync(dir)) {
         if (!f.endsWith(".sql")) continue;
         const c = read(path.join(dir, f));
         if (!c) continue;
-        if (/idx_receipts_store_invoice_normalized/.test(c) && /normalize_invoice_key/.test(c)) identity = true;
+        if (/20261213120000_receipts_supplier_invoice_identity_correction\.sql/.test(f)) {
+          corrective = true;
+          // La unicidad FINAL incluye al proveedor en la MISMA migración
+          // correctiva (la histórica 20261208120000 se conserva por
+          // integridad del replay pero está superseded en producción).
+          if (/idx_receipts_store_supplier_invoice_normalized/.test(c)
+              && /public\.normalize_supplier_key\(supplier\)/.test(c)
+              && /public\.normalize_invoice_key\(reference_doc\)/.test(c)) supplierIdentity = true;
+          // Precheck amigable consciente del proveedor (ERR_INVOICE_DUPLICATE).
+          if (/normalize_supplier_key\(p_supplier\)/.test(c)) precheck = true;
+        }
         if (/CREATE\s+OR\s+REPLACE\s+FUNCTION\s+(public\.)?normalize_invoice_key[\s\S]{0,200}IMMUTABLE/i.test(c)) immutable = true;
       }
     } catch { /* ignore */ }
-    return { open: !(identity && immutable), note: `identidad canónica de factura: índice normalizado=${identity}; función IMMUTABLE=${immutable} (ambas true = riesgo cerrado)` };
+    return { open: !(corrective && supplierIdentity && immutable && precheck), note: `identidad de factura tienda+proveedor+factura (decisión 2026-12-13): migración correctiva=${corrective}; unicidad con proveedor=${supplierIdentity}; función IMMUTABLE=${immutable}; precheck proveedor=${precheck} (todas true = riesgo cerrado)` };
   },
   "R-08": () => {
     // IN_REVIEW 2026-12-09 (reconciliación POS-002 en create_sale_v2 §13.8).
@@ -242,6 +257,34 @@ const probes = {
       }
     } catch { /* ignore */ }
     return { open: clientMutations || !rpc, note: `mutaciones cliente directas de variantes=${clientMutations} (se espera false); RPC bulk_update_product_prices=${rpc}; mutaciones server-side en service.ts=${/from\(['"]product_variants['"]\)/.test(svc)}` };
+  },
+  "R-21": () => {
+    // OPEN con progreso parcial por lotes (LOTE 1, 2026-12-13). SEC-002:
+    // barrido incremental de primitivas de auth en funciones SECURITY DEFINER.
+    // Regresión = el allowlist vuelve a crecer (>=120 entradas), el gate
+    // pierde el marcador ERR_UNAUTHORIZED_STORE (falsos positivos de vuelta),
+    // o la migración del LOTE 1 desaparece de main / pierde la barrera.
+    let allowSize = -1;
+    try {
+      const a = JSON.parse(read(path.join(REPO, "ci-gate-allowlist.json")) ?? "{}");
+      allowSize = (a.security_definer_without_auth_check || []).length;
+    } catch { /* ignore */ }
+    const gate = read(path.join(REPO, "scripts/ci-gate-sql-checks.js")) ?? "";
+    const marker = /'%ERR_UNAUTHORIZED_STORE%'/.test(gate);
+    const dir = path.join(REPO, "supabase/migrations");
+    let mig = null, barrier = false, fns = 0;
+    try {
+      for (const f of readdirSync(dir)) {
+        if (!f.endsWith(".sql")) continue;
+        const c = read(path.join(dir, f));
+        if (!c || !/20261213140000_cp_sec002_auth_primitive_lot1/.test(f)) continue;
+        mig = f;
+        fns = (c.match(/CREATE\s+OR\s+REPLACE\s+FUNCTION\s+(public\.)?(get_cash_shift_expected|get_worker_commission_summary)\s*\(/gi) || []).length;
+        barrier = (c.match(/ERR_UNAUTHORIZED_STORE/g) || []).length >= 4; // barrera ×3 + guard DO
+      }
+    } catch { /* ignore */ }
+    const ok = allowSize > 0 && allowSize <= 119 && marker && fns === 2 && barrier;
+    return { open: !ok, note: `SEC-002 barrido por lotes (LOTE 1): allowlist=${allowSize} (esperado <=119); marcador ERR_UNAUTHORIZED_STORE en el gate=${marker}; migración LOTE 1=${mig ?? "ausente"}; funciones endurecidas=${fns}/2; barrera completa=${barrier}` };
   },
   "R-35": () => {
     const patterns = [/github_pat_[A-Za-z0-9_]{20,}/, /sb_secret_[A-Za-z0-9_\-]{10,}/, /sbp_[A-Za-z0-9_]{20,}/, /AIzaSy[A-Za-z0-9_\-]{20,}/];

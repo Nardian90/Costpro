@@ -1,6 +1,6 @@
 {
-  "version": "2.11",
-  "updated": "2026-12-12",
+  "version": "2.14",
+  "updated": "2026-12-13",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
     "human_view": "docs/quality/business-rules/RISK-REGISTER.md",
@@ -148,15 +148,19 @@
       "status": "SOLVED",
       "priority": "P2",
       "owner": "agente-diario",
-      "last_action": "2026-12-08",
+      "last_action": "2026-12-13",
       "evidence": [
         "20260124:117-125 (identidad 'supplier | invoice' — RETIRADA del riel vigente)",
         "20260807000014 B1: UNIQUE idx_receipts_store_reference_doc (store_id, reference_doc)",
-        "ERR_INVOICE_DUPLICATE con btrim en 20261027180000 y emision vigente 20261128120000",
-        "20261208120000_receipts_invoice_normalized_identity.sql: normalize_invoice_key IMMUTABLE PARALLEL SAFE + idx_receipts_store_invoice_normalized (store_id, clave normalizada) con guard fail-closed ERR_INVOICE_NORMALIZED_CONFLICTS",
-        "sonda R-07 verde 2026-12-08 (risk-scan.mjs)"
+        "ERR_INVOICE_DUPLICATE en 20261027180000 y emisión vigente 20261128120000",
+        "20261208120000_receipts_invoice_normalized_identity.sql: normalize_invoice_key IMMUTABLE PARALLEL SAFE + idx_receipts_store_invoice_normalized (store_id, clave normalizada) con guard fail-closed ERR_INVOICE_NORMALIZED_CONFLICTS (pendiente §11g)",
+        "sonda R-07 verde 2026-12-08 (risk-scan.mjs)",
+        "2026-12-13 decisión del propietario (ADNEGOCIO-R07-SUPPLIER-INVOICE-IDENTITY-CORRECTION-001): identidad = tienda + proveedor + factura normalizada; diagnóstico producción READ-ONLY 109 receipts (nombre 100%, código 14%, tax_id 9%; 0 conflictos bajo clave final; 0 filas sin identidad)",
+        "migración correctiva 20261213120000_receipts_supplier_invoice_identity_correction.sql: normalize_supplier_key + idx_receipts_store_supplier_invoice_normalized UNIQUE (store, proveedor normalizado, factura normalizada) + re-emisión register_reception con precheck consciente del proveedor + guard ERR_SUPPLIER_INVOICE_NORMALIZED_CONFLICTS + verificación fail-closed; supersede §11g documentada de 20261208120000 (stream intacto)",
+        "test contrato migración 11/11 + suite adyacente 63/63 + manifiesto replay 264 --check MATCH + sonda R-07 actualizada a identidad con proveedor (2026-12-13)",
+        "PR #1832 fusionado a main (merge commit b3c43392aff4ec96342ac5f7a2019645218a9c2d, método merge con expected_head_sha bajo autorización expresa del encargo §7): CI 10/10 sobre el head final 9b98f6e62a (3 R-36 + E2E Aislado project + Vercel Preview READY) · batería aislada 31/31 · sonda R-07 verde en main · manifiesto replay 264 --check MATCH · CI del merge SHA 8/8 (2026-12-13)"
       ],
-      "note": "SOLVED con la fusión del PR del ciclo 2026-12-08: identidad de factura normalizada en la capa de datos (cubre todos los writers de receipts sin tocar RPCs vivas — PUR-001 intacta). VERIFIED tras aplicación §11g en producción (canal gobernado o misión dedicada). El pre-check amigable ERR_INVOICE_DUPLICATE (btrim exacto) sigue siendo la primera línea."
+      "note": "SOLVED con la fusión del PR #1832 (2026-12-13, ADNEGOCIO-R07-SUPPLIER-INVOICE-IDENTITY-CORRECTION-001): identidad de factura = TIENDA + PROVEEDOR + NÚMERO NORMALIZADO implementada en dos capas (índice único idx_receipts_store_supplier_invoice_normalized + precheck ERR_INVOICE_DUPLICATE consciente del proveedor en register_reception), con migración correctiva 20261213120000 que SUPERSEDE productivamente a 20261208120000 (conservada en el stream; conflicto FAC-0009 resuelto por diseño, recepciones históricas intactas). VERIFIED tras la aplicación §11g de la correctiva en producción (paso A2 del plan F5, canal gobernado). El precheck amigable sigue siendo la primera línea; la identidad del proveedor es el nombre snapshot normalizado (única cobertura 100% real; sin fusiones aproximadas)."
     },
     {
       "id": "R-08",
@@ -408,17 +412,20 @@
     },
     {
       "id": "R-21",
-      "title": "~63 funciones SECURITY DEFINER sin primitiva de auth propia",
+      "title": "Funciones SECURITY DEFINER sin primitiva de auth propia (barrido por lotes SEC-002)",
       "rule": "SEC-002",
       "severity": "ALTO",
       "klass": "AUTO",
       "status": "OPEN",
       "priority": "P2",
       "owner": "agente-diario",
-      "last_action": "2026-11-30",
+      "last_action": "2026-12-13",
       "evidence": [
-        "allowlist v2 (126)",
-        "20261125132000/153000"
+        "allowlist v2: 132 -> 119 tras LOTE 1 (13 falsos positivos REM-R2-READ retirados; marcador ERR_UNAUTHORIZED_STORE reconocido por el gate)",
+        "migración 20261213140000_cp_sec002_auth_primitive_lot1.sql: barrera canónica REM-R2-READ en get_cash_shift_expected y get_worker_commission_summary (cuerpos byte-exactos del estado vivo)",
+        "batería REAL en BD aislada 19/19 (scripts/r21/e2e-validate-r21-lot1.mjs): anon/no-miembro 42501, miembro/service_role/interno OK, NULL rechazado, ERR_STORE_REQUIRED preservado, idempotente, ACL espejo",
+        "diagnóstico medido: 363 secdef directas · 135 sin primitiva viva · 36 en allowlist∧authenticated → 15 FP (13 con marcador + 2 que llaman has_store_access sin RAISE) · 21 huecos reales clasificados (expediente docs/audits/R-21-SEC002-AUTH-PRIMITIVE-LOT1-20261213/)",
+        "20261125132000/153000 (precedente ACL)"
       ]
     },
     {
@@ -651,5 +658,6 @@
       ],
       "note": "AUTO: la sonda remota verifica diariamente que la proteccion siga activa (regresion = HTTP 404). HUMAN (deuda documentada): revision externa de PRs (repo de mantenedor unico, 0 aprobaciones requeridas); rotacion de credenciales de larga vida en R-35. 2026-12-12: proteccion aplicada y verificada; sin bypass (enforce_admins activo, restrictions null); el escape unico es administrativo (editar o desactivar la proteccion, accion registrada en el audit log de GitHub)."
     }
-  ]
+  ],
+  "generated": "2026-12-13"
 }

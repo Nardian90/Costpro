@@ -1,0 +1,268 @@
+{
+  "mision": "ADNEGOCIO-R07-SUPPLIER-INVOICE-IDENTITY-CORRECTION-001",
+  "base": "CostproE2E (lguovmvrozxgssupkwpf) — BD aislada",
+  "migracion": "supabase/migrations/20261213120000_receipts_supplier_invoice_identity_correction.sql",
+  "sha256": "6b2cb72ded9f85702dbdd1f0a975ef6f92d8895fd3edb4e6577bf5a23f1515cd",
+  "actores": {
+    "usuario": "cc0000c1-0000-4000-8000-00000000000a",
+    "tienda_1": "cc0000b1-0000-4000-8000-00000000000a",
+    "tienda_2": "cc0000b2-0000-4000-8000-00000000000a",
+    "productos": [
+      "cc0000e1-0000-4000-8000-00000000000a",
+      "7d822cd9-8666-4fec-8812-f720c055fb91"
+    ]
+  },
+  "resultados": [
+    {
+      "group": "POST",
+      "name": "B1 exacta (sin proveedor) retirada",
+      "ok": true,
+      "detail": "b1=0"
+    },
+    {
+      "group": "POST",
+      "name": "R-07 normalizada (sin proveedor) retirada",
+      "ok": true,
+      "detail": "r07=0"
+    },
+    {
+      "group": "POST",
+      "name": "índice final único por (tienda, proveedor, factura) normalizados",
+      "ok": true,
+      "detail": "CREATE UNIQUE INDEX idx_receipts_store_supplier_invoice_normalized ON public.receipts USING btree (store_id, normalize_supplier_key(supplier), normalize_invoice_key(refer"
+    },
+    {
+      "group": "POST",
+      "name": "normalize_supplier_key IMMUTABLE",
+      "ok": true,
+      "detail": "vol=i"
+    },
+    {
+      "group": "POST",
+      "name": "normalize_invoice_key IMMUTABLE",
+      "ok": true,
+      "detail": "vol=i"
+    },
+    {
+      "group": "POST",
+      "name": "precheck de register_reception consciente del proveedor",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "group": "POST",
+      "name": "register_reception sin overloads (firma /11 única)",
+      "ok": true,
+      "detail": "overloads=1"
+    },
+    {
+      "group": "HISTORICO",
+      "name": "Tienda Pueblo FAC-0009 registrada (permitida)",
+      "ok": true,
+      "detail": "[{\"receipt_id\":\"f530e84c-edd0-4362-9b68-667b6a9f198d\"}]"
+    },
+    {
+      "group": "HISTORICO",
+      "name": "Juan Carlos Fac-0009 registrada (distinto proveedor, mismo número y tienda: PERMITIDA — el bug histórico ya no bloquea)",
+      "ok": true,
+      "detail": "[{\"receipt_id\":\"bf3848ec-73ac-4a84-8132-e22125562b37\"}]"
+    },
+    {
+      "group": "HISTORICO",
+      "name": "par histórico persistido y snapshot tomado",
+      "ok": true,
+      "detail": "filas=2"
+    },
+    {
+      "group": "MATRIZ",
+      "name": "M1 mismo store+proveedor, FAC-0009 exacta repetida → ERR_INVOICE_DUPLICATE",
+      "ok": true,
+      "detail": "{\"message\":\"Failed to run sql query: ERROR:  P0001: ERR_INVOICE_DUPLICATE: el número de factura \\\"FAC-0009\\\" ya existe para el proveedor \\\"T"
+    },
+    {
+      "group": "MATRIZ",
+      "name": "M2 mismo proveedor, Fac-0009 (mayúsculas) → ERR_INVOICE_DUPLICATE",
+      "ok": true,
+      "detail": "{\"message\":\"Failed to run sql query: ERROR:  P0001: ERR_INVOICE_DUPLICATE: el número de factura \\\"Fac-0009\\\" ya existe para el proveedor \\\"T"
+    },
+    {
+      "group": "MATRIZ",
+      "name": "M3 mismo proveedor, \"  FAC-0009  \" (espacios) → ERR_INVOICE_DUPLICATE",
+      "ok": true,
+      "detail": "{\"message\":\"Failed to run sql query: ERROR:  P0001: ERR_INVOICE_DUPLICATE: el número de factura \\\"FAC-0009\\\" ya existe para el proveedor \\\"T"
+    },
+    {
+      "group": "MATRIZ",
+      "name": "M4 proveedor distinto (María López) con FAC-0009 en la misma tienda → PERMITIDA",
+      "ok": true,
+      "detail": "[{\"receipt_id\":\"6cbe51c9-7021-49f1-83b1-bfe789fdebf3\"}]"
+    },
+    {
+      "group": "MATRIZ",
+      "name": "M5 mismo proveedor, factura distinta FAC-7777 → PERMITIDA",
+      "ok": true,
+      "detail": "[{\"receipt_id\":\"f7a7bd68-0032-4f2c-a195-b8768d62e725\"}]"
+    },
+    {
+      "group": "MATRIZ",
+      "name": "M6 otra tienda (B), mismo proveedor y FAC-0009 → PERMITIDA",
+      "ok": true,
+      "detail": "[{\"receipt_id\":\"987dfb66-aaeb-469b-8937-b9a1ade3f998\"}]"
+    },
+    {
+      "group": "MATRIZ",
+      "name": "M7 grafía del mismo proveedor (\"TIENDA   PUEBLO\") + FAC-0009 → ERR_INVOICE_DUPLICATE (misma clave normalizada)",
+      "ok": true,
+      "detail": "{\"message\":\"Failed to run sql query: ERROR:  P0001: ERR_INVOICE_DUPLICATE: el número de factura \\\"FAC-0009\\\" ya existe para el proveedor \\\"T"
+    },
+    {
+      "group": "MATRIZ",
+      "name": "M8a PostgREST directo (authenticated, RLS): Tienda Pueblo FAC-0009 → 23505 unicidad",
+      "ok": true,
+      "detail": "{\"message\":\"Failed to run sql query: ERROR:  23505: duplicate key value violates unique constraint \\\"idx_receipts_store_supplier_invoice_nor"
+    },
+    {
+      "group": "MATRIZ",
+      "name": "M8b PostgREST directo: Juan Carlos FAC-7777 (proveedor distinto, factura nueva) → PERMITIDA (RLS)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "MATRIZ",
+      "name": "M9 el mensaje distingue duplicado accionable (cita proveedor y factura), no error técnico",
+      "ok": true,
+      "detail": "{\"message\":\"Failed to run sql query: ERROR:  P0001: ERR_INVOICE_DUPLICATE: el número de factura \\\"FAC-0009\\\" ya existe para el proveedor \\\"T"
+    },
+    {
+      "group": "ATOMICIDAD",
+      "name": "register_reception con segundo ítem inválido → ERR_PRODUCT_NOT_IN_STORE",
+      "ok": true,
+      "detail": "{\"message\":\"Failed to run sql query: ERROR:  P0001: ERR_PRODUCT_NOT_IN_STORE: product 00000000-0001-4000-8000-111111111111 does not exist in"
+    },
+    {
+      "group": "ATOMICIDAD",
+      "name": "cero filas parciales (cabecera/ítems/movimientos/auditoría = 0)",
+      "ok": true,
+      "detail": "{\"receipts\":0,\"items\":0,\"movimientos\":0,\"auditoria\":0}"
+    },
+    {
+      "group": "CONCURRENCIA",
+      "name": "exactamente UNA de las dos inserciones paralelas persiste",
+      "ok": true,
+      "detail": "wins=1"
+    },
+    {
+      "group": "CONCURRENCIA",
+      "name": "la perdedora falla por unicidad (23505/ERR_INVOICE_DUPLICATE)",
+      "ok": true,
+      "detail": "{\"message\":\"Failed to run sql query: ERROR:  23505: duplicate key value violates unique constraint \\\"idx_receipts_store_supplier_invoice_nor"
+    },
+    {
+      "group": "HISTORICO",
+      "name": "par FAC-0009 intacto tras TODA la batería (byte a byte)",
+      "ok": true,
+      "detail": "[{\"id\":\"f530e84c-edd0-4362-9b68-667b6a9f198d\",\"supplier\":\"Tienda Pueblo\",\"supplier_code\":\"(null)\",\"supplier_tax_id\":\"(nu"
+    },
+    {
+      "group": "IDEMPOTENCIA",
+      "name": "re-aplicación sin error (guard ve 0 conflictos; IF EXISTS/IF NOT EXISTS)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "NET-ZERO",
+      "name": "recepciones del experimento eliminadas (par FAC-0009 + ganadora de concurrencia)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "NET-ZERO",
+      "name": "delta neto 0 en receipts/receipt_items del experimento",
+      "ok": true,
+      "detail": "{\"receipts\":0,\"items\":0}"
+    },
+    {
+      "group": "ROLLBACK",
+      "name": "DOWN documentado aplicado (índice final fuera + B1/R-07 restauradas + RPC previo)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "ROLLBACK",
+      "name": "PRE restaurado (B1+R-07 vivas, correctiva fuera, precheck sin proveedor)",
+      "ok": true,
+      "detail": "{\"b1_vivo\":1,\"r07_vivo\":1,\"final_vivo\":0,\"precheck_supplier\":false}"
+    },
+    {
+      "group": "ROLLBACK",
+      "name": "re-aplicación final de la correctiva (estado endurecido al cierre)",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "resumen": {
+    "total": 31,
+    "pass": 31,
+    "fail": 0
+  },
+  "pre": {
+    "b1_vivo": 1,
+    "r07_vivo": 1,
+    "final_vivo": 0,
+    "fn_supplier": 0,
+    "precheck_supplier": false
+  },
+  "post": {
+    "b1_vivo": 0,
+    "r07_vivo": 0,
+    "final_def": "CREATE UNIQUE INDEX idx_receipts_store_supplier_invoice_normalized ON public.receipts USING btree (store_id, normalize_supplier_key(supplier), normalize_invoice_key(reference_doc)) WHERE ((reference_doc IS NOT NULL) AND (reference_doc <> ''::text) AND (btrim(COALESCE(supplier, ''::text)) <> ''::text))",
+    "fn_supplier_vol": "i",
+    "fn_invoice_vol": "i",
+    "precheck_supplier": true,
+    "rpc_overloads": 1
+  },
+  "par_fac0009_antes": [
+    {
+      "id": "f530e84c-edd0-4362-9b68-667b6a9f198d",
+      "supplier": "Tienda Pueblo",
+      "supplier_code": "(null)",
+      "supplier_tax_id": "(null)",
+      "reference_doc": "FAC-0009",
+      "status": "active",
+      "total_cost": "20.0",
+      "created_at": "2026-12-13 12:53:01.389788+00"
+    },
+    {
+      "id": "bf3848ec-73ac-4a84-8132-e22125562b37",
+      "supplier": "Juan Carlos",
+      "supplier_code": "(null)",
+      "supplier_tax_id": "(null)",
+      "reference_doc": "Fac-0009",
+      "status": "active",
+      "total_cost": "12.0",
+      "created_at": "2026-12-13 12:53:04.172924+00"
+    }
+  ],
+  "par_fac0009_despues": [
+    {
+      "id": "f530e84c-edd0-4362-9b68-667b6a9f198d",
+      "supplier": "Tienda Pueblo",
+      "supplier_code": "(null)",
+      "supplier_tax_id": "(null)",
+      "reference_doc": "FAC-0009",
+      "status": "active",
+      "total_cost": "20.0",
+      "created_at": "2026-12-13 12:53:01.389788+00"
+    },
+    {
+      "id": "bf3848ec-73ac-4a84-8132-e22125562b37",
+      "supplier": "Juan Carlos",
+      "supplier_code": "(null)",
+      "supplier_tax_id": "(null)",
+      "reference_doc": "Fac-0009",
+      "status": "active",
+      "total_cost": "12.0",
+      "created_at": "2026-12-13 12:53:04.172924+00"
+    }
+  ]
+}
