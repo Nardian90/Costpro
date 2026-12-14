@@ -130,7 +130,7 @@ La firma `/37` y **ambos** guards (R-08 + R-09) son el objetivo del stream; R-16
 1. ~~**Resolución del conflicto FAC-0009** (§5)~~ — **RESUELTA POR DISEÑO el 2026-12-13** (decisión del propietario, ADNEGOCIO-R07-SUPPLIER-INVOICE-IDENTITY-CORRECTION-001): la identidad de factura es tienda + proveedor + número normalizado y las dos recepciones históricas son legítimas — no se unifican ni se anulan. La tanda de receipts pasa a usar la CORRECTIVA `20261213120000` (paso A2).
 2. **Respaldo verificable** de producción (procedimiento existente del propietario: volcado lógico + cifrado; fuera del alcance de este plan la ejecución del respaldo en sí).
 3. **PRE global snapshot (solo lectura):** conteos de `fin_entries`/`fin_movements`, `transactions`, `payment_transactions` (ref_type='sale'), `receipts` con reference_doc, `customers` locales activos, cuerpo/firma de `create_sale_v2` (sha del `pg_get_functiondef`), `fin_rule_versions` VENTA (versión máxima). Guardar como evidencia PRE.
-4. **Re-sincronización de CostproE2E** (hallazgo §4) por el apilador canónico: reset de filas de replay de las 4 recientes + `--apply-replay` (una a una, parada en primer error, verificación SHA) → estado E2E = stream final (R-09 §13.8b vivo) + filas de replay completas. Después: `verify-e2e-fidelity.mjs --mode=full` **7/7** y suite E2E de regresión de la aislada (fumador del workflow + payroll-fidelity) **PASS** con higiene net delta = 0.
+4. **Re-sincronización de CostproE2E** (hallazgo §4) por el apilador canónico: reset de filas de replay de las 4 recientes + `--apply-replay` (una a una, parada en primer error, verificación SHA) → estado E2E = stream final (R-09 §13.8b vivo) + filas de replay completas. Después: `verify-e2e-fidelity.mjs --mode=full` **7/7** y suite E2E de regresión de la aislada (fumador del workflow + payroll-fidelity) **PASS** con higiene net delta = 0. **Nota (2026-12-14, puerta de seguridad §11g):** el gate FULL había quedado en 6/7 porque la validación R-21 aplicó a la aislada los cuerpos de `get_cash_shift_expected`/`get_worker_commission_summary` sin declarar la divergencia; la declaración fue corregida por ADNEGOCIO-F5-S11G-PRODUCTION-SAFETY-GATE-001 (§10.5) y el FULL re-ejecutado da **7/7** (671 idénticas + 19 declaradas). La re-sincronización en sí sigue siendo paso obligatorio previo a la tanda financiera.
 5. Confirmación de que no hay PRs abiertos que toquen migraciones (ventana quieta).
 
 ### 7.1 Tanda A — capa de datos aditiva (4 migraciones; pasos individuales en la misma ventana)
@@ -140,7 +140,8 @@ La firma `/37` y **ambos** guards (R-08 + R-09) son el objetivo del stream; R-16
 | Paso | Migración | PRE específico | POST específico |
 |---|---|---|---|
 | A1 | Vales `20261201120000` | `update_vale_salida_pending` ausente (ya verificado); 0 vales pending | Función presente (1 overload, firma `(uuid,jsonb,uuid,text,uuid)`); `EXECUTE` solo authenticated+service_role; PostgREST anon sin EXECUTE. Prueba funcional **en E2E** de edición de un vale pending (no en producción) |
-| A2 | Receipts — **CORRECTIVA `20261213120000`** (supersede productiva de `20261208120000`; decisión del propietario 2026-12-13) | Re-chequeo de colisiones bajo la clave FINAL (tienda + proveedor normalizado + factura normalizada) = **0 grupos** (verificado 2026-12-13); FAC-0009 históricas INTACTAS (no requieren resolución) | `normalize_invoice_key` + `normalize_supplier_key` presentes (IMMUTABLE); `idx_receipts_store_reference_doc` (B1) y `idx_receipts_store_invoice_normalized` (R-07) RETIRADOS; `idx_receipts_store_supplier_invoice_normalized` UNIQUE presente; `register_reception` re-emitida con precheck consciente del proveedor (firma /11 única, ACL espejo); verificación interna fail-closed de la propia migración. Batería de referencia 31/31 en E2E (`scripts/e2e/r07-supplier-invoice-battery-e2e.mjs`). **NO aplicar `20261208120000` literalmente** (guard sin proveedor abortaría sobre FAC-0009; el archivo se conserva solo por integridad del stream/replay) |
+| A2 | Receipts — **CORRECTIVA `20261213120000`** (supersede productiva de `20261208120000`; decisión del propietario 2026-12-13) | Re-chequeo de colisiones bajo la clave FINAL (tienda + proveedor normalizado + factura normalizada) = **0 grupos** (verificado 2026-12-13 y re-verificado 2026-12-14 — §10.6); FAC-0009 históricas INTACTAS (no requieren resolución) | `normalize_invoice_key` + `normalize_supplier_key` presentes (IMMUTABLE); `idx_receipts_store_reference_doc` (B1) y `idx_receipts_store_invoice_normalized` (R-07) RETIRADOS; `idx_receipts_store_supplier_invoice_normalized` UNIQUE presente; `register_reception` re-emitida con precheck consciente del proveedor (firma /11 única, ACL espejo); verificación interna fail-closed de la propia migración. Batería de referencia 31/31 en E2E (`scripts/e2e/r07-supplier-invoice-battery-e2e.mjs`). **NO aplicar `20261208120000` literalmente** (guard sin proveedor abortaría sobre FAC-0009; el archivo se conserva solo por integridad del stream/replay) |
+| A2b | Receipts — **constraint proveedor exigido con factura `20261214150000`** (protección de capa de datos añadida por ADNEGOCIO-F5-S11G-PRODUCTION-SAFETY-GATE-001; PR #1839 fusionado) | 0 filas violadoras verificadas READ-ONLY en producción y E2E (109/109 con factura y proveedor no vacío); correctiva A2 aplicada o no — el paso es autónomo | Constraint CHECK `receipts_supplier_required_with_invoice` presente y validada: recepción con `reference_doc` con contenido exige `btrim(COALESCE(supplier,'')) <> ''` (INSERT y UPDATE); recepciones sin factura no afectadas; batería 22/22 en E2E (`scripts/e2e/s11g-supplier-protection-battery-e2e.mjs`) |
 | A3 | R-16 `20261212130000` | Colisiones por ci normalizada = 0 (re-chequeo en vivo) | `normalize_customer_ci`/`normalize_customer_name` presentes; `idx_customers_store_ci_local` UNIQUE parcial presente; `idx_customers_store_name_norm_active` presente; alta duplicada rechazada (validación en E2E con la batería 13/13 de referencia) |
 | A4 | R-19 `20261212200000` | `catalog_guard_clerk_price_lock` ausente (verificado) | Función presente; triggers en `products` y `product_variants` presentes (BEFORE UPDATE); `create_sale_v2` intacto; batería de referencia 29/29 re-validada en E2E |
 
@@ -180,13 +181,14 @@ La firma `/37` y **ambos** guards (R-08 + R-09) son el objetivo del stream; R-16
 | Cambio | Rollback compatible |
 |---|---|
 | Vales (A1) | `DROP FUNCTION public.update_vale_salida_pending(...)` — RPC aditiva, sin datos; reversión inmediata |
-| Receipts (A2 — correctiva `20261213120000`) | `DROP INDEX idx_receipts_store_supplier_invoice_normalized; DROP FUNCTION normalize_supplier_key(text);` + restaurar el cuerpo de `register_reception` de `20261209000000` + recrear `idx_receipts_store_reference_doc` (B1) y `idx_receipts_store_invoice_normalized` (R-07) (DOWN documentado en el encabezado del archivo y ejercitado en la batería E2E: restaura el PRE exacto) — no toca filas; **nota:** recrear el índice R-07 exige antes eliminar las recepciones que colisionen bajo su clave sin proveedor (caso FAC-0009) — el rollback se probó en la aislada con el par eliminado |
+| Receipts (A2 — correctiva `20261213120000`) | **Recuperación = forward-fix (§10.3): NO restaurar el índice R-07 ni B1.** El DOWN documentado del archivo restaura el PRE exacto pero **exige eliminar las recepciones que colisionen bajo la clave sin proveedor (caso FAC-0009)** — verificado en producción 2026-12-14: el par FAC-0009 sigue vivo y colisiona bajo la clave sin proveedor (1 grupo), por lo que la restauración literal del PRE **no puede ejecutarse en producción sin destruir las dos recepciones legítimas** (prohibido por decisión del propietario). El rollback se probó en la aislada SOLO tras eliminar el par del experimento. Tras el commit, la recuperación segura es corrección hacia delante conservando la identidad tienda+proveedor+factura (§10.3) |
+| Receipts (A2b — constraint `20261214150000`) | `ALTER TABLE public.receipts DROP CONSTRAINT IF EXISTS receipts_supplier_required_with_invoice;` — reversión quirúrgica inmediata, cero datos (DOWN documentado del archivo; ejercitado en la batería 22/22) |
 | R-16 (A3) | DROP de índices y funciones normalize (DOWN documentado) — no toca filas |
 | R-19 (A4) | `DROP TRIGGER` en ambas tablas + `DROP FUNCTION catalog_guard_clerk_price_lock()` — no toca filas |
 | CxC (B) | El backfill es idempotente (re-ejecutable); los efectos DDL son `CREATE OR REPLACE`/`ADD COLUMN IF NOT EXISTS`. Recuperación: restaurar el respaldo 7.0-2 solo si el propietario decide revertir la funcionalidad completa; la reversión quirúrgica de columnas/regla NO se recomienda sin análisis contable |
 | R-08/R-09 (C) | Re-emisión de `create_sale_v2` desde el cuerpo inmediatamente anterior (el stream conserva las versiones; la re-emisión es `CREATE OR REPLACE` sobre la misma firma /37) — sin datos afectados |
 
-Regla general: **primero intento de reversión quirúrgica (DROP de objetos aditivos) y solo con fallo transaccional el respaldo completo**; cada aborto queda documentado con su error exacto antes de cualquier reintento.
+Regla general: **primero intento de reversión quirúrgica (DROP de objetos aditivos) y solo con fallo transaccional el respaldo completo**; cada aborto queda documentado con su error exacto antes de cualquier reintento. **Excepción A2 (doctrina de la puerta de seguridad §11g):** su reversión no es quirúrgica ni segura — la recuperación post-commit es exclusivamente forward-fix (§10.3); la restauración del respaldo queda como último recurso bajo decisión expresa del propietario.
 
 ### 7.6 Qué NO hace este plan
 
@@ -225,3 +227,91 @@ Regla general: **primero intento de reversión quirúrgica (DROP de objetos adit
 2. La verificación de cuerpos se hizo por marcadores semánticos (presencia de strings de guards, columnas, índices) y firma — la comparación hash completa cuerpo-a-cuerpo queda para el gate de fidelidad FULL post-aplicación.
 3. `supabase_migrations.schema_migrations` de producción no refleja el mecanismo real (residuo histórico); toda lectura de estado se hace contra el ledger §11g.
 4. Este documento NO autoriza por sí mismo ninguna aplicación: la autorización es expresa y previa del propietario (§7).
+
+---
+
+## 10. PUERTA DE SEGURIDAD §11g — DICTAMEN GO/NO-GO (ADNEGOCIO-F5-S11G-PRODUCTION-SAFETY-GATE-001, 2026-12-14)
+
+**Base del dictamen:** `main` `ad171fa807` (post PR #1838). Verificación en vivo de producción **exclusivamente READ-ONLY** (`scripts/s11g-safety-gate-prod-audit.mjs`, evidencia `evidence/s11g-safety-gate-prod-20261214.json`) y de la BD aislada (`scripts/e2e/s11g-atomicity-probe-e2e.mjs`, evidencia `evidence/s11g-atomicity-probe-e2e-20261214.json`; batería de protección de proveedor en `ADNEGOCIO-F5-S11G-PRODUCTION-SAFETY-GATE-001/evidence/supplier-protection-battery-e2e.json`). SHAs de las 7 candidatas re-verificados idénticos a §1 (efe2a3c6…, 7dfa34a9…, 6b2cb72d…, 4ea9c625…, c7b59a9f…, 61375b82…, 09bbea8e…). Fusiones verificadas por API: #1832 (`b3c43392a`), #1833 (`efc10f5cc`), #1836 (`43245e8e9`).
+
+### 10.1 Tabla individual GO/NO-GO
+
+| Paso | Operación | Migración (sha256 prefijo) | Estado producción (verificado 2026-12-14) | Dictamen | Dependencias / condiciones |
+|---|---|---|---|---|---|
+| A1 | Vales | `20261201120000` (`efe2a3c6…`) | `update_vale_salida_pending` AUSENTE; 0 vales pending | **GO** | Independiente; RPC aditiva |
+| A2 | Recepciones (correctiva R-07) | `20261213120000` (`6b2cb72d…`) | B1 vivo; funciones normalizadoras AUSENTES; **0 conflictos bajo clave final; par FAC-0009 INTACTO** (Tienda Pueblo `FAC-0009` + Juan Carlos `Fac-0009`, ambas `active`); **1 grupo de colisión bajo la clave R-07 sin proveedor** (artefacto del índice antiguo — razón por la que no puede reconstruirse) | **GO** | FAC-0009 no se toca; guard fail-closed aborta sin estado parcial (§10.2) |
+| A2b | Recepciones (proveedor exigido con factura) | `20261214150000` (`b8da6efb…`, PR #1839) | `supplier` nullable sin CHECK en `receipts`; RLS INSERT permite encargado/superadmin; **0/109 violadoras** | **GO** (PR #1839 FUSIONADO el 2026-12-14, merge `6144e35b1`; migración ya en `main`/stream) | Autónomo respecto de A2; cierra GAP-RPC ('   ') y GAP-INSERT (NULL/''/'   ') verificados en E2E (§10.4) |
+| A3 | R-16 (dedup clientes) | `20261212130000` (`61375b82…`) | `normalize_customer_ci` AUSENTE; índices AUSENTES; 1 cliente local activo; 0 colisiones ci | **GO** | Independiente |
+| A4 | R-19 (clerk price lock) | `20261212200000` (`09bbea8e…`) | Función y triggers AUSENTES; aditiva, cero datos | **GO** | Independiente |
+| B | CxC (backfill + firma /37) | `20261201130000` (`7dfa34a9…`) | Columnas `payment_status`/`paid_amount` AUSENTES; regla v-cxc 0 filas; `create_sale_v2` = **/36** sin `p_transfer_pending` | **GO** | Ventana de mantenimiento; respaldo 7.0-2 ejecutado antes; backfill 1.072 transacciones + 1.134 payment_transactions; POST contables obligatorios (§7.2) |
+| C1 | R-08 (conciliación pagos) | `20261209120000` (`4ea9c625…`) | Guard `ERR_PAYMENT_DISTRIBUTION_MISMATCH` AUSENTE de /36 | **GO** | **Estrictamente tras B** (PRE exige firma /37 viva; el PRE falla —no la migración— si B no se aplicó) |
+| C2 | R-09 (referencia transferencia) | `20261211130000` (`c7b59a9f…`) | Guard `ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED` AUSENTE | **GO** | **Estrictamente tras C1** (PRE exige §13.8 presente) |
+
+**Nota de alcance:** `20261213140000` (R-21 SEC-002 LOTE 1, PR #1835) también está en `main` sin fila en el ledger → es una **8ª candidata §11g**, pero **NO forma parte del plan F5** (aplicación gobernada por la misión R-21, su propio expediente). No se dictamina aquí.
+
+### 10.2 Escenario A — fallo durante la aplicación (antes del commit): ATOMICIDAD VERIFICADA
+
+El mecanismo real §11g (`scripts/apply-migration.mjs` y el patrón `archsec-*-apply-prod.mjs`: `POST /v1/projects/<ref>/database/query` con el archivo completo como UN solo string multi-sentencia) fue **sondado empíricamente en la BD aislada** (no asumido):
+
+- **P1** string multi-sentencia cuya última sentencia falla → HTTP 400.
+- **P2** tras el fallo, nada persistió (la tabla creada antes del error NO existe) → **transacción implícita única revertida**.
+- **P3** fallo INTERMEDIO (sentencia 2 de 4): ni la tabla previa ni la posterior persistieron → **reversión total**.
+- **P4** envoltura explícita `BEGIN…COMMIT` también revierte todo (recomendada como defensa adicional en el runbook).
+
+**Consecuencia operativa:** cualquier guard fail-closed (p. ej. `ERR_SUPPLIER_INVOICE_NORMALIZED_CONFLICTS` de A2, `ERR_SUPPLIER_REQUIRED_WITH_INVOICE_VERIFY` de A2b) o verificación interna que aborte a mitad del archivo **no puede dejar estado parcial**: el estado vuelve al PRE exacto sin intervención. La única condición es enviar el archivo COMPLETO en una sola llamada (como hace el mecanismo) — nunca sentencia a sentencia.
+
+### 10.3 Escenario B — fallo posterior al commit: recuperación forward-fix
+
+Doctrina (verificado §10.1/§8.2): el par FAC-0009 es legítimo, sigue vivo en producción y colisiona bajo la clave antigua sin proveedor (1 grupo verificado 2026-12-14). Por tanto **la restauración literal del PRE de A2 (recrear `idx_receipts_store_reference_doc` B1 y `idx_receipts_store_invoice_normalized` R-07) NO es un rollback productivo seguro**: exige eliminar/anular las recepciones que colisionen (las dos FAC-0009), lo cual el propietario NO autoriza. El DOWN documentado de la correctiva queda como herramienta de laboratorio E2E, probado en la aislada SOLO tras eliminar el par del experimento.
+
+**Recuperación tras commit de A2 = corrección hacia delante (forward-fix), conservando la identidad tienda + proveedor + factura normalizada:**
+
+1. Diagnosticar el efecto defectuoso con las sondas POST (índices, funciones, RPC, constraint) y registrar el error exacto en el ledger/evidencia.
+2. Si el defecto está en un OBJETO (función/índice/RPC/constraint): reparar el objeto — re-aplicar la correctiva (idempotente), o emitir una migración correctiva nueva por el stream (nunca editar la fusionada), siempre bajo la MISMA identidad con proveedor.
+3. Si el defecto requiere retirar la unicidad nueva temporalmente: `DROP INDEX idx_receipts_store_supplier_invoice_normalized` **sin recrear los índices antiguos** (la capa RPC sigue operativa; la pérdida temporal es solo la unicidad dura), y re-crear tras corregir.
+4. **Prohibido en la recuperación:** recrear B1/R-07 como "restauración" (requiere tocar FAC-0009), y cualquier DELETE/MERGE/UPDATE de las dos recepciones históricas.
+5. Último recurso (decisión expresa del propietario): restauración del respaldo completo 7.0-2.
+
+**Clasificación de reversibilidad tras commit:**
+
+| Paso | ¿Reversión quirúrgica segura? | Procedimiento |
+|---|---|---|
+| A1 vales | SÍ | `DROP FUNCTION update_vale_salida_pending(...)` — cero datos |
+| A2 receipts | **NO (forward-fix §10.3)** | Restaurar índices antiguos exige tocar FAC-0009 → prohibido |
+| A2b constraint | SÍ | `DROP CONSTRAINT receipts_supplier_required_with_invoice` — cero datos |
+| A3 R-16 | SÍ | DROP índices + funciones — cero datos |
+| A4 R-19 | SÍ | DROP triggers + función — cero datos |
+| B CxC | CONDICIONADA | Backfill idempotente (re-ejecutable); reversión quirúrgica de columnas/regla NO recomendada sin análisis contable; reversión completa = respaldo (propietario) |
+| C1/C2 R-08/R-09 | SÍ | Re-emitir `create_sale_v2` del cuerpo inmediatamente anterior del stream (misma firma /37) — cero datos |
+
+### 10.4 Auditoría de proveedor obligatorio (hueco real → cerrado por el PR #1839)
+
+El índice de A2 excluye por diseño filas con proveedor vacío (`btrim(COALESCE(supplier,'')) <> ''` en el predicado). La cobertura histórica 109/109 con proveedor no sustituye la garantía para registros FUTUROS. Inventario de escritores de `receipts` (2026-12-14): `register_reception` (UI recepciones + borradores `status='pending'` + `/api/sync/batch` offline + `receive_against_po` que delega) e **INSERT directo PostgREST** (política RLS `receipts_insert_rls`: encargado con membresía activa o superadmin). `/api/stores/reset` y `/api/catalog/bulk-import` NO escriben receipts (verificados en código).
+
+**Huecos verificados en E2E (batería G1–G4, BEGIN…ROLLBACK, cero residuos):**
+- **GAP-RPC:** B2 (`ERR_SUPPLIER_REQUIRED`) rechaza `NULL` y `''` pero NO `'   '` (solo espacios) → una recepción con factura y proveedor de espacios se guardaba (quedaba fuera del índice único: identidad indeterminada).
+- **GAP-INSERT:** el INSERT directo no pasa por B2 en absoluto → factura con proveedor `NULL`/`''`/`'   '` se guardaba.
+
+**Protección mínima aplicada (PR #1839 FUSIONADO — merge `6144e35b1` —, migración `20261214150000` ya en `main`):** CHECK `receipts_supplier_required_with_invoice` — si `reference_doc` tiene contenido → `btrim(COALESCE(supplier,'')) <> ''`. Batería 22/22 en E2E: NULL/''/'   ' rechazados por INSERT directo y RPC (23514), UPDATE que vacía proveedor con factura rechazado, camino legítimo intacto, recepciones sin factura no afectadas, idempotente, DOWN documentado, net delta 0. La UI ya aplicaba `supplier.trim()` con rechazo temprano (el hueco era RPC/PostgREST directo). **No aplicada en producción** — se integra al plan como paso **A2b** (§7.1).
+
+### 10.5 Hallazgo de la puerta: divergencia R-21 sin declarar (corregida)
+
+La validación de R-21 (SEC-002 LOTE 1, PR #1835) aplicó a la BD aislada los cuerpos endurecidos de `get_cash_shift_expected`/`get_worker_commission_summary` sin añadirlos a las divergencias declaradas de `verify-e2e-fidelity.mjs` → el gate FULL quedó en **6/7**, bloqueando la re-certificación §7.0-4 del plan F5. Corregido en este mismo cierre documental (declaración con razón y trazabilidad, mismo patrón que las demás stream-ahead §11g); FULL re-ejecutado: **7/7 PASS** (671 idénticas + 19 declaradas). La re-sincronización canónica de la aislada sigue siendo paso obligatorio previo a la tanda financiera.
+
+### 10.6 Estado verificado en producción (2026-12-14, READ-ONLY)
+
+- Ledger §11g: **99 filas, max id 103** (última: `20261211120000` D1-D4); **ninguna** de las candidatas (ni `20261208120000` ni `20261213120000` ni `20261214150000`) tiene fila.
+- `create_sale_v2` producción = **/36** sin `p_transfer_pending`, sin guard R-08, sin guard R-09 (confirma la cadena CxC → R-08 → R-09 y el riesgo de overload documentado §6).
+- Receipts: 109/109 con factura y proveedor no vacío; **0** con factura y proveedor vacío; `supplier` nullable sin CHECK (hueco §10.4); B1 vivo; índices R-07/correctiva AUSENTES (estado pre-A2 confirmado).
+- Volumetría: 1.072 transacciones; 1.134 `payment_transactions` venta; 4.583 `fin_entries`; 15.416 `fin_movements`; 1 cliente local activo; 0 vales pending.
+- Par FAC-0009 intacto (snapshot completo en la evidencia): `d5f3a77b…` Tienda Pueblo `FAC-0009` (35.490, active, 2026-10-26) + `55ed12df…` Juan Carlos `Fac-0009` (4.877, active, 2026-11-06), misma tienda.
+- `ledger-sync-check.mjs` (operativo, fuera de CI): su FALLO preexistente por 7 filas históricas `reconstructed_historical` (CP-MASTER-001-G*) no es bloqueante del plan y no cambia con esta misión.
+
+### 10.7 Separación explícita del dictamen
+
+- **Bloqueos reales (que impiden ejecutar las tandas HOY): NINGUNO técnico.** Los datos están limpios, el mecanismo es atómico, la recuperación está definida por paso y las 7 operaciones (más A2b) son ejecutables sin ambigüedad bajo §7. El único bloqueo restante es de gobernanza: **autorización expresa del propietario** (por diseño del proceso §11g).
+- **Comprobaciones superadas:** SHAs idénticos a §1; 0 conflictos bajo clave final (re-verificado); par FAC-0009 intacto; atomicidad del canal (P1–P4); 4/4 verificaciones de reversibilidad R-07 (retira índices antiguos; índice R-07 no reconstruible con FAC-0009 vivas; FAC-0009 intocable por decisión del propietario; restauración literal del PRE no es rollback productivo seguro); hueco de proveedor cerrado en E2E (22/22); fidelidad FULL 7/7 restaurada; writers de receipts inventariados al 100%.
+- **Evidencia faltante (a producir al momento de la ejecución):** respaldo verificable ejecutado (7.0-2); PRE global snapshot del día D (7.0-3); re-chequeo de conteos de conflicto en el PRE inmediato de cada tanda (§9-1); re-sincronización canónica de la aislada + suite de regresión (7.0-4); POST por paso y filas de ledger.
+- **Autorizaciones que corresponden al propietario:** autorización expresa por tanda (A, B, C); ejecución del respaldo; ventana de mantenimiento para la tanda B (CxC); en su caso, restauración del respaldo como último recurso (§10.3-5).
+
+**Conclusión de la puerta de seguridad:** el plan §7 —ahora con 8 pasos (A1, A2, A2b, A3, A4, B, C1, C2)— es **GO por operación** conforme a la tabla 10.1, ejecutable sin sacrificar las dos recepciones FAC-0009 y sin depender de ningún rollback destructivo. **R-07 permanece SOLVED, no VERIFIED**, hasta la aplicación y verificación productiva §11g de la correctiva (A2). Ninguna aplicación se ejecutó en esta misión.

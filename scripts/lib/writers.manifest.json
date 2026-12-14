@@ -123,7 +123,8 @@
     "scripts/validar-ciclo-divisa-devoluciones.mjs",
     "scripts/validar-fix-17-1-servicios-usd.mjs",
     "scripts/validar-fix-dryrun-pagos.mjs",
-    "scripts/validar-semantica-ventas-usd.mjs"
+    "scripts/validar-semantica-ventas-usd.mjs",
+    "scripts/s11g-safety-gate-prod-audit.mjs"
   ],
   "isolationProtected": [
     "scripts/cleanup-e2e-offers-manual.mjs",
@@ -207,6 +208,7 @@
     "scripts/sc006-real-reception-evidence.mjs",
     "scripts/val004-apply-e2e.mjs",
     "scripts/val004-e2e-prototype.mjs",
+    "scripts/e2e/s11g-atomicity-probe-e2e.mjs",
     "scripts/e2e/s11g-supplier-protection-battery-e2e.mjs"
   ],
   "exceptions": {
