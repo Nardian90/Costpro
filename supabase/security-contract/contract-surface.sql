@@ -1,9 +1,9 @@
 -- =====================================================================
 -- GENERATED FILE — DO NOT EDIT BY HAND
 -- Generator : scripts/export-contract-surface.cjs
--- Captured  : 2026-12-09T16:37:14.982Z
+-- Captured  : 2026-12-14T17:45:44.373Z
 -- Project   : wthkddeleylijmonclxg
--- Functions : 236 (SECURITY DEFINER write functions, public schema)
+-- Functions : 238 (SECURITY DEFINER write functions, public schema)
 -- Source    : same census query as scripts/security-contract-test.cjs (LIVE)
 -- =====================================================================
 -- scripts/security-contract-test-static.cjs (CI, no secrets) replays this
@@ -6608,8 +6608,8 @@ END;
 $function$
 
 
--- @contract-function name=create_sale_v2 args="p_store_id uuid, p_seller_id uuid, p_items jsonb, p_payment_method text, p_discount_type text, p_discount_value numeric, p_applied_taxes jsonb, p_tax_amount numeric, p_total_amount numeric, p_subtotal numeric, p_cash_amount numeric, p_transfer_amount numeric, p_zelle_amount numeric, p_sale_currency text, p_sale_exchange_rate numeric, p_customer_id uuid, p_customer_name text, p_supervisor_user_id uuid, p_idempotency_key text, p_operation_date timestamp with time zone, p_user_id uuid, p_supervisor_token_jti text, p_supervisor_scope jsonb, p_discount_reason text, p_notes text, p_payment_incidents jsonb, p_cash_received_cup numeric, p_cash_received_usd numeric, p_change_given_cup numeric, p_change_given_usd numeric, p_change_currency text, p_payment_components jsonb, p_customer_code text, p_customer_address text, p_customer_ci text, p_customer_phone text" owner=postgres proacl={postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}
-CREATE OR REPLACE FUNCTION public.create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_payment_method text DEFAULT 'cash'::text, p_discount_type text DEFAULT 'fixed'::text, p_discount_value numeric DEFAULT 0, p_applied_taxes jsonb DEFAULT '[]'::jsonb, p_tax_amount numeric DEFAULT 0, p_total_amount numeric DEFAULT 0, p_subtotal numeric DEFAULT 0, p_cash_amount numeric DEFAULT 0, p_transfer_amount numeric DEFAULT 0, p_zelle_amount numeric DEFAULT 0, p_sale_currency text DEFAULT 'CUP'::text, p_sale_exchange_rate numeric DEFAULT 1, p_customer_id uuid DEFAULT NULL::uuid, p_customer_name text DEFAULT NULL::text, p_supervisor_user_id uuid DEFAULT NULL::uuid, p_idempotency_key text DEFAULT NULL::text, p_operation_date timestamp with time zone DEFAULT NULL::timestamp with time zone, p_user_id uuid DEFAULT NULL::uuid, p_supervisor_token_jti text DEFAULT NULL::text, p_supervisor_scope jsonb DEFAULT NULL::jsonb, p_discount_reason text DEFAULT NULL::text, p_notes text DEFAULT NULL::text, p_payment_incidents jsonb DEFAULT NULL::jsonb, p_cash_received_cup numeric DEFAULT NULL::numeric, p_cash_received_usd numeric DEFAULT NULL::numeric, p_change_given_cup numeric DEFAULT NULL::numeric, p_change_given_usd numeric DEFAULT NULL::numeric, p_change_currency text DEFAULT NULL::text, p_payment_components jsonb DEFAULT NULL::jsonb, p_customer_code text DEFAULT NULL::text, p_customer_address text DEFAULT NULL::text, p_customer_ci text DEFAULT NULL::text, p_customer_phone text DEFAULT NULL::text)
+-- @contract-function name=create_sale_v2 args="p_store_id uuid, p_seller_id uuid, p_items jsonb, p_payment_method text, p_discount_type text, p_discount_value numeric, p_applied_taxes jsonb, p_tax_amount numeric, p_total_amount numeric, p_subtotal numeric, p_cash_amount numeric, p_transfer_amount numeric, p_zelle_amount numeric, p_sale_currency text, p_sale_exchange_rate numeric, p_customer_id uuid, p_customer_name text, p_supervisor_user_id uuid, p_idempotency_key text, p_operation_date timestamp with time zone, p_user_id uuid, p_supervisor_token_jti text, p_supervisor_scope jsonb, p_discount_reason text, p_notes text, p_payment_incidents jsonb, p_cash_received_cup numeric, p_cash_received_usd numeric, p_change_given_cup numeric, p_change_given_usd numeric, p_change_currency text, p_payment_components jsonb, p_customer_code text, p_customer_address text, p_customer_ci text, p_customer_phone text, p_transfer_pending boolean" owner=postgres proacl={postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}
+CREATE OR REPLACE FUNCTION public.create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_payment_method text DEFAULT 'cash'::text, p_discount_type text DEFAULT 'fixed'::text, p_discount_value numeric DEFAULT 0, p_applied_taxes jsonb DEFAULT '[]'::jsonb, p_tax_amount numeric DEFAULT 0, p_total_amount numeric DEFAULT 0, p_subtotal numeric DEFAULT 0, p_cash_amount numeric DEFAULT 0, p_transfer_amount numeric DEFAULT 0, p_zelle_amount numeric DEFAULT 0, p_sale_currency text DEFAULT 'CUP'::text, p_sale_exchange_rate numeric DEFAULT 1, p_customer_id uuid DEFAULT NULL::uuid, p_customer_name text DEFAULT NULL::text, p_supervisor_user_id uuid DEFAULT NULL::uuid, p_idempotency_key text DEFAULT NULL::text, p_operation_date timestamp with time zone DEFAULT NULL::timestamp with time zone, p_user_id uuid DEFAULT NULL::uuid, p_supervisor_token_jti text DEFAULT NULL::text, p_supervisor_scope jsonb DEFAULT NULL::jsonb, p_discount_reason text DEFAULT NULL::text, p_notes text DEFAULT NULL::text, p_payment_incidents jsonb DEFAULT NULL::jsonb, p_cash_received_cup numeric DEFAULT NULL::numeric, p_cash_received_usd numeric DEFAULT NULL::numeric, p_change_given_cup numeric DEFAULT NULL::numeric, p_change_given_usd numeric DEFAULT NULL::numeric, p_change_currency text DEFAULT NULL::text, p_payment_components jsonb DEFAULT NULL::jsonb, p_customer_code text DEFAULT NULL::text, p_customer_address text DEFAULT NULL::text, p_customer_ci text DEFAULT NULL::text, p_customer_phone text DEFAULT NULL::text, p_transfer_pending boolean DEFAULT false)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -6686,6 +6686,9 @@ DECLARE
   v_comp_transfer_usd numeric := 0;
   v_comp_zelle_usd numeric := 0;
   v_sum_payments numeric;
+  -- MEJORA 3.2B (ADN-OPS-SALES-IMPROVEMENTS-001): porción de transferencia
+  -- registrada como CUENTA POR COBRAR (no recibida). En CUP (equivalente).
+  v_pending_transfer_cup numeric := 0;
   v_wac_prev numeric;
   -- E-SEC (R-SEC-1): precio de referencia server-side y desvío comercial por ítem
   v_catalog_price numeric;
@@ -6730,6 +6733,21 @@ DECLARE
   v_has_transfer_channel boolean := false;
   v_gate_pay_row jsonb;
   v_gate_missing text;
+  -- POS-002 (R-08): reconciliación server-side distribuciones ↔ componentes
+  v_rows_present boolean := false;
+  v_rows_complete boolean := true;
+  v_dist_map jsonb;
+  v_comp_map jsonb;
+  v_r08_key text;
+  v_r08_row jsonb;
+  v_r08_method text;
+  v_r08_cur text;
+  v_r08_amt numeric;
+  v_r08_diff numeric;
+  -- §13.8b (R-09, 2026-12-11): componentes de transferencia sin referencia
+  v_r09_comp jsonb;
+  v_r09_method text;
+  v_r09_amt numeric;
 BEGIN
   -- 1. Advisory lock por store (serializa ventas concurrentes) — sin cambio
   PERFORM pg_advisory_xact_lock(hashtext(p_store_id::text));
@@ -6812,6 +6830,15 @@ BEGIN
     END IF;
   END IF;
 
+  -- MEJORA 3.2B: venta a cuenta por cobrar — la deuda requiere cliente
+  -- identificado (nombre o cliente registrado). Los datos de identidad del
+  -- pagador siguen validándose por la puerta anterior.
+  IF COALESCE(p_transfer_pending, false)
+     AND COALESCE(btrim(COALESCE(p_customer_name, '')), '') = ''
+     AND p_customer_id IS NULL THEN
+    RAISE EXCEPTION 'ERR_RECEIVABLE_CUSTOMER_REQUIRED: la venta con cuenta por cobrar necesita el cliente (nombre o cliente registrado) — la deuda debe tener deudor';
+  END IF;
+
   -- 5. IDEMPOTENCIA (§7 — DESPUÉS de auth/seller; identidad = clave + actor +
   --    tienda + param_hash exhaustivo). El registro idempotency_registry
   --    (patrón V2.26, UNIQUE (key, operation)) da la semántica de precedencia:
@@ -6866,7 +6893,9 @@ BEGIN
       -- el teléfono del pagador forma parte de la identidad de
       -- idempotencia (mismo criterio que p_customer_ci).
       '|customer_phone=' || COALESCE(p_customer_phone, '') ||
-      '|payment_components=' || COALESCE(p_payment_components::text, '')
+      '|payment_components=' || COALESCE(p_payment_components::text, '') ||
+      -- MEJORA 3.2B: modalidad de la transferencia (recibida vs cuenta por cobrar)
+      '|transfer_pending=' || COALESCE(p_transfer_pending::text, 'false')
     );
 
     INSERT INTO public.idempotency_registry (idempotency_key, operation, record_id, param_hash, result)
@@ -7096,7 +7125,10 @@ BEGIN
         END IF;
         IF v_pay_method IN ('transfer', 'external_transfer')
            AND COALESCE((v_pay->>'amount')::numeric, 0) > 0
-           AND COALESCE(btrim(COALESCE(v_pay->>'reference', '')), '') = '' THEN
+           AND COALESCE(btrim(COALESCE(v_pay->>'reference', '')), '') = ''
+           -- MEJORA 3.2B: con p_transfer_pending la transferencia está PENDIENTE
+           -- (cuenta por cobrar): no existe todavía un número de operación.
+           AND NOT COALESCE(p_transfer_pending, false) THEN
           RAISE EXCEPTION 'ERR_ITEM_PAYMENTS_INVALID: toda fila de transferencia con monto > 0 requiere su número de operación';
         END IF;
       END LOOP;
@@ -7460,6 +7492,120 @@ BEGIN
     v_transfer_amt := v_comp_transfer_cup + v_comp_transfer_usd * COALESCE(v_usd_rate, 1);
     v_zelle_amt := v_comp_zelle_usd * COALESCE(v_usd_rate, 1);
     v_components_ok := true;
+  END IF;
+
+  -- 13.8 POS-002 (R-08, ciclo diario 2026-12-09): RECONCILIACIÓN SERVER-SIDE
+  --     de las distribuciones de pago por línea contra los componentes de
+  --     pago. Ver cabecera de la migración: alcance conservador (solo canal
+  --     de componentes con carrito completo de filas), importes ORIGINALES
+  --     sin tasas, filas ≤ 0.005 descartadas (EPS del cliente) y tolerancia
+  --     ±0.01 por grupo. Fail-closed ANTES de cualquier escritura (§15/§16/§17
+  --     no alcanzados): ERR_PAYMENT_DISTRIBUTION_MISMATCH con el detalle del
+  --     grupo divergente (método|moneda, componentes, distribuciones, dif).
+  IF v_components_ok
+     AND p_items IS NOT NULL AND jsonb_typeof(p_items) = 'array' THEN
+    v_rows_present := false;
+    v_rows_complete := true;
+    FOR v_it IN SELECT * FROM jsonb_array_elements(p_items) LOOP
+      IF jsonb_typeof(COALESCE(v_it->'payments', 'null'::jsonb)) = 'array'
+         AND jsonb_array_length(v_it->'payments') > 0 THEN
+        v_rows_present := true;
+      ELSIF v_it->>'cash_paid' IS NOT NULL
+         OR v_it->>'transfer_paid' IS NOT NULL
+         OR v_it->>'external_transfer_paid' IS NOT NULL
+         OR v_it->>'zelle_paid' IS NOT NULL THEN
+        -- ítem sin filas que aporta por campos legado: mezcla no reconciliable
+        v_rows_complete := false;
+        EXIT;
+      END IF;
+    END LOOP;
+    IF v_rows_present AND v_rows_complete THEN
+      v_dist_map := '{}'::jsonb;
+      v_comp_map := '{}'::jsonb;
+      FOR v_it IN SELECT * FROM jsonb_array_elements(p_items) LOOP
+        IF jsonb_typeof(COALESCE(v_it->'payments', 'null'::jsonb)) = 'array' THEN
+          FOR v_r08_row IN SELECT * FROM jsonb_array_elements(v_it->'payments') LOOP
+            v_r08_method := CASE
+              WHEN lower(btrim(COALESCE(v_r08_row->>'method', ''))) = 'zelle'
+                THEN 'external_transfer'
+              ELSE lower(btrim(COALESCE(v_r08_row->>'method', '')))
+            END;
+            v_r08_cur := upper(btrim(COALESCE(NULLIF(v_r08_row->>'currency', ''), 'CUP')));
+            v_r08_amt := COALESCE(NULLIF(v_r08_row->>'amount', '')::numeric, 0);
+            IF v_r08_method IN ('cash', 'transfer', 'external_transfer')
+               AND v_r08_cur IN ('CUP', 'USD')
+               AND v_r08_amt > 0.005 THEN
+              v_r08_key := v_r08_method || '|' || v_r08_cur;
+              v_dist_map := jsonb_set(
+                v_dist_map,
+                ARRAY[v_r08_key],
+                to_jsonb(COALESCE((v_dist_map->>v_r08_key)::numeric, 0) + v_r08_amt),
+                true
+              );
+            END IF;
+          END LOOP;
+        END IF;
+      END LOOP;
+      FOR v_r08_row IN SELECT * FROM jsonb_array_elements(p_payment_components) LOOP
+        v_r08_method := CASE
+          WHEN lower(btrim(COALESCE(v_r08_row->>'method', ''))) = 'zelle'
+            THEN 'external_transfer'
+          ELSE lower(btrim(COALESCE(v_r08_row->>'method', '')))
+        END;
+        v_r08_cur := upper(btrim(COALESCE(NULLIF(v_r08_row->>'currency', ''), 'CUP')));
+        v_r08_amt := COALESCE(NULLIF(v_r08_row->>'amount', '')::numeric, 0);
+        IF v_r08_method IN ('cash', 'transfer', 'external_transfer')
+           AND v_r08_cur IN ('CUP', 'USD')
+           AND v_r08_amt > 0.005 THEN
+          v_r08_key := v_r08_method || '|' || v_r08_cur;
+          v_comp_map := jsonb_set(
+            v_comp_map,
+            ARRAY[v_r08_key],
+            to_jsonb(COALESCE((v_comp_map->>v_r08_key)::numeric, 0) + v_r08_amt),
+            true
+          );
+        END IF;
+      END LOOP;
+      FOR v_r08_key IN SELECT jsonb_object_keys(v_comp_map || v_dist_map) LOOP
+        v_r08_diff := ROUND(
+          COALESCE((v_comp_map->>v_r08_key)::numeric, 0)
+          - COALESCE((v_dist_map->>v_r08_key)::numeric, 0), 2);
+        IF abs(v_r08_diff) > 0.01 THEN
+          RAISE EXCEPTION 'ERR_PAYMENT_DISTRIBUTION_MISMATCH: las distribuciones por línea NO reconcilian con los componentes de pago en % — componentes=%, distribuciones=%, diferencia=% (POS-002/R-08: los datos por línea deben coincidir con lo realmente cobrado; el cliente canónico deriva los componentes de las mismas filas)',
+            v_r08_key,
+            COALESCE((v_comp_map->>v_r08_key)::numeric, 0),
+            COALESCE((v_dist_map->>v_r08_key)::numeric, 0),
+            v_r08_diff;
+        END IF;
+      END LOOP;
+    END IF;
+
+    -- 13.8b POS-003 (R-09, ciclo diario 2026-12-11): toda transferencia del
+    --     canal canónico exige su número de operación server-side. Asimetría
+    --     R-09: las filas por línea ya exigen la referencia (ERR_ITEM_PAYMENTS_
+    --     INVALID) pero los componentes del ledger la aceptaban vacía. En el
+    --     canal canónico (componentes + carrito completo de filas) toda
+    --     violación solo puede venir de un payload incoherente — el cliente
+    --     canónico deriva los componentes de las MISMAS filas, que llevan la
+    --     referencia exigida. Alcance conservador idéntico a §13.8 (R-08):
+    --     vuelto, incidencias, transferencia pendiente y canal de pools sin
+    --     filas quedan EXACTOS a hoy. Fail-closed ANTES de cualquier escritura
+    --     (§15/§16/§17 no alcanzados): P0001 estándar, sin ERRCODE custom.
+    IF v_rows_present AND v_rows_complete THEN
+      FOR v_r09_comp IN SELECT * FROM jsonb_array_elements(p_payment_components) LOOP
+        v_r09_method := CASE
+          WHEN lower(btrim(COALESCE(v_r09_comp->>'method', ''))) = 'zelle'
+            THEN 'external_transfer'
+          ELSE lower(btrim(COALESCE(v_r09_comp->>'method', '')))
+        END;
+        v_r09_amt := COALESCE(NULLIF(v_r09_comp->>'amount', '')::numeric, 0);
+        IF v_r09_method IN ('transfer', 'external_transfer')
+           AND v_r09_amt > 0
+           AND COALESCE(btrim(COALESCE(v_r09_comp->>'reference', '')), '') = '' THEN
+          RAISE EXCEPTION 'ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED: todo componente de transferencia con monto > 0 exige su número de operación (POS-003/R-09: misma regla que las filas por línea, ERR_ITEM_PAYMENTS_INVALID; canal canónico con carrito completo de filas — el canal de pools sin filas no se toca)';
+        END IF;
+      END LOOP;
+    END IF;
   END IF;
 
   -- 14. Validar/setear payment split
@@ -7829,21 +7975,31 @@ BEGIN
             p_sale_currency;
         END IF;
       END IF;
-      INSERT INTO public.payment_transactions (
-        store_id, ref_type, ref_id, transaction_id,
-        amount, payment_method, currency, exchange_rate,
-        payment_date, paid_by, idempotency_key, reference
-      ) VALUES (
-        p_store_id, 'sale', v_tx_id, v_tx_id,
-        v_comp_amt, v_comp_method, v_comp_cur,
-        CASE WHEN v_comp_cur = 'USD' THEN v_usd_rate ELSE 1.0 END,
-        v_eff, v_uid,
-        -- CP-LOG-UNIFICATION-001 (§5.1): índice en la clave — dos componentes
-        -- del mismo medio+moneda (p. ej. dos transferencias con referencias
-        -- distintas) ya no colisionan en el índice único de idempotencia.
-        'pay-' || v_comp_method || '-' || v_comp_cur || '-' || v_comp_idx::text || '-' || v_tx_id::text,
-        v_comp_ref
-      ) RETURNING id INTO v_pt_id;
+      IF v_comp_method = 'transfer' AND COALESCE(p_transfer_pending, false) THEN
+        -- MEJORA 3.2B (ADN-OPS-SALES-IMPROVEMENTS-001): transferencia
+        -- PENDIENTE (cuenta por cobrar) — NO se registra como cobro (sin fila
+        -- en payment_transactions ⇒ sin débito de banco en el motor de
+        -- partida doble; la deuda se imputa a ACT_CXC). El importe se acumula
+        -- en CUP con la MISMA tasa del componente.
+        v_pending_transfer_cup := v_pending_transfer_cup
+          + round(v_comp_amt * (CASE WHEN v_comp_cur = 'USD' THEN v_usd_rate ELSE 1.0 END), 2);
+      ELSE
+        INSERT INTO public.payment_transactions (
+          store_id, ref_type, ref_id, transaction_id,
+          amount, payment_method, currency, exchange_rate,
+          payment_date, paid_by, idempotency_key, reference
+        ) VALUES (
+          p_store_id, 'sale', v_tx_id, v_tx_id,
+          v_comp_amt, v_comp_method, v_comp_cur,
+          CASE WHEN v_comp_cur = 'USD' THEN v_usd_rate ELSE 1.0 END,
+          v_eff, v_uid,
+          -- CP-LOG-UNIFICATION-001 (§5.1): índice en la clave — dos componentes
+          -- del mismo medio+moneda (p. ej. dos transferencias con referencias
+          -- distintas) ya no colisionan en el índice único de idempotencia.
+          'pay-' || v_comp_method || '-' || v_comp_cur || '-' || v_comp_idx::text || '-' || v_tx_id::text,
+          v_comp_ref
+        ) RETURNING id INTO v_pt_id;
+      END IF;
     END LOOP;
   ELSIF v_cash_amt > 0 THEN
     INSERT INTO public.payment_transactions (
@@ -7867,15 +8023,21 @@ BEGIN
     -- componentes (p. ej. mixta CUP por pools del cliente) no lo tocaban.
     -- Corrección de una línea: el guard NOT v_components_ok ya usado por zelle.
   IF v_transfer_amt > 0 AND NOT v_components_ok THEN
-    INSERT INTO public.payment_transactions (
-      store_id, ref_type, ref_id, transaction_id,
-      amount, payment_method, currency, exchange_rate,
-      payment_date, paid_by, idempotency_key
-    ) VALUES (
-      p_store_id, 'sale', v_tx_id, v_tx_id,
-      v_transfer_amt, 'transfer', 'CUP', 1.0,
-      v_eff, v_uid, 'pay-transfer-' || v_tx_id::text
-    ) RETURNING id INTO v_pt_id;
+    IF COALESCE(p_transfer_pending, false) THEN
+      -- MEJORA 3.2B: transferencia legacy PENDIENTE — cuenta por cobrar (sin
+      -- fila de cobro; misma regla del riel de componentes).
+      v_pending_transfer_cup := v_pending_transfer_cup + round(v_transfer_amt, 2);
+    ELSE
+      INSERT INTO public.payment_transactions (
+        store_id, ref_type, ref_id, transaction_id,
+        amount, payment_method, currency, exchange_rate,
+        payment_date, paid_by, idempotency_key
+      ) VALUES (
+        p_store_id, 'sale', v_tx_id, v_tx_id,
+        v_transfer_amt, 'transfer', 'CUP', 1.0,
+        v_eff, v_uid, 'pay-transfer-' || v_tx_id::text
+      ) RETURNING id INTO v_pt_id;
+    END IF;
   END IF;
 
   IF NOT v_components_ok AND v_zelle_amt > 0 THEN
@@ -7903,10 +8065,10 @@ BEGIN
   SELECT COALESCE(SUM(amount_cup), 0) INTO v_sum_payments
     FROM public.payment_transactions WHERE transaction_id = v_tx_id;
 
-  IF ABS(v_sum_payments - v_calculated_total) > 0.01 THEN
+  IF ABS((v_sum_payments + v_pending_transfer_cup) - v_calculated_total) > 0.01 THEN
     IF v_incidents IS NULL THEN
-      RAISE EXCEPTION 'ERR_PAYMENT_INVARIANT_VIOLATED: SUM(amount_cup)=% != total_amount=% (POS requires full payment)',
-        v_sum_payments, v_calculated_total;
+      RAISE EXCEPTION 'ERR_PAYMENT_INVARIANT_VIOLATED: SUM(amount_cup)=% (+ pendiente %) != total_amount=% (POS requires full payment)',
+        v_sum_payments, v_pending_transfer_cup, v_calculated_total;
     END IF;
     -- R-11 (CP-BRA-REMEDIATION-001): la puerta solo abre si una incidencia
     -- EXPLICA la diferencia real (|difference_cup - (pagado - total)| <= 0.01).
@@ -7915,16 +8077,33 @@ BEGIN
     -- (evidencia producción: 3 ventas con Σpagos != total, R-11).
     IF NOT EXISTS (
       SELECT 1 FROM jsonb_array_elements(v_incidents) i
-      WHERE abs((i->>'difference_cup')::numeric - (v_sum_payments - v_calculated_total)) <= 0.01
+      WHERE abs((i->>'difference_cup')::numeric - ((v_sum_payments + v_pending_transfer_cup) - v_calculated_total)) <= 0.01
     ) THEN
-      RAISE EXCEPTION 'ERR_INCIDENT_DOES_NOT_EXPLAIN_DIFFERENCE: Σpagos=% != total=% y ninguna incidencia declara esa diferencia (Σdifference_cup declaradas: %)',
-        v_sum_payments, v_calculated_total,
+      RAISE EXCEPTION 'ERR_INCIDENT_DOES_NOT_EXPLAIN_DIFFERENCE: Σpagos=% (+ pendiente %) != total=% y ninguna incidencia declara esa diferencia (Σdifference_cup declaradas: %)',
+        v_sum_payments, v_pending_transfer_cup, v_calculated_total,
         (SELECT COALESCE(SUM((i->>'difference_cup')::numeric), 0) FROM jsonb_array_elements(v_incidents) i);
     END IF;
     -- MISIÓN-FLEX: venta con incidencia de pago documentada — la diferencia
     -- entre lo recibido y el total queda registrada en notes +
     -- payment_incidents + evento SALE_PAYMENT_INCIDENT (trazabilidad).
   END IF;
+
+  -- 18.5 MEJORA 3.2B (ADN-OPS-SALES-IMPROVEMENTS-001): estado de cobro de la
+  --      venta. Con transferencia pendiente (cuenta por cobrar) la venta NO
+  --      queda 'paid': payment_status refleja lo EFECTIVAMENTE cobrado y
+  --      paid_amount acumula los cobros (en CUP). El trigger
+  --      update_payment_status (rama 'sale') recalcula ambos con cada cobro
+  --      posterior desde Cuentas por Cobrar — MISMO mecanismo documental que
+  --      receipts/servicios/OT. Las ventas históricas (sin pendiente) quedan
+  --      'paid' con paid_amount = Σpagos, idéntico a su semántica vigente.
+  UPDATE public.transactions SET
+    payment_status = CASE
+      WHEN v_sum_payments >= v_calculated_total - 0.01 THEN 'paid'
+      WHEN v_sum_payments > 0 THEN 'partial'
+      ELSE 'unpaid'
+    END,
+    paid_amount = ROUND(v_sum_payments, 2)
+  WHERE id = v_tx_id;
 
   -- 19. Cerrar el registro de idempotencia con el resultado definitivo
   --     (patrón V2.26: el retry posterior lee el resultado del registry)
@@ -7993,7 +8172,15 @@ BEGIN
         WHERE jsonb_typeof(it_pay->'payments') = 'array'
           AND jsonb_array_length(it_pay->'payments') > 0),
       'usd_operation_rate', v_usd_rate,
-      'usd_operation_rate_source', v_usd_rate_source
+      'usd_operation_rate_source', v_usd_rate_source,
+      -- MEJORA 3.2B: modalidad de la transferencia y porción en cuenta por cobrar
+      'transfer_pending', COALESCE(p_transfer_pending, false),
+      'pending_receivable_cup', ROUND(v_pending_transfer_cup, 2),
+      'sale_payment_status', CASE
+        WHEN v_sum_payments >= v_calculated_total - 0.01 THEN 'paid'
+        WHEN v_sum_payments > 0 THEN 'partial'
+        ELSE 'unpaid'
+      END
     ));
 
   -- 20.5 MISIÓN-FLEX: evento de auditoría dedicado por venta con incidencia
@@ -16775,9 +16962,12 @@ BEGIN
     SELECT 1 FROM public.receipts
     WHERE store_id = p_store_id
       AND reference_doc IS NOT NULL
-      AND reference_doc = btrim(p_invoice_number)
+      AND reference_doc <> ''
+      AND btrim(COALESCE(supplier, '')) <> ''
+      AND public.normalize_supplier_key(supplier) = public.normalize_supplier_key(p_supplier)
+      AND public.normalize_invoice_key(reference_doc) = public.normalize_invoice_key(p_invoice_number)
   ) THEN
-    RAISE EXCEPTION 'ERR_INVOICE_DUPLICATE: el número de factura "%" ya existe en esta tienda. Usa un número distinto.', btrim(p_invoice_number);
+    RAISE EXCEPTION 'ERR_INVOICE_DUPLICATE: el número de factura "%" ya existe para el proveedor "%" en esta tienda. Usa un número distinto.', btrim(p_invoice_number), btrim(p_supplier);
   END IF;
 
   INSERT INTO public.receipts (
@@ -17126,6 +17316,111 @@ BEGIN
 
   RETURN v_receipt_id;
 END
+$function$
+
+
+-- @contract-function name=register_sale_receivable_payment args="p_transaction_id uuid, p_amount numeric, p_payment_method text, p_currency text, p_exchange_rate numeric, p_reference text, p_notes text, p_idempotency_key text, p_user_id uuid, p_payment_date timestamp with time zone" owner=postgres proacl={postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}
+CREATE OR REPLACE FUNCTION public.register_sale_receivable_payment(p_transaction_id uuid, p_amount numeric, p_payment_method text, p_currency text DEFAULT 'CUP'::text, p_exchange_rate numeric DEFAULT 1.0, p_reference text DEFAULT NULL::text, p_notes text DEFAULT NULL::text, p_idempotency_key text DEFAULT NULL::text, p_user_id uuid DEFAULT NULL::uuid, p_payment_date timestamp with time zone DEFAULT NULL::timestamp with time zone)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_caller uuid := CASE
+    WHEN auth.role() = 'service_role' THEN COALESCE(p_user_id, auth.uid())
+    ELSE auth.uid()
+  END;
+  v_tx public.transactions%ROWTYPE;
+  v_total_cup numeric;
+  v_paid numeric;
+  v_balance numeric;
+  v_pt_id uuid;
+  v_existing jsonb;
+BEGIN
+  IF v_caller IS NULL THEN RAISE EXCEPTION 'ERR_UNAUTHENTICATED'; END IF;
+  IF p_amount IS NULL OR p_amount <= 0 THEN RAISE EXCEPTION 'ERR_INVALID_AMOUNT'; END IF;
+  IF COALESCE(btrim(p_payment_method), '') NOT IN ('cash', 'transfer', 'zelle', 'external_transfer') THEN
+    RAISE EXCEPTION 'ERR_INVALID_METHOD: %', COALESCE(btrim(p_payment_method), '');
+  END IF;
+
+  -- Lock de fila: cobros/anulación concurrentes → exactamente uno procede.
+  SELECT * INTO v_tx FROM public.transactions WHERE id = p_transaction_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'ERR_SALE_NOT_FOUND'; END IF;
+  IF v_tx.status = 'voided' THEN
+    RAISE EXCEPTION 'ERR_SALE_VOIDED: la venta está anulada — no admite cobros';
+  END IF;
+  IF v_caller IS NULL OR NOT public.has_store_access_as(v_caller, v_tx.store_id) THEN
+    RAISE EXCEPTION 'ERR_UNAUTHORIZED';
+  END IF;
+
+  -- Total de referencia en CUP (misma fórmula del motor) y saldo pendiente.
+  v_total_cup := round(CASE
+    WHEN COALESCE(v_tx.sale_currency, 'CUP') = 'CUP' OR COALESCE(v_tx.sale_exchange_rate, 0) <= 0
+    THEN COALESCE(v_tx.total_amount, 0)
+    ELSE COALESCE(v_tx.total_amount, 0) * v_tx.sale_exchange_rate END, 2);
+  SELECT COALESCE(SUM(
+           CASE WHEN COALESCE(direction, 'in') = 'reversal' THEN -amount_cup
+                ELSE amount_cup END), 0) INTO v_paid
+  FROM public.payment_transactions
+  WHERE ref_type = 'sale' AND ref_id = p_transaction_id;
+  v_balance := round(v_total_cup - v_paid, 2);
+
+  IF v_balance <= 0.01 THEN
+    RAISE EXCEPTION 'ERR_SALE_ALREADY_PAID: la venta no tiene saldo pendiente (estado de cobro: %)', COALESCE(v_tx.payment_status, 'paid');
+  END IF;
+  IF p_amount > v_balance + 0.01 THEN
+    RAISE EXCEPTION 'ERR_OVERPAYMENT: el cobro (%) excede el saldo pendiente (%)', p_amount, v_balance;
+  END IF;
+
+  -- Idempotencia por clave explícita (reintento seguro del mismo cobro).
+  IF p_idempotency_key IS NOT NULL AND btrim(p_idempotency_key) <> '' THEN
+    SELECT result INTO v_existing FROM public.idempotency_registry
+    WHERE idempotency_key = p_idempotency_key AND operation = 'sale_receivable_payment';
+    IF v_existing IS NOT NULL THEN RETURN v_existing; END IF;
+  END IF;
+
+  INSERT INTO public.payment_transactions (
+    store_id, ref_type, ref_id, transaction_id,
+    amount, payment_method, currency, exchange_rate,
+    payment_date, paid_by, idempotency_key, reference, notes
+  ) VALUES (
+    v_tx.store_id, 'sale', v_transaction_id, v_transaction_id,
+    p_amount, COALESCE(btrim(p_payment_method), 'cash'), COALESCE(upper(btrim(p_currency)), 'CUP'),
+    CASE WHEN COALESCE(upper(btrim(p_currency)), 'CUP') = 'CUP' THEN 1.0 ELSE COALESCE(NULLIF(p_exchange_rate, 0), 1.0) END,
+    COALESCE(p_payment_date, now()), v_caller,
+    CASE WHEN p_idempotency_key IS NOT NULL AND btrim(p_idempotency_key) <> ''
+         THEN btrim(p_idempotency_key) END,
+    left(NULLIF(btrim(COALESCE(p_reference, '')), ''), 400),
+    left(NULLIF(btrim(COALESCE(p_notes, '')), ''), 500)
+  ) RETURNING id INTO v_pt_id;
+  -- El trigger update_payment_status (rama 'sale') recalcula
+  -- paid_amount/payment_status de la venta con el cobro insertado.
+
+  -- Asiento del cobro: evento 'pago' del motor (Dr cuenta financiera canónica
+  -- medio×moneda / Cr ACT_CXC) — idempotente por (doc, evento, payment_ref).
+  PERFORM public.fin_post_document_safe('VENTA', v_transaction_id, 'pago', v_pt_id, v_caller);
+
+  IF p_idempotency_key IS NOT NULL AND btrim(p_idempotency_key) <> '' THEN
+    PERFORM public.register_idempotency(
+      btrim(p_idempotency_key), 'sale_receivable_payment', v_pt_id, md5(p_transaction_id::text || '|' || p_amount::text || '|' || p_payment_method),
+      jsonb_build_object('status', 'success', 'payment_id', v_pt_id, 'transaction_id', v_transaction_id));
+  END IF;
+
+  INSERT INTO public.audit_logs (action, table_name, record_id, store_id, user_id, metadata)
+  VALUES ('SALE_RECEIVABLE_PAYMENT', 'transactions', v_transaction_id, v_tx.store_id, v_caller,
+    jsonb_build_object('invoice_number', v_tx.invoice_number,
+      'amount_cup', p_amount, 'method', COALESCE(btrim(p_payment_method), 'cash'),
+      'currency', COALESCE(upper(btrim(p_currency)), 'CUP'),
+      'paid_before_cup', v_paid, 'balance_before_cup', v_balance,
+      'payment_transaction_id', v_pt_id,
+      'reference', left(NULLIF(btrim(COALESCE(p_reference, '')), ''), 400)));
+
+  RETURN jsonb_build_object('status', 'success', 'payment_id', v_pt_id,
+    'transaction_id', v_transaction_id, 'invoice_number', v_tx.invoice_number,
+    'amount_cup', p_amount, 'paid_before_cup', v_paid, 'balance_before_cup', v_balance,
+    'sale_payment_status', CASE WHEN v_paid + p_amount >= v_total_cup - 0.01 THEN 'paid' ELSE 'partial' END);
+END;
 $function$
 
 
@@ -17907,6 +18202,81 @@ END;
 $function$
 
 
+-- @contract-function name=reset_store_data args="p_store_id uuid, p_keep_catalog boolean" owner=postgres proacl={postgres=X/postgres,service_role=X/postgres}
+CREATE OR REPLACE FUNCTION public.reset_store_data(p_store_id uuid, p_keep_catalog boolean DEFAULT false)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  target_store_id uuid := p_store_id;
+BEGIN
+  -- Validación de acceso
+  IF NOT public.has_management_access_as(auth.uid(), target_store_id) THEN
+    RAISE EXCEPTION 'ERR_UNAUTHORIZED: Caller must be admin, manager or encargado of the store.';
+  END IF;
+
+  -- Activar restore_mode para bypassear triggers de validación
+  PERFORM set_config('app.restore_mode', 'true', true);
+
+  BEGIN
+    -- ── 1. Datos transaccionales ──
+    DELETE FROM payment_transactions WHERE store_id = target_store_id;
+    DELETE FROM transaction_items WHERE transaction_id IN (
+      SELECT id FROM transactions WHERE store_id = target_store_id
+    );
+    DELETE FROM transactions WHERE store_id = target_store_id;
+    DELETE FROM stock_movements WHERE store_id = target_store_id;
+    DELETE FROM inventory_movements WHERE store_id = target_store_id;
+    DELETE FROM inventory_adjustments WHERE store_id = target_store_id;
+    DELETE FROM receipts WHERE store_id = target_store_id;
+    DELETE FROM inventory WHERE store_id = target_store_id;
+    DELETE FROM cash_closures WHERE store_id = target_store_id;
+
+    -- ── 2. Catálogo de productos ──
+    IF p_keep_catalog THEN
+      UPDATE products
+      SET
+        stock_current = 0,
+        cost_average = 0,
+        updated_at = NOW()
+      WHERE store_id = target_store_id;
+    ELSE
+      DELETE FROM product_variants WHERE product_id IN (
+        SELECT id FROM products WHERE store_id = target_store_id
+      );
+      DELETE FROM products WHERE store_id = target_store_id;
+    END IF;
+
+    -- ── 3. Reconciliación post-restore ──
+    -- Después de bypassear triggers, sincronizar products.stock_current
+    -- con inventory.quantity. En este punto inventory fue borrado (step 1),
+    -- así que todos los productos tendrán stock_current = 0 (correcto para
+    -- un reset). La reconciliación es defensiva: si en el futuro se
+    -- reconstruye inventory SIN disparar triggers (otro restore), este
+    -- código asegura consistencia.
+    UPDATE products p
+    SET stock_current = COALESCE(
+      (SELECT SUM(inv.quantity) FROM inventory inv
+       WHERE inv.product_id = p.id AND inv.store_id = p.store_id),
+      0
+    )
+    WHERE p.store_id = target_store_id;
+
+    -- Desactivar restore_mode
+    PERFORM set_config('app.restore_mode', 'false', true);
+
+    RAISE NOTICE 'Store % reset completed. Keep catalog: %. Post-restore reconciliation done.', target_store_id, p_keep_catalog;
+  EXCEPTION WHEN OTHERS THEN
+    -- Asegurar que restore_mode se desactiva incluso si hay error
+    PERFORM set_config('app.restore_mode', 'false', true);
+    RAISE;
+  END;
+END;
+$function$
+
+
 -- @contract-function name=reset_store_data args="target_store_id uuid, p_keep_catalog boolean, p_user_id uuid" owner=postgres proacl={postgres=X/postgres,service_role=X/postgres}
 CREATE OR REPLACE FUNCTION public.reset_store_data(target_store_id uuid, p_keep_catalog boolean DEFAULT false, p_user_id uuid DEFAULT NULL::uuid)
  RETURNS void
@@ -18130,81 +18500,6 @@ BEGIN
     jsonb_build_object('reset_by', v_caller_uid, 'reset_at', now(), 'keep_catalog', p_keep_catalog));
 END;
 
-$function$
-
-
--- @contract-function name=reset_store_data args="p_store_id uuid, p_keep_catalog boolean" owner=postgres proacl={postgres=X/postgres,service_role=X/postgres}
-CREATE OR REPLACE FUNCTION public.reset_store_data(p_store_id uuid, p_keep_catalog boolean DEFAULT false)
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public', 'pg_temp'
-AS $function$
-DECLARE
-  target_store_id uuid := p_store_id;
-BEGIN
-  -- Validación de acceso
-  IF NOT public.has_management_access_as(auth.uid(), target_store_id) THEN
-    RAISE EXCEPTION 'ERR_UNAUTHORIZED: Caller must be admin, manager or encargado of the store.';
-  END IF;
-
-  -- Activar restore_mode para bypassear triggers de validación
-  PERFORM set_config('app.restore_mode', 'true', true);
-
-  BEGIN
-    -- ── 1. Datos transaccionales ──
-    DELETE FROM payment_transactions WHERE store_id = target_store_id;
-    DELETE FROM transaction_items WHERE transaction_id IN (
-      SELECT id FROM transactions WHERE store_id = target_store_id
-    );
-    DELETE FROM transactions WHERE store_id = target_store_id;
-    DELETE FROM stock_movements WHERE store_id = target_store_id;
-    DELETE FROM inventory_movements WHERE store_id = target_store_id;
-    DELETE FROM inventory_adjustments WHERE store_id = target_store_id;
-    DELETE FROM receipts WHERE store_id = target_store_id;
-    DELETE FROM inventory WHERE store_id = target_store_id;
-    DELETE FROM cash_closures WHERE store_id = target_store_id;
-
-    -- ── 2. Catálogo de productos ──
-    IF p_keep_catalog THEN
-      UPDATE products
-      SET
-        stock_current = 0,
-        cost_average = 0,
-        updated_at = NOW()
-      WHERE store_id = target_store_id;
-    ELSE
-      DELETE FROM product_variants WHERE product_id IN (
-        SELECT id FROM products WHERE store_id = target_store_id
-      );
-      DELETE FROM products WHERE store_id = target_store_id;
-    END IF;
-
-    -- ── 3. Reconciliación post-restore ──
-    -- Después de bypassear triggers, sincronizar products.stock_current
-    -- con inventory.quantity. En este punto inventory fue borrado (step 1),
-    -- así que todos los productos tendrán stock_current = 0 (correcto para
-    -- un reset). La reconciliación es defensiva: si en el futuro se
-    -- reconstruye inventory SIN disparar triggers (otro restore), este
-    -- código asegura consistencia.
-    UPDATE products p
-    SET stock_current = COALESCE(
-      (SELECT SUM(inv.quantity) FROM inventory inv
-       WHERE inv.product_id = p.id AND inv.store_id = p.store_id),
-      0
-    )
-    WHERE p.store_id = target_store_id;
-
-    -- Desactivar restore_mode
-    PERFORM set_config('app.restore_mode', 'false', true);
-
-    RAISE NOTICE 'Store % reset completed. Keep catalog: %. Post-restore reconciliation done.', target_store_id, p_keep_catalog;
-  EXCEPTION WHEN OTHERS THEN
-    -- Asegurar que restore_mode se desactiva incluso si hay error
-    PERFORM set_config('app.restore_mode', 'false', true);
-    RAISE;
-  END;
-END;
 $function$
 
 
@@ -22587,6 +22882,121 @@ BEGIN
                        'executed_as', current_user, 'auth_uid', v_actor));
 
   RETURN true;
+END;
+$function$
+
+
+-- @contract-function name=update_vale_salida_pending args="p_slip_id uuid, p_items jsonb, p_production_order_id uuid, p_notes text, p_user_id uuid" owner=postgres proacl={postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres}
+CREATE OR REPLACE FUNCTION public.update_vale_salida_pending(p_slip_id uuid, p_items jsonb, p_production_order_id uuid DEFAULT NULL::uuid, p_notes text DEFAULT NULL::text, p_user_id uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_caller_uid uuid := CASE
+    WHEN auth.role() = 'service_role' THEN COALESCE(p_user_id, auth.uid())
+    ELSE auth.uid()
+  END;
+  v_slip public.issue_slips%ROWTYPE;
+  v_product_id uuid;
+  v_variant_id uuid;
+  v_quantity numeric;
+  v_unit_cost numeric;
+  v_total_cost numeric := 0;
+  v_item jsonb;
+  v_po_item_id uuid;
+  v_po_product uuid;
+  v_po_variant uuid;
+  v_seen_po_items uuid[] := ARRAY[]::uuid[];
+  v_seen_products uuid[] := ARRAY[]::uuid[];
+  v_items_count integer := 0;
+  v_items_before integer;
+  v_po_before uuid;
+BEGIN
+  -- Lock de fila: edición vs confirmación/anulación concurrentes → una gana.
+  SELECT * INTO v_slip FROM public.issue_slips WHERE id = p_slip_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'ERR_SLIP_NOT_FOUND';
+  END IF;
+  IF v_slip.status <> 'pending' THEN
+    RAISE EXCEPTION 'ERR_NOT_PENDING: solo se pueden editar vales en revisión (estado actual: %). Un vale completado se corrige con Devolver (reversión); anulado/devuelto son terminales.', v_slip.status;
+  END IF;
+  IF v_caller_uid IS NULL OR NOT public.has_store_access_as(v_caller_uid, v_slip.store_id) THEN
+    RAISE EXCEPTION 'ERR_UNAUTHORIZED';
+  END IF;
+
+  IF p_items IS NULL OR jsonb_array_length(p_items) = 0 THEN
+    RAISE EXCEPTION 'ERR_EMPTY_ITEMS';
+  END IF;
+
+  v_po_before := v_slip.production_order_id;
+  SELECT count(*) INTO v_items_before FROM public.issue_slip_items WHERE slip_id = p_slip_id;
+
+  -- Reemplazo atómico de las líneas: el vale 'pending' JAMÁS movió stock
+  -- (void_vale_salida lo garantiza defense-in-depth), por lo que borrar y
+  -- reinsertar items no tiene efecto en inventario ni OT.
+  DELETE FROM public.issue_slip_items WHERE slip_id = p_slip_id;
+
+  FOR v_item IN SELECT * FROM jsonb_array_elements(p_items) LOOP
+    v_product_id := (v_item->>'product_id')::uuid;
+    v_variant_id := NULLIF(v_item->>'variant_id','')::uuid;
+    v_quantity   := (v_item->>'quantity')::numeric;
+    v_po_item_id := NULLIF(v_item->>'production_order_item_id','')::uuid;
+
+    IF v_quantity IS NULL OR v_quantity <= 0 THEN RAISE EXCEPTION 'ERR_INVALID_QUANTITY'; END IF;
+    IF v_product_id = ANY(v_seen_products) THEN RAISE EXCEPTION 'ERR_DUPLICATE_PRODUCT: %', v_product_id; END IF;
+    v_seen_products := v_seen_products || v_product_id;
+
+    IF p_production_order_id IS NOT NULL THEN
+      IF v_po_item_id IS NULL THEN RAISE EXCEPTION 'ERR_PO_ITEM_REQUIRED'; END IF;
+      IF v_po_item_id = ANY(v_seen_po_items) THEN RAISE EXCEPTION 'ERR_DUPLICATE_PO_ITEM: %', v_po_item_id; END IF;
+      v_seen_po_items := v_seen_po_items || v_po_item_id;
+
+      SELECT product_id, variant_id INTO v_po_product, v_po_variant
+      FROM public.production_order_items WHERE id = v_po_item_id AND order_id = p_production_order_id;
+      IF NOT FOUND THEN RAISE EXCEPTION 'ERR_PO_ITEM_NOT_FOUND'; END IF;
+      IF v_po_product IS DISTINCT FROM v_product_id THEN RAISE EXCEPTION 'ERR_PRODUCT_MISMATCH'; END IF;
+      IF v_po_variant IS DISTINCT FROM v_variant_id THEN RAISE EXCEPTION 'ERR_VARIANT_MISMATCH'; END IF;
+    ELSE
+      IF v_variant_id IS NOT NULL THEN
+        IF NOT EXISTS (SELECT 1 FROM public.product_variants WHERE id = v_variant_id AND product_id = v_product_id) THEN
+          RAISE EXCEPTION 'ERR_VARIANT_NOT_BELONG_TO_PRODUCT';
+        END IF;
+      END IF;
+    END IF;
+
+    -- Snapshot del costo promedio VIGENTE (informativo para la revisión):
+    -- la confirmación relee el costo servidor en ese momento.
+    SELECT cost_average INTO v_unit_cost FROM public.products WHERE id = v_product_id AND store_id = v_slip.store_id;
+    IF v_unit_cost IS NULL THEN RAISE EXCEPTION 'ERR_PRODUCT_COST_UNAVAILABLE: %', v_product_id; END IF;
+
+    INSERT INTO public.issue_slip_items (slip_id, product_id, variant_id, production_order_item_id, quantity, unit_cost, total_cost, created_at)
+    VALUES (p_slip_id, v_product_id, v_variant_id, v_po_item_id, v_quantity, v_unit_cost, v_quantity * v_unit_cost, NOW());
+
+    v_total_cost := v_total_cost + (v_quantity * v_unit_cost);
+    v_items_count := v_items_count + 1;
+  END LOOP;
+
+  -- El documento ORIGINAL conserva id/number/fechas/creador y estado.
+  UPDATE public.issue_slips
+  SET notes = COALESCE(p_notes, v_slip.notes),
+      production_order_id = p_production_order_id,
+      total_cost = v_total_cost
+  WHERE id = p_slip_id;
+
+  INSERT INTO public.audit_logs (action, table_name, record_id, store_id, user_id, metadata)
+  VALUES ('UPDATE_VALE_SALIDA_PENDING', 'issue_slips', p_slip_id, v_slip.store_id, v_caller_uid,
+    jsonb_build_object('slip_number', v_slip.slip_number, 'status', 'pending',
+      'items_before', v_items_before, 'items_after', v_items_count,
+      'total_cost_estimado', v_total_cost,
+      'notes_changed', (COALESCE(p_notes, v_slip.notes) IS DISTINCT FROM v_slip.notes),
+      'production_order_changed', (p_production_order_id IS DISTINCT FROM v_po_before),
+      'production_order_id', p_production_order_id));
+
+  RETURN jsonb_build_object('status','success','slip_id',p_slip_id,
+    'slip_number', v_slip.slip_number, 'total_cost', v_total_cost,
+    'vale_status','pending','items_count', v_items_count);
 END;
 $function$
 

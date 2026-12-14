@@ -1,0 +1,22 @@
+{
+ "mision": "ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001",
+ "paso": "a1",
+ "ts_inicio": "2026-12-14T17:05:14.424Z",
+ "ref": "wthkddeleylijmonclxg",
+ "solo_lectura": true,
+ "pre": [
+  {
+   "name": "fn_ausente",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  },
+  {
+   "name": "vales_pending",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  }
+ ],
+ "post": [],
+ "ledger": null,
+ "resultado": "CHECK_OK"
+}

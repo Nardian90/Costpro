@@ -1,0 +1,32 @@
+{
+ "mision": "ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001",
+ "paso": "b",
+ "ts_inicio": "2026-12-14T17:06:07.283Z",
+ "ref": "wthkddeleylijmonclxg",
+ "solo_lectura": true,
+ "pre": [
+  {
+   "name": "firma_viva_36",
+   "ok": true,
+   "detalle": "[{\"overloads\":1,\"nargs\":36}]"
+  },
+  {
+   "name": "columnas_ausentes",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  },
+  {
+   "name": "regla_cxc_ausente",
+   "ok": false,
+   "error": "(HTTP 400) {\"message\":\"Failed to run sql query: ERROR:  42883: operator does not exist: integer ~~ unknown\\nLINE 1: SELECT count(*)::int AS n FROM public.fin_rule_versions WHERE document_type='VENTA' AND store_id IS NULL AND version LIKE '%v-cxc%'\\n                                                                                                                             ^\\nHINT:  No operator matc"
+  },
+  {
+   "name": "transacciones_1072",
+   "ok": true,
+   "detalle": "[{\"n\":1072}]"
+  }
+ ],
+ "post": [],
+ "ledger": null,
+ "resultado": "PRE_FALLIDO"
+}

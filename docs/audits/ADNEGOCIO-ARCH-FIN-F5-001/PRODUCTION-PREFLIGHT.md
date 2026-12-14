@@ -315,3 +315,52 @@ La validación de R-21 (SEC-002 LOTE 1, PR #1835) aplicó a la BD aislada los cu
 - **Autorizaciones que corresponden al propietario:** autorización expresa por tanda (A, B, C); ejecución del respaldo; ventana de mantenimiento para la tanda B (CxC); en su caso, restauración del respaldo como último recurso (§10.3-5).
 
 **Conclusión de la puerta de seguridad:** el plan §7 —ahora con 8 pasos (A1, A2, A2b, A3, A4, B, C1, C2)— es **GO por operación** conforme a la tabla 10.1, ejecutable sin sacrificar las dos recepciones FAC-0009 y sin depender de ningún rollback destructivo. **R-07 permanece SOLVED, no VERIFIED**, hasta la aplicación y verificación productiva §11g de la correctiva (A2). Ninguna aplicación se ejecutó en esta misión.
+
+---
+
+## 11. EJECUCIÓN PRODUCTIVA §11g — REGISTRO REAL (ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001, 2026-12-14)
+
+> Las secciones 1-10 son el estado a la puerta de seguridad (2026-12-14 previo a la ejecución) y se conservan sin alterar. Esta sección registra la ejecución productiva gobernada posterior, bajo la **autorización general condicionada del propietario** (prompt de la misión ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001: autoriza las migraciones del dictamen GO sin aprobación adicional por tanda, bajo los controles íntegros del runbook `RUNBOOK-APLICACION-S11G.md`).
+
+### 11.0 Precondiciones globales ejecutadas (0b del runbook)
+
+- **P1 Respaldo verificable:** volcado lógico completo pg_dump custom (-Fc) de producción 2026-12-14 16:48-16:53 UTC — 13.566.448 bytes, sha256 `671e545d88787e14…`, 237 TABLE DATA (187 de `public`), TOC íntegro. **Prueba de restauración REAL** en instancia aislada local PostgreSQL 17.12 (initdb dedicado, jamás producción): esquemas public+auth+storage+supabase_migrations+app_time restaurados con UN solo error inofensivo (publicación `supabase_realtime` de plataforma); **conteos idénticos a producción**: ledger 99, receipts 109 (109 con factura), transacciones 1.072, payment_transactions venta 1.134, fin_entries 4.583, fin_movements 15.416, clientes locales activos 1, auth.users 36, **par FAC-0009 byte a byte idéntico** (ids, proveedores, importes, fechas). Copia cifrada entregada al propietario: `costpro-prod-backup-20261214.zip` (sha256 `d122ebdae96db0eb…`). Backups de plataforma: NO disponibles en el plan (lista vacía; backup manual 404) → el volcado lógico es la vía de recuperación verificada. **Volcado fresco adicional pre-B** (17:34-17:39 UTC, 13.588.354 bytes, sha256 `55bcb7b2a57b024e…`) previo a la tanda más sensible.
+- **P2 PRE global snapshot:** auditoría READ-ONLY re-ejecutada al inicio (`scripts/s11g-safety-gate-prod-audit.mjs`, evidencia actualizada `evidence/s11g-safety-gate-prod-20261214.json`): estado exactamente igual a §10.6 (ledger 99/103; 7 operaciones ausentes; firma /36; FAC-0009 intacto; 0 conflictos bajo clave final).
+- **P3 Re-sincronización CostproE2E:** manifiesto v3 regenerado (266 tramo, sha `846c29af…` MATCH) → `reset-remote-e2e-db.mjs --apply-replay` aplicó las 7 pendientes (R-09, R-16, R-19, correctiva R-07, R-21, A2b) → **266/266** + centinela re-instalado → `verify-e2e-fidelity.mjs --mode=full` **7/7** (671 idénticas + 19 declaradas) → suite E2E de regresión contra la aislada en CI (workflow `e2e-isolated`, dispatch sobre `main`): **252/252 PASS** + higiene net delta 0 (primera corrida 250/252 por 429 transitorio de Supabase — rate limit «Too many requests», sin fallo funcional; re-ejecutada limpia). Batería R-07 re-invocada post-resync: fail-closed correcto (la aislada YA tiene la correctiva — no re-roda sin restaurar el PRE, protección esperada del script).
+- **P4 Ventana quieta:** único PR abierto #1841 (responsive costeo, sin migraciones — verificado por API). Tráfico productivo: **0 ventas en las últimas 24 h** al momento de la tanda B (ventana de bajo tráfico verificada en vivo).
+- **P5 Re-chequeo de conflictos en PRE inmediato:** por paso, sondas fail-closed del aplicador (0 colisiones clave final, 0 violadoras de constraint, 0 vales pending, firma /36 para B, /37 para C1, guards ausentes/presentes según paso).
+
+### 11.1 Aplicación por paso (mecanismo §11g: archivo COMPLETO en UNA llamada Management API + PRE/POST fail-closed + fila de ledger)
+
+Aplicador: `scripts/s11g-apply-step.mjs` (nuevo, patrón archsec-*-apply-prod: PRE fail-closed → aplicación → POST fail-closed → ledger idempotente; evidencias en `evidence/s11g-rollout/`). Aplicación: 17:28-17:42 UTC del 2026-12-14.
+
+| Paso | Migración (sha256) | Inicio UTC | HTTP | POST | Ledger | Resultado |
+|---|---|---|---|---|---|---|
+| A1 | Vales `20261201120000` (`efe2a3c6…`) | 17:28:29 | 201 | 2/2 (fn 1 overload; ACL anon=f authenticated=t) | fila **104**¹ | ✅ APLICADA |
+| A2 | Correctiva R-07 `20261213120000` (`6b2cb72d…`) | 17:30:40 | 201 | **8/8** (índice final UNIQUE; B1+R-07 retirados; funciones IMMUTABLE; register_reception /11 única con precheck proveedor; ACL espejo; **par FAC-0009 byte a byte intacto**) | fila **106** | ✅ APLICADA |
+| A2b | Constraint `20261214150000` (`b8da6efb…`) | 17:31:23 | 201 | constraint presente y validada; **controles vivos: INSERT NULL con factura → 23514; INSERT `'   '` con factura → 23514**; sin factura sin proveedor → permitido (residuo del control eliminado inmediatamente, conteo de vuelta a 109) | fila **107** | ✅ APLICADA |
+| A3 | R-16 `20261212130000` (`61375b82…`) | 17:33:13 | 201 | 3/3 (funciones normalize; idx UNIQUE parcial ci; idx name_norm) | fila **108** | ✅ APLICADA |
+| A4 | R-19 `20261212200000` (`09bbea8e…`) | 17:33:36 | 201 | 4/4 (guard + 2 triggers BEFORE UPDATE; create_sale_v2 intacto) | fila **109** | ✅ APLICADA |
+| B | CxC `20261201130000` (`7dfa34a9…`) | 17:39:29 | 201 | **9/9** (columnas+CHECK; firma **/37 única** con p_transfer_pending DEFAULT false²; regla VENTA v2 CP-AR-001 activa; register_sale_receivable_payment; **backfill 1.072/1.072 paid**; fin_compute_metrics cob_pendiente_cup; **fin_entries 4.583 y fin_movements 15.416 SIN cambios netos**) + reconciliación global paid_amount=Σpagos **1.072/1.072 exactos** + humo contable read-only (métricas VENTA con cob_pendiente_cup=0 en venta histórica) | fila **110** | ✅ APLICADA |
+| C1 | R-08 `20261209120000` (`4ea9c625…`) | 17:41:16 | 201 | 3/3 (firma /37 única; guard §13.8 `ERR_PAYMENT_DISTRIBUTION_MISMATCH` presente; §13.8b aún ausente) | fila **111** | ✅ APLICADA |
+| C2 | R-09 `20261211130000` (`c7b59a9f…`) | 17:41:41 | 201 | 2/2 (firma /37 única; **AMBOS guards §13.8+§13.8b**) | fila **112** | ✅ APLICADA |
+
+¹ Fila 104: el INSERT manual inicial llevó un sha256 mal transcrito (prefijo correcto `efe2a3c671864207`, cola errónea por error de digitación del agente); el ledger es solo-adición con UNIQUE(version) y no admite corrección de fila — el sha256 verdadero del archivo aplicado (`efe2a3c671864207cb84721888e8d5b8bea51b5742dcf6039a4fd56ae3add686`) queda establecido por este registro y por la evidencia `evidence/s11g-rollout/` (recomputado del archivo en `main`, que es byte a byte el aplicado). Los 8 INSERT de ledger restantes usaron sha256 computado programáticamente. Huecos de id (105) = intentos fallidos no persistidos, comportamiento normal de secuencia.
+² Sonda `transfer_pending_arg` del aplicador tenía un error de SQL propio (`p.oid` vs `pp.oid`); verificada manualmente con consulta correcta: posición 865 en firma + DEFAULT false en cuerpo (evidencia). El fallo era del PROBE, no de la migración.
+
+### 11.2 Verificación integral posterior (§8 del encargo)
+
+- **Ledger ↔ realidad:** 107 filas (99 previas + 8 nuevas; max id 112). `ledger-sync-check`: **«Sondas de efectos: 0 migraciones aplicadas sin registrar»**; mantiene las **7 discrepancias FICHERO_DESCONOCIDO preexistentes** (5 `reconstructed_historical` CP-MASTER-001-G* + 2 cp_log_unification — deuda histórica documentada en §10.6, SIN cambio por esta misión).
+- **RPC/índices/constraints/triggers:** snapshot final colectivo en vivo: idx_receipts final UNIQUE=1, viejos B1/R-07=0, constraint A2b=1, índices R-16=2, triggers R-19=2, receipts=109 (intactos), paid=1.072.
+- **FAC-0009:** par completo e intacto tras TODAS las tandas (verificación POST de A2 + snapshot final §11.1: `d5f3a77b…` Tienda Pueblo `FAC-0009` 35.490 active + `55ed12df…` Juan Carlos `Fac-0009` 4.877 active; updated_at sin cambios = filas jamás tocadas).
+- **Fidelidad E2E FULL post-aplicación:** **7/7 PASS — 682 idénticas + 7 declaradas** (antes de la tanda: 671 + 19). El drift stream-ahead §11g desapareció: producción == stream para las 11 funciones que esta tanda alcanzó (create_sale_v2 /37 con ambos guards, fin_compute_metrics, update_payment_status, register_reception, normalizadoras, guard R-19, etc.). Las 7 declaradas restantes: helpers del aislado, firma canónica declarada y las 2 de R-21 `20261213140000` (**expresamente excluida de esta misión**).
+- **risk-scan --strict:** OK — R-07/R-08/R-09 cerrados por sonda (stream); registro de riesgos actualizado: **R-07, R-08, R-09, R-16, R-19 → VERIFIED** (MD+JSON mismo commit, v2.16).
+- **Contract-surface re-exportado** desde LIVE: **238 funciones** (sha256 `002b828cd746346e…`; +2 por update_vale_salida_pending y register_sale_receivable_payment), 238/238 representadas en migraciones, 0 divergencias bloqueantes (3 warnings MEDIUM/LOW preexistentes, semántica idéntica).
+- **ci-gate-allowlist.json:** entradas `create_sale_v2/36` (LIVE_FUNCTION_NOT_REPRESENTED) y `register_reception/11` (BODY_DRIFT_FROM_MIGRATION) **RETIRADAS** con nota de trazabilidad — drift resuelto de verdad (8→6 en source_of_truth_baseline).
+- **Salud productiva:** `costpro4.vercel.app/api/health` → 200 `{"status":"ok"}` tras cada tanda y al cierre (17:45 UTC).
+
+### 11.3 Qué NO se ejecutó (por diseño del alcance)
+
+- **`20261208120000` (histórica receipts):** NUNCA ejecutada literalmente en producción (supersede §11g por la correctiva A2) — intacta en el stream para el replay E2E.
+- **`20261213140000` (R-21 SEC-002 LOTE 1):** expresamente excluida de esta misión por el encargo (fuera del dictamen GO de F5; su aplicación productiva es gobernada por su propia misión). Sigue pendiente de tanda.
+- Cualquier migración no incluida en la tabla 10.1.

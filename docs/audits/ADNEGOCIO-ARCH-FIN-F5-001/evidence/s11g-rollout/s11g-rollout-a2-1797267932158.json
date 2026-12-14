@@ -1,0 +1,32 @@
+{
+ "mision": "ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001",
+ "paso": "a2",
+ "ts_inicio": "2026-12-14T17:05:24.268Z",
+ "ref": "wthkddeleylijmonclxg",
+ "solo_lectura": true,
+ "pre": [
+  {
+   "name": "B1_vivo",
+   "ok": true,
+   "detalle": "[{\"n\":1}]"
+  },
+  {
+   "name": "fns_ausentes",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  },
+  {
+   "name": "colisiones_clave_final_0",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  },
+  {
+   "name": "par_fac0009",
+   "ok": true,
+   "detalle": "[{\"n\":2}]"
+  }
+ ],
+ "post": [],
+ "ledger": null,
+ "resultado": "CHECK_OK"
+}

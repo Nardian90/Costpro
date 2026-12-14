@@ -1,0 +1,85 @@
+{
+ "mision": "ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001",
+ "paso": "b",
+ "ts_inicio": "2026-12-14T17:39:29.754Z",
+ "ref": "wthkddeleylijmonclxg",
+ "solo_lectura": false,
+ "pre": [
+  {
+   "name": "firma_viva_36",
+   "ok": true,
+   "detalle": "[{\"overloads\":1,\"nargs\":36}]"
+  },
+  {
+   "name": "columnas_ausentes",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  },
+  {
+   "name": "regla_cxc_ausente",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  },
+  {
+   "name": "transacciones_1072",
+   "ok": true,
+   "detalle": "[{\"n\":1072}]"
+  }
+ ],
+ "post": [
+  {
+   "name": "columnas_presentes",
+   "ok": true,
+   "detalle": "[{\"n\":2}]"
+  },
+  {
+   "name": "firma_37_unica",
+   "ok": true,
+   "detalle": "[{\"overloads\":1,\"nargs\":37}]"
+  },
+  {
+   "name": "transfer_pending_arg",
+   "ok": false,
+   "detalle": "(HTTP 400) {\"message\":\"Failed to run sql query: ERROR:  42P01: missing FROM-clause entry for table \\\"p\\\"\\nLINE 1: SELECT position('p_transfer_pending' in pg_get_function_identity_arguments(p.oid))::int AS p FROM pg_proc pp JOIN pg_namespace ns ON ns.oid=pp.pronamespace WHERE ns.nspname='public' AND pp.proname='create_sale_v2'\\n                                                                       "
+  },
+  {
+   "name": "regla_cxc",
+   "ok": true,
+   "detalle": "[{\"n\":1}]"
+  },
+  {
+   "name": "fn_receivable",
+   "ok": true,
+   "detalle": "[{\"n\":1}]"
+  },
+  {
+   "name": "backfill_pagado",
+   "ok": true,
+   "detalle": "[{\"total\":1072,\"paid\":1072}]"
+  },
+  {
+   "name": "compute_cxc",
+   "ok": true,
+   "detalle": "[{\"p\":900}]"
+  },
+  {
+   "name": "fin_entries_integridad",
+   "ok": true,
+   "detalle": "[{\"n\":4583}]"
+  },
+  {
+   "name": "fin_movements_integridad",
+   "ok": true,
+   "detalle": "[{\"n\":15416}]"
+  }
+ ],
+ "ledger": null,
+ "aplicacion": {
+  "http": 201,
+  "ms": 3447,
+  "respuesta": "[]"
+ },
+ "pgrst_reload": 201,
+ "resultado": "POST_FALLIDO",
+ "ts_fin": "2026-12-14T17:40:02.422Z"
+}

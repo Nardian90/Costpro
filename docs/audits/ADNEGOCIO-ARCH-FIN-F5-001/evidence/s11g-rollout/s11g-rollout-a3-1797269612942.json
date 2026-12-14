@@ -1,0 +1,52 @@
+{
+ "mision": "ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001",
+ "paso": "a3",
+ "ts_inicio": "2026-12-14T17:33:13.485Z",
+ "ref": "wthkddeleylijmonclxg",
+ "solo_lectura": false,
+ "pre": [
+  {
+   "name": "fns_ausentes",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  },
+  {
+   "name": "idx_ausentes",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  }
+ ],
+ "post": [
+  {
+   "name": "fns_presentes",
+   "ok": true,
+   "detalle": "[{\"n\":2}]"
+  },
+  {
+   "name": "idx_ci_unico",
+   "ok": true,
+   "detalle": "[{\"n\":1}]"
+  },
+  {
+   "name": "idx_name_norm",
+   "ok": true,
+   "detalle": "[{\"n\":1}]"
+  }
+ ],
+ "ledger": {
+  "id": 108,
+  "verificado": {
+   "id": 108,
+   "version": "20261212130000",
+   "status": "applied"
+  }
+ },
+ "aplicacion": {
+  "http": 201,
+  "ms": 1912,
+  "respuesta": "[]"
+ },
+ "pgrst_reload": 201,
+ "resultado": "APLICADA_Y_VERIFICADA",
+ "ts_fin": "2026-12-14T17:33:26.851Z"
+}
