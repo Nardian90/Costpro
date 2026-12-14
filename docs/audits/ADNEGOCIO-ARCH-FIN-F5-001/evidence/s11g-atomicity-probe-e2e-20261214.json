@@ -1,0 +1,55 @@
+{
+  "mision": "ADNEGOCIO-F5-S11G-PRODUCTION-SAFETY-GATE-001",
+  "sonda": "atomicidad + estado proveedor E2E",
+  "ref": "lguovmvrozxgssupkwpf",
+  "fecha": "2026-12-14T14:56:52.677Z",
+  "resultados": [
+    {
+      "group": "ATOMICIDAD",
+      "name": "P1: la llamada falla en la última sentencia (SELECT 1/0) → HTTP de error",
+      "ok": true,
+      "detail": "status=400 {\"message\":\"Failed to run sql query: ERROR:  22012: division by zero\\n\"}"
+    },
+    {
+      "group": "ATOMICIDAD",
+      "name": "P2: ATÓMICO — nada persistió; el string completo corrió en UNA transacción implícita revertida",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "group": "ATOMICIDAD",
+      "name": "P3: fallo INTERMEDIO — ni la tabla previa ni la posterior persistieron (reversión total)",
+      "ok": true,
+      "detail": "{\"t1\":false,\"t3\":false}"
+    },
+    {
+      "group": "ATOMICIDAD",
+      "name": "P4: con BEGIN…COMMIT explícito el fallo también revierte todo",
+      "ok": true,
+      "detail": "{\"t\":null}"
+    },
+    {
+      "group": "LIMPIEZA",
+      "name": "tablas de la sonda eliminadas (net delta 0)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "ESTADO",
+      "name": "filas que VIOLARÍAN la constraint futura (factura + proveedor vacío) = 0",
+      "ok": true,
+      "detail": "filas_violadoras=0"
+    }
+  ],
+  "veredicto_atomicidad": "ATOMICO_TRANSACCION_IMPLICITA",
+  "estado_e2e_receipts": {
+    "receipts_total": 1,
+    "con_factura": 1,
+    "con_factura_y_supplier_vacio": 0,
+    "idx_final": 1,
+    "b1": 0,
+    "r07": 0,
+    "check_supplier": 0,
+    "fn_supkey": 1
+  }
+}
