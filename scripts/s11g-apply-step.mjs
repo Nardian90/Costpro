@@ -17,7 +17,7 @@
  *   Aplicación:                  ALLOW_PROD=read-only ALLOW_PROD_WRITE=I_UNDERSTAND \
  *                                node scripts/s11g-apply-step.mjs <paso> --target prod --confirm-prod
  *
- * Pasos (orden del runbook): a1 a2 a2b a3 a4 b c1 c2
+ * Pasos (orden del runbook): a1 a2 a2b a3 a4 b c1 c2 · paso r21 (ADNEGOCIO-R21-LOT1-PRODUCTION-ROLLOUT-001: migración 20261213140000, barrera REM-R2-READ en 2 RPC de lectura)
  * Expediente: docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/ · Runbook: RUNBOOK-APLICACION-S11G.md
  * ─────────────────────────────────────────────────────────────────────────
  */
@@ -168,6 +168,31 @@ const PASOS = {
       { name: 'ambos_guards', sql: "SELECT position('ERR_PAYMENT_DISTRIBUTION_MISMATCH' in pg_get_functiondef(p.oid))::int AS a, position('ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED' in pg_get_functiondef(p.oid))::int AS b FROM pg_proc p JOIN pg_namespace ns ON ns.oid=p.pronamespace WHERE ns.nspname='public' AND p.proname='create_sale_v2'", expect: (r) => r[0].a > 0 && r[0].b > 0, why: 'POST: AMBOS guards (§13.8 + §13.8b)' },
     ],
   },
+  r21: {
+    file: 'supabase/migrations/20261213140000_cp_sec002_auth_primitive_lot1.sql',
+    ledger_version: '20261213140000',
+    mision: 'ADNEGOCIO-R21-LOT1-PRODUCTION-ROLLOUT-001',
+    applied_by: 'owner_authorized:r21-lot1-rollout',
+    evidence_ref: 'docs/audits/R-21-SEC002-AUTH-PRIMITIVE-LOT1-20261213/ + worklog/14122026-r21-lot1-production-rollout.md (canal §11g, paso r21)',
+    notes: 'R-21 SEC-002 LOTE 1: barrera canónica REM-R2-READ (auth.role <> service_role + has_store_access + ERR_UNAUTHORIZED_STORE 42501) en get_cash_shift_expected y get_worker_commission_summary — cuerpos byte-exactos del estado vivo + ACL espejo; sin cambios de cálculo',
+    pre: [
+      { name: 'barrera_ausente_ambas', sql: "SELECT count(*)::int AS n FROM pg_proc p JOIN pg_namespace ns ON ns.oid=p.pronamespace WHERE ns.nspname='public' AND p.proname IN ('get_cash_shift_expected','get_worker_commission_summary') AND pg_get_functiondef(p.oid) LIKE '%ERR_UNAUTHORIZED_STORE%'", expect: (r) => r[0].n === 0, why: 'PRE fail-closed: NINGUNA de las 2 RPC porta aún la barrera (la migración la añade; si ya está, algo se aplicó antes)' },
+      { name: 'ledger_pendiente', sql: "SELECT count(*)::int AS n FROM public.production_migration_ledger WHERE version='20261213140000'", expect: (r) => r[0].n === 0, why: 'PRE: migración sin fila en el ledger (no aplicada aún)' },
+      { name: 'firmas_vivas_2', sql: "SELECT count(*)::int AS n FROM pg_proc p JOIN pg_namespace ns ON ns.oid=p.pronamespace WHERE ns.nspname='public' AND p.proname IN ('get_cash_shift_expected','get_worker_commission_summary')", expect: (r) => r[0].n === 2, why: 'PRE: exactamente 2 funciones (1 overload cada una; firmas canónicas esperadas)' },
+      { name: 'has_store_access_viva', sql: "SELECT count(*)::int AS n FROM pg_proc p JOIN pg_namespace ns ON ns.oid=p.pronamespace WHERE ns.nspname='public' AND p.proname='has_store_access'", expect: (r) => r[0].n === 1, why: 'PRE: dependencia de la barrera (public.has_store_access) presente' },
+      { name: 'acl_pre_sin_anon', sql: "SELECT has_function_privilege('anon','public.get_cash_shift_expected(uuid)','EXECUTE') AS a1, has_function_privilege('anon','public.get_worker_commission_summary(uuid, date, date)','EXECUTE') AS a2", expect: (r) => r[0].a1 === false && r[0].a2 === false, why: 'PRE: anon SIN EXECUTE en ambas (el espejo ACL de la migración no amplía; si anon tuviera acceso, DETENER)' },
+    ],
+    post: [
+      { name: 'barrera_presente_ambas', sql: "SELECT count(*)::int AS n FROM pg_proc p JOIN pg_namespace ns ON ns.oid=p.pronamespace WHERE ns.nspname='public' AND p.proname IN ('get_cash_shift_expected','get_worker_commission_summary') AND pg_get_functiondef(p.oid) LIKE '%ERR_UNAUTHORIZED_STORE%'", expect: (r) => r[0].n === 2, why: 'POST: AMBAS definiciones vivas portan la barrera ERR_UNAUTHORIZED_STORE' },
+      { name: 'wcs_rechaza_null', sql: "SELECT position('ERR_UNAUTHORIZED_STORE: NULL' in pg_get_functiondef(p.oid))::int AS p FROM pg_proc p JOIN pg_namespace ns ON ns.oid=p.pronamespace WHERE ns.nspname='public' AND p.proname='get_worker_commission_summary'", expect: (r) => r[0].p > 0, why: 'POST: worker_commission_summary rechaza NULL store (decisión REM-R2-READ-PREP FASE 4 A)' },
+      { name: 'cse_preserva_contrato_null', sql: "SELECT position('ERR_STORE_REQUIRED' in pg_get_functiondef(p.oid))::int AS p FROM pg_proc p JOIN pg_namespace ns ON ns.oid=p.pronamespace WHERE ns.nspname='public' AND p.proname='get_cash_shift_expected'", expect: (r) => r[0].p > 0, why: 'POST: cash_shift preserva su contrato ERR_STORE_REQUIRED previo a la barrera' },
+      { name: 'acl_cse_espejo', sql: "SELECT has_function_privilege('anon','public.get_cash_shift_expected(uuid)','EXECUTE') AS a, has_function_privilege('authenticated','public.get_cash_shift_expected(uuid)','EXECUTE') AS u, has_function_privilege('service_role','public.get_cash_shift_expected(uuid)','EXECUTE') AS s", expect: (r) => r[0].a === false && r[0].u === true && r[0].s === true, why: 'POST: ACL espejo cse — anon no, authenticated sí, service_role sí' },
+      { name: 'acl_wcs_espejo', sql: "SELECT has_function_privilege('anon','public.get_worker_commission_summary(uuid, date, date)','EXECUTE') AS a, has_function_privilege('authenticated','public.get_worker_commission_summary(uuid, date, date)','EXECUTE') AS u, has_function_privilege('service_role','public.get_worker_commission_summary(uuid, date, date)','EXECUTE') AS s", expect: (r) => r[0].a === false && r[0].u === true && r[0].s === true, why: 'POST: ACL espejo wcs — anon no, authenticated sí, service_role sí' },
+      { name: 'firmas_inalteradas', sql: "SELECT count(*)::int AS n FROM pg_proc p JOIN pg_namespace ns ON ns.oid=p.pronamespace WHERE ns.nspname='public' AND p.proname IN ('get_cash_shift_expected','get_worker_commission_summary')", expect: (r) => r[0].n === 2, why: 'POST: sin overloads nuevos (firmas canónicas intactas)' },
+      { name: 'cuerpo_cse_inalterado', sql: "SELECT position('physical_cash' in pg_get_functiondef(p.oid))::int AS a, position('valuation_residual_cup' in pg_get_functiondef(p.oid))::int AS b FROM pg_proc p JOIN pg_namespace ns ON ns.oid=p.pronamespace WHERE ns.nspname='public' AND p.proname='get_cash_shift_expected'", expect: (r) => r[0].a > 0 && r[0].b > 0, why: 'POST: marcadores de cálculo (physical_cash, valuation_residual_cup) presentes — sin cambios de cálculo' },
+      { name: 'cuerpo_wcs_inalterado', sql: "SELECT position('active_rule_value' in pg_get_functiondef(p.oid))::int AS a, position('last_payment_amount' in pg_get_functiondef(p.oid))::int AS b FROM pg_proc p JOIN pg_namespace ns ON ns.oid=p.pronamespace WHERE ns.nspname='public' AND p.proname='get_worker_commission_summary'", expect: (r) => r[0].a > 0 && r[0].b > 0, why: 'POST: marcadores de cálculo (active_rule_value, last_payment_amount) presentes — sin cambios de cálculo' },
+    ],
+  },
 };
 
 const def = PASOS[paso];
@@ -182,7 +207,7 @@ async function runSql(query, opts = {}) {
 }
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 
-const evidence = { mision: 'ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001', paso, ts_inicio: new Date().toISOString(), ref: PROD_REF, solo_lectura: !!dryRun, pre: [], post: [], ledger: null };
+const evidence = { mision: def.mision || 'ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001', paso, ts_inicio: new Date().toISOString(), ref: PROD_REF, solo_lectura: !!dryRun, pre: [], post: [], ledger: null };
 const log = (m) => console.log(`[${paso}] ${m}`);
 
 // ── 1) PRE fail-closed ─────────────────────────────────────────────────────
@@ -272,8 +297,8 @@ if (postOk) {
     await runSql(`INSERT INTO public.production_migration_ledger
       (version, file, sha256, applied_at, mechanism, evidence, applied_by, status, notes)
       VALUES ('${def.ledger_version}', '${def.file}', '${fileSha}', now(),
-        'owner_authorized_management_api (§11g)', 'docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/ (runbook §11g, tanda ${paso.toUpperCase()} — misión ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001)',
-        'owner_authorized:f5-s11g-rollout', 'applied', '${N(def.notes)}')`);
+        'owner_authorized_management_api (§11g)', '${def.evidence_ref || `docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/ (runbook §11g, tanda ${paso.toUpperCase()} — misión ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001)`}',
+        '${def.applied_by || 'owner_authorized:f5-s11g-rollout'}', 'applied', '${N(def.notes)}')`);
     const verif = await runSql(`SELECT id, version, status FROM public.production_migration_ledger WHERE version='${def.ledger_version}'`);
     log(`ledger: fila ${verif[0]?.id} insertada (id GENERATED ALWAYS) y verificada (${verif[0]?.status}).`);
     evidence.ledger = { id: verif[0]?.id, verificado: verif[0] };

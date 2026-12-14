@@ -96,3 +96,46 @@ Clasificación de las 36:
   propietario (§6 fila 3).
 - Tras la aplicación §11g de `20261213140000`: retirar del allowlist las 2 funciones
   endurecidas (allowlist 119 → 117).
+
+## 6. Aplicación productiva §11g — ADNEGOCIO-R21-LOT1-PRODUCTION-ROLLOUT-001 (2026-12-14)
+
+**Estado: APLICADA Y VERIFICADA.** La migración `20261213140000` fue aplicada a
+producción (CostproBD `wthkddeleylijmonclxg`) por el canal gobernado §11g:
+aplicador versionado `scripts/s11g-apply-step.mjs` (paso `r21`), archivo completo
+en UNA llamada transaccional a la Management API.
+
+- **PRE fail-closed 5/5:** barrera ausente en ambas RPC · sin fila en ledger ·
+  2 funciones (firmas canónicas) · `has_store_access` viva · anon sin EXECUTE.
+- **Cuerpos PRE verificados byte-exactos** contra el estado para el que se
+  construyó la migración (cuerpo nuevo menos barrera; única delta admisible =
+  blancos en el punto de inserción): `get_cash_shift_expected` 206 líneas
+  idénticas; `get_worker_commission_summary` contenido idéntico (1 línea en
+  blanco de diferencia en la zona de inserción).
+- **Aplicación:** HTTP 201 en 2,3 s + reload pgrst. **POST 8/8** (barrera en
+  ambas, NULL rechazado en worker_summary, ERR_STORE_REQUIRED preservado en
+  cash_shift, ACL espejo ×2, sin overloads, marcadores de cálculo presentes).
+- **POST ampliado 17/17** (`audit-evidence/r21-lot1-rollout-20261215/r21-lot1-post-verify.json`):
+  cuerpos vivos == migración (217/217 y 62/62 líneas) · firmas canónicas con
+  DEFAULTs · ACL espejo · autorización EN VIVO en producción (anon→42501 ×2,
+  autenticado sin membresía→42501 ×2, miembro activo→permitido ×2, NULL→
+  rechazos previstos ×2, service_role→permitido ×2) · ledger fila 113 con sha
+  correcto · flujos de lectura sanos.
+- **Batería dedicada 19/19** re-ejecutada en la aislada post-aplicación
+  (idempotente). **Fidelidad FULL 7/7: 684 idénticas + 5 declaradas** (antes
+  682+7): las 2 funciones dejan de ser divergencia prod↔stream. Las 5
+  declaradas restantes son helpers del entorno aislado (`e2e_*`).
+- **Ledger:** fila 113 (`applied`, mechanism §11g, applied_by
+  `owner_authorized:r21-lot1-rollout`, sha256 computado programáticamente).
+- **Allowlist: 119 → 117** (retiradas las 2 funciones endurecidas; gate SQL en
+  vivo TODO PASS con 116 hallazgos, todos en allowlist). Declaración obsoleta
+  de cuerpos retirada de `verify-e2e-fidelity.mjs`.
+- **Evidencia:** `audit-evidence/r21-lot1-rollout-20261215/` (sondas PRE/POST,
+  cuerpos, backup + prueba de restauración, incidencia ledger fila 104).
+
+## 7. Estado del riesgo tras el LOTE 1
+
+**R-21 permanece OPEN (progreso parcial).** Pendiente: LOTE 2
+(`get_global_max_operation_date` + lecturas baseline-only tras snapshot R-28),
+escritores sobre superficies certificadas (§6 fila 3, misión independiente con
+autorización del propietario) y los ~8 predicados/capacidad con actor explícito
+que permanecen en allowlist con razón documentada.

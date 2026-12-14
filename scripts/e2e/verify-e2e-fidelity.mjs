@@ -92,13 +92,11 @@ const DECLARED = {
     { fn: 'fin_compute_metrics', razon: 'E2E = stream (CxC 20261201130000); producción pendiente §11g — ARCH-FIN-F5.' },
     { fn: 'update_payment_status', razon: 'E2E = stream (CxC 20261201130000); producción pendiente §11g — ARCH-FIN-F5.' },
     { fn: 'register_reception', razon: 'E2E = stream correctivo R-07 (20261213120000, precheck de factura consciente del proveedor); producción vive el cuerpo PILOT-010 pendiente §11g — ARCH-FIN-F5.' },
-    // ADNEGOCIO-F5-S11G-PRODUCTION-SAFETY-GATE-001 (2026-12-14): R-21 SEC-002
-    // LOTE 1 (20261213140000, PR #1835) aplicó su validación a la BD aislada
-    // sin declarar la divergencia de cuerpos — el gate FULL quedaba 6/7 y
-    // bloqueaba la re-certificación §7.0-4 del plan F5. Declaradas con la
-    // misma razón/trazabilidad que las demás stream-ahead §11g.
-    { fn: 'get_cash_shift_expected', razon: 'E2E = stream (R-21 SEC-002 20261213140000, barrera REM-R2-READ); producción pendiente §11g — ADNEGOCIO-F5-S11G-PRODUCTION-SAFETY-GATE-001.' },
-    { fn: 'get_worker_commission_summary', razon: 'E2E = stream (R-21 SEC-002 20261213140000, barrera REM-R2-READ); producción pendiente §11g — ADNEGOCIO-F5-S11G-PRODUCTION-SAFETY-GATE-001.' },
+    // ADNEGOCIO-R21-LOT1-PRODUCTION-ROLLOUT-001 (2026-12-14): las 2 RPC del
+    // LOTE 1 (get_cash_shift_expected, get_worker_commission_summary) se
+    // retiraron de esta lista — la migración 20261213140000 fue aplicada a
+    // producción por el canal §11g (fila de ledger 113) y los cuerpos ya
+    // coinciden (684 idénticas + 5 declaradas tras la aplicación).
   ],
   // Funciones SOLO en E2E: helpers del aislado + stream-ahead §11g + firma /37.
   soloE2E: [

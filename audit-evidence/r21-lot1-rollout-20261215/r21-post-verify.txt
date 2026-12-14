@@ -1,0 +1,30 @@
+
+== 1) Cuerpos vivos vs migración ==
+  OK   [cuerpo-get_cash_shift_expected] cuerpo vivo == migración (blancos colapsados) — 217 vs 217 líneas
+  OK   [cuerpo-get_worker_commission_summary] cuerpo vivo == migración (blancos colapsados) — 62 vs 62 líneas
+
+== 2) Firmas y ACL ==
+  OK   [firma-cse] firma canónica get_cash_shift_expected — p_store_id uuid
+  OK   [firma-wcs] firma canónica get_worker_commission_summary (con DEFAULTs) — p_store_id uuid, p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date
+  OK   [acl-ambas] ACL espejo ambas: anon=f, authenticated=t, service_role=t — {"cse_anon":false,"cse_auth":true,"cse_svc":true,"wcs_anon":false,"wcs_auth":true,"wcs_svc":true}
+
+== 3) Autorización en vivo (claims sintéticos, ROLLBACK) ==
+  OK   [actor-miembro] actor miembro activo disponible para la prueba — dd78019a-d16a-49cd-bf3b-4abe56f5c653
+  OK   [live-anon-cse] get_cash_shift_expected con rol anon → 42501 ERR_UNAUTHORIZED_STORE — HTTP 400
+  OK   [live-anon-wcs] get_worker_commission_summary con rol anon → 42501 ERR_UNAUTHORIZED_STORE — HTTP 400
+  OK   [live-nomember-cse] get_cash_shift_expected autenticado SIN membresía → 42501 — HTTP 400
+  OK   [live-nomember-wcs] get_worker_commission_summary autenticado SIN membresía → 42501 — HTTP 400
+  OK   [live-member-cse] get_cash_shift_expected miembro activo → permitido — HTTP 201
+  OK   [live-member-wcs] get_worker_commission_summary miembro activo → permitido — HTTP 201
+  OK   [live-null-wcs] wcs(NULL) → 42501 ERR_UNAUTHORIZED_STORE: NULL — HTTP 400
+  OK   [live-null-cse] cse(NULL) → ERR_STORE_REQUIRED (contrato preservado) — HTTP 400
+  OK   [live-service-cse] get_cash_shift_expected service_role → permitido — HTTP 201
+  OK   [live-service-wcs] get_worker_commission_summary service_role → permitido — HTTP 201
+
+== 4) Ledger ==
+  OK   [ledger-r21] fila de ledger r21 registrada con sha256 correcto — {"id":113,"version":"20261213140000","file":"supabase/migrations/20261213140000_cp_sec002_auth_primitive_lot1.sql","sha256":"07565d60d53221ff91dc6e8483281e3ad4924360e50593cc6e186c542b7ef565","mechanis
+
+== 5) Salud de flujos de lectura ==
+  OK   [lectura-basic] consulta de lectura básica OK — stores=5
+
+POST-AMPLIADO OK — migración aplicada, verificada y con comportamiento de autorización correcto en producción

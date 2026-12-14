@@ -1,5 +1,5 @@
 {
-  "version": "2.16",
+  "version": "2.17",
   "updated": "2026-12-14",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
@@ -424,13 +424,14 @@
       "status": "OPEN",
       "priority": "P2",
       "owner": "agente-diario",
-      "last_action": "2026-12-13",
+      "last_action": "2026-12-14",
       "evidence": [
-        "allowlist v2: 132 -> 119 tras LOTE 1 (13 falsos positivos REM-R2-READ retirados; marcador ERR_UNAUTHORIZED_STORE reconocido por el gate)",
-        "migración 20261213140000_cp_sec002_auth_primitive_lot1.sql: barrera canónica REM-R2-READ en get_cash_shift_expected y get_worker_commission_summary (cuerpos byte-exactos del estado vivo)",
-        "batería REAL en BD aislada 19/19 (scripts/r21/e2e-validate-r21-lot1.mjs): anon/no-miembro 42501, miembro/service_role/interno OK, NULL rechazado, ERR_STORE_REQUIRED preservado, idempotente, ACL espejo",
-        "diagnóstico medido: 363 secdef directas · 135 sin primitiva viva · 36 en allowlist∧authenticated → 15 FP (13 con marcador + 2 que llaman has_store_access sin RAISE) · 21 huecos reales clasificados (expediente docs/audits/R-21-SEC002-AUTH-PRIMITIVE-LOT1-20261213/)",
-        "20261125132000/153000 (precedente ACL)"
+        "LOTE 1 APLICADO EN PRODUCCIÓN §11g (2026-12-14, ADNEGOCIO-R21-LOT1-PRODUCTION-ROLLOUT-001): migración 20261213140000 aplicada por canal gobernado (s11g-apply-step.mjs paso r21, una llamada transaccional); PRE 5/5 + cuerpos PRE byte-exactos; POST 8/8 + ampliado 17/17 (barrera en ambas, ACL espejo, autorización en vivo: anon/no-miembro→42501, miembro/service_role→OK, NULL→rechazos previstos); ledger fila 113 con sha256 computado (07565d60…)",
+        "batería dedicada 19/19 en BD aislada re-ejecutada post-aplicación (scripts/r21/e2e-validate-r21-lot1.mjs)",
+        "fidelidad FULL 7/7: 684 idénticas + 5 declaradas (antes 682+7) — las 2 funciones dejan de ser divergencia prod↔stream; restantes = helpers e2e_* del aislado",
+        "allowlist 119→117 (2 funciones endurecidas retiradas tras aplicación verificada; gate SQL en vivo TODO PASS)",
+        "residual: 6 escritores en superficies certificadas (§6 fila 3), ~8 predicados con actor explícito (permanecen con razón), 3 lecturas baseline-only (R-28), 2 backup service-only, LOTE 2 get_global_max_operation_date",
+        "expediente docs/audits/R-21-SEC002-AUTH-PRIMITIVE-LOT1-20261213/ §6-§7 + evidencia audit-evidence/r21-lot1-rollout-20261215/ (incluye incidencia ledger fila 104 documentada)"
       ]
     },
     {

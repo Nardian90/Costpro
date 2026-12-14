@@ -1,0 +1,92 @@
+{
+ "mision": "ADNEGOCIO-R21-LOT1-PRODUCTION-ROLLOUT-001",
+ "paso": "r21",
+ "ts_inicio": "2026-12-14T21:53:34.890Z",
+ "ref": "wthkddeleylijmonclxg",
+ "solo_lectura": false,
+ "pre": [
+  {
+   "name": "barrera_ausente_ambas",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  },
+  {
+   "name": "ledger_pendiente",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  },
+  {
+   "name": "firmas_vivas_2",
+   "ok": true,
+   "detalle": "[{\"n\":2}]"
+  },
+  {
+   "name": "has_store_access_viva",
+   "ok": true,
+   "detalle": "[{\"n\":1}]"
+  },
+  {
+   "name": "acl_pre_sin_anon",
+   "ok": true,
+   "detalle": "[{\"a1\":false,\"a2\":false}]"
+  }
+ ],
+ "post": [
+  {
+   "name": "barrera_presente_ambas",
+   "ok": true,
+   "detalle": "[{\"n\":2}]"
+  },
+  {
+   "name": "wcs_rechaza_null",
+   "ok": true,
+   "detalle": "[{\"p\":1156}]"
+  },
+  {
+   "name": "cse_preserva_contrato_null",
+   "ok": true,
+   "detalle": "[{\"p\":1358}]"
+  },
+  {
+   "name": "acl_cse_espejo",
+   "ok": true,
+   "detalle": "[{\"a\":false,\"u\":true,\"s\":true}]"
+  },
+  {
+   "name": "acl_wcs_espejo",
+   "ok": true,
+   "detalle": "[{\"a\":false,\"u\":true,\"s\":true}]"
+  },
+  {
+   "name": "firmas_inalteradas",
+   "ok": true,
+   "detalle": "[{\"n\":2}]"
+  },
+  {
+   "name": "cuerpo_cse_inalterado",
+   "ok": true,
+   "detalle": "[{\"a\":8432,\"b\":9495}]"
+  },
+  {
+   "name": "cuerpo_wcs_inalterado",
+   "ok": true,
+   "detalle": "[{\"a\":402,\"b\":329}]"
+  }
+ ],
+ "ledger": {
+  "id": 113,
+  "verificado": {
+   "id": 113,
+   "version": "20261213140000",
+   "status": "applied"
+  }
+ },
+ "aplicacion": {
+  "http": 201,
+  "ms": 2291,
+  "respuesta": "[]"
+ },
+ "pgrst_reload": 201,
+ "resultado": "APLICADA_Y_VERIFICADA",
+ "ts_fin": "2026-12-14T21:54:04.442Z"
+}

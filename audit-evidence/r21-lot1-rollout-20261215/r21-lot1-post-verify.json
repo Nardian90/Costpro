@@ -1,0 +1,116 @@
+{
+ "mision": "ADNEGOCIO-R21-LOT1-PRODUCTION-ROLLOUT-001",
+ "probe": "POST-ampliado",
+ "fecha": "2026-12-14T21:55:55.201Z",
+ "checks": [
+  {
+   "id": "cuerpo-get_cash_shift_expected",
+   "desc": "cuerpo vivo == migración (blancos colapsados)",
+   "ok": true,
+   "detail": "217 vs 217 líneas"
+  },
+  {
+   "id": "cuerpo-get_worker_commission_summary",
+   "desc": "cuerpo vivo == migración (blancos colapsados)",
+   "ok": true,
+   "detail": "62 vs 62 líneas"
+  },
+  {
+   "id": "firma-cse",
+   "desc": "firma canónica get_cash_shift_expected",
+   "ok": true,
+   "detail": "p_store_id uuid"
+  },
+  {
+   "id": "firma-wcs",
+   "desc": "firma canónica get_worker_commission_summary (con DEFAULTs)",
+   "ok": true,
+   "detail": "p_store_id uuid, p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date"
+  },
+  {
+   "id": "acl-ambas",
+   "desc": "ACL espejo ambas: anon=f, authenticated=t, service_role=t",
+   "ok": true,
+   "detail": "{\"cse_anon\":false,\"cse_auth\":true,\"cse_svc\":true,\"wcs_anon\":false,\"wcs_auth\":true,\"wcs_svc\":true}"
+  },
+  {
+   "id": "actor-miembro",
+   "desc": "actor miembro activo disponible para la prueba",
+   "ok": true,
+   "detail": "dd78019a-d16a-49cd-bf3b-4abe56f5c653"
+  },
+  {
+   "id": "live-anon-cse",
+   "desc": "get_cash_shift_expected con rol anon → 42501 ERR_UNAUTHORIZED_STORE",
+   "ok": true,
+   "detail": "HTTP 400"
+  },
+  {
+   "id": "live-anon-wcs",
+   "desc": "get_worker_commission_summary con rol anon → 42501 ERR_UNAUTHORIZED_STORE",
+   "ok": true,
+   "detail": "HTTP 400"
+  },
+  {
+   "id": "live-nomember-cse",
+   "desc": "get_cash_shift_expected autenticado SIN membresía → 42501",
+   "ok": true,
+   "detail": "HTTP 400"
+  },
+  {
+   "id": "live-nomember-wcs",
+   "desc": "get_worker_commission_summary autenticado SIN membresía → 42501",
+   "ok": true,
+   "detail": "HTTP 400"
+  },
+  {
+   "id": "live-member-cse",
+   "desc": "get_cash_shift_expected miembro activo → permitido",
+   "ok": true,
+   "detail": "HTTP 201"
+  },
+  {
+   "id": "live-member-wcs",
+   "desc": "get_worker_commission_summary miembro activo → permitido",
+   "ok": true,
+   "detail": "HTTP 201"
+  },
+  {
+   "id": "live-null-wcs",
+   "desc": "wcs(NULL) → 42501 ERR_UNAUTHORIZED_STORE: NULL",
+   "ok": true,
+   "detail": "HTTP 400"
+  },
+  {
+   "id": "live-null-cse",
+   "desc": "cse(NULL) → ERR_STORE_REQUIRED (contrato preservado)",
+   "ok": true,
+   "detail": "HTTP 400"
+  },
+  {
+   "id": "live-service-cse",
+   "desc": "get_cash_shift_expected service_role → permitido",
+   "ok": true,
+   "detail": "HTTP 201"
+  },
+  {
+   "id": "live-service-wcs",
+   "desc": "get_worker_commission_summary service_role → permitido",
+   "ok": true,
+   "detail": "HTTP 201"
+  },
+  {
+   "id": "ledger-r21",
+   "desc": "fila de ledger r21 registrada con sha256 correcto",
+   "ok": true,
+   "detail": "{\"id\":113,\"version\":\"20261213140000\",\"file\":\"supabase/migrations/20261213140000_cp_sec002_auth_primitive_lot1.sql\",\"sha256\":\"07565d60d53221ff91dc6e8483281e3ad4924360e50593cc6e186c542b7ef565\",\"mechanism\":\"owner_authorized"
+  },
+  {
+   "id": "lectura-basic",
+   "desc": "consulta de lectura básica OK",
+   "ok": true,
+   "detail": "stores=5"
+  }
+ ],
+ "resultado": "POST-AMPLIADO OK — migración aplicada, verificada y con comportamiento de autorización correcto en producción"
+}
