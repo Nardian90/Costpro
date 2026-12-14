@@ -396,7 +396,7 @@ export default function CosteoDinamicoView() {
 
       {/* Dashboard KPIs */}
       {dashboard && (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
           <KPICard
             label="Valor Histórico"
             value={fmtMoneyCompact(dashboard.total_historical_value)}
@@ -496,21 +496,21 @@ export default function CosteoDinamicoView() {
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border">
-          <table className="w-full text-sm">
+          <table className="w-full text-sm [&_td]:px-1.5 [&_th]:px-1.5 lg:[&_td]:px-2 lg:[&_th]:px-2">
             <thead className="bg-muted/50 sticky top-0">
               <tr className="text-left">
                 <th className="p-2 w-8"><input type="checkbox" checked={selectedProducts.size === filtered.length} onChange={e => setSelectedProducts(e.target.checked ? new Set(filtered.map(r => r.product_id)) : new Set())} /></th>
                 <Th label="Producto" col="name" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} />
-                <Th label="Exist." col="stock" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="text-right" />
-                <Th label="Costo Base" col="cost" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="text-right" />
-                <Th label="+Servicios" col="services" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="text-right" />
-                <Th label="+Comisiones" col="commissions" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="text-right" />
-                <Th label="+Impacto Camb." col="impact" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="text-right" />
+                <Th label="Exist." col="stock" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="text-right hidden lg:table-cell" />
+                <Th label="Costo Base" col="cost" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="text-right hidden 2xl:table-cell" />
+                <Th label="+Servicios" col="services" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="text-right hidden 2xl:table-cell" />
+                <Th label="+Comisiones" col="commissions" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="text-right hidden 2xl:table-cell" />
+                <Th label="+Impacto Camb." col="impact" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="text-right hidden 2xl:table-cell" />
                 <Th label="Costo Real" col="cost" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="text-right font-bold" />
                 <Th label="Precio Act." col="price" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="text-right" />
                 <Th label="Margen %" col="margin" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="text-right" />
                 <Th label="P. Sugerido" col="price" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="text-right" />
-                <Th label="FPR" col="fpr" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="text-right" />
+                <Th label="FPR" col="fpr" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="text-right hidden lg:table-cell" />
                 <Th label="Riesgo" col="risk" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="text-center" />
               </tr>
             </thead>
@@ -518,21 +518,21 @@ export default function CosteoDinamicoView() {
               {filtered.map(r => (
                 <tr key={r.product_id} className="border-t border-border/30 hover:bg-muted/20">
                   <td className="p-2"><input type="checkbox" checked={selectedProducts.has(r.product_id)} onChange={() => toggleSelect(r.product_id)} /></td>
-                  <td className="p-2 font-medium truncate max-w-[200px]">{r.product_name}</td>
-                  <td className="p-2 text-right tabular-nums">{r.stock_current}</td>
-                  <td className="p-2 text-right tabular-nums text-muted-foreground">{fmtMoney(r.breakdown.base_cost)}</td>
-                  <td className="p-2 text-right tabular-nums text-muted-foreground">{fmtMoney(r.breakdown.transport_cost + r.breakdown.manipulation_cost + r.breakdown.other_services_cost)}</td>
-                  <td className="p-2 text-right tabular-nums text-muted-foreground">{fmtMoney(r.breakdown.commission_cost)}</td>
-                  <td className={cn('p-2 text-right tabular-nums', r.breakdown.exchange_rate_impact > 0 ? 'text-orange-600' : 'text-muted-foreground')}>
+                  <td className="p-2 font-medium truncate max-w-[160px] xl:max-w-[200px]" title={r.product_name}>{r.product_name}</td>
+                  <td className="p-2 text-right tabular-nums hidden lg:table-cell">{r.stock_current}</td>
+                  <td className="p-2 text-right tabular-nums whitespace-nowrap text-muted-foreground hidden 2xl:table-cell">{fmtMoney(r.breakdown.base_cost)}</td>
+                  <td className="p-2 text-right tabular-nums whitespace-nowrap text-muted-foreground hidden 2xl:table-cell">{fmtMoney(r.breakdown.transport_cost + r.breakdown.manipulation_cost + r.breakdown.other_services_cost)}</td>
+                  <td className="p-2 text-right tabular-nums whitespace-nowrap text-muted-foreground hidden 2xl:table-cell">{fmtMoney(r.breakdown.commission_cost)}</td>
+                  <td className={cn('p-2 text-right tabular-nums whitespace-nowrap hidden 2xl:table-cell', r.breakdown.exchange_rate_impact > 0 ? 'text-orange-600' : 'text-muted-foreground')}>
                     {r.breakdown.exchange_rate_impact > 0 ? `+${fmtMoney(r.breakdown.exchange_rate_impact)}` : '—'}
                   </td>
-                  <td className="p-2 text-right tabular-nums font-bold">{fmtMoney(r.breakdown.total_real_cost)}</td>
-                  <td className="p-2 text-right tabular-nums">{fmtMoney(r.current_price)}</td>
-                  <td className={cn('p-2 text-right tabular-nums font-bold', r.current_margin_pct < 0 ? 'text-red-600' : r.current_margin_pct < config.min_margin ? 'text-amber-600' : 'text-emerald-600')}>
+                  <td className="p-2 text-right tabular-nums whitespace-nowrap font-bold">{fmtMoney(r.breakdown.total_real_cost)}</td>
+                  <td className="p-2 text-right tabular-nums whitespace-nowrap">{fmtMoney(r.current_price)}</td>
+                  <td className={cn('p-2 text-right tabular-nums whitespace-nowrap font-bold', r.current_margin_pct < 0 ? 'text-red-600' : r.current_margin_pct < config.min_margin ? 'text-amber-600' : 'text-emerald-600')}>
                     {(r.current_margin_pct * 100).toFixed(1)}%
                   </td>
-                  <td className="p-2 text-right tabular-nums font-bold text-primary">{fmtMoney(r.suggested_price)}</td>
-                  <td className="p-2 text-right tabular-nums">{r.fpr.toFixed(2)}</td>
+                  <td className="p-2 text-right tabular-nums whitespace-nowrap font-bold text-primary">{fmtMoney(r.suggested_price)}</td>
+                  <td className="p-2 text-right tabular-nums whitespace-nowrap hidden lg:table-cell">{r.fpr.toFixed(2)}</td>
                   <td className="p-2 text-center">
                     <span className={cn('inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border', getRiskColor(r.risk))}>
                       {getRiskLabel(r.risk)}
