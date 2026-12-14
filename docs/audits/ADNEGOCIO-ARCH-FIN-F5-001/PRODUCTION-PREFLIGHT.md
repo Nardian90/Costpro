@@ -196,7 +196,11 @@ Regla general: **primero intento de reversión quirúrgica (DROP de objetos adit
 
 ---
 
-## 8. Qué está listo para §11g (estado a la entrega de esta misión)
+## 8. Qué está listo para §11g
+
+### 8.1 Registro histórico — estado a la entrega de la misión original (2026-12-12)
+
+> Conservado como evidencia histórica del estado de entrega del expediente F5 original (ADNEGOCIO-ARCH-ROADMAP-F5-REBASELINE-001, fases 3 y 4). Las menciones de FAC-0009 como pendiente reflejan el estado del 2026-12-12 y quedaron resueltas por diseño el 2026-12-13 (ver §8.2); no representan el estado actual.
 
 - ✅ Preflight READ-ONLY de producción y de la aislada con evidencia en vivo (este expediente).
 - ✅ Las 7 migraciones identificadas, con hashes, efectos esperados verificados y estado individual dictaminado.
@@ -205,6 +209,15 @@ Regla general: **primero intento de reversión quirúrgica (DROP de objetos adit
 - ✅ Plan de aplicación gobernada completo (PRE/POST por migración, rollback por cambio, evidencia §11g).
 - ⏳ Pendiente de la autorización del propietario: resolución FAC-0009, respaldo y ejecución de las tandas.
 - ⏳ Pendiente (dentro de F5): re-sincronización de la aislada (hallazgo §4) y re-certificación de fidelidad.
+
+### 8.2 Actualización 2026-12-13 (estado tras la fusión de ADNEGOCIO-R07-SUPPLIER-INVOICE-IDENTITY-CORRECTION-001 — PRs #1832/#1833; incorporada al expediente por ADNEGOCIO-F5-DOCUMENTATION-CONSISTENCY-001)
+
+- ✅ **FAC-0009 resuelto POR DISEÑO — identidad definitiva: tienda + proveedor normalizado + factura normalizada** (decisión del propietario, 2026-12-13). Las dos recepciones FAC-0009 (Tienda Pueblo y Juan Carlos, misma tienda) son legítimas por pertenecer a proveedores diferentes: **no hay que borrarlas, fusionarlas, anularlas, renombrarlas ni modificarlas**.
+- ✅ **Conflictos bajo la identidad definitiva: 0** (diagnóstico READ-ONLY del 2026-12-13; también 0 filas con identidad indeterminada). El «conflicto» del registro histórico §8.1 era un artefacto de la clave sin proveedor.
+- ✅ El paso productivo A2 utiliza **exclusivamente `20261213120000_receipts_supplier_invoice_identity_correction.sql`** (correctiva; ver §7.1-A2).
+- ✅ La migración histórica `20261208120000` **permanece intacta en el stream** (integridad del replay E2E, fila 252) y **no debe ejecutarse literalmente en producción** (su guard sin proveedor abortaría sobre FAC-0009 por diseño; supersede §11g — §3, §5, §7.4-6).
+- ⏳ Continúan pendientes: el **respaldo verificable**, la **autorización expresa del propietario** y la **ejecución gobernada de las tandas §11g** (§7). R-07 permanece en SOLVED y NO pasa a VERIFIED hasta la aplicación y verificación productiva §11g de la correctiva (paso A2).
+- ⏳ Pendiente (dentro de F5, sin cambio): re-sincronización de la aislada (hallazgo §4) y re-certificación de fidelidad.
 
 ## 9. Limitaciones
 
