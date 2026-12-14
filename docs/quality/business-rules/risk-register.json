@@ -1,6 +1,6 @@
 {
-  "version": "2.14",
-  "updated": "2026-12-13",
+  "version": "2.15",
+  "updated": "2026-12-14",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
     "human_view": "docs/quality/business-rules/RISK-REGISTER.md",
@@ -600,11 +600,13 @@
       "status": "OPEN",
       "priority": "P2",
       "owner": "agente-diario",
-      "last_action": "2026-11-30",
+      "last_action": "2026-12-14",
       "evidence": [
-        "20261124120200:65-111"
+        "20261124120200:65-111",
+        "docs/audits/R-33-PAID-DEFINITIONS-CANONICAL-MAP-20261214/README.md",
+        "sonda R-33 en scripts/quality/risk-scan.mjs (2026-12-14): trigger 20261201130000 con 4 ramas; 5 RPCs del motor; 0 writers TS fuera del fallback; neteo de reversas intacto"
       ],
-      "note": "RENUMERADO 2026-11-30: antes R-25 en ALTOS, colisionaba con el R-25 CRITICO resuelto"
+      "note": "RENUMERADO 2026-11-30: antes R-25 en ALTOS, colisionaba con el R-25 CRITICO resuelto. PROGRESO PARCIAL 2026-12-14 (precedente R-21/R-22): expediente con el mapa MEDIDO de las tres definiciones (D1 trigger 20261201130000 con 4 ramas receipt/service/production_order|work/sale; D2 calculador CxP calculator.ts:261 neteando reversas; D3 get_cash_report 20261124120200 ENERVIDA) + inventario completo de writers (5 RPCs del motor + create_sale_v2 §17 + fallback adjustment documentado; 0 writers TS directos en el stream) + sonda estructural en el escáner validada positiva y negativamente. RESIDUAL = decisión de arquitectura del propietario (§6 fila 3, FIN-002 CRÍTICA certificada): fuente canónica única (opción A, recomendada) o batería de paridad periódica (opción B) — propuesta exacta en el expediente §5."
     },
     {
       "id": "R-34",
@@ -659,5 +661,5 @@
       "note": "AUTO: la sonda remota verifica diariamente que la proteccion siga activa (regresion = HTTP 404). HUMAN (deuda documentada): revision externa de PRs (repo de mantenedor unico, 0 aprobaciones requeridas); rotacion de credenciales de larga vida en R-35. 2026-12-12: proteccion aplicada y verificada; sin bypass (enforce_admins activo, restrictions null); el escape unico es administrativo (editar o desactivar la proteccion, accion registrada en el audit log de GitHub)."
     }
   ],
-  "generated": "2026-12-13"
+  "generated": "2026-12-14 (ciclo diario 555207)"
 }
