@@ -1,0 +1,151 @@
+{
+  "mision": "ADNEGOCIO-F5-S11G-PRODUCTION-SAFETY-GATE-001",
+  "base": "CostproE2E (lguovmvrozxgssupkwpf) — BD aislada",
+  "migracion": "supabase/migrations/20261214150000_receipts_supplier_required_with_invoice.sql",
+  "sha256": "b8da6efb6483ef5006c416e6a566467a584dd4e40f6d7575a1f0d01b429a5450",
+  "resultados": [
+    {
+      "group": "PRE",
+      "name": "correctiva R-07 viva (índice final) + constraint AUSENTE + 0 filas violadoras",
+      "ok": true,
+      "detail": "{\"idx_final\":1,\"check_nuevo\":0,\"violadoras\":0,\"receipts_total\":1}"
+    },
+    {
+      "group": "GAP",
+      "name": "G1 RPC register_reception con proveedor solo-espacios '   ' + factura → HOY PERMITIDO (B2 no cubre espacios; queda fuera del índice único)",
+      "ok": true,
+      "detail": "[{\"receipt_id\":\"18de0b7a-9fc7-45e9-878f-2ae24134e67c\"}]"
+    },
+    {
+      "group": "GAP",
+      "name": "G2 INSERT directo PostgREST con supplier NULL + factura → HOY PERMITIDO (RLS pasa; sin CHECK)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "GAP",
+      "name": "G3 INSERT directo con supplier '' + factura → HOY PERMITIDO",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "GAP",
+      "name": "G4 INSERT directo con supplier '   ' + factura → HOY PERMITIDO",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "GAP",
+      "name": "G5 control positivo: INSERT directo con proveedor válido + factura → PERMITIDO (camino legítimo intacto)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "APLICAR",
+      "name": "migración aplicada sin error (DO idempotente + verificación interna fail-closed superada)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "POST",
+      "name": "constraint presente Y validada (convalidated=true)",
+      "ok": true,
+      "detail": "{\"presente\":1,\"validada\":true}"
+    },
+    {
+      "group": "POST",
+      "name": "H1 INSERT directo NULL + factura → RECHAZADO por la constraint (23514/CHECK)",
+      "ok": true,
+      "detail": "{\"message\":\"Failed to run sql query: ERROR:  23514: new row for relation \\\"receipts\\\" violates check constraint \\\"receipts_supplier_required_with_invo"
+    },
+    {
+      "group": "POST",
+      "name": "H2 INSERT directo '' + factura → RECHAZADO",
+      "ok": true,
+      "detail": "{\"message\":\"Failed to run sql query: ERROR:  23514: new row for relation \\\"receipts\\\" violates check constraint \\\"receipts_supplier_required_with_invo"
+    },
+    {
+      "group": "POST",
+      "name": "H3 INSERT directo '   ' (solo espacios) + factura → RECHAZADO",
+      "ok": true,
+      "detail": "{\"message\":\"Failed to run sql query: ERROR:  23514: new row for relation \\\"receipts\\\" violates check constraint \\\"receipts_supplier_required_with_invo"
+    },
+    {
+      "group": "POST",
+      "name": "H4 control positivo: proveedor válido + factura → PERMITIDO (camino legítimo intacto)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "POST",
+      "name": "H5 RPC register_reception con '   ' + factura → RECHAZADO (la constraint cierra el hueco de B2)",
+      "ok": true,
+      "detail": "{\"message\":\"Failed to run sql query: ERROR:  23514: new row for relation \\\"receipts\\\" violates check constraint \\\"receipts_supplier_required_with_invo"
+    },
+    {
+      "group": "POST",
+      "name": "H6 control positivo: RPC con proveedor válido + factura → PERMITIDO",
+      "ok": true,
+      "detail": "[{\"receipt_id\":\"ed0b7896-7141-49dc-b776-5d4b7dd9451d\"}]"
+    },
+    {
+      "group": "POST",
+      "name": "H7 UPDATE que VACÍA el proveedor dejando la factura → RECHAZADO (la constraint aplica a UPDATE)",
+      "ok": true,
+      "detail": "{\"message\":\"Failed to run sql query: ERROR:  23514: new row for relation \\\"receipts\\\" violates check constraint \\\"receipts_supplier_required_with_invo"
+    },
+    {
+      "group": "POST",
+      "name": "H8 alcance mínimo: SIN factura + proveedor vacío → PERMITIDO (la exigencia la activa la factura)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "HISTORICO",
+      "name": "ninguna recepción existente fue modificada por la migración (total sin cambios inesperados)",
+      "ok": true,
+      "detail": "antes=1 despues=1"
+    },
+    {
+      "group": "IDEMPOTENCIA",
+      "name": "re-aplicación sin error (DO IF NOT EXISTS)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "DOWN",
+      "name": "DOWN documentado aplicado (constraint fuera)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "DOWN",
+      "name": "PRE restaurado (constraint ausente)",
+      "ok": true,
+      "detail": "{\"n\":0}"
+    },
+    {
+      "group": "DOWN",
+      "name": "re-aplicación final (estado endurecido al cierre)",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "group": "NET-ZERO",
+      "name": "cero recepciones residuales de la batería (todas en BEGIN…ROLLBACK)",
+      "ok": true,
+      "detail": "{\"residuos\":0}"
+    }
+  ],
+  "resumen": {},
+  "pre": {
+    "idx_final": 1,
+    "check_nuevo": 0,
+    "violadoras": 0,
+    "receipts_total": 1
+  },
+  "receipts_final": {
+    "total": 1,
+    "con_proveedor": 1
+  }
+}
