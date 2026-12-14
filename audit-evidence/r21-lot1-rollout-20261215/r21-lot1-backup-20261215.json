@@ -1,0 +1,52 @@
+{
+  "mision": "ADNEGOCIO-R21-LOT1-PRODUCTION-ROLLOUT-001",
+  "fase": "§4 Respaldo actual y recuperación",
+  "fecha": "2026-12-14T21:43:11Z/2026-12-14T21:47:54Z",
+  "backup": {
+    "archivo": "costpro-prod-full-20261215.dump",
+    "ruta_sandbox": "/home/z/my-project/backups/costpro-prod-full-20261215.dump",
+    "formato": "pg_dump custom -Fc (PostgreSQL 17.12 cliente → servidor 17.6)",
+    "canal": "pooler IPv4 de sesión aws-1-us-east-1.pooler.supabase.com:5432 (postgres.wthkddeleylijmonclxg) — conexión directa db.* es IPv6-only",
+    "bytes": 13622978,
+    "sha256": "8f35321b4071ecfba803087c5273497a03853965b095927a260fe4616632d6d7",
+    "duracion": "4m43s",
+    "toc": { "table_data": 237, "esquemas": ["app_time", "auth", "extensions", "graphql", "graphql_public", "pgbouncer", "realtime", "storage", "supabase_migrations", "vault", "public"], "integro": true },
+    "nota": "Estado productivo POSTERIOR a las 8 operaciones F5-S11G (incluye ledger 107, constraint receipts_supplier_required_with_invoice, firma create_sale_v2 /37 con ambos guards)"
+  },
+  "restauracion_de_prueba": {
+    "entorno": "instancia local aislada PostgreSQL 17.12 (initdb dedicado puerto 55432, debs Debian extraídos sin root; jamás producción)",
+    "roles_plataforma_recreados": ["anon", "authenticated", "service_role", "authenticator", "supabase_admin", "supabase_auth_admin", "supabase_storage_admin", "supabase_realtime_admin", "supabase_functions_admin", "dashboard_user", "pgbouncer", "costpro_snapshot_restorer", "costpro_transaction_adjuster"],
+    "resultado": "RESTAURACIÓN VIABLE",
+    "errores": "15, todos inofensivos y de plataforma: vault.secrets/vault.decrypted_secrets (vistas de plataforma ausentes localmente), 6 event triggers de plataforma con cambio de propietario denegado (pgrst_*, issue_pg_net/cron/graphql_access), rol warehouse_staff ausente en 1 grant",
+    "conteos_restore_vs_produccion_viva": {
+      "production_migration_ledger": { "restore": 107, "produccion": 107 },
+      "receipts": { "restore": 109, "produccion": 109 },
+      "transactions": { "restore": 1075, "produccion": 1075 },
+      "payment_transactions": { "restore": 1258, "produccion": 1258 },
+      "fin_entries": { "restore": 4588, "produccion": 4588 },
+      "fin_movements": { "restore": 15432, "produccion": 15432 },
+      "stores": { "restore": 5, "produccion": 5 },
+      "products": { "restore": 453, "produccion": 453 },
+      "auth_users": { "restore": 36, "produccion": 36 },
+      "transacciones_posteriores_al_volcado": 0
+    },
+    "par_fac0009": {
+      "restore": "Tienda Pueblo:FAC-0009:active,Juan Carlos:Fac-0009:active",
+      "produccion": "Tienda Pueblo:FAC-0009:active,Juan Carlos:Fac-0009:active",
+      "veredicto": "INTACTO byte a byte en ambos lados"
+    }
+  },
+  "zips_previos_verificados": [
+    { "archivo": "costpro-prod-backup-20261214.zip", "bytes": 10193228, "sha256": "d122ebdae96db0ebef70e6a1ed22e92520dead89d2bac569a3b6d4ad2d54c0fa", "passphrase": "válida (la del propietario, no se reproduce aquí)", "estructura": "íntegra" },
+    { "archivo": "costpro-prod-backup-preB-20261214.zip", "bytes": 10199429, "sha256": "4a5981da68a3036d4c756d68d5cd0d5d602612e1e56dfbf7ec1dbd5d3d4b6402", "passphrase": "válida (la del propietario, no se reproduce aquí)", "estructura": "íntegra" }
+  ],
+  "entrega_al_propietario": {
+    "archivo_descargable": "download/costpro-prod-backup-20261215.zip",
+    "bytes": 10215419,
+    "sha256": "b191d4f561607417c28de408ad686229ec517d7bf556a1e09cd5dd8ec9309911",
+    "cifrado": "ZIP con passphrase del propietario (no incluida aquí ni en informes/logs)",
+    "contenido": "volcado lógico completo custom -Fc del estado productivo 2026-12-14 21:43-21:47 UTC",
+    "verificacion": "unzip -t con passphrase OK, sin errores en datos comprimidos"
+  },
+  "dictamen": "BACKUP RECUPERABLE — restauración real demostrada con conteos idénticos y par FAC-0009 intacto. Condición §4 satisfecha para proceder con R-21 LOTE 1."
+}

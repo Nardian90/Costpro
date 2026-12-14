@@ -1,0 +1,8 @@
+[r21] PRE (5 sondas)…
+  OK   barrera_ausente_ambas — PRE fail-closed: NINGUNA de las 2 RPC porta aún la barrera (la migración la añade; si ya está, algo se aplicó antes) [[{"n":0}]]
+  OK   ledger_pendiente — PRE: migración sin fila en el ledger (no aplicada aún) [[{"n":0}]]
+  OK   firmas_vivas_2 — PRE: exactamente 2 funciones (1 overload cada una; firmas canónicas esperadas) [[{"n":2}]]
+  OK   has_store_access_viva — PRE: dependencia de la barrera (public.has_store_access) presente [[{"n":1}]]
+  OK   acl_pre_sin_anon — PRE: anon SIN EXECUTE en ambas (el espejo ACL de la migración no amplía; si anon tuviera acceso, DETENER) [[{"a1":false,"a2":false}]]
+[r21] PRE completo — todas las sondas OK.
+[r21] --check: PRE OK; NO se escribe. Archivo: supabase/migrations/20261213140000_cp_sec002_auth_primitive_lot1.sql (sha256 07565d60d53221ff…, 16474 bytes)

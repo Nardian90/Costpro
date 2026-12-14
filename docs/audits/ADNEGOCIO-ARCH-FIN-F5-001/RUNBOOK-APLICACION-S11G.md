@@ -57,6 +57,8 @@ ALLOW_PROD=read-only ALLOW_PROD_WRITE=I_UNDERSTAND \
 
 *(La 9ª fila nueva al cierre del plan corresponde a `20261213140000` R-21 si su misión decide aplicarla en la misma ventana — fuera del alcance de este runbook.)*
 
+> **Nota posterior (2026-12-14):** la misión propia de R-21 (ADNEGOCIO-R21-LOT1-PRODUCTION-ROLLOUT-001) aplicó y verificó `20261213140000` en producción por este mismo canal (aplicador `s11g-apply-step.mjs` paso `r21`, PRE fail-closed 5/5 → UNA llamada transaccional → POST 8/8), registrando la fila **113** del ledger. Ver `docs/audits/R-21-SEC002-AUTH-PRIMITIVE-LOT1-20261213/` §6-§7, `worklog/14122026-r21-lot1-production-rollout.md` y `audit-evidence/r21-lot1-rollout-20261215/`.
+
 ---
 
 ## 1. Tanda A — capa de datos aditiva (A1 → A2 → A2b → A3 → A4)

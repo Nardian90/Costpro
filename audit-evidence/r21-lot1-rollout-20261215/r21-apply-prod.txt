@@ -1,0 +1,22 @@
+[s11g-apply-step(r21)] AUTORIZADO (explícito): escritura contra producción https://wthkddeleylijmonclxg.supabase.co — ALLOW_PROD_WRITE=I_UNDERSTAND presente.
+[r21] PRE (5 sondas)…
+  OK   barrera_ausente_ambas — PRE fail-closed: NINGUNA de las 2 RPC porta aún la barrera (la migración la añade; si ya está, algo se aplicó antes) [[{"n":0}]]
+  OK   ledger_pendiente — PRE: migración sin fila en el ledger (no aplicada aún) [[{"n":0}]]
+  OK   firmas_vivas_2 — PRE: exactamente 2 funciones (1 overload cada una; firmas canónicas esperadas) [[{"n":2}]]
+  OK   has_store_access_viva — PRE: dependencia de la barrera (public.has_store_access) presente [[{"n":1}]]
+  OK   acl_pre_sin_anon — PRE: anon SIN EXECUTE en ambas (el espejo ACL de la migración no amplía; si anon tuviera acceso, DETENER) [[{"a1":false,"a2":false}]]
+[r21] PRE completo — todas las sondas OK.
+[r21] APLICANDO supabase/migrations/20261213140000_cp_sec002_auth_primitive_lot1.sql (sha256 07565d60d53221ff…, 16474 bytes) → PRODUCCIÓN wthkddeleylijmonclxg …
+[r21] HTTP 201 en 2291 ms
+[r21] pgrst reload: HTTP 201
+[r21] POST (8 sondas)…
+  OK   barrera_presente_ambas — POST: AMBAS definiciones vivas portan la barrera ERR_UNAUTHORIZED_STORE [[{"n":2}]]
+  OK   wcs_rechaza_null — POST: worker_commission_summary rechaza NULL store (decisión REM-R2-READ-PREP FASE 4 A) [[{"p":1156}]]
+  OK   cse_preserva_contrato_null — POST: cash_shift preserva su contrato ERR_STORE_REQUIRED previo a la barrera [[{"p":1358}]]
+  OK   acl_cse_espejo — POST: ACL espejo cse — anon no, authenticated sí, service_role sí [[{"a":false,"u":true,"s":true}]]
+  OK   acl_wcs_espejo — POST: ACL espejo wcs — anon no, authenticated sí, service_role sí [[{"a":false,"u":true,"s":true}]]
+  OK   firmas_inalteradas — POST: sin overloads nuevos (firmas canónicas intactas) [[{"n":2}]]
+  OK   cuerpo_cse_inalterado — POST: marcadores de cálculo (physical_cash, valuation_residual_cup) presentes — sin cambios de cálculo [[{"a":8432,"b":9495}]]
+  OK   cuerpo_wcs_inalterado — POST: marcadores de cálculo (active_rule_value, last_payment_amount) presentes — sin cambios de cálculo [[{"a":402,"b":329}]]
+[r21] ledger: fila 113 insertada (id GENERATED ALWAYS) y verificada (applied).
+[r21] RESULTADO: APLICADA_Y_VERIFICADA

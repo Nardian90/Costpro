@@ -1,0 +1,24 @@
+{
+ "mision": "ADNEGOCIO-R21-LOT1-PRODUCTION-ROLLOUT-001",
+ "probe": "PRE-cuerpos",
+ "fecha": "2026-12-14T21:39:46.968Z",
+ "funciones": [
+  {
+   "fn": "get_cash_shift_expected",
+   "ok": true,
+   "barrera_ya_presente": false,
+   "lineas_esperadas": 206,
+   "lineas_produccion": 206,
+   "match": "byte-exacto (blancos colapsados)"
+  },
+  {
+   "fn": "get_worker_commission_summary",
+   "ok": true,
+   "barrera_ya_presente": false,
+   "lineas_esperadas": 49,
+   "lineas_produccion": 48,
+   "match": "contenido idéntico; 1 línea(s) en blanco de diferencia en zona de inserción de barrera"
+  }
+ ],
+ "resultado": "PRE-CUERPOS OK — producción está exactamente en el estado pre-migración para el que se construyó LOTE 1 (cálculos byte-idénticos; barrera ausente; única delta admisible = blancos en punto de inserción)"
+}

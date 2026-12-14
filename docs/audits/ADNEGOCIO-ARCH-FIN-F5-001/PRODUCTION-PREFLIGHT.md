@@ -364,3 +364,28 @@ Aplicador: `scripts/s11g-apply-step.mjs` (nuevo, patrón archsec-*-apply-prod: P
 - **`20261208120000` (histórica receipts):** NUNCA ejecutada literalmente en producción (supersede §11g por la correctiva A2) — intacta en el stream para el replay E2E.
 - **`20261213140000` (R-21 SEC-002 LOTE 1):** expresamente excluida de esta misión por el encargo (fuera del dictamen GO de F5; su aplicación productiva es gobernada por su propia misión). Sigue pendiente de tanda.
 - Cualquier migración no incluida en la tabla 10.1.
+
+### 11.4 Epílogo R-21 LOTE 1 (2026-12-14, misión propia — ADNEGOCIO-R21-LOT1-PRODUCTION-ROLLOUT-001)
+
+`20261213140000` fue aplicada y verificada en producción por su misión propia, usando
+el MISMO canal gobernado §11g (aplicador `scripts/s11g-apply-step.mjs` paso `r21`):
+PRE fail-closed 5/5 + cuerpos PRE byte-exactos → UNA llamada transaccional (HTTP 201,
+2,3 s) + reload pgrst → POST 8/8 + verificación ampliada 17/17 con autorización en
+vivo (anon/no-miembro→42501, miembro activo/service_role→permitido, NULL→rechazos
+previstos) → **fila de ledger 113** (sha256 computado programáticamente) → batería
+dedicada 19/19 re-ejecutada en la aislada → **fidelidad FULL 7/7 con 684 idénticas
++ 5 declaradas** (las 2 RPC dejan de ser divergencia prod↔stream; restantes =
+helpers `e2e_*` del aislado) → allowlist 119→117 (gate SQL en vivo TODO PASS).
+
+Respaldo previo a esa aplicación: volcado lógico fresco 13.622.978 bytes (sha256
+`8f35321b…`) con prueba de restauración REAL (instancia local aislada PG 17.12,
+conteos IDÉNTICOS a producción incl. ledger 107/receipts 109/transacciones
+1.075/payment_transactions 1.258/fin_entries 4.588/fin_movements 15.432 y par
+FAC-0009 byte a byte intacto) + copia cifrada al propietario
+`costpro-prod-backup-20261215.zip` (sha256 `b191d4f5…`).
+
+Incidencia de auditoría asociada: **fila 104** del ledger (A1 vales) con sha256 mal
+transcrito — conservada sin corregir (ledger solo-adición; sin mecanismo oficial de
+rectificación de hash para filas applied); evidencia documental inequívoca en
+`audit-evidence/r21-lot1-rollout-20261215/LEDGER-FILA-104-INCIDENCIA.md`. Detalle
+completo: `worklog/14122026-r21-lot1-production-rollout.md` y expediente R-21 §6-§7.

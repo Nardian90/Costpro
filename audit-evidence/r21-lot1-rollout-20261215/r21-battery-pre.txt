@@ -1,0 +1,33 @@
+
+[Fase 1] PRE
+  OK   [PRE-store] tienda fixture E2E presente — 1
+  OK   [PRE-actores] actores de prueba disponibles (miembro y no-miembro) — miembro=18a4b522-bb9e-46dd-8e5d-e33e19fbb3a8 no-miembro=da11a5ec-0000-4000-8000-0000000000cc
+
+[Fase 2] Aplicación de la migración (batch DDL)
+  OK   [APPLY] migración aplicada sin error (incluye guard DO interno) — OK
+
+[Fase 3] POST estructural
+  OK   [POST-barrera] ambas definiciones vivas portan ERR_UNAUTHORIZED_STORE — cse=true wcs=true
+  OK   [POST-acl] ACL espejo: ni PUBLIC ni anon con EXECUTE — true
+
+[Fase 4] Batería por actor y por función
+  OK   [T1-anon-cse] get_cash_shift_expected('11111111-aaaa-4bbb-8ccc-0…) claims={"role":"anon"} — {"message":"Failed to run sql query: ERROR:  42501: ERR_UNAUTHORIZED_STORE: 11111111-aaaa-4bbb-8ccc-00000000e2e1\nCONTEXT:  PL/pgSQL function get_cash
+  OK   [T1-anon-wcs] get_worker_commission_summary('11111111-aaaa-4bbb-8ccc-0…) claims={"role":"anon"} — {"message":"Failed to run sql query: ERROR:  42501: ERR_UNAUTHORIZED_STORE: 11111111-aaaa-4bbb-8ccc-00000000e2e1\nCONTEXT:  PL/pgSQL function get_work
+  OK   [T2-nomember-cse] get_cash_shift_expected('11111111-aaaa-4bbb-8ccc-0…) claims={"sub":"da11a5ec-0000-4000-8000-0000000000cc — {"message":"Failed to run sql query: ERROR:  42501: ERR_UNAUTHORIZED_STORE: 11111111-aaaa-4bbb-8ccc-00000000e2e1\nCONTEXT:  PL/pgSQL function get_cash
+  OK   [T2-nomember-wcs] get_worker_commission_summary('11111111-aaaa-4bbb-8ccc-0…) claims={"sub":"da11a5ec-0000-4000-8000-0000000000cc — {"message":"Failed to run sql query: ERROR:  42501: ERR_UNAUTHORIZED_STORE: 11111111-aaaa-4bbb-8ccc-00000000e2e1\nCONTEXT:  PL/pgSQL function get_work
+  OK   [T3-member-cse] get_cash_shift_expected('11111111-aaaa-4bbb-8ccc-0…) claims={"sub":"18a4b522-bb9e-46dd-8e5d-e33e19fbb3a8 — [{"get_cash_shift_expected":{"cash_sales":330000,"total_sales":335000,"zelle_sales":0,"cash_flow_in":0,"cash_refunds":0,"window_start":"1970-01-01T00:
+  OK   [T3-member-wcs] get_worker_commission_summary('11111111-aaaa-4bbb-8ccc-0…) claims={"sub":"18a4b522-bb9e-46dd-8e5d-e33e19fbb3a8 — []
+  OK   [T4-service-cse] get_cash_shift_expected('11111111-aaaa-4bbb-8ccc-0…) claims={"role":"service_role"} — [{"get_cash_shift_expected":{"cash_sales":330000,"total_sales":335000,"zelle_sales":0,"cash_flow_in":0,"cash_refunds":0,"window_start":"1970-01-01T00:
+  OK   [T4-service-wcs] get_worker_commission_summary('11111111-aaaa-4bbb-8ccc-0…) claims={"role":"service_role"} — []
+  OK   [T5-interno-cse] get_cash_shift_expected('11111111-aaaa-4bbb-8ccc-0…) claims=(sin JWT) — [{"get_cash_shift_expected":{"cash_sales":330000,"total_sales":335000,"zelle_sales":0,"cash_flow_in":0,"cash_refunds":0,"window_start":"1970-01-01T00:
+  OK   [T5-interno-wcs] get_worker_commission_summary('11111111-aaaa-4bbb-8ccc-0…) claims=(sin JWT) — []
+  OK   [T6-null-wcs] get_worker_commission_summary(NULL, NULL, NULL…) claims={"sub":"da11a5ec-0000-4000-8000-0000000000cc — {"message":"Failed to run sql query: ERROR:  42501: ERR_UNAUTHORIZED_STORE: NULL\nCONTEXT:  PL/pgSQL function get_worker_commission_summary(uuid,date,
+  OK   [T6-null-cse] get_cash_shift_expected(NULL…) claims={"role":"anon"} — {"message":"Failed to run sql query: ERROR:  P0001: ERR_STORE_REQUIRED\nCONTEXT:  PL/pgSQL function get_cash_shift_expected(uuid) line 35 at RAISE\n"}
+
+[Fase 5] Idempotencia
+  OK   [T7-reapply] re-aplicación idempotente de la migración — OK
+
+[Fase 6] Higiene
+  OK   [T9-higiene] contajes read-only estables (membresías/perfiles/tienda fixture) — {"memberships":23,"profiles":90,"stores":1}
+
+═══ RESULTADO: 19 OK · 0 FAIL ═══
