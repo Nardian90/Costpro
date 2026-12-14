@@ -286,6 +286,71 @@ const probes = {
     const ok = allowSize > 0 && allowSize <= 119 && marker && fns === 2 && barrier;
     return { open: !ok, note: `SEC-002 barrido por lotes (LOTE 1): allowlist=${allowSize} (esperado <=119); marcador ERR_UNAUTHORIZED_STORE en el gate=${marker}; migración LOTE 1=${mig ?? "ausente"}; funciones endurecidas=${fns}/2; barrera completa=${barrier}` };
   },
+  "R-33": () => {
+    // REP-001/FIN-002 — tres definiciones de «pagado» (columna desnormalizada
+    // del trigger, calculador TS CxP, elegibilidad SQL del cash report). Sonda
+    // estructural de la INVARIANTE de coherencia (expediente
+    // docs/audits/R-33-PAID-DEFINITIONS-CANONICAL-MAP-20261214/): enciende si
+    // una re-emisión pierde una rama del trigger (regresión clase R-01), si
+    // desaparece un RPC del motor, si aparece un writer TS directo fuera del
+    // fallback documentado o si se pierde el neteo de reversas. Conservadora:
+    // el cierre real (fuente canónica única) es decisión del propietario.
+    const problems = [];
+    const migs = (sh("ls supabase/migrations/*.sql") ?? "").split("\n").filter(Boolean);
+    let lastTrigger = null, lastCash = null;
+    const rpcSeen = {
+      register_supplier_payment: false, register_supplier_payment_batch: false,
+      register_ot_payment_batch: false, reverse_supplier_payment: false,
+      register_sale_receivable_payment: false,
+    };
+    for (const f of migs) {
+      const c = read(path.join(REPO, f)) ?? "";
+      if (!c) continue;
+      if (/CREATE\s+OR\s+REPLACE\s+FUNCTION\s+(public\.)?update_payment_status\s*\(/i.test(c)) lastTrigger = { f, c };
+      if (/CREATE\s+OR\s+REPLACE\s+FUNCTION\s+(public\.)?get_cash_report\s*\(/i.test(c)) lastCash = { f, c };
+      for (const k of Object.keys(rpcSeen)) {
+        if (new RegExp(`CREATE\\s+OR\\s+REPLACE\\s+FUNCTION\\s+(public\\.)?${k}\\s*\\(`, "i").test(c)) rpcSeen[k] = true;
+      }
+    }
+    if (!lastTrigger) problems.push("sin definición de update_payment_status en el stream");
+    else {
+      const branches = [
+        ["receipt", /v_ref_type\s*=\s*'receipt'/],
+        ["service", /v_ref_type\s*=\s*'service'/],
+        ["production_order|work", /v_ref_type\s+IN\s*\('production_order',\s*'work'\)/],
+        ["sale", /v_ref_type\s*=\s*'sale'/],
+      ];
+      for (const [name, re] of branches) {
+        if (!re.test(lastTrigger.c)) problems.push(`update_payment_status (${lastTrigger.f.split("/").pop()}) perdió la rama ${name} (regresión clase R-01)`);
+      }
+    }
+    for (const [k, seen] of Object.entries(rpcSeen)) {
+      if (!seen) problems.push(`RPC del motor ausente: ${k}`);
+    }
+    const fallback = "src/app/api/cash-report/adjustments/route.ts"; // ref_type='adjustment', solo si falta el RPC 20261026000000 (expediente §2)
+    const tsWriters = [];
+    for (const out of [sh("grep -rIl \"from('payment_transactions')\" src --include='*.ts' --include='*.tsx' 2>/dev/null") ?? ""]) {
+      for (const f of out.split("\n").filter(Boolean)) {
+        const c = read(path.join(REPO, f)) ?? "";
+        if (/\.insert\(|\.upsert\(/.test(c) && f !== fallback) tsWriters.push(f);
+      }
+    }
+    if (tsWriters.length) problems.push(`writers TS directos sobre payment_transactions fuera del fallback documentado: ${tsWriters.join(", ")}`);
+    const calc = read(path.join(REPO, "src/lib/accounts-payable/calculator.ts")) ?? "";
+    if (!calc) problems.push("calculador CxP ausente (FIN-002 certificada)");
+    else if (!/direction\s*===\s*'reversal'/.test(calc) || !/paid\s*-=/.test(calc)) problems.push("calculador CxP perdió el neteo de reversas (FIN-002 certificada)");
+    for (const consumer of ["src/app/api/accounts-payable/route.ts", "src/app/api/accounts-payable/export/route.ts"]) {
+      const c = read(path.join(REPO, consumer)) ?? "";
+      if (!c || !/accounts-payable\/calculator/.test(c)) problems.push(`${consumer} no consume el calculador canónico`);
+    }
+    if (!lastCash) problems.push("sin definición de get_cash_report en el stream");
+    else {
+      const guards = (lastCash.c.match(/status NOT IN \('voided'/g) || []).length;
+      if (guards < 2) problems.push(`get_cash_report (${lastCash.f.split("/").pop()}) perdió guards de documentos anulados (tiene ${guards})`);
+      if (!/payment_reversals/.test(lastCash.c)) problems.push(`get_cash_report (${lastCash.f.split("/").pop()}) perdió el bloque payment_reversals (neteo ENERVIDA)`);
+    }
+    return { open: problems.length > 0, note: problems.length ? problems.join("; ") : `coherencia «pagado» OK: trigger=${lastTrigger ? lastTrigger.f.split("/").pop() : "?"} con 4 ramas; 5 RPCs del motor vivos; 0 writers TS fuera del fallback documentado; calculador CxP netea reversas; get_cash_report=${lastCash ? lastCash.f.split("/").pop() : "?"} con guards ENERVIDA` };
+  },
   "R-35": () => {
     const patterns = [/github_pat_[A-Za-z0-9_]{20,}/, /sb_secret_[A-Za-z0-9_\-]{10,}/, /sbp_[A-Za-z0-9_]{20,}/, /AIzaSy[A-Za-z0-9_\-]{20,}/];
     const hits = [];
