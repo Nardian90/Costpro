@@ -1,6 +1,6 @@
 {
   "_doc": "Manifiesto de scripts ESCRITORES Supabase en scripts/ (CP-INFRA-019-FOLLOWUP fix D). Lo verifica scripts/lib/check-writers.mjs en CI: todo archivo con señal de endpoint Supabase + operación de escritura (SQL/RPC/método POST-PATCH-PUT-DELETE) DEBE estar aquí. guardProtected = invoca assert-not-production con el destino real; isolationProtected = protegido por assert-isolated-db (CP-INFRA-011); exceptions = no protegido, justificación obligatoria. Un script NUEVO con señal de escritor y sin entrada aquí rompe CI.",
-  "_updated": "2026-12-14",
+  "_updated": "2026-12-14 — ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001: añadidos scripts/s11g-apply-step.mjs (aplicador §11g por paso: PRE fail-closed → Management API una llamada → POST → ledger idempotente; guard CP-INFRA-019 doble flag) y scripts/s11g-step-probe.mjs (sondas READ-ONLY por paso, guard read-only) — usados por la tanda productiva del plan F5. 2026-12-14",
   "guardProtected": [
     "scripts/apply-migration-mgmt.ts",
     "scripts/apply-migration.cjs",
@@ -116,6 +116,9 @@
     "scripts/pilot007-apply-prod.mjs",
     "scripts/pilot009-apply-migration-prod.mjs",
     "scripts/reconcile-storage.mjs",
+    "scripts/s11g-apply-step.mjs",
+    "scripts/s11g-safety-gate-prod-audit.mjs",
+    "scripts/s11g-step-probe.mjs",
     "scripts/seed-pick3-history.js",
     "scripts/sr-create-flow-e2e.mjs",
     "scripts/sr-rpc-dry-check.mjs",
@@ -123,8 +126,7 @@
     "scripts/validar-ciclo-divisa-devoluciones.mjs",
     "scripts/validar-fix-17-1-servicios-usd.mjs",
     "scripts/validar-fix-dryrun-pagos.mjs",
-    "scripts/validar-semantica-ventas-usd.mjs",
-    "scripts/s11g-safety-gate-prod-audit.mjs"
+    "scripts/validar-semantica-ventas-usd.mjs"
   ],
   "isolationProtected": [
     "scripts/cleanup-e2e-offers-manual.mjs",

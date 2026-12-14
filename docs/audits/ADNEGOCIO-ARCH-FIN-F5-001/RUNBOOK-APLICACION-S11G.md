@@ -124,3 +124,23 @@ ALLOW_PROD=read-only ALLOW_PROD_WRITE=I_UNDERSTAND \
 | Colisiones nuevas bajo clave final de A2 (>0 grupos) | DETENER A2: resolver por gobernanza (corregir la nueva fila, nunca borrar FAC-0009) |
 | Firma viva ≠ /37 en PRE de C1 | DETENER: CxC (B) no aplicada — nunca aplicar R-08 sobre /36 |
 | Cualquier procedimiento exige tocar FAC-0009 | Prohibido — escalar al propietario |
+
+---
+
+## 6. REGISTRO DE EJECUCIÓN — TANDA ÚNICA 2026-12-14 (ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001)
+
+> Sección añadida a posteriori como constancia de ejecución. Los procedimientos de las secciones 0-5 son la especificación previa y se conservan sin alterar.
+
+**Autorización:** general condicionada del propietario (prompt de la misión): las migraciones del dictamen GO ejecutables sin aprobación adicional por tanda, bajo los controles íntegros de este runbook. Sin autorización para: cambiar reglas de negocio, tocar datos históricos legítimos, ejecutar migraciones fuera del dictamen (la histórica `20261208120000` NO; R-21 `20261213140000` NO) o improvisar rollbacks.
+
+**Precondiciones (0b):** P1 respaldo verificable con **prueba de restauración real** (volcado lógico completo 13,5 MB + instancia aislada local PG 17.12, conteos idénticos; copia cifrada al propietario; + volcado fresco pre-B) · P2 auditoría READ-ONLY re-ejecutada (= §10.6 del expediente) · P3 re-sincronización canónica de CostproE2E (266/266) + fidelidad FULL 7/7 + suite E2E 252/252 + higiene net delta 0 · P4 ventana quieta (0 ventas 24 h; PR abierto #1841 sin migraciones) · P5 PRE inmediato fail-closed por paso.
+
+**Aplicación (17:28-17:42 UTC):** los 8 pasos del orden prescrito A1 → A2 → A2b → A3 → A4 → B → C1 → C2, cada uno con PRE fail-closed → archivo completo en UNA llamada Management API (mecanismo §11g) → POST verificado en vivo → fila de ledger `owner_authorized_management_api (§11g)` (filas 104, 106-112). Sin fallos de aplicación; dos sondas POST del aplicador tuvieron errores PROPIOS del SQL del probe (no de la migración) y fueron verificadas manualmente y documentadas (§11.1 notas del expediente).
+
+**Resultados clave:** FAC-0009 byte a byte intacto tras todas las tandas · backfill CxC 1.072/1.072 paid reconciliado 1.072/1.072 contra Σpagos · integridad contable sin cambios netos (fin_entries 4.583 / fin_movements 15.416) · firma `create_sale_v2` /37 única con ambos guards (§13.8+§13.8b) · fidelidad E2E FULL 7/7 con 682 idénticas (drift stream-ahead desaparecido) · surface re-exportado 238/238 · allowlist: retiro de `create_sale_v2/36` y `register_reception/11` · salud productiva 200 OK.
+
+**Estado de riesgos:** R-07, R-08, R-09, R-16, R-19 → **VERIFIED** (registro MD+JSON mismo commit). R-21 LOTE 1 `20261213140000` queda PENDIENTE (fuera de este plan, gobernada por su propia misión).
+
+**Discrepancias y cómo se resolvieron:** (1) fila 104 del ledger con sha256 mal transcrito en el INSERT manual inicial — no corregible (ledger solo-adición + UNIQUE(version)); veracidad restablecida por documentación (§11.1 nota 1 del expediente) y sha computado programáticamente en todas las demás filas; (2) primera corrida de la suite E2E 250/252 por 429 transitorio de Supabase (rate limit) — re-ejecutada 252/252 sin cambios; (3) residuo del control vivo de A2b (INSERT válido sin factura, permitido por diseño) eliminado inmediatamente con DELETE acotado (id + condiciones), conteo de receipts de vuelta a 109; (4) huecos de id 105 en el ledger por INSERT fallido no persistente (comportamiento normal de secuencia).
+
+**Evidencia completa:** `evidence/s11g-rollout/` (sondas PRE/POST por paso) + §11 del expediente. Detalle operativo: `worklog/14122026-f5-s11g-production-rollout.md`.

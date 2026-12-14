@@ -2,6 +2,8 @@
 
 > Misiones pequeñas, ordenadas por prioridad (seguridad → integridad financiera → aislamiento → gateways → consistencia → mantenibilidad). **Ninguna se implementa en la auditoría original.** Agrupadas por dependencias reales. Cada misión es independiente salvo dependencia explícita.
 >
+> **Actualización 2026-12-14 (ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001):** **F5 APLICADA Y VERIFICADA EN PRODUCCIÓN** — las 8 operaciones del dictamen GO (A1/A2/A2b/A3/A4/B/C1/C2) ejecutadas por canal gobernado §11g con PRE/POST fail-closed, respaldo con prueba de restauración real, fidelidad E2E 7/7 (682 idénticas), suite aislada 252/252 y ledger completo (filas 104, 106-112); **R-07/R-08/R-09/R-16/R-19 → VERIFIED**. R-21 LOTE 1 `20261213140000` queda pendiente de su propia misión (excluida de F5). Ver §11 de `docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/PRODUCTION-PREFLIGHT.md` y `worklog/14122026-f5-s11g-production-rollout.md`.
+>
 > **Actualización 2026-12-12 (ADNEGOCIO-ARCH-ROADMAP-F5-REBASELINE-001):** OLA 1 verificada y aplicada; F4 cerrada con certificación completa; riesgos R-08/R-09/R-16/R-19 SOLVED (VERIFIED pendiente §11g); F5 rebaselined sobre 7 migraciones candidatas con preflight de producción completado. Ver `docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/PRODUCTION-PREFLIGHT.md`.
 
 ## OLAS DE EJECUCIÓN
@@ -64,7 +66,7 @@
   5. `20261211130000` — R-09: guard `ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED` ausente del cuerpo vivo.
   6. `20261212130000` — R-16: funciones de normalización e índices de dedup ausentes; 0 conflictos de datos.
   7. `20261212200000` — R-19: trigger `catalog_guard_clerk_price_lock` y guards de precio ausentes.
-- **Estado:** NINGUNA de las 7 está aplicada en producción; NINGUNA figura en el ledger (última fila = 103, D1-D4). En CostproE2E: vales/CxC/receipts aplicadas con fila de replay; R-08/R-16/R-19 con efectos vivos pero sin fila de replay; **R-09 NO aplicada de forma persistente en la aislada** (hallazgo del preflight: desincronización a corregir dentro de F5 antes de re-certificar).
+- **Estado (2026-12-14):** **LAS 8 OPERACIONES APLICADAS Y VERIFICADAS** (A1/A2/A2b/A3/A4/B/C1/C2; ledger filas 104, 106-112, mecanismo `owner_authorized_management_api (§11g)`); FAC-0009 intacto; backfill CxC 1.072/1.072 reconciliado; integridad contable sin cambios netos; fidelidad E2E FULL 7/7 con drift stream-ahead desaparecido; riesgos R-07/R-08/R-09/R-16/R-19 VERIFIED. Estado previo (histórico 2026-12-12): NINGUNA de las 7 estaba aplicada; última fila de ledger = 103. En CostproE2E: vales/CxC/receipts aplicadas con fila de replay; R-08/R-16/R-19 con efectos vivos pero sin fila de replay; **R-09 NO aplicada de forma persistente en la aislada** (hallazgo del preflight: desincronización a corregir dentro de F5 antes de re-certificar).
 - **Dependencia estructural:** **CxC (`20261201130000`) es dependencia previa de R-08 y R-09** (la re-emisión /37 sobre una producción /36 crearía un overload — caso documentado). Orden cronológico del stream satisface todas las dependencias: vales → CxC → receipts → R-08 → R-09 → R-16 → R-19.
 - **La firma `/37` y ambos guards R-08/R-09 se conservan como objetivo de la cadena de ventas** (estado final del stream: última re-emisión = R-09).
 - **Riesgo:** alto (aplicación productiva contable) → exige autorización expresa del propietario, respaldo verificable, POST-checks de datos (conteos fin_entries/fin_movements, backfill de 1.072 transacciones) y E2E re-certificada post-estado. La «resolución previa del conflicto FAC-0009» de la redacción original quedó resuelta por diseño el 2026-12-13 (identidad con proveedor) — ya no es precondición.
@@ -170,7 +172,7 @@
 
 | Riesgo | Estado | Nota |
 |---|---|---|
-| R-07 (PUR-002, dedup de factura) | **SOLVED** | VERIFIED pendiente de la aplicación gobernada §11g de la **correctiva `20261213120000`** (paso A2 de F5; supersede de la histórica `20261208120000`, que NO se ejecuta literalmente en producción — actualizado 2026-12-13) |
+| R-07 (PUR-002, dedup de factura) | **VERIFIED** | Aplicada a producción §11g el 2026-12-14 (tanda A2, ledger fila 106, ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001); FAC-0009 intacto byte a byte |
 | R-08 (POS-002, reconciliación de distribuciones de pago) | **SOLVED** | VERIFIED pendiente de la aplicación gobernada §11g (`20261209120000`; requiere CxC `20261201130000` primero; en producción vive la firma /36) |
 | R-09 (POS-003, referencia de transferencia) | **SOLVED** | VERIFIED pendiente de la aplicación gobernada §11g (`20261211130000`; junto a CxC y R-08) |
 | R-16 (PRO-002, dedup de clientes) | **SOLVED** | VERIFIED pendiente de la aplicación gobernada §11g (`20261212130000`) |
@@ -182,14 +184,14 @@ Estados tomados del `RISK-REGISTER.md` v2.11 / `risk-register.json` (no modifica
 
 ```
 OLA 1:  F1 ∥ F2 ∥ F3 ∥ D14        (✅ COMPLETADA — aplicada y verificada en producción; ledger filas 101/102/103)
-OLA 2:  F4 (✅ CERRADA)  →  F5    (preflight completado; aplicación productiva pendiente de autorización §11g)
+OLA 2:  F4 (✅ CERRADA)  →  F5    (✅ APLICADA Y VERIFICADA — 2026-12-14, 8 operaciones §11g)
 OLA 3:  F6a..F6e (paquetes) → F7 → F8   (gateways; PILOT-007..010 completados; objetivos globales F6/F7/F8 abiertos)
 OLA 4:  F9 ∥ F10 ∥ F11          (consistencia; F11 coordinado con F5)
 OLA 5:  F12 ∥ F14 (rápidas) → F13 → F15 → F16   (mantenibilidad; F16 con producto)
 ```
 
 **Secuencia posterior priorizada (2026-12-12):**
-1. **F5 — Integridad financiera:** preflight completado (ADNEGOCIO-ARCH-FIN-F5-001); aplicación productiva pendiente de autorización gobernada §11g. **Siguiente paso arquitectónico.**
+1. **F5 — Integridad financiera:** ✅ APLICADA Y VERIFICADA (2026-12-14; ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001). **Siguiente paso arquitectónico:** F6 (gateways).
 2. **F6 — Gateways:** continuar por paquetes pequeños (F6a-F6e separados), priorizando los que afectan datos sensibles y escrituras de negocio.
 3. **F11 — Contrato de base de datos:** coordinar con F5 cuando exista una dependencia real (misma ventana §11g).
 4. **F7 — Servicio de dominio de finanzas:** después de F5 (estado contable al día).

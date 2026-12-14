@@ -1,0 +1,40 @@
+{
+ "mision": "ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001",
+ "paso": "a2b",
+ "ts_inicio": "2026-12-14T17:31:24.029Z",
+ "ref": "wthkddeleylijmonclxg",
+ "solo_lectura": false,
+ "pre": [
+  {
+   "name": "constraint_ausente",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  },
+  {
+   "name": "cero_violadoras",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  }
+ ],
+ "post": [
+  {
+   "name": "constraint_presente_validada",
+   "ok": true,
+   "detalle": "[{\"n\":1}]"
+  },
+  {
+   "name": "insert_null_rechazado",
+   "ok": false,
+   "detalle": "(HTTP 400) {\"message\":\"Failed to run sql query: ERROR:  42601: syntax error at or near \\\"INTO\\\"\\nLINE 1: BEGIN; SAVEPOINT s; SELECT 1 FROM (INSERT INTO public.receipts (store_id, supplier, reference_doc, reception_date, status, total_cost, created_by) VALUES ('5e6fe821-5465-48b1-b3f1-3aa3182edc38', NULL, 'TEST-PROBE-S11G', now(), 'active', 0, '00000000-0000-0000-0000-000000000000') RETURNING 1) x;"
+  }
+ ],
+ "ledger": null,
+ "aplicacion": {
+  "http": 201,
+  "ms": 1980,
+  "respuesta": "[]"
+ },
+ "pgrst_reload": 201,
+ "resultado": "POST_FALLIDO",
+ "ts_fin": "2026-12-14T17:31:35.631Z"
+}

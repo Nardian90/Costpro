@@ -1,0 +1,87 @@
+{
+ "mision": "ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001",
+ "paso": "a2",
+ "ts_inicio": "2026-12-14T17:30:40.355Z",
+ "ref": "wthkddeleylijmonclxg",
+ "solo_lectura": false,
+ "pre": [
+  {
+   "name": "B1_vivo",
+   "ok": true,
+   "detalle": "[{\"n\":1}]"
+  },
+  {
+   "name": "fns_ausentes",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  },
+  {
+   "name": "colisiones_clave_final_0",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  },
+  {
+   "name": "par_fac0009",
+   "ok": true,
+   "detalle": "[{\"n\":2}]"
+  }
+ ],
+ "post": [
+  {
+   "name": "idx_final_unico",
+   "ok": true,
+   "detalle": "[{\"n\":1}]"
+  },
+  {
+   "name": "B1_retirado",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  },
+  {
+   "name": "R07_retirado",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  },
+  {
+   "name": "fns_immutable",
+   "ok": true,
+   "detalle": "[{\"n\":2}]"
+  },
+  {
+   "name": "register_reception_1_overload",
+   "ok": true,
+   "detalle": "[{\"n\":1}]"
+  },
+  {
+   "name": "register_reception_precheck",
+   "ok": true,
+   "detalle": "[{\"p\":35}]"
+  },
+  {
+   "name": "par_fac0009_intacto",
+   "ok": true,
+   "detalle": "[{\"n\":2,\"d\":\"Tienda Pueblo:FAC-0009:active,Juan Carlos:Fac-0009:active\"}]"
+  },
+  {
+   "name": "acl_register_reception",
+   "ok": true,
+   "detalle": "[{\"a\":true,\"b\":false}]"
+  }
+ ],
+ "ledger": {
+  "id": 106,
+  "verificado": {
+   "id": 106,
+   "version": "20261213120000",
+   "status": "applied"
+  }
+ },
+ "aplicacion": {
+  "http": 201,
+  "ms": 2535,
+  "respuesta": "[]"
+ },
+ "pgrst_reload": 201,
+ "resultado": "APLICADA_Y_VERIFICADA",
+ "ts_fin": "2026-12-14T17:31:12.959Z"
+}

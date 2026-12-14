@@ -2,43 +2,43 @@
   "modo": "--verify",
   "transporte": "api",
   "ref": "lguovmvrozxgssupkwpf",
-  "inicio": "2026-11-30T18:55:08.116Z",
+  "inicio": "2026-12-14T16:58:44.389Z",
   "pasos": [
     {
       "nombre": "guard-normal-centinela",
       "ok": true,
       "detalle": "destino validado con centinela true",
-      "ts": "2026-11-30T18:55:09.062Z"
+      "ts": "2026-12-14T16:58:45.174Z"
     },
     {
       "nombre": "verificacion-centinela",
       "ok": true,
       "detalle": "centinela=true",
-      "ts": "2026-11-30T18:55:27.340Z"
+      "ts": "2026-12-14T16:59:03.206Z"
     },
     {
       "nombre": "verificacion-baseline",
       "ok": true,
       "detalle": "estado=aplicada",
-      "ts": "2026-11-30T18:55:27.340Z"
+      "ts": "2026-12-14T16:59:03.206Z"
     },
     {
       "nombre": "verificacion-completitud-tramo",
-      "ok": true,
-      "detalle": "aplicadas=240/240 fallidas=0",
-      "ts": "2026-11-30T18:55:27.340Z"
+      "ok": false,
+      "detalle": "aplicadas=259/266 fallidas=0",
+      "ts": "2026-12-14T16:59:03.206Z"
     },
     {
       "nombre": "verificacion-objetos-esenciales",
       "ok": true,
       "detalle": "tablas=[audit_logs, inventory, products, profiles, receipt_items, stock_movements, stores, transactions]",
-      "ts": "2026-11-30T18:55:27.340Z"
+      "ts": "2026-12-14T16:59:03.206Z"
     },
     {
       "nombre": "verificacion-tablas-rls",
       "ok": true,
-      "detalle": "tablas=186, con RLS=186",
-      "ts": "2026-11-30T18:55:27.340Z"
+      "detalle": "tablas=187, con RLS=186",
+      "ts": "2026-12-14T16:59:03.206Z"
     }
   ],
   "estado": {
@@ -74,6 +74,7 @@
       "devolution_items",
       "devolutions",
       "document_sequences",
+      "e2e_probe_log",
       "exchange_rate_audit",
       "exchange_rates",
       "fin_account_mapping",
@@ -230,7 +231,7 @@
       "workers",
       "z_reports"
     ],
-    "public_funciones": 677,
+    "public_funciones": 689,
     "extensiones": [
       "btree_gist@1.7",
       "pg_cron@1.6.4",
@@ -1477,7 +1478,7 @@
       {
         "nombre": "20261128173000_cpsec_fx_backup_private.sql",
         "estado": "aplicada",
-        "sha256": "9e4ec43046d75ee14f2b0a2b9f6466e6262b99e98ee9a53d6537952719ec5161"
+        "sha256": "989c788bf566ae3d2b422f407bccc9ccad7a2cdff10c7f0fec42812004c22576"
       },
       {
         "nombre": "20261129120000_cp_fin_fix_vale_posting.sql",
@@ -1503,6 +1504,101 @@
         "nombre": "20261130120000_cp_fin_submayor.sql",
         "estado": "aplicada",
         "sha256": "5aed3f4126ec680349b12239259316f1b6dc0ec0c43a677c5179c8d2a232ad0d"
+      },
+      {
+        "nombre": "20261130120000_cp_master_s11g_ledger_registration.sql",
+        "estado": "aplicada",
+        "sha256": "67091aa95dbb679a08ff0f8fc8a56ca8c7e612bec56df484932f8c15f2d434bc"
+      },
+      {
+        "nombre": "20261201120000_vales_salida_editar_revision.sql",
+        "estado": "aplicada",
+        "sha256": "efe2a3c671864207cb84721888e8d5b8bea51b5742dcf6039a4fd56ae3add686"
+      },
+      {
+        "nombre": "20261201130000_cuentas_por_cobrar_ventas.sql",
+        "estado": "aplicada",
+        "sha256": "7dfa34a9d95f0a7dd19fc684240b1a2a30779a59895ab2523881f594f2addf5d"
+      },
+      {
+        "nombre": "20261202000000_recep_gw_sync_product_stock_tiebreak.sql",
+        "estado": "aplicada",
+        "sha256": "94902f69f2e37000a7a17b9f737e52741b59e91ddbe89a87058fd5bf11b8eeea"
+      },
+      {
+        "nombre": "20261204150000_pilot003_create_inventory_adjustment_draft.sql",
+        "estado": "aplicada",
+        "sha256": "068b92ffe00ced1a67711c8360a485050e1c83a67e0a58b3b26bff785ecce706"
+      },
+      {
+        "nombre": "20261205000000_autoridad_temporal_dia_negocio.sql",
+        "estado": "aplicada",
+        "sha256": "0bbc776b85b33a9e995e02a43cae7308f22e2cd542289280245077eb497fbd5d"
+      },
+      {
+        "nombre": "20261206120000_pilot007_bulk_update_product_prices.sql",
+        "estado": "aplicada",
+        "sha256": "d36d94fbd017cfc24fe70d2bab96b1a1df04b3fa3331c7733fa9d428eeda9e88"
+      },
+      {
+        "nombre": "20261207120000_b8_policy_c_pos_undo_300s.sql",
+        "estado": "aplicada",
+        "sha256": "602f31227a53c461d3102768ff549880ac6d0cd99642804f59a15fc2f1ba3d10"
+      },
+      {
+        "nombre": "20261207120100_b8_close_direct_void_transaction.sql",
+        "estado": "aplicada",
+        "sha256": "ebb1239c6e99611bea4f288b74eedc37741dfa6120ca50bc8ce55398c8e39c3d"
+      },
+      {
+        "nombre": "20261208000000_pilot009_grant_tax_configurations_adjuster.sql",
+        "estado": "aplicada",
+        "sha256": "4d7364dc3cb6097276c1fc4abd0542318d7816588826c9476f55458e11a8bdbe"
+      },
+      {
+        "nombre": "20261208000100_pilot009_update_transaction_taxes_errcodes.sql",
+        "estado": "aplicada",
+        "sha256": "03de30faa53ed16dce29642ad2675df91d73ffc95ed593d7bb3de6746336cc95"
+      },
+      {
+        "nombre": "20261208120000_receipts_invoice_normalized_identity.sql",
+        "estado": "aplicada",
+        "sha256": "c324a64a56e62d3dc2921068e5cd55f8113410d30c26f67285863ad5671234f5"
+      },
+      {
+        "nombre": "20261209000000_pilot010_register_reception_fix04_price.sql",
+        "estado": "aplicada",
+        "sha256": "822f0d95103ed95cc1cf0a0ba6f42d18a7f21db290c064c8510b3936527fbc42"
+      },
+      {
+        "nombre": "20261209010000_ptxxx_f1_cta_adjusters.sql",
+        "estado": "aplicada",
+        "sha256": "f1ca8513182c7aeb613adf5960ddaad74082d9f92954564410fbdf6ec9f1fa3f"
+      },
+      {
+        "nombre": "20261209010100_ptxxx_f2_triggers_invariantes.sql",
+        "estado": "aplicada",
+        "sha256": "ff03b93e97fa06dd2e5c694f15826b78400c323e8ac3858fe959c12345eecf88"
+      },
+      {
+        "nombre": "20261209010200_ptxxx_f3_create_sale_v2.sql",
+        "estado": "aplicada",
+        "sha256": "c4acf25e936496923adeee763aebae4c295f72c258093724e863f96d65e48bc1"
+      },
+      {
+        "nombre": "20261210120000_archsec_f2_idempotency_registry_isolation.sql",
+        "estado": "aplicada",
+        "sha256": "89306baaaf5694ff4269fa59ad9cef24a1b148bfec65894abe8608b9b380ed50"
+      },
+      {
+        "nombre": "20261210130000_arch_sec_f3_audit_events_harden.sql",
+        "estado": "aplicada",
+        "sha256": "0f20bf82fe22be2ce500d63bcd07c3a3655433a83cc65714ff39025cab55da7e"
+      },
+      {
+        "nombre": "20261211120000_arch_sec_d1_d4_received_services_hardening.sql",
+        "estado": "aplicada",
+        "sha256": "c9e34b75dee11689570b5cac3a3f289ed9c69de2f63574e884f0d42d1f98114b"
       },
       {
         "nombre": "BASELINE:production-schema-snapshot-20260828.sql",
@@ -1561,5 +1657,5 @@
       }
     ]
   },
-  "verdict": "PREPARADA"
+  "verdict": "INCOMPLETA"
 }

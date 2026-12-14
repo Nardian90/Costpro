@@ -1,5 +1,5 @@
 {
-  "version": "2.15",
+  "version": "2.16",
   "updated": "2026-12-14",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
@@ -145,10 +145,10 @@
       "rule": "PUR-002",
       "severity": "ALTO",
       "klass": "AUTO",
-      "status": "SOLVED",
+      "status": "VERIFIED",
       "priority": "P2",
       "owner": "agente-diario",
-      "last_action": "2026-12-13",
+      "last_action": "2026-12-14",
       "evidence": [
         "20260124:117-125 (identidad 'supplier | invoice' — RETIRADA del riel vigente)",
         "20260807000014 B1: UNIQUE idx_receipts_store_reference_doc (store_id, reference_doc)",
@@ -158,7 +158,8 @@
         "2026-12-13 decisión del propietario (ADNEGOCIO-R07-SUPPLIER-INVOICE-IDENTITY-CORRECTION-001): identidad = tienda + proveedor + factura normalizada; diagnóstico producción READ-ONLY 109 receipts (nombre 100%, código 14%, tax_id 9%; 0 conflictos bajo clave final; 0 filas sin identidad)",
         "migración correctiva 20261213120000_receipts_supplier_invoice_identity_correction.sql: normalize_supplier_key + idx_receipts_store_supplier_invoice_normalized UNIQUE (store, proveedor normalizado, factura normalizada) + re-emisión register_reception con precheck consciente del proveedor + guard ERR_SUPPLIER_INVOICE_NORMALIZED_CONFLICTS + verificación fail-closed; supersede §11g documentada de 20261208120000 (stream intacto)",
         "test contrato migración 11/11 + suite adyacente 63/63 + manifiesto replay 264 --check MATCH + sonda R-07 actualizada a identidad con proveedor (2026-12-13)",
-        "PR #1832 fusionado a main (merge commit b3c43392aff4ec96342ac5f7a2019645218a9c2d, método merge con expected_head_sha bajo autorización expresa del encargo §7): CI 10/10 sobre el head final 9b98f6e62a (3 R-36 + E2E Aislado project + Vercel Preview READY) · batería aislada 31/31 · sonda R-07 verde en main · manifiesto replay 264 --check MATCH · CI del merge SHA 8/8 (2026-12-13)"
+        "PR #1832 fusionado a main (merge commit b3c43392aff4ec96342ac5f7a2019645218a9c2d, método merge con expected_head_sha bajo autorización expresa del encargo §7): CI 10/10 sobre el head final 9b98f6e62a (3 R-36 + E2E Aislado project + Vercel Preview READY) · batería aislada 31/31 · sonda R-07 verde en main · manifiesto replay 264 --check MATCH · CI del merge SHA 8/8 (2026-12-13)",
+        "VERIFIED 2026-12-14 (ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001, tanda A2): migración correctiva 20261213120000 APLICADA a producción por canal §11g (ledger fila 106). POST verificado en vivo: idx_receipts_store_supplier_invoice_normalized UNIQUE vivo; B1 y R-07 retirados; normalize_invoice_key/normalize_supplier_key IMMUTABLE; register_reception firma /11 única con precheck consciente del proveedor; ACL espejo; par FAC-0009 byte a byte intacto (Tienda Pueblo FAC-0009 + Juan Carlos Fac-0009, ambas active). Supersede §11g documentada de 20261208120000 (histórica intacta en stream, nunca ejecutada literalmente)."
       ],
       "note": "SOLVED con la fusión del PR #1832 (2026-12-13, ADNEGOCIO-R07-SUPPLIER-INVOICE-IDENTITY-CORRECTION-001): identidad de factura = TIENDA + PROVEEDOR + NÚMERO NORMALIZADO implementada en dos capas (índice único idx_receipts_store_supplier_invoice_normalized + precheck ERR_INVOICE_DUPLICATE consciente del proveedor en register_reception), con migración correctiva 20261213120000 que SUPERSEDE productivamente a 20261208120000 (conservada en el stream; conflicto FAC-0009 resuelto por diseño, recepciones históricas intactas). VERIFIED tras la aplicación §11g de la correctiva en producción (paso A2 del plan F5, canal gobernado). El precheck amigable sigue siendo la primera línea; la identidad del proveedor es el nombre snapshot normalizado (única cobertura 100% real; sin fusiones aproximadas)."
     },
@@ -168,10 +169,10 @@
       "rule": "POS-002",
       "severity": "ALTO",
       "klass": "AUTO",
-      "status": "SOLVED",
+      "status": "VERIFIED",
       "priority": "P2",
       "owner": "agente-diario",
-      "last_action": "2026-12-12",
+      "last_action": "2026-12-14",
       "evidence": [
         "20261125120000:435-459,787-793 (brecha: estructura por línea validada, Σ(filas)↔Σ(componentes) jamás cruzada server-side)",
         "20261209120000_cp_pos002_payment_distribution_reconciliation.sql: re-emisión de create_sale_v2 (37 args vigentes desde 20261201130000) a partir del CUERPO SANEADO PTXXX-001 + bloque §13.8 fail-closed ERR_PAYMENT_DISTRIBUTION_MISMATCH antes de cualquier escritura",
@@ -181,7 +182,8 @@
         "batería RPC en BD aislada CostproE2E re-ejecutada 2026-12-10 con el cuerpo saneado: 10/10 con claims simulados y ROLLBACK, cero residuos (scripts/r08/e2e-validate-r08.mjs, tolerancia de estado post-fix ya aplicado por D2): T1 canónica éxito · T2 falsificada rechazada con P0001 estándar (sin 502) · T3 divergencia USD por grupo · T4 legacy éxito · T5 idempotente",
         "sonda R-08 en risk-scan.mjs (vigila el guard en la ÚLTIMA re-emisión de create_sale_v2)",
         "PR #1814 del ciclo 2026-12-09/10 (rama fix/risk-08-20261209, rebasada a main 7c6f3b767)",
-        "PR #1814 fusionado a main por autorización expresa del propietario (misión ADNEGOCIO-R08-OWNER-AUTHORIZED-MERGE-001, 2026-12-12): merge commit 689d54f5cf2c0ef98ac826a2b222af9cb8cecbe9 (método merge; padres d73a8efb44b1 + 24e30b6a604f; preflight mergeable=true/clean, 10/10 check-runs SUCCESS, Vercel Preview READY). Post-merge verificado: migración 20261209120000 presente en main; manifiesto replay 260 --check MATCH; writers 122/76/169; guard ERR_PAYMENT_DISTRIBUTION_MISMATCH en la última re-emisión de create_sale_v2 (firma /37)"
+        "PR #1814 fusionado a main por autorización expresa del propietario (misión ADNEGOCIO-R08-OWNER-AUTHORIZED-MERGE-001, 2026-12-12): merge commit 689d54f5cf2c0ef98ac826a2b222af9cb8cecbe9 (método merge; padres d73a8efb44b1 + 24e30b6a604f; preflight mergeable=true/clean, 10/10 check-runs SUCCESS, Vercel Preview READY). Post-merge verificado: migración 20261209120000 presente en main; manifiesto replay 260 --check MATCH; writers 122/76/169; guard ERR_PAYMENT_DISTRIBUTION_MISMATCH en la última re-emisión de create_sale_v2 (firma /37)",
+        "VERIFIED 2026-12-14 (ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001, tanda C1): migración 20261209120000 APLICADA a producción por canal §11g (ledger fila 111) tras CxC (20261201130000). POST verificado en vivo: create_sale_v2 firma /37 única con guard ERR_PAYMENT_DISTRIBUTION_MISMATCH ANTES de escrituras. Fidelidad E2E FULL 7/7 (682 idénticas)."
       ],
       "note": "SOLVED desde 2026-12-12: PR #1814 fusionado a main por autorización expresa del propietario (merge commit 689d54f5c; método merge; misión ADNEGOCIO-R08-OWNER-AUTHORIZED-MERGE-001 — §6 fila 3 cumplido: misión de remediación independiente + «sí» documentado del dueño). VERIFIED tras aplicación §11g en producción (canal gobernado; en producción vive la firma /36 — drift documentado en ci-gate-allowlist.json, la migración requiere que 20261201130000 se aplique primero). El canal legacy (pools sin componentes) queda fuera del alcance de la reconciliación (hoy sin señal, igual que antes — sin regresión)."
     },
@@ -191,10 +193,10 @@
       "rule": "POS-003",
       "severity": "ALTO",
       "klass": "AUTO",
-      "status": "SOLVED",
+      "status": "VERIFIED",
       "priority": "P2",
       "owner": "agente-diario",
-      "last_action": "2026-12-12",
+      "last_action": "2026-12-14",
       "evidence": [
         "20261125120000:1138,1159-1169",
         "2026-12-11 (historico): PR #1818 (rama fix/risk-09-20261211, head original cb339c302): migracion 20261211130000_cp_pos003_component_transfer_reference.sql = cuerpo saneado PTXXX-001 + 13.8 (R-08) intacto + 13.8b fail-closed ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED (P0001 estandar) antes de escrituras",
@@ -208,7 +210,8 @@
         "2026-12-12: preflight de cierre MEDIDO (mision ADNEGOCIO-R09-FINAL-CLOSURE-AND-AUTHORIZED-MERGE-001): PR #1818 open, mergeable=true/clean, behind_by=0, CI 10/10 SUCCESS en el head de integracion final 9670854d8 (incl. E2E Aislado SUCCESS y Vercel READY), main 08e0813f3 sin avance concurrente, 8 commits integros; correccion documental final aplicada (fila activa al estado final; evidencia antigua marcada historica: head cb339c302, writers 75, replay 260, base d37c7b782; replay definitivo 262/677/415); el CI del HEAD definitivo tras esta correccion es la puerta §6 de la fusion AUTORIZADA por el propietario (exclusivamente #1818, merge commit); tras la fusion: mision documental posterior de cierre (R-09 -> SOLVED; VERIFIED pendiente de 11g)",
         "2026-12-12: fusion AUTORIZADA y EJECUTADA (mision ADNEGOCIO-R09-FINAL-CLOSURE-AND-AUTHORIZED-MERGE-001): puerta §6 superada sobre el head definitivo efce2fa1b [MEDIDO] — 10/10 check-runs SUCCESS (3 obligatorios R-36: TypeCheck+Lint+Unit+Build, Security Audit, Unit & Integration Tests; mas TS Security, SQL Static, SQL DB Security, UI Supabase gate, Allowlist, E2E Aislado (project), Vercel Preview Comments) y workflows CI 2679, Test Coverage 2494, Security CI Gate 859, SQL Security Gate 587, E2E Aislado 659 todos SUCCESS + status Vercel success; mergeable=true/clean, behind_by=0, main 08e0813f3 sin avance, R-36 activa (enforce_admins). Merge via API (merge_method=merge, expected_head_sha=efce2fa1b): merge commit 600946c5 (padres 08e0813f3 + efce2fa1b; 2026-12-12T18:29:18Z UTC); main apunta al merge; #1818 merged=true y cerrado. Post-merge verificado [MEDIDO en main]: migraciones R-08 20261209120000 y R-09 20261211130000 presentes; ultima re-emision de create_sale_v2 con AMBOS guards (ERR_PAYMENT_DISTRIBUTION_MISMATCH + ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED) y firma /37; escaner exit 0 (sondas R-08/R-09 ok, consistencia MD-JSON); writers 122/78/169 CHECK-WRITERS OK; replay 262/677/415 --check MATCH; cero escrituras productivas",
         "2026-12-12: R-09 -> SOLVED en el PR documental de cierre v2.9 (mision ADNEGOCIO-R09-OWNER-AUTHORIZED-MERGE-CLOSURE-001; MD+JSON mismo commit, modelo §4: PR fusionado + validacion local). NO VERIFIED: aplicacion productiva pendiente del canal gobernado §11g y sus precondiciones (cadena financiera: CxC 20261201130000 primero; en produccion vive la firma /36 — drift documentado), junto a R-07/R-08/R-16. Sonda R-09 vigila la regresion en main (ultima re-emision de create_sale_v2 con ambos guards)",
-        "2026-12-12: errata de fechas del cierre (ADNEGOCIO-R09-CLOSURE-R19-IMPLEMENTATION-001 fase 1 seccion 2): etiquetas 2026-12-13 corregidas a 2026-12-12 en updated, last_action y evidencias — acontecimiento: fusion 2026-12-12T18:29:18Z UTC; registro documental 2026-12-12T18:33:35Z UTC; errata publicada 2026-12-12 UTC (etiquetas previas: artefacto del reloj UTC+8 del entorno). Worklog de cierre renombrado 13122026-r09-owner-authorized-merge-closure.md -> 12122026-r09-owner-authorized-merge-closure.md (git mv). Fechas historicas correctas intactas, sin sustitucion global. El propietario autoriza expresamente la fusion del PR #1827 mediante merge commit (mision citada seccion 5)"
+        "2026-12-12: errata de fechas del cierre (ADNEGOCIO-R09-CLOSURE-R19-IMPLEMENTATION-001 fase 1 seccion 2): etiquetas 2026-12-13 corregidas a 2026-12-12 en updated, last_action y evidencias — acontecimiento: fusion 2026-12-12T18:29:18Z UTC; registro documental 2026-12-12T18:33:35Z UTC; errata publicada 2026-12-12 UTC (etiquetas previas: artefacto del reloj UTC+8 del entorno). Worklog de cierre renombrado 13122026-r09-owner-authorized-merge-closure.md -> 12122026-r09-owner-authorized-merge-closure.md (git mv). Fechas historicas correctas intactas, sin sustitucion global. El propietario autoriza expresamente la fusion del PR #1827 mediante merge commit (mision citada seccion 5)",
+        "VERIFIED 2026-12-14 (ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001, tanda C2): migración 20261211130000 APLICADA a producción por canal §11g (ledger fila 112). POST verificado en vivo: create_sale_v2 /37 única con AMBOS guards (§13.8 ERR_PAYMENT_DISTRIBUTION_MISMATCH + §13.8b ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED). Fidelidad E2E FULL 7/7."
       ],
       "note": "R-09 SOLVED por fusion AUTORIZADA del PR #1818 (merge commit 600946c5, 2026-12-12T18:29:18Z UTC; autorizacion expresa del propietario — ADNEGOCIO-R09-FINAL-CLOSURE-AND-AUTHORIZED-MERGE-001 §1, exclusiva de #1818, bajo puerta integral §6 superada sobre el head definitivo efce2fa1b; cierre documental — ADNEGOCIO-R09-OWNER-AUTHORIZED-MERGE-CLOSURE-001). NO VERIFIED: la verificacion productiva sigue pendiente de la aplicacion gobernada §11g y sus precondiciones (cadena financiera: CxC 20261201130000 primero; en produccion vive la firma /36 — drift documentado; junto a R-08 20261209120000 y R-16 20261212130000). Coordinacion 12-11 cumplida: #1814 y luego #1818 fusionados; jamas re-fusionar #1814 despues (regresaria 13.8b). Sonda R-09 vigila la regresion en main (ultima re-emision de create_sale_v2 con ambos guards)."
     },
@@ -326,10 +329,10 @@
       "rule": "PRO-002",
       "severity": "ALTO",
       "klass": "AUTO",
-      "status": "SOLVED",
+      "status": "VERIFIED",
       "priority": "P2",
       "owner": "agente-diario",
-      "last_action": "2026-12-12",
+      "last_action": "2026-12-14",
       "evidence": [
         "20260726000002:26-28",
         "customers/route.ts:57-75",
@@ -338,7 +341,8 @@
         "Writers cubiertos (estandar S7): ruta legacy + alta 100% local del clasificador (20261105130100, cae bajo el indice) + filas vinculadas (dedup propio v_already_c/R-15, insertadas sin ci); create_sale_v2 (POS-001 CRITICA certificada) NO inserta clientes — sin re-emision, superficie critica intacta",
         "Bateria REAL en BD AISLADA CostproE2E 13/13 (scripts/r16/e2e-validate-r16.mjs, guard canonico assert-isolated-db + E2E_TARGET_KIND=project): indice unico con predicado documentado, T3 duplicado exacto -> 23505, T4 variante de espaciado -> 23505, T1 homonimos ok, T5 soft-deleted libera ci, T6 vinculada fuera del indice, T7 idempotencia, higiene cero residuos",
         "Manifiesto replay 261 --check MATCH; writers 77 isolationProtected; sonda R-16 girada a cerrada con la migracion presente; escaneo de secretos del diff: 0 reales",
-        "2026-12-12 cierre: PR #1824 (head 28b7af76683d34750f16bd4a88467dd96d08ceb2) mergeable=true/clean con CI 10/10 SUCCESS (3 obligatorios R-36 + E2E Aislado project + SQL Static/DB Security + TS Security + Allowlist + Vercel) -> FUSIONADO a main por el agente segun S6 fila 2 (AUTO P2: validacion local verde + CI verde + diff sin secretos + SIN reglas CRITICAS certificadas tocadas: create_sale_v2/POS-001 intacta, sin re-emision de funciones). Merge commit cdc32748c7a9bfeb52931588bca965d79720c413 (metodo merge, proteccion R-36 aplicada por GitHub). Post-merge medido: main == cdc32748c, migracion 20261212130000 presente, manifiesto --check MATCH, escaner verde (12 sondas, sonda R-16 cerrada en main). VERIFIED tras aplicacion S11g."
+        "2026-12-12 cierre: PR #1824 (head 28b7af76683d34750f16bd4a88467dd96d08ceb2) mergeable=true/clean con CI 10/10 SUCCESS (3 obligatorios R-36 + E2E Aislado project + SQL Static/DB Security + TS Security + Allowlist + Vercel) -> FUSIONADO a main por el agente segun S6 fila 2 (AUTO P2: validacion local verde + CI verde + diff sin secretos + SIN reglas CRITICAS certificadas tocadas: create_sale_v2/POS-001 intacta, sin re-emision de funciones). Merge commit cdc32748c7a9bfeb52931588bca965d79720c413 (metodo merge, proteccion R-36 aplicada por GitHub). Post-merge medido: main == cdc32748c, migracion 20261212130000 presente, manifiesto --check MATCH, escaner verde (12 sondas, sonda R-16 cerrada en main). VERIFIED tras aplicacion S11g.",
+        "VERIFIED 2026-12-14 (ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001, tanda A3): migración 20261212130000 APLICADA a producción por canal §11g (ledger fila 108). POST verificado en vivo: normalize_customer_ci/normalize_customer_name presentes; idx_customers_store_ci_local UNIQUE parcial + idx_customers_store_name_norm_active presentes; 0 colisiones en PRE."
       ],
       "note": "SOLVED el 2026-12-12 (PR #1824 fusionado, merge cdc32748c, S6 fila 2). VERIFIED tras aplicacion S11g de 20261212130000 en produccion por canal gobernado (junto a R-07 20261208120000 y R-08 20261209120000). La sonda R-16 vigila la regresion en main (cerrada desde el merge). Residual documentado: duplicados solo-nombre (homonimos sin ci ni telefono compartido) siguen siendo posibles por diseno conservador."
     },
@@ -381,17 +385,18 @@
       "rule": "CAT-005",
       "severity": "ALTO",
       "klass": "HYBRID",
-      "status": "SOLVED",
+      "status": "VERIFIED",
       "priority": "P2",
       "owner": "propietario",
-      "last_action": "2026-12-12",
+      "last_action": "2026-12-14",
       "evidence": [
         "20260827000005:128",
         "2026-12-12 (historico): verificado 2026-11-30 — la policy products_tenant_update permite UPDATE a cualquier miembro (clerk incluido), sin filtro de rol; consolidacion 20261022000001 dejo la policy como unica via de UPDATE",
         "2026-12-12: DECISION EXPRESA DEL PROPIETARIO (mision ADNEGOCIO-R19-PRICE-ROLE-ENFORCEMENT-001): el rol clerk NO puede modificar precios (price, precio_empresa, cost_price y sus monedas en products; price/precio_empresa en product_variants) — por ningun camino (individual, masivo/RPC, PostgREST directo, variantes); los demas roles y service_role/procesos internos conservan sus permisos; el clerk conserva la edicion del resto de campos",
         "2026-12-12: fix implementado — migracion 20261212200000_cp_r19_clerk_price_lock.sql: trigger catalog_guard_clerk_price_lock (BEFORE UPDATE en products y product_variants) que solo actua con actor autenticado y cambio real de precio (IS DISTINCT FROM), reutiliza los helpers canonicos is_admin()/has_store_role_as sobre user_store_memberships y rechaza con ERR_CLERK_PRICE_CHANGE_FORBIDDEN (42501) ANTES de escribir; policies RLS intactas (una policy no puede comparar OLD vs NEW — por eso el guard es trigger); sin tocar create_sale_v2 ni RPCs certificadas; PILOT-007 (auditoria de precios) intacto",
         "2026-12-12: fusion AUTORIZADA y EJECUTADA (mision ADNEGOCIO-R09-CLOSURE-R19-IMPLEMENTATION-001 §6): puerta integral superada sobre el head 4a2b2434d — 10/10 check-runs SUCCESS (3 obligatorios R-36 + TS Security, SQL Static, SQL DB Security, UI Supabase gate, Allowlist, E2E Aislado (project), Vercel Preview Comments) + status Vercel success (Deployment has completed); mergeable=true/clean, behind_by=0, main 97eacdb19 sin avance. Merge via API (merge_method=merge, expected_head_sha=4a2b2434d): merge commit 1d1aed35d (padres 97eacdb19 + 4a2b2434d); main apunta al merge; #1828 merged=true y cerrado. Pruebas previas en aislada: bateria scripts/r19/e2e-validate-r19.mjs 29/29 + E2E API 108/108 + higiene data-hygiene-guard PASS net delta=0",
-        "2026-12-12: R-19 -> SOLVED en el PR documental de cierre v2.11 (mision ADNEGOCIO-R09-CLOSURE-R19-IMPLEMENTATION-001 fase 2 cierre; MD+JSON mismo commit, modelo §4: PR fusionado + validacion local). NO VERIFIED: aplicacion productiva pendiente del canal gobernado §11g. Sonda R-19 vigila la regresion en main (trigger catalog_guard_clerk_price_lock en products+product_variants)"
+        "2026-12-12: R-19 -> SOLVED en el PR documental de cierre v2.11 (mision ADNEGOCIO-R09-CLOSURE-R19-IMPLEMENTATION-001 fase 2 cierre; MD+JSON mismo commit, modelo §4: PR fusionado + validacion local). NO VERIFIED: aplicacion productiva pendiente del canal gobernado §11g. Sonda R-19 vigila la regresion en main (trigger catalog_guard_clerk_price_lock en products+product_variants)",
+        "VERIFIED 2026-12-14 (ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001, tanda A4): migración 20261212200000 APLICADA a producción por canal §11g (ledger fila 109). POST verificado en vivo: catalog_guard_clerk_price_lock + trg_products_clerk_price_lock + trg_product_variants_clerk_price_lock BEFORE UPDATE vivos; create_sale_v2 intacto."
       ],
       "note": "R-19 SOLVED por fusion AUTORIZADA del PR #1828 (merge commit 1d1aed35d, 2026-12-12; decision expresa del propietario — ADNEGOCIO-R19-PRICE-ROLE-ENFORCEMENT-001 §1 y ADNEGOCIO-R09-CLOSURE-R19-IMPLEMENTATION-001 §6, bajo puerta integral superada sobre el head 4a2b2434d). NO VERIFIED: la verificacion productiva sigue pendiente de la aplicacion gobernada §11g. Regla: clerk NO modifica precios (incluye monedas y variantes; individual, masiva, API, PostgREST directo); demas roles y service_role conservan permisos; clerk conserva la edicion del resto de campos; PILOT-007 intacto."
     },
