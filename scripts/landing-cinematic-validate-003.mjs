@@ -36,18 +36,19 @@ const VIEWPORTS = [
 const report = [];
 const consoleErrors = [];
 
-/* Muestreo de frames dentro de la página: FPS medio y nº de frames >50 ms. */
-const PERF_SNIPPET = `
-  (ms) => new Promise((resolve) => {
+/* Muestreo de frames dentro de la página: FPS medio y nº de frames >50 ms.
+   Función real (no string): Playwright serializa y la invoca con el arg. */
+function perfProbe(ms) {
+  return new Promise((resolve) => {
     let last = performance.now(); let frames = 0; let long = 0; const t0 = last;
     const tick = (now) => {
       const dt = now - last; last = now; frames++;
       if (dt > 50) long++;
-      if (now - t0 < ms) requestAnimationFrame(tick); else resolve({ frames, fps: Math.round(frames / ms * 1000), longFrames: long });
+      if (now - t0 < ms) requestAnimationFrame(tick); else resolve({ frames, fps: Math.round((frames / ms) * 1000), longFrames: long });
     };
     requestAnimationFrame(tick);
-  })
-`;
+  });
+}
 
 const browser = await chromium.launch();
 
@@ -74,26 +75,46 @@ for (const vp of VIEWPORTS) {
       .catch(() => null);
     row.checks.splashPrimeraVisita = splashEl !== null;
     if (splashEl) {
+      // Observador de la bandera INSTALADO INMEDIATAMENTE tras montar el splash
+      // (antes de screenshots y probes — en dev la salida puede llegar en ~2.1 s
+      // y un screenshot puede consumir varios segundos: instalar tarde lo pierde).
+      await page.evaluate(() => {
+        window.__handoffMo = new MutationObserver(() => {
+          if (document.querySelector('[data-adn-handoff="1"]')) {
+            document.documentElement.setAttribute('data-handoff-live', '1');
+            window.__handoffMo.disconnect();
+          }
+        });
+        window.__handoffMo.observe(document.documentElement, { childList: true, subtree: true });
+      });
       await page.waitForTimeout(420); // pleno conteo
       await page.screenshot({ path: `${OUT}/splash-${vp.name}.png`, timeout: 30000 });
 
       // Rendimiento durante el conteo (solo en el modo "después", 1440/390)
       if (MODE === 'despues' && (vp.name === '1440' || vp.name === '390')) {
-        row.checks.perfSplash = await page.evaluate(PERF_SNIPPET, 1200);
+        row.checks.perfSplash = await page.evaluate(perfProbe, 1200);
       }
 
-      // 2) Salida del splash: captura en pleno barrido + puente de continuidad
-      const exitShot = page.waitForTimeout(1380).then(() =>
-        page.screenshot({ path: `${OUT}/splash-exit-${vp.name}.png`, timeout: 30000 }).catch(() => {}),
-      );
-      await exitShot;
-      row.checks.handoffDuranteSalida = (await page.locator('[data-adn-handoff="1"]').count()) > 0;
+      // 2) Salida del splash: el puente de continuidad MONTA la capa al abrirse
+      //    el barrido y la DESMONTA ~2.6 s después. La bandera en <html> (fijada
+      //    por el observador anterior) es permanente — el check es inmune al
+      //    desmontaje y a la latencia de screenshots.
+      const handoffFlag = await page
+        .waitForSelector('html[data-handoff-live="1"]', { timeout: 12000, state: 'attached' })
+        .then(() => true)
+        .catch(() => false);
+      row.checks.handoffDuranteSalida = handoffFlag;
+      if (handoffFlag) {
+        await page.screenshot({ path: `${OUT}/splash-exit-${vp.name}.png`, timeout: 30000 }).catch(() => {});
+        await page.waitForTimeout(320); // pleno barrido + bloom del suelo
+        await page.screenshot({ path: `${OUT}/splash-exit-mid-${vp.name}.png`, timeout: 30000 }).catch(() => {});
+      }
       const cerrado = await page
         .waitForSelector('[data-testid="adn-splash"]', { state: 'detached', timeout: 9000 })
         .then(() => true)
         .catch(() => false);
       row.checks.splashCerrado = cerrado;
-      // El puente debe retirarse solo (~2.4 s tras la salida)
+      // El puente debe retirarse solo (~2.6 s tras la salida)
       await page.waitForTimeout(2600);
       row.checks.handoffRetirado = (await page.locator('[data-adn-handoff="1"]').count()) === 0;
     }
@@ -111,7 +132,7 @@ for (const vp of VIEWPORTS) {
 
     // 4) Rendimiento en reposo del hero (modo "después", 1440/390)
     if (MODE === 'despues' && (vp.name === '1440' || vp.name === '390')) {
-      row.checks.perfHeroReposo = await page.evaluate(PERF_SNIPPET, 2000);
+      row.checks.perfHeroReposo = await page.evaluate(perfProbe, 2000);
     }
 
     // 5) Microinteracción: hover del CTA primario (solo puntero fino)
