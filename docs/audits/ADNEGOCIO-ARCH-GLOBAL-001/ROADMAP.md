@@ -1,7 +1,7 @@
 # ROADMAP — Hoja de ruta maestra post-auditoría ADNEGOCIO-ARCH-GLOBAL-001
 
 **Rebaseline:** 2026-12-16 (misión `ADNEGOCIO-LEDGER-HASH-RECTIFICATION-PRODUCTION-ROADMAP-REBASELINE-001`) · **Documento único de misiones:** este archivo es el roadmap maestro; no existen roadmaps paralelos.
-**Base verificada:** `origin/main` `a7b13d04c` (merge PR #1851) · producción `wthkddeleylijmonclxg` consultada READ-ONLY (Management API §11g) el 2026-12-15/16 · registro de riesgos v2.19 (37 riesgos: 19 VERIFIED · 17 OPEN · 1 ACCEPTED).
+**Base verificada:** `origin/main` `9831b5311` (merge PR #1848; el PR #1854 de esta misión integra main tras ese merge — base original del trabajo: `a7b13d04c`, merge PR #1851) · producción `wthkddeleylijmonclxg` consultada READ-ONLY (Management API §11g) el 2026-12-15/16 · registro de riesgos v2.19 (37 riesgos: 19 VERIFIED · 17 OPEN · 1 ACCEPTED).
 
 ---
 
@@ -31,7 +31,7 @@
 
 **Bloqueada con limitación técnica documentada:** la rectificación de la **fila 104** — el hash almacenado real tiene **65 caracteres** (la transcripción errónea insertó un carácter, no solo sustituyó), lo que contradice el CHECK `^[0-9a-f]{64}$` del registro de rectificaciones; el INSERT transaccional fue rechazado limpiamente (sin escrituras parciales) y la autorización `RECTAUTH-20261215-104-1` queda sin usar. Requiere una migración futura (ampliar el CHECK al valor real) + autorización §11g.
 
-**En curso:** el PR #1848 (landing cinematográfica) pertenece a una misión independiente y sigue ABIERTO (CI previo fallido + hallazgos de revisión sin resolver al 2026-12-15).
+**Merged a mitad de ventana:** el PR #1848 (landing cinematográfica, misión independiente) se fusionó a `main` (`9831b5311`, 2026-12-15 17:10 UTC, 6/6 checks SUCCESS sobre el merge, 0 migraciones) mientras corrían los checks del PR documental de esta misión — integrado sin conflictos y reclasificado en el panel.
 
 **Parciales:** R-21 (LOTE 2 + 6 escritores §6 fila 3 + predicados con actor explícito), R-33 (mapa canónico de «pagado»: decisión A/B), R-12 residual (`purchase_orders`, propuesta §5 lista para un «sí»).
 
@@ -75,7 +75,7 @@
 | Responsive & UX | Estructura de Costo (#1846 + cierre #1847) | **COMPLETADA** (merge `4c4170f98`) | Columna Producto sticky; overflow de filtros 64px→0 @360; contenido 1218→865-905px móvil/tablet | — | — |
 | Responsive & UX | Fichas de Costo — nav principal (#1849 + cierre #1850) | **COMPLETADA** (merge `502324879`) | 7/7 controles principales visibles a 360–1920px (antes parcialmente ocultos) | — | — |
 | Responsive & UX | Fichas de Costo — tabs internas (#1852 + cierre #1853) | **COMPLETADA** (merge `c6005e551`) | «Anexos» 379/341/301px oculta→**0px** @360/390/430; @768 139px clipeados→**0 (wrap 2 filas)**; 32/32 mediciones sin overflowX ni scrollY | — | — |
-| Landing | ADNEGOCIO-LANDING-CINEMATIC-EXPERIENCE-001 | **EN CURSO** (PR #1848 ABIERTO — misión independiente) | +1.967/−1 en 89 archivos; CI fallido en `c6ef51971` y re-run en curso al 2026-12-15; hallazgos Codex sin resolver | Su propia misión (no forma parte del alcance de arquitectura) | ajena |
+| Landing | ADNEGOCIO-LANDING-CINEMATIC-EXPERIENCE-001 | **COMPLETADA EN CÓDIGO** (PR #1848 fusionado a main) | Merge `9831b5311` (2026-12-15 17:10 UTC); 6/6 checks SUCCESS sobre el merge (TypeCheck+Lint+Unit+Build, TS Security, UI Supabase Gate, Security Audit, Allowlist, Unit & Integration); +1.967/−1 en 89 archivos; **0 migraciones** (solo UI/docs/e2e scripts) | Su cierre documental pertenece a su propia misión | ajena |
 | Riesgos | Ciclo diario de riesgos (RISK-OPERATING-MODEL, cron 555207) | **EN CURSO** (permanente) | Registro v2.19: 19 VERIFIED · 17 OPEN (14 AUTO · 2 HUMAN: R-13, R-28 · 1 HYBRID: R-35) · 1 ACCEPTED; `risk-scan --strict` 18/18 ok (2026-12-16) | Continuidad del ciclo; decisiones humanas R-13/R-28/R-35 | continuo |
 
 ---

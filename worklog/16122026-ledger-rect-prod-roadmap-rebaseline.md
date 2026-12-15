@@ -84,3 +84,8 @@ Esta misión se ejecutó en DOS sesiones de la misma tarea (la primera se interr
 2. **PASS falso de FAC-0009** (columna inexistente `r.total`): detectado, invalidado y re-hecho correctamente (md5 de fila completa).
 3. **Fila 104 bloqueada:** rechazo del CHECK por hash de 65 caracteres — clasificado como limitación del mecanismo (hallazgo nuevo: la transcripción insertó un carácter); sin forzar ni improvisar; camino futuro documentado (M2).
 4. **pg_restore con `--exit-on-error`** abortaba en `supabase_vault` (extensión exclusiva del entorno): retirado el flag y clasificados los avisos; la fidelidad de datos se prueba por conteos + hashes.
+
+## 10. Integración y merge
+
+- **PR documental: #1854** — 5/5 checks SUCCESS sobre el head original `3fc20bdd8` (Vercel Preview, TypeCheck+Lint+Unit+Build, Security Audit, E2E Aislado, Unit & Integration).
+- **Evento a mitad de ventana:** el PR ajeno #1848 (landing) se fusionó a `main` (`9831b5311`, 2026-12-15 17:10 UTC) mientras corrían los checks del #1854 → `mergeable_state=behind`. Se integró `main` en la rama con **merge commit** `0fdbf7a06` (sin solapamiento de archivos: el landing toca UI/docs/e2e scripts, 0 migraciones — sin impacto en la evidencia de esta misión) y se actualizó el ROADMAP (fila landing → COMPLETADA EN CÓDIGO). Checks re-ejecutados sobre el head final antes del merge condicional.
