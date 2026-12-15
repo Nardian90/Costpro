@@ -1,0 +1,402 @@
+[
+  {
+    "viewport": "360",
+    "variant": "mobile",
+    "railOverflow": {
+      "before": 379,
+      "after": 379
+    },
+    "anexosActivaVisible": {
+      "before": false,
+      "after": true
+    },
+    "anexosActivaOcultaPx": {
+      "before": 379,
+      "after": 0
+    },
+    "estructuraActivaOcultaPx": {
+      "before": 242,
+      "after": 0
+    },
+    "clipsInaccesiblesDesktop": {
+      "before": 0,
+      "after": 0
+    },
+    "indicadores": {
+      "left": true,
+      "right": false
+    },
+    "allActiveVisible": {
+      "before": false,
+      "after": true
+    },
+    "targetsOk": {
+      "before": true,
+      "after": true
+    },
+    "ariaOk": {
+      "before": true,
+      "after": true
+    },
+    "pageOverflowX": {
+      "before": true,
+      "after": true
+    },
+    "scrollYDelta": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "viewport": "390",
+    "variant": "mobile",
+    "railOverflow": {
+      "before": 341,
+      "after": 341
+    },
+    "anexosActivaVisible": {
+      "before": false,
+      "after": true
+    },
+    "anexosActivaOcultaPx": {
+      "before": 341,
+      "after": 0
+    },
+    "estructuraActivaOcultaPx": {
+      "before": 204,
+      "after": 0
+    },
+    "clipsInaccesiblesDesktop": {
+      "before": 0,
+      "after": 0
+    },
+    "indicadores": {
+      "left": true,
+      "right": false
+    },
+    "allActiveVisible": {
+      "before": false,
+      "after": true
+    },
+    "targetsOk": {
+      "before": true,
+      "after": true
+    },
+    "ariaOk": {
+      "before": true,
+      "after": true
+    },
+    "pageOverflowX": {
+      "before": true,
+      "after": true
+    },
+    "scrollYDelta": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "viewport": "430",
+    "variant": "mobile",
+    "railOverflow": {
+      "before": 301,
+      "after": 301
+    },
+    "anexosActivaVisible": {
+      "before": false,
+      "after": true
+    },
+    "anexosActivaOcultaPx": {
+      "before": 301,
+      "after": 0
+    },
+    "estructuraActivaOcultaPx": {
+      "before": 164,
+      "after": 0
+    },
+    "clipsInaccesiblesDesktop": {
+      "before": 0,
+      "after": 0
+    },
+    "indicadores": {
+      "left": true,
+      "right": false
+    },
+    "allActiveVisible": {
+      "before": false,
+      "after": true
+    },
+    "targetsOk": {
+      "before": true,
+      "after": true
+    },
+    "ariaOk": {
+      "before": true,
+      "after": true
+    },
+    "pageOverflowX": {
+      "before": true,
+      "after": true
+    },
+    "scrollYDelta": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "viewport": "768",
+    "variant": "desktop",
+    "railOverflow": {
+      "before": 139,
+      "after": 0
+    },
+    "anexosActivaVisible": {
+      "before": false,
+      "after": true
+    },
+    "anexosActivaOcultaPx": {
+      "before": 139,
+      "after": 0
+    },
+    "estructuraActivaOcultaPx": {
+      "before": 0,
+      "after": 0
+    },
+    "clipsInaccesiblesDesktop": {
+      "before": 139,
+      "after": 0
+    },
+    "indicadores": {
+      "left": false,
+      "right": false
+    },
+    "allActiveVisible": {
+      "before": false,
+      "after": true
+    },
+    "targetsOk": {
+      "before": true,
+      "after": true
+    },
+    "ariaOk": {
+      "before": true,
+      "after": true
+    },
+    "pageOverflowX": {
+      "before": true,
+      "after": true
+    },
+    "scrollYDelta": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "viewport": "1024",
+    "variant": "desktop",
+    "railOverflow": {
+      "before": 0,
+      "after": 0
+    },
+    "anexosActivaVisible": {
+      "before": true,
+      "after": true
+    },
+    "anexosActivaOcultaPx": {
+      "before": 0,
+      "after": 0
+    },
+    "estructuraActivaOcultaPx": {
+      "before": 0,
+      "after": 0
+    },
+    "clipsInaccesiblesDesktop": {
+      "before": 0,
+      "after": 0
+    },
+    "indicadores": {
+      "left": false,
+      "right": false
+    },
+    "allActiveVisible": {
+      "before": true,
+      "after": true
+    },
+    "targetsOk": {
+      "before": true,
+      "after": true
+    },
+    "ariaOk": {
+      "before": true,
+      "after": true
+    },
+    "pageOverflowX": {
+      "before": true,
+      "after": true
+    },
+    "scrollYDelta": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "viewport": "1366",
+    "variant": "desktop",
+    "railOverflow": {
+      "before": 0,
+      "after": 0
+    },
+    "anexosActivaVisible": {
+      "before": true,
+      "after": true
+    },
+    "anexosActivaOcultaPx": {
+      "before": 0,
+      "after": 0
+    },
+    "estructuraActivaOcultaPx": {
+      "before": 0,
+      "after": 0
+    },
+    "clipsInaccesiblesDesktop": {
+      "before": 0,
+      "after": 0
+    },
+    "indicadores": {
+      "left": false,
+      "right": false
+    },
+    "allActiveVisible": {
+      "before": true,
+      "after": true
+    },
+    "targetsOk": {
+      "before": true,
+      "after": true
+    },
+    "ariaOk": {
+      "before": true,
+      "after": true
+    },
+    "pageOverflowX": {
+      "before": true,
+      "after": true
+    },
+    "scrollYDelta": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "viewport": "1920",
+    "variant": "desktop",
+    "railOverflow": {
+      "before": 0,
+      "after": 0
+    },
+    "anexosActivaVisible": {
+      "before": true,
+      "after": true
+    },
+    "anexosActivaOcultaPx": {
+      "before": 0,
+      "after": 0
+    },
+    "estructuraActivaOcultaPx": {
+      "before": 0,
+      "after": 0
+    },
+    "clipsInaccesiblesDesktop": {
+      "before": 0,
+      "after": 0
+    },
+    "indicadores": {
+      "left": false,
+      "right": false
+    },
+    "allActiveVisible": {
+      "before": true,
+      "after": true
+    },
+    "targetsOk": {
+      "before": true,
+      "after": true
+    },
+    "ariaOk": {
+      "before": true,
+      "after": true
+    },
+    "pageOverflowX": {
+      "before": true,
+      "after": true
+    },
+    "scrollYDelta": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  {
+    "viewport": "740x360",
+    "variant": "desktop",
+    "railOverflow": {
+      "before": 0,
+      "after": 0
+    },
+    "anexosActivaVisible": {
+      "before": true,
+      "after": true
+    },
+    "anexosActivaOcultaPx": {
+      "before": 0,
+      "after": 0
+    },
+    "estructuraActivaOcultaPx": {
+      "before": 0,
+      "after": 0
+    },
+    "clipsInaccesiblesDesktop": {
+      "before": 0,
+      "after": 0
+    },
+    "indicadores": {
+      "left": false,
+      "right": false
+    },
+    "allActiveVisible": {
+      "before": true,
+      "after": true
+    },
+    "targetsOk": {
+      "before": true,
+      "after": true
+    },
+    "ariaOk": {
+      "before": true,
+      "after": true
+    },
+    "pageOverflowX": {
+      "before": true,
+      "after": true
+    },
+    "scrollYDelta": [
+      0,
+      0,
+      0,
+      0
+    ]
+  }
+]
