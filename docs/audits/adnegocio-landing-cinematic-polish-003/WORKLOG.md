@@ -107,10 +107,16 @@ contratos API ni reglas de negocio (**CP-BRA-001: sin reglas afectadas**) · tes
    que los afecte; corrección propuesta (presupuesto de asentamiento mayor / sonda de fps) en §7.
 2. **OOM del build completo en contenedores locales (2 vCPU / ~4 GB):** reproducido y documentado en
    la misión 002 §2.3 (exit 137 idéntico en main y rama; `docs/audits/COSTPRO-PERFORMANCE-AUDIT.md`
-   §4.2). El build completo del PR queda validado por el check CI «TypeCheck + Lint + Unit Tests +
-   Build». Validación local equivalente: `tsc --noEmit` 0 errores + ESLint 0 errores + el CSS
-   cinematográfico compila on-demand sin errores en el servidor dev (evidencia: todas las capturas).
-3. **Deriva de esquema en la BD E2E aislada:** el teardown de los runs E2E reporta RPC
+   §4.2). **El build completo del PR quedó VALIDADO EN CI:** el check «TypeCheck + Lint + Unit Tests
+   + Build» terminó en **success** (run 49627297816, re-run tras corregir la declaración CP-BRA-001
+   del cuerpo del PR — la puerta exige la sección canónica `## Reglas de negocio afectadas
+   (CP-BRA-001)`, que quedó añadida). Validación local equivalente: `tsc --noEmit` 0 errores +
+   ESLint 0 errores + el CSS cinematográfico compila on-demand sin errores en el servidor dev
+   (evidencia: todas las capturas).
+3. **Nota sobre la puerta CP-BRA-001 en CI:** el primer intento del check falló NO por reglas de
+   negocio sino por FORMATO de declaración (la sección canónica del cuerpo del PR era requerida por
+   la puerta; se añadió con «NINGUNA» y el re-run fue verde — sin debilitar ningún control).
+4. **Deriva de esquema en la BD E2E aislada:** el teardown de los runs E2E reporta RPC
    `e2e_hard_delete_store` / `e2e_hard_delete_user` HTTP 404 (PGRST202, «no matches in the schema
    cache») — la BD aislada no tiene esas funciones RPC que `e2e/fixtures/hard-cleanup.ts` espera.
    Además quedaron **4 usuarios huérfanos** (`e2e-e2e20261215901893-{adm,usr,wh,enc}@costpro.test`,
