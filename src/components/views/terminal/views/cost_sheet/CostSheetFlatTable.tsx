@@ -33,6 +33,7 @@ import {
 } from '@/components/ui/tooltip';
 import {
   ChevronRight,
+  ChevronLeft,
   CornerDownRight,
   AlertTriangle,
   Sparkles,
@@ -50,6 +51,7 @@ import {
   Info,
   MousePointerClick,
   Keyboard,
+  MoveHorizontal,
 } from 'lucide-react';
 import {
   AlertDialog,
@@ -93,6 +95,24 @@ const WIDTHS_KEY = 'costpro-fc-col-widths-v1';
 const DEFAULT_WIDTHS: Record<'no' | 'um' | 'vh' | 'total', number> = { no: 55, um: 65, vh: 120, total: 130 };
 const MIN_WIDTHS: Record<'no' | 'um' | 'vh' | 'total', number> = { no: 36, um: 40, vh: 70, total: 70 };
 const MAX_WIDTHS: Record<'no' | 'um' | 'vh' | 'total', number> = { no: 90, um: 200, vh: 340, total: 340 };
+
+/**
+ * Responsive-expert-table-001: piso de la columna CONCEPTO. Debe coincidir con
+ * el min-w-[180px] de las celdas. En table-fixed el min-width de las celdas es
+ * ignorado por el navegador cuando el ancho del contenedor no alcanza (el
+ * colgroup sin ancho explícito aplasta la columna auto a 0px — defecto medido
+ * <640px), por lo que el ancho se declara explícitamente en el <col>.
+ */
+const LABEL_MIN_WIDTH = 180;
+
+/**
+ * Responsive-expert-table-001: sobrecarga del algoritmo de distribución de
+ * max-content para la columna acotada (padding px-1.5/px-2 de th/td + borde).
+ * Se descuenta al calcular el ancho objetivo de CONCEPTO para que, donde hay
+ * espacio disponible (≥1024px), la tabla quepe exacta sin scroll residual.
+ * Calibrado empíricamente con el barrido AFTER (ver worklog).
+ */
+const LABEL_DISTRIB_ALLOWANCE = 24;
 
 // ── Types ─────────────────────────────────────────────────────────────
 
@@ -334,8 +354,8 @@ interface DataRowProps {
   onCellSelect?: (col: number) => void;
   /** §3B: solicitud one-shot de iniciar edición en un campo. */
   editRequest?: 'label' | 'um' | 'vh' | 'total' | null;
-  /** §3B: ancho fijo de las columnas redimensionables. */
-  colWidths: { no: number; um: number; vh: number; total: number };
+  /** §3B: ancho fijo de las columnas redimensionables (+ ancho objetivo de CONCEPTO). */
+  colWidths: { no: number; label: number; um: number; vh: number; total: number };
 }
 
 // ── Row Health Indicator (ISA 540 §35: Risk Status per Item) ──
@@ -503,12 +523,12 @@ const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes,
         {/* Concepto — editable */}
         <TableCell
           data-cell={`${row.id}:1`}
-          style={{ paddingLeft: `${level * 14 + 6}px` }}
-          className={cn("px-1.5 py-0 font-medium text-foreground border-r border-border/15 min-w-[180px]", cellSelClasses(COL_INDEX.label))}
+          style={{ paddingLeft: `${level * 14 + 6}px`, maxWidth: colWidths.label }}
+          className={cn("px-1.5 py-0 font-medium text-foreground border-r border-border/15", cellSelClasses(COL_INDEX.label))}
           onClick={() => clickCell(COL_INDEX.label, () => setIsEditingLabel(true))}
           onDoubleClick={() => setIsEditingLabel(true)}
         >
-          <div className="flex items-center gap-1 min-w-0 group/row">
+          <div className="relative flex items-center gap-1 min-w-0 group/row">
             {hasChildren ? (
               <button type="button"
                 onClick={(e) => { e.stopPropagation(); onToggleExpand(); }}
@@ -568,8 +588,11 @@ const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes,
             {/* Row Health Indicator (ISA 540 §35) — inline with label */}
             <RowHealthIndicator health={mergedHealth} rowId={row.id} />
 
-            {/* Actions (hover reveal) */}
-            <div className="flex items-center gap-0 opacity-0 group-hover:opacity-100 transition-opacity ml-auto shrink-0">
+            {/* Actions (hover reveal) — overlay flotante: no participan en el
+                ancho de la celda (antes ocupaban ~100px de flujo y elevaban el
+                piso de min-content de la columna). En táctil (<sm) no existen:
+                son hover-only y sin hover no eran alcanzables. */}
+            <div className="hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 items-center gap-0 opacity-0 group-hover:opacity-100 transition-opacity bg-card/95 border border-border/40 rounded-md px-0.5 shadow-sm z-10">
               <Button variant="ghost" size="icon" type="button" className="h-5 w-5 text-muted-foreground hover:bg-primary/10 hover:text-primary" onClick={() => reorderMainRow(path, 'up')} aria-label={`Subir ${row.label}`}>
                 <ChevronUp className="h-3 w-3" />
               </Button>
@@ -771,6 +794,17 @@ const CostSheetFlatTable: React.FC<CostSheetFlatTableProps> = ({
   const [editRequest, setEditRequest] = useState<{ rowId: string; field: 'label' | 'um' | 'vh' | 'total' } | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
 
+  // Responsive-expert-table-001: ancho explícito de CONCEPTO + estado de
+  // indicadores de desplazamiento medidos sobre el CONTENEDOR REAL de scroll.
+  // El scroll horizontal ocurre en el wrapper compartido del componente Table
+  // ([data-slot="table-container"], .table-scroll-wrapper con overflow-x:auto
+  // !important en components.css) — el .excel-scroll exterior nunca scrollea;
+  // por eso los indicadores se posicionan sobre el bloque que contiene al
+  // wrapper y su estado se mide dentro de él.
+  const excelScrollRef = useRef<HTMLDivElement>(null);
+  const [labelWidth, setLabelWidth] = useState<number>(LABEL_MIN_WIDTH);
+  const [railState, setRailState] = useState<{ canLeft: boolean; canRight: boolean }>({ canLeft: false, canRight: false });
+
   const sectionInputRef = useRef<HTMLInputElement>(null);
   const updateValue = useCostSheetStore(state => state.updateValue);
   const addMainRow = useCostSheetStore(state => state.addMainRow);
@@ -782,6 +816,43 @@ const CostSheetFlatTable: React.FC<CostSheetFlatTableProps> = ({
       window.localStorage.setItem(WIDTHS_KEY, JSON.stringify(colWidths));
     } catch { /* noop */ }
   }, [colWidths]);
+
+  // Responsive-expert-table-001: (1) CONCEPTO con ancho explícito ≥180px para
+  // que el colgroup nunca la aplaste a 0px en pantallas estrechas; en anchos
+  // con espacio disponible la columna sigue llenando el resto (comportamiento
+  // desktop actual). (2) Indicadores de desplazamiento solo cuando existe
+  // overflow real, medidos sobre el wrapper real (no sobre el viewport).
+  useEffect(() => {
+    const host = excelScrollRef.current;
+    if (!host || typeof window === 'undefined') return;
+    const measure = () => {
+      const wrapper = host.querySelector<HTMLElement>('[data-slot="table-container"]');
+      if (!wrapper) return;
+      const pad = parseFloat(getComputedStyle(wrapper).paddingRight) || 0;
+      const contentW = Math.max(host.clientWidth - pad, 0);
+      const fixedSum = colWidths.no + colWidths.um + colWidths.vh + colWidths.total;
+      const nextLabel = Math.max(LABEL_MIN_WIDTH, contentW - fixedSum - LABEL_DISTRIB_ALLOWANCE);
+      setLabelWidth(prev => (prev === nextLabel ? prev : nextLabel));
+      const canLeft = wrapper.scrollLeft > 1;
+      const canRight = wrapper.scrollLeft + wrapper.clientWidth < wrapper.scrollWidth - 1;
+      setRailState(prev => (prev.canLeft === canLeft && prev.canRight === canRight ? prev : { canLeft, canRight }));
+    };
+    measure();
+    let ro: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(measure);
+      ro.observe(host);
+    } else {
+      window.addEventListener('resize', measure); // fallback jsdom/entornos sin RO
+    }
+    const wrapper = host.querySelector<HTMLElement>('[data-slot="table-container"]');
+    wrapper?.addEventListener('scroll', measure, { passive: true });
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', measure);
+      wrapper?.removeEventListener('scroll', measure);
+    };
+  }, [colWidths, labelWidth]);
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>, index: number) => {
     void handleImportSectionExcel(e, index, sections, updateValue);
@@ -889,7 +960,10 @@ const CostSheetFlatTable: React.FC<CostSheetFlatTableProps> = ({
     const el = gridRef.current?.querySelector<HTMLElement>(
       `[data-cell="${CSS.escape(row.row.id)}:${sel.c}"]`
     );
-    el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // Guard jsdom/SSR (patrón piloto tabs): scrollIntoView puede no existir
+    if (typeof el?.scrollIntoView === 'function') {
+      el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
   }, [visibleDataRows]);
 
   const rangeBounds = useMemo((): { r0: number; c0: number; r1: number; c1: number } | null => {
@@ -1061,9 +1135,15 @@ const CostSheetFlatTable: React.FC<CostSheetFlatTableProps> = ({
     <div className="space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-500">
       {/* Stats bar */}
       <div className="flex items-center justify-between px-3 py-1.5 text-xs text-muted-foreground">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <span className="font-mono">{sections.length} secciones</span>
           <span className="font-mono">{totalRows} filas</span>
+          {(railState.canLeft || railState.canRight) && (
+            <span className="inline-flex items-center gap-1 text-primary/80 font-semibold whitespace-nowrap">
+              <MoveHorizontal className="w-3 h-3" aria-hidden="true" />
+              <span>desliza para ver todas las columnas</span>
+            </span>
+          )}
         </div>
         <div className="flex items-center gap-2 text-muted-foreground/70">
           <MousePointerClick className="w-3 h-3" aria-hidden="true" />
@@ -1092,11 +1172,11 @@ const CostSheetFlatTable: React.FC<CostSheetFlatTableProps> = ({
         onPaste={handleGridPaste}
         className="border border-border/60 rounded-xl overflow-hidden shadow-sm bg-card outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
       >
-        <div className="overflow-x-auto excel-scroll">
+        <div ref={excelScrollRef} className="relative overflow-x-auto excel-scroll">
           <Table className="w-full border-collapse table-fixed" style={{ borderSpacing: 0 }}>
             <colgroup>
               <col style={{ width: colWidths.no }} />
-              <col />
+              <col style={{ width: labelWidth }} />
               <col style={{ width: colWidths.um }} />
               <col style={{ width: colWidths.vh }} />
               <col style={{ width: colWidths.total }} />
@@ -1108,7 +1188,7 @@ const CostSheetFlatTable: React.FC<CostSheetFlatTableProps> = ({
                   No.
                   <ColResizeHandle onResizeStart={startColResize('no')} />
                 </TableHead>
-                <TableHead className="px-2 py-0 text-left text-xs font-black tracking-widest text-muted-foreground/70 border-r border-border/20">CONCEPTO</TableHead>
+                <TableHead className="px-2 py-0 text-left text-xs font-black tracking-widest text-muted-foreground/70 border-r border-border/20" style={{ maxWidth: labelWidth }}>CONCEPTO</TableHead>
                 <TableHead style={{ width: colWidths.um }} className="relative px-1.5 py-0 text-center text-xs font-black tracking-widest text-muted-foreground/70 border-r border-border/20">
                   <TTip term="Unidad de Medida" description="Unidad en que se expresa el concepto (Pesos, kg, m³, etc.)">
                     <span className="opacity-70">UM</span>
@@ -1117,7 +1197,11 @@ const CostSheetFlatTable: React.FC<CostSheetFlatTableProps> = ({
                 </TableHead>
                 <TableHead style={{ width: colWidths.vh }} className="relative px-1.5 py-0 text-right text-xs font-medium tracking-widest text-muted-foreground/70 bg-muted/10 border-r border-border/15">
                   <TTip term="Valor Histórico" description="Costo base unitario de entrada. Clic para editar o usar fórmulas con =">
-                    <span className="text-muted-foreground/80">VALOR HISTÓRICO</span>
+                    {/* whitespace-normal: permite el salto de línea del header
+                        para que su max-content no expanda la columna VH por
+                        encima de su ancho especificado (120px) en el régimen
+                        width:max-content del CSS compartido. */}
+                    <span className="text-muted-foreground/80 whitespace-normal leading-tight">VALOR HISTÓRICO</span>
                   </TTip>
                   <ColResizeHandle onResizeStart={startColResize('vh')} />
                 </TableHead>
@@ -1172,12 +1256,36 @@ const CostSheetFlatTable: React.FC<CostSheetFlatTableProps> = ({
                     activeCol={isActiveRow && selection ? selection.c : null}
                     onCellSelect={(col) => handleCellSelect(item.row.id, col)}
                     editRequest={editReq}
-                    colWidths={colWidths}
+                    colWidths={{ ...colWidths, label: labelWidth }}
                   />
                 );
               })}
             </TableBody>
           </Table>
+
+          {/* Responsive-expert-table-001: indicadores de desplazamiento —
+              solo cuando existe overflow real medido (no una pista falsa);
+              decorativos (aria-hidden, pointer-events-none): el mecanismo de
+              interacción es el scroll nativo del wrapper y el revelado del
+              activo por teclado, que se conservan intactos. */}
+          {railState.canLeft && (
+            <div
+              aria-hidden="true"
+              data-testid="fc-table-scroll-left"
+              className="pointer-events-none absolute left-0 inset-y-0 w-9 z-30 flex items-center justify-start rounded-l-xl bg-gradient-to-r from-background via-background/85 to-transparent"
+            >
+              <ChevronLeft className="w-4 h-4 text-primary/80 ml-0.5" />
+            </div>
+          )}
+          {railState.canRight && (
+            <div
+              aria-hidden="true"
+              data-testid="fc-table-scroll-right"
+              className="pointer-events-none absolute right-0 inset-y-0 w-9 z-30 flex items-center justify-end rounded-r-xl bg-gradient-to-l from-background via-background/85 to-transparent"
+            >
+              <ChevronRight className="w-4 h-4 text-primary/80 mr-0.5" />
+            </div>
+          )}
         </div>
       </div>
 
