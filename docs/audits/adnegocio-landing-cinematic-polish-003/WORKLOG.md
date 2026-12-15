@@ -126,7 +126,7 @@ contratos API ni reglas de negocio (**CP-BRA-001: sin reglas afectadas**) · tes
    borrar usuarios/tiendas y ejecutar limpiezas de BD.** Pendiente de decisión del propietario en
    misión de infraestructura E2E (recrear las funciones RPC + limpiar huérfanos vía `hard-cleanup.ts`
    con guardas).
-4. **Jank de SwiftShader a 1440 en dev** (~1-2 fps durante init WebGL): preexistente y medido
+5. **Jank de SwiftShader a 1440 en dev** (~1-2 fps durante init WebGL): preexistente y medido
    idéntico antes/después (§6). Afecta solo a pruebas locales de timing; CI/Vercel no usan
    software-GL para estas suites.
 
