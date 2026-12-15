@@ -56,6 +56,10 @@ main[data-help-scroll] {
    acotados a #gaceta-root (default CLARO). Al final, mismo criterio que el
    landing: gaceta, landing y app interna son mutuamente excluyentes. */
 @import "../styles/gaceta.css";
+/* CAPA CINEMATOGRÁFICA (ADNEGOCIO-LANDING-CINEMATIC-EXPERIENCE-001): keyframes
+   y utilidades de la escena del hero y del splash numérico. Prefijo .adn-cine-/
+   .adn-splash — solo clases nuevas, sin colisión con el escudo. */
+@import "../styles/landing-cinematic.css";
 
 /* ── Tailwind Custom Variant ──
    BLINDAJE DEL LANDING: además de .dark / [data-theme='dark'], las
