@@ -55,6 +55,17 @@
   animation: adn-cine-glow-breathe-kf 6.5s ease-in-out infinite;
 }
 
+/* 003 · FASE 5 (H4) — el glow del horizonte de ESCRITORIO respira con la
+   escena (misma vida que el móvil). Variación CONTENIDA sobre su opacidad
+   base 1: 0.8→1.0 — atmósfera, no espectáculo. Reduced-motion: detenido. */
+@keyframes adn-cine-glow-soft-kf {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 1; }
+}
+.adn-cine-glow-soft {
+  animation: adn-cine-glow-soft-kf 9s ease-in-out 1.2s infinite;
+}
+
 /* ── SPLASH NUMÉRICO ──────────────────────────────────────────────────────────
    Contador protagonista con ecos fantasma (profundidad) y barrido de salida.
    El overlay es pointer-events-none SIEMPRE: la navegación (header/pager)
@@ -138,11 +149,92 @@
   opacity: 0;
 }
 
+/* ── PUENTE DE ENERGÍA SPLASH → ESCENA (003 · FASE 4) ────────────────────────
+   «Una sola película»: el barrido de salida del splash deposita su energía en
+   el escenario. Tres keyframes de UNA pasada que terminan en opacity 0 — la
+   capa se desmonta a los ~2.6 s y no deja estado permanente. Solo se montan
+   si el splash sonó de verdad (evento 'adn-splash-done', una vez por sesión).
+
+   Cronología (el evento abre el barrido de 620 ms; la revelación es de abajo
+   hacia arriba: el suelo aparece primero, el núcleo a mitad, el techo al final):
+     · +60 ms  — la línea de horizonte se enciende (la línea del splash pasa
+                 por el suelo) y el suelo recibe el bloom.
+     · ~500 ms — la línea del splash sale por arriba: pico del bloom.
+     · ~1.9 s  — calma total; la cascada de CTAs ya entró alineada al barrido. */
+
+@keyframes adn-cine-handoff-line-kf {
+  0%   { opacity: 0; transform: scale3d(0.35, 1, 1); }
+  26%  { opacity: 0.85; }
+  100% { opacity: 0; transform: scale3d(1, 1, 1); }
+}
+.adn-cine-handoff-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10.5vh; /* alineada con la línea de horizonte del escenario (Layer 2.2) */
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, var(--adn-neon) 28%, var(--adn-neon) 72%, transparent 100%);
+  box-shadow: 0 0 14px var(--adn-neon-soft), 0 0 38px rgba(0, 255, 102, 0.22);
+  filter: blur(0.4px);
+  opacity: 0;
+  transform-origin: 50% 50%;
+  animation: adn-cine-handoff-line-kf 1.5s cubic-bezier(0.22, 0.61, 0.36, 1) 60ms forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes adn-cine-handoff-bloom-kf {
+  0%   { opacity: 0; transform: translate3d(0, 7%, 0) scale3d(0.9, 0.9, 1); }
+  42%  { opacity: 0.6; }
+  100% { opacity: 0; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
+}
+.adn-cine-handoff-bloom {
+  position: absolute;
+  left: 50%;
+  bottom: -14%;
+  width: 130%;
+  height: 46vh;
+  margin-left: -65%; /* centrado sin transform base (los keyframes lo usan) */
+  background: radial-gradient(ellipse at center, rgba(0, 255, 102, 0.16) 0%, rgba(34, 197, 94, 0.06) 45%, transparent 72%);
+  filter: blur(52px);
+  opacity: 0;
+  animation: adn-cine-handoff-bloom-kf 1.9s ease-out 60ms forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes adn-cine-handoff-halo-kf {
+  0%   { opacity: 0; transform: scale3d(0.94, 0.94, 1); }
+  38%  { opacity: 0.5; }
+  100% { opacity: 0; transform: scale3d(1.03, 1.03, 1); }
+}
+.adn-cine-handoff-halo {
+  position: absolute;
+  left: 50%;
+  top: 19%;
+  width: 64%;
+  height: 46%;
+  margin-left: -32%;
+  background: radial-gradient(ellipse at center, rgba(0, 255, 102, 0.12) 0%, rgba(34, 197, 94, 0.05) 46%, transparent 72%);
+  filter: blur(40px);
+  opacity: 0;
+  animation: adn-cine-handoff-halo-kf 1.6s ease-out 160ms forwards;
+  will-change: transform, opacity;
+}
+
 /* ── Movimiento reducido: TODO estático, TODO visible ────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .adn-cine-float,
   .adn-cine-float-soft,
-  .adn-cine-glow-breathe {
+  .adn-cine-glow-breathe,
+  .adn-cine-glow-soft {
     animation: none !important;
+  }
+  /* 003 · FASE 4: el puente no debe existir en movimiento reducido (el splash
+     ya se omite y no emite evento; defensa en profundidad por si el nodo
+     llegara a montarse por cualquier vía). */
+  .adn-cine-handoff-line,
+  .adn-cine-handoff-bloom,
+  .adn-cine-handoff-halo {
+    animation: none !important;
+    opacity: 0 !important;
   }
 }

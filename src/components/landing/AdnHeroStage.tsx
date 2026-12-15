@@ -51,10 +51,12 @@ interface AdnHeroStageProps {
   exitProgress?: MotionValue<number> | null;
 }
 
-/** Profundidades del parallax de cursor (px máx. por unidad normalizada). */
+/** Profundidades del parallax de cursor (px máx. por unidad normalizada).
+ *  003 · FASE 5: primera plano más separado del profundo (arcos −8 fijos;
+ *  rocas +16/+21) — sandwich más legible sin desplazamientos excesivos. */
 const DEPTH_ARC = -8;
-const DEPTH_ROCK_L = 14;
-const DEPTH_ROCK_R = 18;
+const DEPTH_ROCK_L = 16;
+const DEPTH_ROCK_R = 21;
 
 export default function AdnHeroStage({ exitProgress }: AdnHeroStageProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -103,25 +105,27 @@ export default function AdnHeroStage({ exitProgress }: AdnHeroStageProps) {
   const dustOpacity = useTransform(progress, [0, 0.75], [1, 0]);
   const dustY = useTransform(progress, [0, 1], ['0%', '-10%']);
 
-  /* ── Parallax de cursor: rAF + lerp por capa (data-depth) ── */
+  /* ── Parallax de cursor: rAF + lerp POR CAPA (data-depth) ──
+     003 · FASE 5: inercia diferenciada — los planos profundos responden
+     perezosos (lerp 0.04), el primer plano responde vivo (0.07). La
+     diferencia de CARÁCTER (no solo de magnitud) hace la profundidad
+     orgánica: «no todas las capas se mueven de la misma forma». */
   useEffect(() => {
     if (reduceMotion || !finePointer) return;
-    const candidates: Array<{ el: HTMLElement | null; depth: number }> = [
-      { el: arcRef.current, depth: DEPTH_ARC },
-      { el: rockLRef.current, depth: DEPTH_ROCK_L },
-      { el: rockRRef.current, depth: DEPTH_ROCK_R },
+    const candidates: Array<{ el: HTMLElement | null; depth: number; lerp: number }> = [
+      { el: arcRef.current, depth: DEPTH_ARC, lerp: 0.04 },
+      { el: rockLRef.current, depth: DEPTH_ROCK_L, lerp: 0.07 },
+      { el: rockRRef.current, depth: DEPTH_ROCK_R, lerp: 0.07 },
     ];
-    const layers = candidates.filter(
-      (l): l is { el: HTMLElement; depth: number } => !!l.el,
-    );
+    const layers = candidates
+      .filter((l): l is { el: HTMLElement; depth: number; lerp: number } => !!l.el)
+      .map((l) => ({ ...l, cur: { x: 0, y: 0 } }));
     if (layers.length === 0) return;
 
     let raf = 0;
     let running = true;
     let tx = 0; // objetivo normalizado -0.5..0.5
     let ty = 0;
-    let cx = 0; // valor actual (lerp)
-    let cy = 0;
 
     const onMove = (e: PointerEvent) => {
       tx = e.clientX / window.innerWidth - 0.5;
@@ -129,12 +133,12 @@ export default function AdnHeroStage({ exitProgress }: AdnHeroStageProps) {
     };
     const tick = () => {
       if (!running) return;
-      cx += (tx - cx) * 0.055;
-      cy += (ty - cy) * 0.055;
       for (const l of layers) {
+        l.cur.x += (tx - l.cur.x) * l.lerp;
+        l.cur.y += (ty - l.cur.y) * l.lerp;
         // los planos cercanos se desplazan CON el cursor y en sentido opuesto
         // los profundos (profundidad negativa) — sandwich de profundidad
-        l.el.style.transform = `translate3d(${(cx * l.depth * 2).toFixed(2)}px, ${(cy * l.depth).toFixed(2)}px, 0)`;
+        l.el.style.transform = `translate3d(${(l.cur.x * l.depth * 2).toFixed(2)}px, ${(l.cur.y * l.depth).toFixed(2)}px, 0)`;
       }
       raf = requestAnimationFrame(tick);
     };
@@ -322,6 +326,19 @@ export default function AdnHeroStage({ exitProgress }: AdnHeroStageProps) {
         className="absolute inset-0"
         style={reduceMotion ? undefined : { scale: arcScale, y: arcY, opacity: arcOpacity }}
       >
+        {/* 003 · FASE 5 (H3) — contraluz del núcleo: resplandor propio del
+            escenario DETRÁS de la moneda 3D. La silueta del disco gana un
+            borde luminoso que la separa del negro sin tocar AdnCoreIdentity
+            (compartido con dashboard/screensaver). Luz ambiental lejana:
+            estática, sin parallax propio. */}
+        <div
+          className="absolute left-1/2 top-[20%] h-[52%] w-[58%] -translate-x-1/2"
+          style={{
+            background:
+              'radial-gradient(ellipse at center, rgba(0,255,102,0.11) 0%, rgba(34,197,94,0.045) 46%, transparent 72%)',
+            filter: 'blur(44px)',
+          }}
+        />
         <div ref={arcRef} data-depth={DEPTH_ARC} className="absolute inset-0 will-change-transform">
           <div className="absolute left-1/2 top-[16%] w-[142%] max-w-none -translate-x-1/2 opacity-[0.45] [@media(max-width:767px)]:top-[18%] [@media(max-width:767px)]:w-[170%] [@media(max-width:767px)]:opacity-[0.5]">
             <div className="adn-cine-float-soft">
@@ -405,6 +422,12 @@ const MOBILE_DEPTH_PODIUM = 8;
 const MOBILE_DEPTH_N = 14;
 const MOBILE_DEPTH_ARC = -6;
 
+/* 003 · FASE 5: inercia por plano — el mismo carácter diferenciado que
+   escritorio (profundo perezoso, cercano vivo). */
+const MOBILE_LERP_ARC = 0.04;
+const MOBILE_LERP_PODIUM = 0.06;
+const MOBILE_LERP_N = 0.08;
+
 export function AdnHeroStageMobile() {
   const rootRef = useRef<HTMLDivElement>(null);
   const podiumRef = useRef<HTMLDivElement>(null);
@@ -415,30 +438,28 @@ export function AdnHeroStageMobile() {
     if (typeof window.matchMedia !== 'function') return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-    const mobileCandidates: Array<{ el: HTMLElement | null; depth: number }> = [
-      { el: podiumRef.current, depth: MOBILE_DEPTH_PODIUM },
-      { el: coreRef.current, depth: MOBILE_DEPTH_N },
-      { el: arcMobileRef.current, depth: MOBILE_DEPTH_ARC },
+    const mobileCandidates: Array<{ el: HTMLElement | null; depth: number; lerp: number }> = [
+      { el: podiumRef.current, depth: MOBILE_DEPTH_PODIUM, lerp: MOBILE_LERP_PODIUM },
+      { el: coreRef.current, depth: MOBILE_DEPTH_N, lerp: MOBILE_LERP_N },
+      { el: arcMobileRef.current, depth: MOBILE_DEPTH_ARC, lerp: MOBILE_LERP_ARC },
     ];
-    const layers = mobileCandidates.filter(
-      (l): l is { el: HTMLElement; depth: number } => !!l.el,
-    );
+    const layers = mobileCandidates
+      .filter((l): l is { el: HTMLElement; depth: number; lerp: number } => !!l.el)
+      .map((l) => ({ ...l, cur: { x: 0, y: 0 } }));
     if (layers.length === 0) return;
 
     let raf = 0;
     let tx = 0;
     let ty = 0;
-    let cx = 0;
-    let cy = 0;
     const onMove = (e: PointerEvent) => {
       tx = e.clientX / window.innerWidth - 0.5;
       ty = e.clientY / window.innerHeight - 0.5;
     };
     const tick = () => {
-      cx += (tx - cx) * 0.06;
-      cy += (ty - cy) * 0.06;
       for (const l of layers) {
-        l.el.style.transform = `translate3d(${(cx * l.depth * 2).toFixed(2)}px, ${(cy * l.depth).toFixed(2)}px, 0)`;
+        l.cur.x += (tx - l.cur.x) * l.lerp;
+        l.cur.y += (ty - l.cur.y) * l.lerp;
+        l.el.style.transform = `translate3d(${(l.cur.x * l.depth * 2).toFixed(2)}px, ${(l.cur.y * l.depth).toFixed(2)}px, 0)`;
       }
       raf = requestAnimationFrame(tick);
     };
@@ -461,18 +482,21 @@ export function AdnHeroStageMobile() {
         }}
       />
 
-      {/* Halo propio del núcleo — lo ancla al escenario y separa el N del fondo */}
+      {/* Halo propio del núcleo — lo ancla al escenario y separa el N del fondo.
+          003 · FASE 7: presencia reforzada (el N debe dominar su tercio). */}
       <div
-        className="absolute left-1/2 top-[21%] h-[38%] w-[86%] -translate-x-1/2"
+        className="absolute left-1/2 top-[20%] h-[40%] w-[90%] -translate-x-1/2"
         style={{
-          background: 'radial-gradient(ellipse at center, rgba(0,255,102,0.14) 0%, rgba(34,197,94,0.06) 48%, transparent 72%)',
-          filter: 'blur(34px)',
+          background: 'radial-gradient(ellipse at center, rgba(0,255,102,0.18) 0%, rgba(34,197,94,0.08) 48%, transparent 72%)',
+          filter: 'blur(36px)',
         }}
       />
 
-      {/* Arcos orbitales (mismo plano profundo que escritorio — coherencia) */}
-      <div ref={arcMobileRef} className="absolute left-1/2 top-[18%] w-[170%] max-w-none -translate-x-1/2 will-change-transform">
-        <div className="opacity-50">
+      {/* Arcos orbitales (mismo plano profundo que escritorio — coherencia).
+          003 · FASE 7: algo más contenidos en ancho y algo más presentes —
+          leen sin saturar la composición. */}
+      <div ref={arcMobileRef} className="absolute left-1/2 top-[18%] w-[150%] max-w-none -translate-x-1/2 will-change-transform">
+        <div className="opacity-[0.55]">
         <Image
           src="/landing/hero/arco-fondo.webp"
           alt=""
@@ -489,8 +513,10 @@ export function AdnHeroStageMobile() {
       </div>
 
       {/* N de cristal flotando — SIN blend screen: su cuerpo oscuro debe
-          leerse sobre el fondo (screen anulaba los píxeles oscuros). */}
-      <div ref={coreRef} className="absolute left-1/2 top-[29%] w-[58%] max-w-[300px] -translate-x-1/2 will-change-transform">
+          leerse sobre el fondo (screen anulaba los píxeles oscuros).
+          003 · FASE 7: presencia reforzada (64 % + drop-shadow más vivo) —
+          el protagonista de la composición móvil no compite con el aire. */}
+      <div ref={coreRef} className="absolute left-1/2 top-[30%] w-[64%] max-w-[330px] -translate-x-1/2 will-change-transform">
         <div className="adn-cine-float">
           <Image
             src="/landing/hero/nucleo-n.webp"
@@ -499,10 +525,10 @@ export function AdnHeroStageMobile() {
             draggable={false}
             width={900}
             height={506}
-            sizes="58vw"
+            sizes="64vw"
             loading="eager"
             className="h-auto w-full"
-            style={{ filter: 'drop-shadow(0 16px 44px rgba(0,255,102,0.28)) drop-shadow(0 3px 14px rgba(0,0,0,0.6))' }}
+            style={{ filter: 'drop-shadow(0 16px 44px rgba(0,255,102,0.38)) drop-shadow(0 3px 16px rgba(0,0,0,0.65))' }}
           />
         </div>
       </div>
