@@ -163,11 +163,11 @@ export default function EstructuraCostoView() {
 
       {/* Filtros */}
       <div className="flex items-center gap-3 flex-wrap p-3 rounded-xl border border-border bg-card">
-        <div className="flex items-center gap-2">
-          <Calendar className="w-4 h-4 text-muted-foreground" />
-          <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-36 h-9 text-xs" />
-          <span className="text-muted-foreground">→</span>
-          <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-36 h-9 text-xs" />
+        <div className="flex items-center gap-2 flex-1 min-w-[250px]">
+          <Calendar className="w-4 h-4 shrink-0 text-muted-foreground" />
+          <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="h-9 flex-1 min-w-[100px] max-w-[144px] text-xs" />
+          <span className="shrink-0 text-muted-foreground">→</span>
+          <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="h-9 flex-1 min-w-[100px] max-w-[144px] text-xs" />
         </div>
         <div className="flex items-center gap-2 flex-1 min-w-[200px]">
           <Search className="w-4 h-4 text-muted-foreground" />
@@ -193,11 +193,12 @@ export default function EstructuraCostoView() {
           <p className="text-sm font-bold">No hay productos para mostrar</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-border">
-          <table className="w-full text-sm">
+        <div className="relative">
+          <div className="overflow-x-auto rounded-xl border border-border [&_th]:px-1.5 [&_td]:px-1.5 lg:[&_th]:px-2 lg:[&_td]:px-2 [&_td]:whitespace-nowrap [&_tbody_td]:border-t [&_tbody_td]:border-border/30 [&_tfoot_td]:border-t-2 [&_tfoot_td]:border-border">
+            <table className="w-full text-sm border-separate border-spacing-0">
             <thead className="bg-muted/50 sticky top-0">
               <tr className="text-left">
-                <Th label="Producto" col="product_name" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} />
+                <Th label="Producto" col="product_name" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="sticky left-0 z-30 bg-muted after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-border/60 after:content-['']" />
                 <Th label="Exist." col="stock_current" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="text-right" />
                 <Th label="Costo Unit." col="unit_cost" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="text-right" />
                 <Th label="+ Transp." col="transport" sortBy={sortBy} sortDir={sortDir} onSort={toggleSort} className="text-right" />
@@ -212,8 +213,8 @@ export default function EstructuraCostoView() {
             </thead>
             <tbody>
               {filtered.map(r => (
-                <tr key={r.product_id} className="border-t border-border/30 hover:bg-muted/20">
-                  <td className="p-2 font-medium truncate max-w-[180px]">{r.product_name}</td>
+                <tr key={r.product_id} className="group border-t border-border/30 hover:bg-muted/20">
+                  <td title={r.product_name} className="sticky left-0 z-20 bg-background p-2 font-medium truncate max-w-[180px] 2xl:max-w-[210px] group-hover:bg-muted/20 after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-border/60 after:content-['']">{r.product_name}</td>
                   <td className="p-2 text-right tabular-nums">{r.stock_current}</td>
                   <td className="p-2 text-right tabular-nums text-muted-foreground">{fmt(r.unit_cost)}</td>
                   <td className="p-2 text-right tabular-nums text-muted-foreground">{r.transport > 0 ? fmt(r.transport) : '—'}</td>
@@ -232,7 +233,7 @@ export default function EstructuraCostoView() {
             {/* Totales */}
             <tfoot className="bg-muted/30 border-t-2 border-border">
               <tr className="font-black">
-                <td className="p-2" colSpan={2}>TOTALES ({filtered.length})</td>
+                <td className="sticky left-0 z-20 bg-muted p-2 after:absolute after:inset-y-0 after:right-0 after:w-px after:bg-border/60 after:content-['']" colSpan={2}>TOTALES ({filtered.length})</td>
                 <td className="p-2 text-right tabular-nums">{fmt(totals.unit_cost)}</td>
                 <td className="p-2 text-right tabular-nums">{fmt(totals.transport)}</td>
                 <td className="p-2 text-right tabular-nums">{fmt(totals.manipulation)}</td>
@@ -245,7 +246,14 @@ export default function EstructuraCostoView() {
               </tr>
             </tfoot>
           </table>
+          </div>
+          <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-7 rounded-r-xl bg-gradient-to-l from-background via-background/60 to-transparent xl:hidden" />
         </div>
+      )}
+      {!loading && filtered.length > 0 && (
+        <p className="text-xs text-muted-foreground xl:hidden">
+          ↔ Desliza la tabla horizontalmente para ver todas las columnas de costos
+        </p>
       )}
     </div>
   );
@@ -258,7 +266,7 @@ function fmt(n: number): string {
 
 function Th({ label, col, sortBy, sortDir, onSort, className }: { label: string; col: string; sortBy: string; sortDir: string; onSort: (c: string) => void; className?: string }) {
   return (
-    <th className={cn('p-2 cursor-pointer hover:bg-muted/70 select-none whitespace-nowrap', className)} onClick={() => onSort(col)}>
+    <th className={cn('p-2 text-xs cursor-pointer hover:bg-muted/70 select-none whitespace-normal 2xl:whitespace-nowrap', className)} onClick={() => onSort(col)}>
       {label} {sortBy === col && (sortDir === 'asc' ? '↑' : '↓')}
     </th>
   );
