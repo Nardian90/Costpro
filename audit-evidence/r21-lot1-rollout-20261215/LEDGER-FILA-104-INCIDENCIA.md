@@ -99,3 +99,22 @@ A1: VERIFIED FUNCIONALMENTE; INCIDENCIA DE INTEGRIDAD DEL HASH EN LEDGER PENDIEN
 
 La fila 104 NO está corregida; el valor correcto (`efe2a3c671864207cb84721888e8d5b8bea51b5742dcf6039a4fd56ae3add686`)
 está establecido por este documento y por §11.1-¹ del expediente F5.
+
+---
+
+## 7. Nota posterior (2026-12-15 — ADNEGOCIO-LEDGER-HASH-RECONCILIATION-001)
+
+El mecanismo formal cuya ausencia se diagnosticó en §4 de este documento YA EXISTE:
+migración `20261215120000_ledger_hash_rectification_registry.sql` (tablas
+`production_migration_ledger_rectification_authorizations` y
+`production_migration_ledger_rectifications`, solo-adición por triggers 55006,
+RLS deny-all, cadena lineal `supersedes`, autorización expresa obligatoria por
+fila+versión+hash exactos) + detección en `ledger-sync-check` (estado
+`MATCH_RECONCILED` cuando exista una rectificación válida; hoy la fila 104 se
+reporta como `HASH_MISMATCH` — fail-closed). Dictamen forense completo,
+batería 15/15 en aislado y procedimiento §11g futuro en
+`docs/audits/ADNEGOCIO-LEDGER-HASH-RECONCILIATION-001/README.md`.
+
+**Esta incidencia sigue ABIERTA:** la fila 104 continúa SIN rectificar y este
+documento sigue siendo el registro de la discrepancia hasta que el propietario
+autorice la rectificación por el procedimiento §11g del expediente citado.

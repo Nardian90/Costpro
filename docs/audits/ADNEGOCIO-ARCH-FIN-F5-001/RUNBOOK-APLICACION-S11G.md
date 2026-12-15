@@ -146,3 +146,16 @@ ALLOW_PROD=read-only ALLOW_PROD_WRITE=I_UNDERSTAND \
 **Discrepancias y cómo se resolvieron:** (1) fila 104 del ledger con sha256 mal transcrito en el INSERT manual inicial — no corregible (ledger solo-adición + UNIQUE(version)); veracidad restablecida por documentación (§11.1 nota 1 del expediente) y sha computado programáticamente en todas las demás filas; (2) primera corrida de la suite E2E 250/252 por 429 transitorio de Supabase (rate limit) — re-ejecutada 252/252 sin cambios; (3) residuo del control vivo de A2b (INSERT válido sin factura, permitido por diseño) eliminado inmediatamente con DELETE acotado (id + condiciones), conteo de receipts de vuelta a 109; (4) huecos de id 105 en el ledger por INSERT fallido no persistente (comportamiento normal de secuencia).
 
 **Evidencia completa:** `evidence/s11g-rollout/` (sondas PRE/POST por paso) + §11 del expediente. Detalle operativo: `worklog/14122026-f5-s11g-production-rollout.md`.
+
+---
+
+## 7. Nota posterior (2026-12-15) — Rectificación auditable de hashes del ledger (ADNEGOCIO-LEDGER-HASH-RECONCILIATION-001)
+
+El mecanismo formal para rectificar hashes mal registrados del `production_migration_ledger` (caso fila 104, §6 anterior) existe desde la migración `20261215120000_ledger_hash_rectification_registry.sql`. Su aplicación productiva NO está cubierta por este runbook F5: exige un procedimiento §11g independiente autorizado expresamente por el propietario, con esta secuencia:
+
+1. **Aplicar la migración** `20261215120000` (crea las tablas del registro; 0 filas de datos) por el canal gobernado Management API §11g, con PRE/POST fail-closed propios.
+2. **INSERT de autorización** en `production_migration_ledger_rectification_authorizations` con la frase literal del propietario acotada a la fila exacta (id + versión + hash original erróneo).
+3. **INSERT de rectificación** en `production_migration_ledger_rectifications` (FK a la fila original, copia del hash erróneo como evidencia, hash corregido = sha256 del archivo canónico, motivo y evidencia).
+4. **Verificación** con `ledger-sync-check`: la fila pasa de `HASH_MISMATCH` a `MATCH_RECONCILED` solo si TODO el contrato se valida (autorización viva, cadena lineal íntegra, stored == valor real de la fila, corrected == bytes canónicos).
+
+La fila original del ledger NUNCA se toca (append-only por diseño, triggers 55006). Una rectificación errónea se sustituye con una fila NUEVA (`supersedes`), jamás editando la evidencia. Dictamen forense de la fila 104, clasificación de las 5 discrepancias conocidas (solo 22/25/104 son errores de transcripción rectificables; 73/100 son divergencias legítimas NO rectificables con este mecanismo) y batería completa: `docs/audits/ADNEGOCIO-LEDGER-HASH-RECONCILIATION-001/README.md`.
