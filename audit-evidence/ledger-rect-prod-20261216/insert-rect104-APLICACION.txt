@@ -1,0 +1,20 @@
+# insert-rect104 — 2026-12-15T16:51:14.337Z
+
+## PRE (READ-ONLY)
+  OK   fila 104 existe en el ledger
+  OK   versión fila 104 = 20261201120000 (real: 20261201120000)
+  OK   archivo fila 104 coincide (real: supabase/migrations/20261201120000_vales_salida_editar_revision.sql)
+  OK   sha256 ALMACENADO hoy en fila 104 == stored_sha256 declarado en la rectificación
+  OK   fila 104 status=applied
+  OK   autorización RECTAUTH-20261215-104-1 existe
+  OK   autorización acota la fila 104
+  OK   autorización acota la versión 20261201120000
+  OK   autorización acota el hash original EXACTO
+  OK   autorización NO usada aún (un solo uso)
+  OK   no existe rectificación previa (raíz) para la fila 104
+  OK   tabla de rectificaciones presente (mecanismo §11g aplicado, fila 114)
+
+PRE: 12/12 OK
+
+## APLICACIÓN (Management API §11g, transacción única)
+FALLO la inserción (transacción revertida por el canal): SQL HTTP 400: {"message":"Failed to run sql query: ERROR:  23514: new row for relation \"production_migration_ledger_rectifications\" violates check constraint \"rectifications_sha256_format\"\nDETAIL:  Failing row contains (4, RECTAUTH-20261215-104-1, 104, 20261201120000, supabase/migrations/20261201120000_vales_salida_editar_revision...., efe2a3c671864207b41bfedea5de669965aa8498cf2734597b1db314f18d5c56..., ef

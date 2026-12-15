@@ -1,0 +1,57 @@
+# probe-detalle — 2026-12-15T17:02:57.739Z
+
+## AUTORIZACIONES (completas):
+
+--- auth#1 ref=RECTAUTH-20261215-22-1
+  target: fila=22 ver=20261113120300
+  target_stored_sha256=3d0b1e494740dd5b6a68735f96f5a5d6978a5adaeec894a5365ef519d92f14e9
+  authorized_via=prompt propietario §11g — ADNEGOCIO-LEDGER-HASH-RECTIFICATION-PRODUCTION-ROADMAP-REBASELINE-001 (canal gobernado Management API)
+  created_by=owner_authorized:ledger-rect-prod-20261215 · authorized_at=2026-12-15 14:00:40.916075+00
+  owner_statement (literal):
+    | Autorizo expresamente, bajo §11g, la rectificación append-only de la fila 22 del production_migration_ledger, versión 20261113120300, archivo supabase/migrations/20261113120300_cp_fin_triggers_diferidos.sql, cuyo SHA-256 original almacenado es 3d0b1e494740dd5b6a68735f96f5a5d6978a5adaeec894a5365ef519d92f14e9. Autorizo asociar como corrected_sha256 exclusivamente el SHA-256 canónico 3d0b1e494740dd5b6a68735f96f5a5d6978a5adaeec894a5365ef719d92f14e9, verificado contra el archivo histórico identificado. La fila original del ledger, el SQL histórico y los datos funcionales deben permanecer intactos. Esta autorización no cubre ninguna otra fila ni variante.
+  notes=Alcance exacto autorizado por el propietario: fila 22 + versión 20261113120300 + hash original 3d0b1e494740dd5b…; un solo uso
+
+--- auth#2 ref=RECTAUTH-20261215-25-1
+  target: fila=25 ver=20261113120600
+  target_stored_sha256=7d4fb088e3a039d4d9b64e38171ba5f830f7ccd15b42e03a9ff5ed4e12a6def2
+  authorized_via=prompt propietario §11g — ADNEGOCIO-LEDGER-HASH-RECTIFICATION-PRODUCTION-ROADMAP-REBASELINE-001 (canal gobernado Management API)
+  created_by=owner_authorized:ledger-rect-prod-20261215 · authorized_at=2026-12-15 14:00:49.199747+00
+  owner_statement (literal):
+    | Autorizo expresamente, bajo §11g, la rectificación append-only de la fila 25 del production_migration_ledger, versión 20261113120600, archivo supabase/migrations/20261113120600_cp_fin_fix_audit_logs_check.sql, cuyo SHA-256 original almacenado es 7d4fb088e3a039d4d9b64e38171ba5f830f7ccd15b42e03a9ff5ed4e12a6def2. Autorizo asociar como corrected_sha256 exclusivamente el SHA-256 canónico 7d4fb088e3a039d4d9b64e38171ba5f830f7ccd15c42e03a9ff5ed4e12a6def2, verificado contra el archivo histórico identificado. La fila original del ledger, el SQL histórico y los datos funcionales deben permanecer intactos. Esta autorización no cubre ninguna otra fila ni variante.
+  notes=Alcance exacto autorizado por el propietario: fila 25 + versión 20261113120600 + hash original 7d4fb088e3a039d4…; un solo uso
+
+--- auth#3 ref=RECTAUTH-20261215-104-1
+  target: fila=104 ver=20261201120000
+  target_stored_sha256=efe2a3c671864207b41bfedea5de669965aa8498cf2734597b1db314f18d5c56b
+  authorized_via=prompt propietario §11g — ADNEGOCIO-LEDGER-HASH-RECTIFICATION-PRODUCTION-ROADMAP-REBASELINE-001 (canal gobernado Management API)
+  created_by=owner_authorized:ledger-rect-prod-20261215 · authorized_at=2026-12-15 14:00:56.89984+00
+  owner_statement (literal):
+    | Autorizo expresamente, bajo §11g, la rectificación append-only de la fila 104 del production_migration_ledger, versión 20261201120000, archivo supabase/migrations/20261201120000_vales_salida_editar_revision.sql, cuyo SHA-256 original almacenado es efe2a3c671864207b41bfedea5de669965aa8498cf2734597b1db314f18d5c56b. Autorizo asociar como corrected_sha256 exclusivamente el SHA-256 canónico efe2a3c671864207cb84721888e8d5b8bea51b5742dcf6039a4fd56ae3add686, verificado contra el archivo histórico identificado. La fila original del ledger, el SQL histórico y los datos funcionales deben permanecer intactos. Esta autorización no cubre ninguna otra fila ni variante.
+  notes=Alcance exacto autorizado por el propietario: fila 104 + versión 20261201120000 + hash original efe2a3c671864207…; un solo uso
+
+## RECTIFICACIONES (completas):
+
+--- rect#1 fila=22 (20261113120300)
+  file=supabase/migrations/20261113120300_cp_fin_triggers_diferidos.sql
+  stored_sha256   =3d0b1e494740dd5b6a68735f96f5a5d6978a5adaeec894a5365ef519d92f14e9
+  corrected_sha256=3d0b1e494740dd5b6a68735f96f5a5d6978a5adaeec894a5365ef719d92f14e9
+  differ_at_char  : 53
+  hash_algorithm=sha256 · supersedes=null · rectified_by=owner_authorized:ledger-rect-prod-20261215 · created_at=2026-12-15 14:06:43.434069+00
+  reason=Transcripción errónea de UN carácter (posición 53: «5ef519»→«5ef719») en el INSERT manual de regularización m017; archivo canónico inmutable desde 2026-11-13 (commit único 8ea1254f7) — error de registro, no de bytes aplicados.
+  evidence=docs/audits/ADNEGOCIO-LEDGER-HASH-RECONCILIATION-001/README.md §1.5 + audit-evidence/ledger-rect-prod-20261215/forense-comparacion-hashes.json
+
+--- rect#2 fila=25 (20261113120600)
+  file=supabase/migrations/20261113120600_cp_fin_fix_audit_logs_check.sql
+  stored_sha256   =7d4fb088e3a039d4d9b64e38171ba5f830f7ccd15b42e03a9ff5ed4e12a6def2
+  corrected_sha256=7d4fb088e3a039d4d9b64e38171ba5f830f7ccd15c42e03a9ff5ed4e12a6def2
+  differ_at_char  : 41
+  hash_algorithm=sha256 · supersedes=null · rectified_by=owner_authorized:ledger-rect-prod-20261215 · created_at=2026-12-15 14:06:51.72196+00
+  reason=Transcripción errónea de UN carácter (posición 41: «…ccd15b42…»→«…ccd15c42…») en el INSERT manual de regularización m017; archivo canónico inmutable desde 2026-11-13 (commit único 8ea1254f7) — error de registro, no de bytes aplicados.
+  evidence=docs/audits/ADNEGOCIO-LEDGER-HASH-RECONCILIATION-001/README.md §1.5 + audit-evidence/ledger-rect-prod-20261215/forense-comparacion-hashes.json
+
+## FILA 114 (aplicación del mecanismo 20261215120000):
+  fila 114 · 20261215120000 · supabase/migrations/20261215120000_ledger_hash_rectification_registry.sql
+  sha256=161cb0bd16ccf068a9e4c032c47d7f97d55af802d07f0f1610c7e8f2dad8d52c
+  status=applied · mechanism=owner_authorized_management_api (§11g) · applied_by=owner_authorized:ledger-rect-prod-20261215 · applied_at=2026-12-15 14:00:22.659671+00
+  evidence=docs/audits/ADNEGOCIO-LEDGER-HASH-RECONCILIATION-001/ + audit-evidence/ledger-rect-prod-20261215/ (aplicación productiva: ADNEGOCIO-LEDGER-HASH-RECTIFICATION-PRODUCTION-ROADMAP-REBASELINE-001)
+  notes=Registro append-only de rectificaciones de hash del ledger (PR #1845): mecanismo aditivo, 0 filas de datos; aplicación productiva autorizada por el propietario (§11g) en la misma misión que las rectificaciones de las filas 22/25/104

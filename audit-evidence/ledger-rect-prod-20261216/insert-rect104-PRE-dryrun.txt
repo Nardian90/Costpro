@@ -1,0 +1,19 @@
+# insert-rect104 — 2026-12-15T16:50:47.720Z [DRY-RUN: solo PRE]
+
+## PRE (READ-ONLY)
+  OK   fila 104 existe en el ledger
+  OK   versión fila 104 = 20261201120000 (real: 20261201120000)
+  OK   archivo fila 104 coincide (real: supabase/migrations/20261201120000_vales_salida_editar_revision.sql)
+  OK   sha256 ALMACENADO hoy en fila 104 == stored_sha256 declarado en la rectificación
+  OK   fila 104 status=applied
+  OK   autorización RECTAUTH-20261215-104-1 existe
+  OK   autorización acota la fila 104
+  OK   autorización acota la versión 20261201120000
+  OK   autorización acota el hash original EXACTO
+  OK   autorización NO usada aún (un solo uso)
+  OK   no existe rectificación previa (raíz) para la fila 104
+  OK   tabla de rectificaciones presente (mecanismo §11g aplicado, fila 114)
+
+PRE: 8/8 OK
+
+DRY-RUN: PRE verificado, inserción NO ejecutada.

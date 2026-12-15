@@ -1,6 +1,6 @@
 {
-  "version": "2.19",
-  "updated": "2026-12-15",
+  "version": "2.20",
+  "updated": "2026-12-16",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
     "human_view": "docs/quality/business-rules/RISK-REGISTER.md",
@@ -669,5 +669,5 @@
       "note": "AUTO: la sonda remota verifica diariamente que la proteccion siga activa (regresion = HTTP 404). HUMAN (deuda documentada): revision externa de PRs (repo de mantenedor unico, 0 aprobaciones requeridas); rotacion de credenciales de larga vida en R-35. 2026-12-12: proteccion aplicada y verificada; sin bypass (enforce_admins activo, restrictions null); el escape unico es administrativo (editar o desactivar la proteccion, accion registrada en el audit log de GitHub)."
     }
   ],
-  "generated": "2026-12-15 (ciclo diario 555207)"
+  "generated": "2026-12-16 (ADNEGOCIO-LEDGER-HASH-RECTIFICATION-PRODUCTION-ROADMAP-REBASELINE-001 — aplicación §11g del registro de rectificaciones del ledger; sin cambios de riesgos)"
 }
