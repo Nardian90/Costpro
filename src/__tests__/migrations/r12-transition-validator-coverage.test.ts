@@ -19,6 +19,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { describe, expect, test } from 'vitest';
 
 const MIGRATION = '20261215150000_cp_doc001_transition_validator_coverage.sql';
 const ORIGINAL = '20260913000001_rem_inv_3c_restore_document_transition_validator.sql';
