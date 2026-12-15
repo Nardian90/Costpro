@@ -1,0 +1,22 @@
+{
+  "runId": "FCST-FCTAB-20261215-A1",
+  "mission": "ADNEGOCIO-RESPONSIVE-FICHAS-COSTO-EXPERTO-TABLE-PILOT-001",
+  "cleanedAt": "2026-12-15T18:08:46.211Z",
+  "steps": [
+    {
+      "step": "hardDeleteTestStore",
+      "id": "92569a2b-9b52-446b-adf5-74caa50808f0",
+      "ok": true
+    },
+    {
+      "step": "hardDeleteRunUser",
+      "id": "f032c6d8-eb8f-4314-bb57-9e80cefd45a6",
+      "ok": true
+    },
+    {
+      "step": "deleteRunTenantIfEmpty",
+      "id": "17361634-ed2d-4702-b738-2f573e6c90d1",
+      "ok": true
+    }
+  ]
+}

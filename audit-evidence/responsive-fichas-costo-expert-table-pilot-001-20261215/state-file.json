@@ -1,0 +1,16 @@
+{
+  "mission": "ADNEGOCIO-RESPONSIVE-FICHAS-COSTO-EXPERTO-TABLE-PILOT-001",
+  "runId": "FCST-FCTAB-20261215-A1",
+  "createdAt": "2026-12-15T16:49:07.309Z",
+  "projectRef": "lguovmvrozxgssupkwpf",
+  "admin": {
+    "id": "f032c6d8-eb8f-4314-bb57-9e80cefd45a6",
+    "email": "e2e-fcst-fctab-20261215-a1-adm@costpro.test",
+    "password": "[REDACTADO — usuario eliminado en cleanup net-zero]"
+  },
+  "tenantId": "17361634-ed2d-4702-b738-2f573e6c90d1",
+  "store": {
+    "id": "92569a2b-9b52-446b-adf5-74caa50808f0",
+    "name": "E2E80 FCST-FCTAB-20261215-A1 TABS 215-A1"
+  }
+}

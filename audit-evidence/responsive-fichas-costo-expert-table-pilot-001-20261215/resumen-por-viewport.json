@@ -1,0 +1,296 @@
+{
+  "phase": "after",
+  "run": "FCST-FCTAB-20261215-A1",
+  "rawFile": "raw-2026-12-15T17-31-24-907Z.jsonl",
+  "measuredAt": "2026-12-15T17:36:41.735Z",
+  "viewports": [
+    {
+      "viewport": "360",
+      "entry": {
+        "railClientWidth": 322,
+        "tableWidth": 551,
+        "overflowPx": 261,
+        "deadRailOverflowPx": 0,
+        "columnsFullyVisible": 3,
+        "totalVisible": false,
+        "totalHiddenRightPx": 228,
+        "labelCellWidthPx": 180,
+        "labelClipped": false,
+        "pageOverflowX": 0
+      },
+      "scrollEndRevealsTotal": true,
+      "keyboardNavActiveVisible": true,
+      "keyboardNavActiveId": "1:4",
+      "rangeCellCount": 4,
+      "customWidths": {
+        "requested": {
+          "no": 90,
+          "um": 120,
+          "vh": 200,
+          "total": 200
+        },
+        "applied": [
+          90,
+          180,
+          120,
+          200,
+          200
+        ],
+        "overflowPx": 501,
+        "totalVisible": false
+      }
+    },
+    {
+      "viewport": "390",
+      "entry": {
+        "railClientWidth": 360,
+        "tableWidth": 551,
+        "overflowPx": 223,
+        "deadRailOverflowPx": 0,
+        "columnsFullyVisible": 3,
+        "totalVisible": false,
+        "totalHiddenRightPx": 190,
+        "labelCellWidthPx": 180,
+        "labelClipped": false,
+        "pageOverflowX": 0
+      },
+      "scrollEndRevealsTotal": true,
+      "keyboardNavActiveVisible": true,
+      "keyboardNavActiveId": "1:4",
+      "rangeCellCount": 4,
+      "customWidths": {
+        "requested": {
+          "no": 90,
+          "um": 120,
+          "vh": 200,
+          "total": 200
+        },
+        "applied": [
+          90,
+          180,
+          120,
+          200,
+          200
+        ],
+        "overflowPx": 463,
+        "totalVisible": false
+      }
+    },
+    {
+      "viewport": "430",
+      "entry": {
+        "railClientWidth": 400,
+        "tableWidth": 551,
+        "overflowPx": 183,
+        "deadRailOverflowPx": 0,
+        "columnsFullyVisible": 3,
+        "totalVisible": false,
+        "totalHiddenRightPx": 150,
+        "labelCellWidthPx": 180,
+        "labelClipped": false,
+        "pageOverflowX": 0
+      },
+      "scrollEndRevealsTotal": true,
+      "keyboardNavActiveVisible": true,
+      "keyboardNavActiveId": "1:4",
+      "rangeCellCount": 4,
+      "customWidths": {
+        "requested": {
+          "no": 90,
+          "um": 120,
+          "vh": 200,
+          "total": 200
+        },
+        "applied": [
+          90,
+          180,
+          120,
+          200,
+          200
+        ],
+        "overflowPx": 423,
+        "totalVisible": false
+      }
+    },
+    {
+      "viewport": "768",
+      "entry": {
+        "railClientWidth": 458,
+        "tableWidth": 643,
+        "overflowPx": 217,
+        "deadRailOverflowPx": 0,
+        "columnsFullyVisible": 3,
+        "totalVisible": false,
+        "totalHiddenRightPx": 184,
+        "labelCellWidthPx": 210.2,
+        "labelClipped": false,
+        "pageOverflowX": 0
+      },
+      "scrollEndRevealsTotal": true,
+      "keyboardNavActiveVisible": true,
+      "keyboardNavActiveId": "1:4",
+      "rangeCellCount": 4,
+      "customWidths": {
+        "requested": {
+          "no": 90,
+          "um": 120,
+          "vh": 200,
+          "total": 200
+        },
+        "applied": [
+          90,
+          180,
+          120,
+          200,
+          200
+        ],
+        "overflowPx": 365,
+        "totalVisible": false
+      }
+    },
+    {
+      "viewport": "1024",
+      "entry": {
+        "railClientWidth": 682,
+        "tableWidth": 650,
+        "overflowPx": 0,
+        "deadRailOverflowPx": 0,
+        "columnsFullyVisible": 5,
+        "totalVisible": true,
+        "totalHiddenRightPx": 0,
+        "labelCellWidthPx": 265.4,
+        "labelClipped": false,
+        "pageOverflowX": 0
+      },
+      "scrollEndRevealsTotal": true,
+      "keyboardNavActiveVisible": true,
+      "keyboardNavActiveId": "1:4",
+      "rangeCellCount": 4,
+      "customWidths": {
+        "requested": {
+          "no": 90,
+          "um": 120,
+          "vh": 200,
+          "total": 200
+        },
+        "applied": [
+          90,
+          180,
+          120,
+          200,
+          200
+        ],
+        "overflowPx": 141,
+        "totalVisible": false
+      }
+    },
+    {
+      "viewport": "1366",
+      "entry": {
+        "railClientWidth": 1024,
+        "tableWidth": 992,
+        "overflowPx": 0,
+        "deadRailOverflowPx": 0,
+        "columnsFullyVisible": 5,
+        "totalVisible": true,
+        "totalHiddenRightPx": 0,
+        "labelCellWidthPx": 612.2,
+        "labelClipped": false,
+        "pageOverflowX": 0
+      },
+      "scrollEndRevealsTotal": true,
+      "keyboardNavActiveVisible": true,
+      "keyboardNavActiveId": "1:4",
+      "rangeCellCount": 4,
+      "customWidths": {
+        "requested": {
+          "no": 90,
+          "um": 120,
+          "vh": 200,
+          "total": 200
+        },
+        "applied": [
+          92.1,
+          366.5,
+          122.8,
+          204.8,
+          204.8
+        ],
+        "overflowPx": 0,
+        "totalVisible": true
+      }
+    },
+    {
+      "viewport": "1920",
+      "entry": {
+        "railClientWidth": 1148,
+        "tableWidth": 1116,
+        "overflowPx": 0,
+        "deadRailOverflowPx": 0,
+        "columnsFullyVisible": 5,
+        "totalVisible": true,
+        "totalHiddenRightPx": 0,
+        "labelCellWidthPx": 737.2,
+        "labelClipped": false,
+        "pageOverflowX": 0
+      },
+      "scrollEndRevealsTotal": true,
+      "keyboardNavActiveVisible": true,
+      "keyboardNavActiveId": "1:4",
+      "rangeCellCount": 4,
+      "customWidths": {
+        "requested": {
+          "no": 90,
+          "um": 120,
+          "vh": 200,
+          "total": 200
+        },
+        "applied": [
+          91.9,
+          492.1,
+          122.5,
+          204.2,
+          204.3
+        ],
+        "overflowPx": 0,
+        "totalVisible": true
+      }
+    },
+    {
+      "viewport": "740x360",
+      "entry": {
+        "railClientWidth": 686,
+        "tableWidth": 654,
+        "overflowPx": 0,
+        "deadRailOverflowPx": 0,
+        "columnsFullyVisible": 5,
+        "totalVisible": true,
+        "totalHiddenRightPx": 0,
+        "labelCellWidthPx": 269.5,
+        "labelClipped": false,
+        "pageOverflowX": 0
+      },
+      "scrollEndRevealsTotal": true,
+      "keyboardNavActiveVisible": true,
+      "keyboardNavActiveId": "1:4",
+      "rangeCellCount": 4,
+      "customWidths": {
+        "requested": {
+          "no": 90,
+          "um": 120,
+          "vh": 200,
+          "total": 200
+        },
+        "applied": [
+          90,
+          180,
+          120,
+          200,
+          200
+        ],
+        "overflowPx": 137,
+        "totalVisible": false
+      }
+    }
+  ]
+}
