@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import {
   Zap, PenTool, Layers, Swords,
@@ -49,6 +49,21 @@ import { CostSheetModeDropdown, CostSheetViewMode } from './CostSheetModeDropdow
  * el dropdown de modos era código muerto y no existía barra de módulo).
  *
  * Mobile-first: tabs con scroll horizontal, targets ≥44px, sin labels truncados.
+ *
+ * MISIÓN ADNEGOCIO-RESPONSIVE-FICHAS-COSTO-PILOT-001 (solo presentación):
+ * 1. Tab activo SIEMPRE a la vista — scrollIntoView('nearest') al cambiar la
+ *    sección activa (deep-links /?tab=arena-fc llegaban con el tab activo
+ *    fuera del scrollport en móvil). No cambia lógica de navegación.
+ * 2. Compacción proporcional del rail (<sm) — px y tracking reducidos para
+ *    minimizar el desplazamiento necesario; labels completos, sin recortes.
+ * 3. Indicador de desplazamiento (gradiente + leyenda) SOLO en la banda
+ *    donde queda overflow real medido (antes: 88px @360 ocultos sin ninguna
+ *    indicación; scrollbar oculto a propósito).
+ * 4. Fila de Modo + Acciones de la ficha: flex-wrap — ANTES 6 de 7 controles
+ *    quedaban ocultos tras scroll horizontal sin indicación @360 (1 visible)
+ *    y 2 de 7 incluso @1920; AHORA todos visibles en todas las anchuras
+ *    (envuelven a filas adicionales en lugar de esconderse). Misma altura de
+ *    target (≥44px), mismas acciones, cero lógica nueva.
  */
 
 export interface CostSheetModuleTab {
@@ -125,50 +140,78 @@ export function CostSheetModuleNav({
 }: CostSheetModuleNavProps) {
   const activeTab = moduleTabForCostSection(activeSection);
   const showFichaBar = !!fichaContext && !NON_FICHA_SECTIONS.has(activeSection);
+  const activeTabRef = useRef<HTMLButtonElement | null>(null);
+
+  // Piloto responsive FCST-001: mantener el tab activo visible dentro del
+  // rail con scroll horizontal. 'nearest' desplaza lo mínimo imprescindible
+  // y no toca el scroll de la página; solo actúa sobre el contenedor del rail.
+  useEffect(() => {
+    activeTabRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [activeTab]);
 
   return (
     <div className="w-full max-w-6xl mx-auto px-2 sm:px-0">
       {/* ── Nivel 2: tabs del módulo ─────────────────────────────────── */}
-      <div
-        className="flex overflow-x-auto border-b border-border bg-card rounded-t-xl"
-        role="tablist"
-        aria-label="Secciones del módulo Fichas de Costo"
-        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-      >
-        {MODULE_TABS.map(tab => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              aria-label={tab.ariaLabel}
-              onClick={() => onNavigate(tab.id)}
-              className={cn(
-                "flex items-center justify-center gap-1.5 py-3 px-3 sm:px-4 text-xs font-black uppercase tracking-widest transition-colors border-b-2 -mb-px whitespace-nowrap min-h-[44px] flex-1",
-                isActive
-                  ? "border-primary text-primary bg-primary/5"
-                  : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
-              )}
-            >
-              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{tab.label}</span>
-              {tab.isBeta && (
-                <span className="text-[9px] font-black uppercase tracking-widest px-1 py-0.5 rounded-md bg-primary/15 text-primary">Beta</span>
-              )}
-            </button>
-          );
-        })}
+      <div className="relative">
+        <div
+          className="flex overflow-x-auto border-b border-border bg-card rounded-t-xl"
+          role="tablist"
+          aria-label="Secciones del módulo Fichas de Costo"
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+        >
+          {MODULE_TABS.map(tab => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                ref={isActive ? activeTabRef : undefined}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-label={tab.ariaLabel}
+                onClick={() => onNavigate(tab.id)}
+                className={cn(
+                  "flex items-center justify-center gap-1 py-3 px-2 sm:gap-1.5 sm:px-4 text-xs font-black uppercase tracking-wide sm:tracking-widest transition-colors border-b-2 -mb-px whitespace-nowrap min-h-[44px] flex-1",
+                  isActive
+                    ? "border-primary text-primary bg-primary/5"
+                    : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30"
+                )}
+              >
+                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{tab.label}</span>
+                {tab.isBeta && (
+                  <span className="text-[9px] font-black uppercase tracking-widest px-0.5 rounded-md bg-primary/15 text-primary">Beta</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        {/* Piloto responsive FCST-001: indicador de desplazamiento (gradiente
+            + leyenda) SOLO en la banda con overflow real medido (<390px:
+            min-content del rail ≈ 346px vs 310px útiles @360; desde 390px cabe).
+            Antes el rail ocultaba 88px @360 / 50px @390 sin indicación. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 top-0 hidden h-[44px] w-8 bg-gradient-to-l from-card to-transparent max-[389px]:block"
+        />
+        <div
+          aria-hidden="true"
+          className="hidden max-[389px]:flex items-center justify-end gap-1 px-2 py-1 bg-card text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70"
+        >
+          <span>↔ Desliza para ver las secciones</span>
+        </div>
       </div>
 
-      {/* ── Contexto de ficha abierta: Modo + Acciones (mandato §15/§16) ── */}
+      {/* ── Contexto de ficha abierta: Modo + Acciones (mandato §15/§16) ──
+          Piloto responsive FCST-001: flex-wrap en lugar de scroll oculto —
+          antes 6/7 controles quedaban fuera de vista @360 (1 visible) y 2/7
+          incluso @1920 sin ninguna indicación; ahora todos envuelven a filas
+          adicionales y quedan visibles en todas las anchuras. */}
       {showFichaBar && fichaContext && (
         <div
-          className="flex items-center gap-2 sm:gap-3 px-1 py-2 bg-card/60 border-b border-border/60 overflow-x-auto"
+          className="flex flex-wrap items-center gap-1.5 sm:gap-3 px-1 py-2 bg-card/60 border-b border-border/60"
           aria-label="Modo y acciones de la ficha"
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           <CostSheetModeDropdown
             viewMode={fichaContext.viewMode}
@@ -185,7 +228,7 @@ export function CostSheetModuleNav({
             type="button"
             onClick={fichaContext.onSave}
             disabled={fichaContext.isSaving}
-            className="flex items-center gap-1.5 px-3 h-11 min-h-[44px] rounded-xl shrink-0 active:scale-[0.98] transition-all text-xs font-black uppercase tracking-widest bg-primary/10 text-primary hover:bg-primary/15 border border-primary/20 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 h-11 min-h-[44px] rounded-xl shrink-0 active:scale-[0.98] transition-all text-xs font-black uppercase tracking-widest bg-primary/10 text-primary hover:bg-primary/15 border border-primary/20 disabled:opacity-60 disabled:cursor-not-allowed"
             aria-label="Guardar ficha: persiste la ficha actual en tu librería (Supabase)"
           >
             <Save className="w-4 h-4 shrink-0" aria-hidden="true" />
