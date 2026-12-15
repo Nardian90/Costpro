@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-12-15 · **Rama:** `feat/ledger-hash-rectification-20261215` (worktree aislado desde `main` `026a7c921` = merge PR #1844)
 **Alcance:** mecanismo general, auditable y append-only para rectificar hashes de migraciones históricas del `production_migration_ledger` SIN alterar los registros originales + detección de discrepancias por `ledger-sync-check`.
-**Producción: CERO escrituras.** El canal productivo se usó exclusivamente en modo READ-ONLY (Management API §11g). La aplicación del mecanismo y la rectificación concreta de la fila 104 quedan pendientes de autorización §11g independiente.
+**Producción al cierre de esta misión:** CERO escrituras (canal READ-ONLY únicamente). **POSTERIOR (2026-12-15/16):** la aplicación productiva §11g del mecanismo y las rectificaciones de las filas 22/25/104 se ejecutaron en la misión de continuación `ADNEGOCIO-LEDGER-HASH-RECTIFICATION-PRODUCTION-ROADMAP-REBASELINE-001` con autorización expresa del propietario — ver **§9**.
 
 ---
 
@@ -152,10 +152,43 @@ Nunca se edita ni borra: se emite una autorización NUEVA y una fila NUEVA con `
 
 ## 8. Procedimiento §11g futuro (cuando el propietario autorice)
 
+> **EJECUTADO — ver §9.** El procedimiento descrito aquí se realizó el 2026-12-15/16 bajo la autorización expresa del propietario, con el resultado: mecanismo aplicado + filas 22/25 rectificadas y reconciliadas + **fila 104 bloqueada por una limitación del propio mecanismo** (hash almacenado real de 65 caracteres vs CHECK `^[0-9a-f]{64}$`). Este párrafo se conserva como especificación original.
+
 1. Aplicar la migración `20261215120000` a producción por el canal gobernado (Management API, archivo completo en UNA llamada).
 2. Para la fila 104: INSERT de autorización (frase literal del propietario acotada a fila 104 + versión `20261201120000` + hash original `efe2a3c671864207b41bfedea5de669965aa8498cf2734597b1db314f18d5c56b`) → INSERT de rectificación (`corrected_sha256 = efe2a3c671864207cb84721888e8d5b8bea51b5742dcf6039a4fd56ae3add686`, algoritmo sha256, reason/evidence apuntando a este expediente).
 3. Verificar con `ledger-sync-check`: la fila 104 debe pasar a `MATCH_RECONCILED` y los bloqueantes deben bajar de 12 a 11; las filas 22/25/73/100 siguen HASH_MISMATCH hasta su propia gobernanza.
 
+## 9. Aplicación productiva §11g (2026-12-15/16 — ADNEGOCIO-LEDGER-HASH-RECTIFICATION-PRODUCTION-ROADMAP-REBASELINE-001)
+
+**Autorización:** frase literal del propietario por cada fila (§11g), acotada a fila + versión + hash original exacto; DDL autorizado expresamente. Dos sesiones de la misma misión (la primera se interrumpió por agotamiento de contexto tras aplicar el DDL e insertar las rectificaciones 22/25; la segunda la completó y verificó).
+
+### 9.1 Mecanismo aplicado
+- `20261215120000` aplicado en UNA llamada transaccional (Management API §11g, 2026-12-15 14:00:22 UTC); **fila 114** del ledger con sha256 `161cb0bd16ccf068a9e4c032c47d7f97d55af802d07f0f1610c7e8f2dad8d52c` == archivo canónico de main (verificado 2026-12-16 por re-cómputo local).
+- Verificación independiente de catálogo (2026-12-16, read-only): **15/15** — 2 tablas presentes con RLS y 0 políticas (deny-all), 4 triggers vivos (2 append-only statement 55006 + 2 validate row), 5 índices (raíz/cadena/autorización únicos + auxiliar + ref único de autorizaciones), 4 CHECKs de formato/diferencia.
+
+### 9.2 Autorizaciones y rectificaciones ejecutadas
+| Fila | authorization_ref | Estado | Detalle |
+|---|---|---|---|
+| 22 | `RECTAUTH-20261215-22-1` | **APLICADA — MATCH_RECONCILED** | stored `…5ef519…` → corrected `…5ef719…` (posición 53, UN carácter); archivo inmutable (commit único `8ea1254f7`); INSERT 2026-12-15 14:06:43 UTC |
+| 25 | `RECTAUTH-20261215-25-1` | **APLICADA — MATCH_RECONCILED** | stored `…ccd15b42…` → corrected `…ccd15c42…` (posición 41, UN carácter); ídem; INSERT 14:06:51 UTC |
+| 104 | `RECTAUTH-20261215-104-1` | **BLOQUEADA — autorización SIN USAR** | ver §9.3 |
+
+### 9.3 Fila 104 — bloqueada por limitación del mecanismo (hallazgo del intento de aplicación)
+- **Hecho nuevo (2026-12-16):** el hash almacenado real de la fila 104 mide **65 caracteres** — la transcripción errónea del INSERT manual inicial incluyó la INSERCIÓN de un carácter además de desviar la cola (prefijo común de 16 hex `efe2a3c671864207` correcto; 46 posiciones divergen del canónico a partir de la 16). El expediente §1.2/§1.4 describía «16 hex bien, cola desviada»; la medición exacta añade el carácter insertado.
+- **Contradicción estructural:** el trigger I4 exige `stored_sha256 == valor real almacenado` (65 chars) y el CHECK `rectifications_sha256_format` exige `^[0-9a-f]{64}$` — ninguna fila puede satisfacer ambos. El INSERT (transaccional, canal §11g, con PRE 12/12 OK) fue **rechazado por el CHECK con rollback limpio** (verificado: 2 rectificaciones, 0 usos de la autorización, fila 104 intacta).
+- **Límite de evidencia preservado:** el hash de los bytes ejecutados históricamente el 2026-12-14 no es demostrable criptográficamente desde el ledger; la rectificación corregiría la referencia documental por convergencia de evidencia (§1.4), no bytes históricos.
+- **Camino a seguir (requiere autorización §11g del propietario):** migración nueva que amplíe el CHECK al valor real (p. ej. `^[0-9a-f]{64,128}$`, manteniendo `corrected_sha256` en 64 exactos), re-batería aislada con caso de 65 chars, test de contrato actualizado, y después el INSERT consumiendo la autorización existente (o su re-expresión). Clasificada en el ROADMAP como BLOQUEADA POR LIMITACIÓN TÉCNICA DEL MECANISMO (prioridad P2).
+
+### 9.4 Respaldo y verificación
+- Volcado lógico completo fresco pre-rect104: 13.121.153 bytes, sha256 `dd6bee356c6b18a5e2d5c700ad2f40982d475b3447165d1b768a03f35c8fb9c7` + restauración REAL en instancia aislada local PG 17.12: **13/13 conteos idénticos** (ledger 109, rectificaciones 2, autorizaciones 3, receipts 109, transactions 1.075, payment_transactions 1.258, fin_entries 4.589, fin_movements 15.434, stores 5, customers 3, products 453) + par FAC-0009 intacto (md5 de fila completa idéntico) + hash de integridad del ledger idéntico `d729f99f…`. Avisos de restauración clasificados como exclusivos del entorno (roles Supabase/`authenticated`/`service_role` y extensión `supabase_vault` no existen en PG vanilla). Copia cifrada al propietario: `costpro-prod-backup-20261216-pre-rect104.zip` (sha256 `227cf057…`). El volcado pre-mecanismo del 2026-12-15 permanece íntegro (sha256 `6b807011…`).
+- Pruebas: batería aislada **15/15 + concurrencia (exactamente 1 ganadora, cero escrituras parciales) + net delta 0** (re-ejecutada 2026-12-16); vitest **29/29**; `check-writers` OK; `risk-scan --strict` 18/18 ok; salud productiva `costpro4.vercel.app/api/health` 200 OK.
+- Fidelidad FULL 2026-12-16: **6/7** — las 3 funciones trigger del mecanismo pasaron a idénticas tras la aplicación (686 idénticas + 5 declaradas; antes 684+8); la única divergencia restante es `fn_validate_document_transition` (stream-ahead de R-12 `20261215150000`, PR #1851, pendiente de su propia aplicación §11g — ajena a este mecanismo).
+
+### 9.5 Estado final del gate
+`ledger-sync-check` (2026-12-16): **94 MATCH · 2 MATCH_RECONCILED · 3 HASH_MISMATCH (73/100 legítimas + 104 bloqueada) · 0 RECONCILIATION_INVALID** + 7 FICHERO_DESCONOCIDO históricos = **10 bloqueantes** (antes de esta línea: 12; tras 22/25: 10; cuando la 104 se resuelva: 9). Evidencia completa: `audit-evidence/ledger-rect-prod-20261216/`.
+
 ## Evidencia
 
 `audit-evidence/ledger-hash-rectification-20261215/`: `battery-result.json` (batería completa con fases A/B) · `ledger-sync-check-ANTES-20261215.txt` · `ledger-sync-check-DESPUES-20261215.txt` · `risk-scan-strict-20261215.json` · `risk-scan-strict-MAIN-base-20261215.json` (comparativa preexistente).
+
+Aplicación productiva (§9): `audit-evidence/ledger-rect-prod-20261216/` — `probe-readonly` (estado inicial reconstruido) · `backup-restore.txt` + `backup-sha256.txt` + `counts-prod/restore.txt` + `restore-warnings.txt` + `fac0009-*` · `probe-ddl-verify` (15/15) · `ledger-sync-check-ANTES-104.txt` / `DESPUES.txt` · `insert-rect104-PRE-dryrun.txt` / `insert-rect104-APLICACION.txt` (CHECK rechazando + detalle) / `insert-rect104-POST-rollback.txt` · `battery-isolated-20261216.txt` · `vitest-ledger-20261216.txt` · `fidelity-full-20261216.txt` · `check-writers-20261216.txt` · `risk-scan-strict-20261216.txt` · `backup-zip-sha256.txt`.

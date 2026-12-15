@@ -1,0 +1,11 @@
+[PRE] ledger por status: {"baseline":1,"reconstructed_historical":7} · rectificaciones preexistentes: 0
+[fase A] batería transaccional BEGIN…ROLLBACK…
+[{"verdict":"LEDGER-RECTIFICATION-BATTERY-PASS"}]
+[RESTORE] censo ledger igual: true · rectificaciones 0→0 · residuos fixture: 0
+[fase B] concurrencia: setup + dos llamadas paralelas compiten por la misma raíz…
+  llamada A: OK
+  llamada B: FALLÓ (400)
+
+concurrencia: raices=1 total=1 autorizaciones=1 (la perdedora no dejó ni su autorización → cero escrituras parciales) · esquema limpio: true · ganadoras: 1 (esperado 1)
+RESTORE: PASS — net delta 0
+LEDGER-RECTIFICATION-BATTERY-PASS

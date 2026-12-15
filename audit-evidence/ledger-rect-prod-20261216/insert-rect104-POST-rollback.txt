@@ -1,0 +1,3 @@
+rectificaciones tras el intento fallido: [{"id":1,"ledger_row_id":22,"authorization_ref":"RECTAUTH-20261215-22-1"},{"id":2,"ledger_row_id":25,"authorization_ref":"RECTAUTH-20261215-25-1"}]
+usos de la autorización de la 104: 0 (debe ser 0 — rollback limpio)
+fila 104 intacta: efe2a3c671864207b41b… · status=applied

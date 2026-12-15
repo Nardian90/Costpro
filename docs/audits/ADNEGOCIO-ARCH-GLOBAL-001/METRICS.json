@@ -280,5 +280,47 @@
     },
     "riesgos": "R-07 → SOLVED con la fusión del PR #1832 (merge commit b3c43392a, 2026-12-13; registro v2.13 MD+JSON mismo commit); NO VERIFIED — la aplicación §11g de la correctiva queda pendiente del canal gobernado (paso A2 del plan F5; FAC-0009 resuelto por diseño, sin resolución de datos previa)",
     "nota_f5": "docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/PRODUCTION-PREFLIGHT.md actualizado: paso A2 = correctiva 20261213120000; conflicto FAC-0009 resuelto por diseño; mecanismo de supersede §11g documentado (fila del ledger con nota; ledger-sync-check sin sonda para 20261208120000)"
+  },
+  "estado_rectificacion_ledger_2026_12_16": {
+    "mision": "ADNEGOCIO-LEDGER-HASH-RECTIFICATION-PRODUCTION-ROADMAP-REBASELINE-001",
+    "fecha": "2026-12-16",
+    "fuente": "Producción wthkddeleylijmonclxg consultada READ-ONLY (Management API §11g) + ledger-sync-check ejecutado sobre main a7b13d04c + verify-e2e-fidelity --mode=full; evidencia audit-evidence/ledger-rect-prod-20261216/",
+    "nota_metodologica": "No se re-miden los indicadores de la auditoría 2026-12-09. Bloque nuevo fechado con mediciones comparables y su método.",
+    "control_de_hashes_ledger": {
+      "estados": {
+        "MATCH": 94,
+        "MATCH_RECONCILED": 2,
+        "HASH_MISMATCH": 3,
+        "RECONCILIATION_INVALID": 0
+      },
+      "detalle": "MATCH_RECONCILED = filas 22 y 25 (rectificadas §11g 2026-12-15, autorización por fila con frase literal del propietario). HASH_MISMATCH = filas 73/100 (divergencias legítimas NO rectificables por diseño) y 104 (bloqueada: hash almacenado real de 65 caracteres vs CHECK ^[0-9a-f]{64}$ del registro — INSERT rechazado transaccionalmente con rollback limpio).",
+      "bloqueantes_totales": 10,
+      "evolucion_bloqueantes": "12 (2026-12-15, control nuevo) → 10 (tras rectificar 22/25)",
+      "metodo": "scripts/ops/ledger-sync-check.mjs (canal Management API, read-only; archivo canónico = bytes crudos de supabase/migrations en main)"
+    },
+    "mecanismo_rectificacion_en_produccion": {
+      "fila_ledger": 114,
+      "version": "20261215120000",
+      "aplicada": "2026-12-15 14:00:22 UTC (UNA llamada transaccional §11g)",
+      "verificacion_catalogo": "15/15 (2 tablas RLS deny-all, 4 triggers, 5 índices, 4 CHECKs) — 2026-12-16",
+      "autorizaciones_insertadas": 3,
+      "rectificaciones_insertadas": 2
+    },
+    "fidelidad_e2e_full": {
+      "resultado": "6/7",
+      "identicas_prod_e2e": 686,
+      "declaradas": 5,
+      "divergencia_restante": "fn_validate_document_transition (stream-ahead de R-12 20261215150000, PR #1851, pendiente de su propia aplicación §11g)",
+      "nota": "Las 3 funciones trigger del mecanismo de rectificación pasaron a idénticas tras la aplicación productiva (antes 684 idénticas + 8 declaradas).",
+      "metodo": "node scripts/e2e/verify-e2e-fidelity.mjs --mode=full (2026-12-16)"
+    },
+    "respaldo_verificado": {
+      "volcado_pre_rect104": {
+        "bytes": 13121153,
+        "sha256": "dd6bee356c6b18a5e2d5c700ad2f40982d475b3447165d1b768a03f35c8fb9c7"
+      },
+      "restauracion_local_pg": "PG 17.12 — 13/13 conteos críticos idénticos + par FAC-0009 intacto (md5 de fila completa) + hash de integridad del ledger idéntico (d729f99f…)",
+      "copia_propietario": "costpro-prod-backup-20261216-pre-rect104.zip (sha256 227cf057…)"
+    }
   }
 }

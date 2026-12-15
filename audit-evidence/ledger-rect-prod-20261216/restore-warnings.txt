@@ -1,0 +1,2073 @@
+pg_restore: error: could not execute query: ERROR:  extension "supabase_vault" is not available
+DETAIL:  Could not open extension control file "/home/z/my-project/tools/pgdeb/pgsrv/usr/share/postgresql/17/extension/supabase_vault.control": No such file or directory.
+HINT:  The extension must first be installed on the system where PostgreSQL is running.
+Command was: CREATE EXTENSION IF NOT EXISTS supabase_vault WITH SCHEMA vault;
+
+
+pg_restore: error: could not execute query: ERROR:  extension "supabase_vault" does not exist
+Command was: COMMENT ON EXTENSION supabase_vault IS 'Supabase Vault Extension';
+
+
+pg_restore: error: could not execute query: ERROR:  relation "vault.secrets" does not exist
+Command was: COPY vault.secrets (id, name, description, secret, key_id, nonce, created_at, updated_at) FROM stdin;
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY havana_transitions_public_read ON app_time.havana_transitions FOR SELECT TO authenticated, anon USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY rules_meta_public_read ON app_time.rules_meta FOR SELECT TO authenticated, anon USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Admins and managers can view system metrics" ON public.system_metrics FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND ((profiles.role = 'admin'::public.user_role) OR (profiles.role = 'manager'::public.user_role) OR (profiles.role = 'encargado'::public.user_role))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Admins and managers can view user audit logs" ON public.user_audit_log FOR SELECT TO authenticated USING ((public.is_admin() OR public.has_role('manager'::public.user_role) OR public.has_role('encargado'::public.user_role)));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Allow authenticated reads" ON public.system_health_logs FOR SELECT TO authenticated USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Allow users to manage their own simulations" ON public.pick3_simulations TO authenticated USING ((auth.uid() = user_id)) WITH CHECK ((auth.uid() = user_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Audit logs select" ON public.audit_logs FOR SELECT TO authenticated USING ((( SELECT profiles.role
+   FROM public.profiles
+  WHERE (profiles.id = ( SELECT auth.uid() AS uid))) = 'admin'::public.user_role));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Cash closures unified" ON public.cash_closures TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Cash movements access" ON public.cash_movements FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.cash_register_sessions s
+  WHERE ((s.id = cash_movements.session_id) AND public.has_store_access(s.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Cash movements insert" ON public.cash_movements FOR INSERT TO authenticated WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.cash_register_sessions s
+  WHERE ((s.id = cash_movements.session_id) AND public.has_store_access(s.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Cash sessions unified" ON public.cash_register_sessions TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Categories unified" ON public.categories TO authenticated USING (
+CASE
+    WHEN (( SELECT public.get_my_role() AS get_my_role) = ANY (ARRAY['admin'::text, 'manager'::text, 'warehouse'::text])) THEN true
+    ELSE false
+END) WITH CHECK (
+CASE
+    WHEN (( SELECT public.get_my_role() AS get_my_role) = ANY (ARRAY['admin'::text, 'manager'::text, 'warehouse'::text])) THEN true
+    ELSE false
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Inventory batches access" ON public.inventory_batches FOR SELECT TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Inventory snapshots access" ON public.inventory_snapshots FOR SELECT TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Only admins can insert system metrics" ON public.system_metrics FOR INSERT TO authenticated WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = 'admin'::public.user_role)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Purchase items access" ON public.purchase_items FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.purchase_orders o
+  WHERE ((o.id = purchase_items.purchase_order_id) AND public.has_store_access(o.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Purchases unified" ON public.purchase_orders TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "RSS manage" ON public.rss_feeds TO authenticated USING ((( SELECT profiles.role
+   FROM public.profiles
+  WHERE (profiles.id = ( SELECT auth.uid() AS uid))) = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role, 'encargado'::public.user_role])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "RSS select" ON public.rss_feeds FOR SELECT TO authenticated USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "RSS settings manage" ON public.rss_settings TO authenticated USING ((( SELECT profiles.role
+   FROM public.profiles
+  WHERE (profiles.id = ( SELECT auth.uid() AS uid))) = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role, 'encargado'::public.user_role])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "RSS settings select" ON public.rss_settings FOR SELECT TO authenticated USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Reports unified" ON public.report_definitions TO authenticated USING (((( SELECT auth.uid() AS uid) = created_by) OR (EXISTS ( SELECT 1
+   FROM public.user_store_memberships
+  WHERE ((user_store_memberships.user_id = ( SELECT auth.uid() AS uid)) AND (user_store_memberships.store_id = report_definitions.store_id))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Roles manage" ON public.roles TO authenticated USING (( SELECT public.is_admin() AS is_admin));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Roles select" ON public.roles FOR SELECT TO authenticated USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "System can insert events" ON public.business_events FOR INSERT TO authenticated WITH CHECK (false);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Templates delete admin" ON public.cost_sheet_templates FOR DELETE TO authenticated USING (public.is_admin());
+
+
+pg_restore: error: could not execute query: ERROR:  policy "Templates delete admin" for table "cost_sheet_templates" does not exist
+Command was: COMMENT ON POLICY "Templates delete admin" ON public.cost_sheet_templates IS 'DELETE (admin/superadmin): sin cambios respecto al estado anterior.';
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Templates delete owner private" ON public.cost_sheet_templates FOR DELETE TO authenticated USING (((auth.uid() = created_by) AND (type = 'private'::text)));
+
+
+pg_restore: error: could not execute query: ERROR:  policy "Templates delete owner private" for table "cost_sheet_templates" does not exist
+Command was: COMMENT ON POLICY "Templates delete owner private" ON public.cost_sheet_templates IS 'DELETE (propietario): solo sus plantillas privadas. Las públicas solo las eliminan admins.';
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Templates insert" ON public.cost_sheet_templates FOR INSERT TO authenticated WITH CHECK ((public.is_admin() OR ((auth.uid() = created_by) AND (type = 'private'::text) AND (store_id IS NULL))));
+
+
+pg_restore: error: could not execute query: ERROR:  policy "Templates insert" for table "cost_sheet_templates" does not exist
+Command was: COMMENT ON POLICY "Templates insert" ON public.cost_sheet_templates IS 'INSERT: admins sin cambios; usuarios autenticados solo plantillas privadas propias sin tienda. Publicación pública restringida a admin/superadmin.';
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Templates update admin" ON public.cost_sheet_templates FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+
+pg_restore: error: could not execute query: ERROR:  policy "Templates update admin" for table "cost_sheet_templates" does not exist
+Command was: COMMENT ON POLICY "Templates update admin" ON public.cost_sheet_templates IS 'UPDATE (admin/superadmin): gestión completa incluida publicación/retirada (transición private↔public del MISMO registro) y ámbito de tienda.';
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Templates update owner private" ON public.cost_sheet_templates FOR UPDATE TO authenticated USING (((auth.uid() = created_by) AND (type = 'private'::text))) WITH CHECK (((auth.uid() = created_by) AND (type = 'private'::text) AND (store_id IS NULL)));
+
+
+pg_restore: error: could not execute query: ERROR:  policy "Templates update owner private" for table "cost_sheet_templates" does not exist
+Command was: COMMENT ON POLICY "Templates update owner private" ON public.cost_sheet_templates IS 'UPDATE (propietario): solo plantillas privadas propias. La fila nueva debe conservar created_by, type=private y store_id NULL → imposible transferir propiedad, publicar o convertir a sistema desde el cliente.';
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Transaction items insert" ON public.transaction_items FOR INSERT TO authenticated WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.transactions t
+  WHERE ((t.id = transaction_items.transaction_id) AND (t.seller_id = ( SELECT auth.uid() AS uid))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Transaction items select" ON public.transaction_items FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.transactions t
+  WHERE ((t.id = transaction_items.transaction_id) AND ((t.seller_id = ( SELECT auth.uid() AS uid)) OR public.has_store_access(t.store_id))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Users can manage their own pick3 plays" ON public.pick3_user_plays TO authenticated USING ((auth.uid() = user_id)) WITH CHECK ((auth.uid() = user_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Users can manage their own usage logs" ON public.user_usage TO authenticated USING ((auth.uid() = user_id)) WITH CHECK ((auth.uid() = user_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Users can read own preferences" ON public.user_preferences FOR SELECT TO authenticated USING ((user_id = auth.uid()));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Users can write own preferences" ON public.user_preferences TO authenticated USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Variantes públicas - lectura autenticada" ON public.product_variants FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.products
+  WHERE ((products.id = product_variants.product_id) AND (products.visible_en_tienda = true)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Variants delete - member access" ON public.product_variants FOR DELETE TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.products p
+  WHERE ((p.id = product_variants.product_id) AND public.has_store_access(p.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Variants insert - member access" ON public.product_variants FOR INSERT TO authenticated WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.products p
+  WHERE ((p.id = product_variants.product_id) AND public.has_store_access(p.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Variants store isolation" ON public.product_variants FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.products p
+  WHERE ((p.id = product_variants.product_id) AND ((p.store_id IS NULL) OR public.has_store_access(p.store_id))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Variants update - member access" ON public.product_variants FOR UPDATE TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.products p
+  WHERE ((p.id = product_variants.product_id) AND public.has_store_access(p.store_id))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.products p
+  WHERE ((p.id = product_variants.product_id) AND public.has_store_access(p.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY "Warehouse can insert stock movements" ON public.stock_movements FOR INSERT TO authenticated WITH CHECK ((public.has_any_role(ARRAY['admin'::public.user_role, 'warehouse'::public.user_role]) AND (store_id = public.current_user_store_id())));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY abc_delete ON public.abc_classifications FOR DELETE TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY abc_insert ON public.abc_classifications FOR INSERT TO authenticated WITH CHECK (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY abc_select ON public.abc_classifications FOR SELECT TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY audit_logs_insert_authenticated ON public.audit_logs FOR INSERT TO authenticated WITH CHECK ((user_id = auth.uid()));
+
+
+pg_restore: error: could not execute query: ERROR:  policy "audit_logs_insert_authenticated" for table "audit_logs" does not exist
+Command was: COMMENT ON POLICY audit_logs_insert_authenticated ON public.audit_logs IS 'Iteración 11.1 (C-5): Authenticated users can only INSERT audit logs where user_id = auth.uid(). service_role bypasses RLS for system-level logging.';
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY audit_logs_select_own_and_managed ON public.audit_logs FOR SELECT TO authenticated USING ((public.is_global_admin() OR ((store_id IS NOT NULL) AND public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text]))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY bs_delete ON public.bank_statements FOR DELETE TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY bs_insert ON public.bank_statements FOR INSERT TO authenticated WITH CHECK (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY bs_select ON public.bank_statements FOR SELECT TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY bs_update ON public.bank_statements FOR UPDATE TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY bsi_insert ON public.bank_statement_items FOR INSERT TO authenticated WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.bank_statements bs
+  WHERE ((bs.id = bank_statement_items.bank_statement_id) AND public.has_store_access(bs.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY bsi_select ON public.bank_statement_items FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.bank_statements bs
+  WHERE ((bs.id = bank_statement_items.bank_statement_id) AND public.has_store_access(bs.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY bsi_update ON public.bank_statement_items FOR UPDATE TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.bank_statements bs
+  WHERE ((bs.id = bank_statement_items.bank_statement_id) AND public.has_store_access(bs.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY bulk_ops_log_owner ON public.bulk_ops_log TO authenticated USING ((user_id = auth.uid()));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY bulk_ops_log_tenant_select ON public.bulk_ops_log FOR SELECT TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN (tenant_id = public.current_user_tenant_id())
+    ELSE public.is_admin()
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY bulk_tokens_owner_read ON public.bulk_confirmation_tokens FOR SELECT TO authenticated USING (((created_by = auth.uid()) OR (created_by IS NULL)));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY cash_closures_delete_rls ON public.cash_closures FOR DELETE TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = cash_closures.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY cash_closures_insert_rls ON public.cash_closures FOR INSERT TO authenticated WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = cash_closures.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY cash_closures_select_rls ON public.cash_closures FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = cash_closures.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY cash_closures_tenant_insert_with_check ON public.cash_closures FOR INSERT TO authenticated WITH CHECK ((store_id = ANY (public.current_user_store_ids())));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY cash_closures_update_rls ON public.cash_closures FOR UPDATE TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = cash_closures.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY cash_flow_documents_select_own_store ON public.cash_flow_documents FOR SELECT TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY cash_movements_insert ON public.cash_movements FOR INSERT TO authenticated WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = cash_movements.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY cash_movements_select ON public.cash_movements FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = cash_movements.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY cash_sessions_insert ON public.cash_sessions FOR INSERT TO authenticated WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = cash_sessions.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY cash_sessions_select ON public.cash_sessions FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = cash_sessions.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY cash_sessions_update ON public.cash_sessions FOR UPDATE TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = cash_sessions.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY catalog_governors_select ON public.catalog_governors FOR SELECT TO authenticated USING ((public.is_admin() OR (EXISTS ( SELECT 1
+   FROM public.profiles p
+  WHERE ((p.id = auth.uid()) AND (p.tenant_id = catalog_governors.tenant_id))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY catalog_store_links_select ON public.catalog_store_links FOR SELECT TO authenticated USING ((public.is_admin() OR public.is_catalog_governor(tenant_id, auth.uid()) OR (EXISTS ( SELECT 1
+   FROM public.profiles p
+  WHERE ((p.id = auth.uid()) AND (p.tenant_id = catalog_store_links.tenant_id))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY categories_store_access ON public.categories TO authenticated USING (((store_id IS NULL) OR public.has_store_access(store_id)));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY commission_payments_delete ON public.commission_payments FOR DELETE TO authenticated USING (public.is_admin());
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY commission_payments_insert ON public.commission_payments FOR INSERT TO authenticated WITH CHECK ((public.is_admin() OR (EXISTS ( SELECT 1
+   FROM (public.user_store_memberships m
+     JOIN public.profiles p ON ((p.id = m.user_id)))
+  WHERE ((m.user_id = auth.uid()) AND (m.store_id = commission_payments.store_id) AND (m.status = 'active'::public.membership_status) AND (p.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role])))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY commission_payments_select ON public.commission_payments FOR SELECT TO authenticated USING ((public.is_admin() OR (EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.store_id = commission_payments.store_id) AND (m.status = 'active'::public.membership_status))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "service_role" does not exist
+Command was: CREATE POLICY commission_payments_service_role_all ON public.commission_payments TO service_role USING (true) WITH CHECK (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY commission_payments_tenant_select ON public.commission_payments FOR SELECT TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = public.current_user_tenant_id()) AND (public.is_admin() OR (store_id = ANY (public.current_user_store_ids()))))
+    ELSE (public.is_admin() OR (store_id = ANY (public.current_user_store_ids())))
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY commission_payments_update ON public.commission_payments FOR UPDATE TO authenticated USING ((public.is_admin() OR (EXISTS ( SELECT 1
+   FROM (public.user_store_memberships m
+     JOIN public.profiles p ON ((p.id = m.user_id)))
+  WHERE ((m.user_id = auth.uid()) AND (m.store_id = commission_payments.store_id) AND (m.status = 'active'::public.membership_status) AND (p.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role])))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY commission_reception_links_delete_admin ON public.commission_reception_links FOR DELETE TO authenticated USING ((public.is_global_admin() OR (EXISTS ( SELECT 1
+   FROM public.receipts r
+  WHERE ((r.id = commission_reception_links.receipt_id) AND public.has_store_role(r.store_id, ARRAY['admin'::text, 'manager'::text]))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY commission_reception_links_insert_admin ON public.commission_reception_links FOR INSERT TO authenticated WITH CHECK ((public.is_global_admin() OR (EXISTS ( SELECT 1
+   FROM public.receipts r
+  WHERE ((r.id = commission_reception_links.receipt_id) AND public.has_store_role(r.store_id, ARRAY['admin'::text, 'manager'::text]))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY commission_reception_links_select_authenticated ON public.commission_reception_links FOR SELECT TO authenticated USING ((public.is_global_admin() OR (EXISTS ( SELECT 1
+   FROM public.receipts r
+  WHERE ((r.id = commission_reception_links.receipt_id) AND public.is_store_member(r.store_id))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY commission_rule_products_delete ON public.commission_rule_products FOR DELETE TO authenticated USING ((public.is_admin() OR (EXISTS ( SELECT 1
+   FROM ((public.commission_rules r
+     JOIN public.user_store_memberships m ON ((m.store_id = r.store_id)))
+     JOIN public.profiles p ON ((p.id = m.user_id)))
+  WHERE ((r.id = commission_rule_products.rule_id) AND (m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (p.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role])))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY commission_rule_products_insert ON public.commission_rule_products FOR INSERT TO authenticated WITH CHECK ((public.is_admin() OR (EXISTS ( SELECT 1
+   FROM ((public.commission_rules r
+     JOIN public.user_store_memberships m ON ((m.store_id = r.store_id)))
+     JOIN public.profiles p ON ((p.id = m.user_id)))
+  WHERE ((r.id = commission_rule_products.rule_id) AND (m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (p.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role])))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY commission_rule_products_select ON public.commission_rule_products FOR SELECT TO authenticated USING ((public.is_admin() OR (EXISTS ( SELECT 1
+   FROM (public.commission_rules r
+     JOIN public.user_store_memberships m ON ((m.store_id = r.store_id)))
+  WHERE ((r.id = commission_rule_products.rule_id) AND (m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "service_role" does not exist
+Command was: CREATE POLICY commission_rule_products_service_role_all ON public.commission_rule_products TO service_role USING (true) WITH CHECK (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY commission_rule_products_update ON public.commission_rule_products FOR UPDATE TO authenticated USING ((public.is_admin() OR (EXISTS ( SELECT 1
+   FROM ((public.commission_rules r
+     JOIN public.user_store_memberships m ON ((m.store_id = r.store_id)))
+     JOIN public.profiles p ON ((p.id = m.user_id)))
+  WHERE ((r.id = commission_rule_products.rule_id) AND (m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (p.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role])))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY commission_rule_versions_select ON public.commission_rule_versions FOR SELECT TO authenticated USING ((public.is_admin() OR (EXISTS ( SELECT 1
+   FROM (public.commission_rules r
+     JOIN public.user_store_memberships m ON ((m.store_id = r.store_id)))
+  WHERE ((r.id = commission_rule_versions.rule_id) AND (m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "service_role" does not exist
+Command was: CREATE POLICY commission_rule_versions_service_role_all ON public.commission_rule_versions TO service_role USING (true) WITH CHECK (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY commission_rules_delete ON public.commission_rules FOR DELETE TO authenticated USING (public.is_admin());
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY commission_rules_insert ON public.commission_rules FOR INSERT TO authenticated WITH CHECK ((public.is_admin() OR (EXISTS ( SELECT 1
+   FROM (public.user_store_memberships m
+     JOIN public.profiles p ON ((p.id = m.user_id)))
+  WHERE ((m.user_id = auth.uid()) AND (m.store_id = commission_rules.store_id) AND (m.status = 'active'::public.membership_status) AND (p.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role])))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY commission_rules_select ON public.commission_rules FOR SELECT TO authenticated USING ((public.is_admin() OR (EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.store_id = commission_rules.store_id) AND (m.status = 'active'::public.membership_status))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "service_role" does not exist
+Command was: CREATE POLICY commission_rules_service_role_all ON public.commission_rules TO service_role USING (true) WITH CHECK (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY commission_rules_tenant_select ON public.commission_rules FOR SELECT TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = public.current_user_tenant_id()) AND (public.is_admin() OR (store_id = ANY (public.current_user_store_ids()))))
+    ELSE (public.is_admin() OR (store_id = ANY (public.current_user_store_ids())))
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY commission_rules_update ON public.commission_rules FOR UPDATE TO authenticated USING ((public.is_admin() OR (EXISTS ( SELECT 1
+   FROM (public.user_store_memberships m
+     JOIN public.profiles p ON ((p.id = m.user_id)))
+  WHERE ((m.user_id = auth.uid()) AND (m.store_id = commission_rules.store_id) AND (m.status = 'active'::public.membership_status) AND (p.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role])))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY cost_sheets_owner_manage ON public.cost_sheets TO authenticated USING ((auth.uid() = created_by)) WITH CHECK ((auth.uid() = created_by));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY cost_sheets_selective_read ON public.cost_sheets FOR SELECT TO authenticated USING ((public.is_admin() OR (created_by = auth.uid()) OR (EXISTS ( SELECT 1
+   FROM (public.profiles p_me
+     JOIN public.profiles p_creator ON ((p_me.tenant_id = p_creator.tenant_id)))
+  WHERE ((p_me.id = auth.uid()) AND (p_creator.id = cost_sheets.created_by) AND (p_me.tenant_id IS NOT NULL))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "costpro_transaction_adjuster" does not exist
+Command was: CREATE POLICY cta_family_audit_logs_insert ON public.audit_logs FOR INSERT TO costpro_transaction_adjuster WITH CHECK (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "costpro_transaction_adjuster" does not exist
+Command was: CREATE POLICY cta_family_audit_logs_select ON public.audit_logs FOR SELECT TO costpro_transaction_adjuster USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "costpro_transaction_adjuster" does not exist
+Command was: CREATE POLICY cta_family_payment_transactions_select ON public.payment_transactions FOR SELECT TO costpro_transaction_adjuster USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "costpro_transaction_adjuster" does not exist
+Command was: CREATE POLICY cta_family_payment_transactions_update ON public.payment_transactions FOR UPDATE TO costpro_transaction_adjuster USING (true) WITH CHECK (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "costpro_transaction_adjuster" does not exist
+Command was: CREATE POLICY cta_family_profiles_select ON public.profiles FOR SELECT TO costpro_transaction_adjuster USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "costpro_transaction_adjuster" does not exist
+Command was: CREATE POLICY cta_family_tax_configurations_select ON public.tax_configurations FOR SELECT TO costpro_transaction_adjuster USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "costpro_transaction_adjuster" does not exist
+Command was: CREATE POLICY cta_family_transactions_select ON public.transactions FOR SELECT TO costpro_transaction_adjuster USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "costpro_transaction_adjuster" does not exist
+Command was: CREATE POLICY cta_family_transactions_update ON public.transactions FOR UPDATE TO costpro_transaction_adjuster USING (true) WITH CHECK (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY customers_delete_own_store ON public.customers FOR DELETE TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY customers_insert_own_store ON public.customers FOR INSERT TO authenticated WITH CHECK (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY customers_select_own_store ON public.customers FOR SELECT TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY customers_update_own_store ON public.customers FOR UPDATE TO authenticated USING (public.has_store_access(store_id)) WITH CHECK (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY devolution_items_insert ON public.devolution_items FOR INSERT TO authenticated WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.devolutions d
+  WHERE ((d.id = devolution_items.devolution_id) AND public.has_store_access(d.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY devolution_items_select ON public.devolution_items FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.devolutions d
+  WHERE ((d.id = devolution_items.devolution_id) AND public.has_store_access(d.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY devolutions_insert_own_store ON public.devolutions FOR INSERT TO authenticated WITH CHECK (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY devolutions_select_own_store ON public.devolutions FOR SELECT TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY devolutions_tenant_insert_with_check ON public.devolutions FOR INSERT TO authenticated WITH CHECK ((store_id = ANY (public.current_user_store_ids())));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY devolutions_update_own_store ON public.devolutions FOR UPDATE TO authenticated USING (public.has_store_access(store_id)) WITH CHECK (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY document_sequences_select_admin ON public.document_sequences FOR SELECT TO authenticated USING ((public.is_admin() OR public.has_store_access(store_id)));
+
+
+pg_restore: error: could not execute query: ERROR:  role "service_role" does not exist
+Command was: CREATE POLICY exchange_rates_insert ON public.exchange_rates FOR INSERT TO service_role WITH CHECK (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY exchange_rates_read ON public.exchange_rates FOR SELECT TO authenticated USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "service_role" does not exist
+Command was: CREATE POLICY exchange_rates_update ON public.exchange_rates FOR UPDATE TO service_role USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "costpro_snapshot_restorer" does not exist
+Command was: CREATE POLICY f01_snapshot_restorer_access ON public.transaction_recovery_ledger TO costpro_snapshot_restorer USING (true) WITH CHECK (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fin_categories_insert ON public.fin_categories FOR INSERT TO authenticated WITH CHECK (((store_id IS NOT NULL) AND public.has_store_role(store_id, ARRAY['admin'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fin_categories_select ON public.fin_categories FOR SELECT TO authenticated USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fin_categories_update ON public.fin_categories FOR UPDATE TO authenticated USING (((is_system AND public.is_admin()) OR ((NOT is_system) AND (store_id IS NOT NULL) AND public.has_store_role(store_id, ARRAY['admin'::text])))) WITH CHECK (((is_system AND public.is_admin()) OR ((NOT is_system) AND (store_id IS NOT NULL) AND public.has_store_role(store_id, ARRAY['admin'::text]))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fin_document_types_select ON public.fin_document_types FOR SELECT TO authenticated USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fin_document_types_update ON public.fin_document_types FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fin_entries_select ON public.fin_entries FOR SELECT TO authenticated USING ((public.is_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fin_metric_catalog_select ON public.fin_metric_catalog FOR SELECT TO authenticated USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fin_movements_select ON public.fin_movements FOR SELECT TO authenticated USING ((public.is_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fin_opening_insert ON public.fin_opening_balances FOR INSERT TO authenticated WITH CHECK (public.has_store_role(store_id, ARRAY['admin'::text]));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fin_opening_select ON public.fin_opening_balances FOR SELECT TO authenticated USING ((public.is_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fin_opening_update ON public.fin_opening_balances FOR UPDATE TO authenticated USING ((public.is_admin() OR public.has_store_role(store_id, ARRAY['admin'::text]))) WITH CHECK ((public.is_admin() OR public.has_store_role(store_id, ARRAY['admin'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fin_post_err_select ON public.fin_posting_errors FOR SELECT TO authenticated USING ((((store_id IS NULL) AND public.is_admin()) OR ((store_id IS NOT NULL) AND (public.is_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fin_post_err_update ON public.fin_posting_errors FOR UPDATE TO authenticated USING ((((store_id IS NULL) AND public.is_admin()) OR ((store_id IS NOT NULL) AND (public.is_admin() OR public.has_store_role(store_id, ARRAY['admin'::text]))))) WITH CHECK ((((store_id IS NULL) AND public.is_admin()) OR ((store_id IS NOT NULL) AND (public.is_admin() OR public.has_store_role(store_id, ARRAY['admin'::text])))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fin_posting_generations_select ON public.fin_posting_generations FOR SELECT TO authenticated USING ((public.is_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fin_reconciliation_config_select ON public.fin_reconciliation_config FOR SELECT TO authenticated USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fin_reconciliation_snapshots_select ON public.fin_reconciliation_snapshots FOR SELECT TO authenticated USING ((public.is_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fin_rules_insert ON public.fin_rule_versions FOR INSERT TO authenticated WITH CHECK ((((store_id IS NULL) AND public.is_admin()) OR ((store_id IS NOT NULL) AND public.has_store_role(store_id, ARRAY['admin'::text]))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fin_rules_select ON public.fin_rule_versions FOR SELECT TO authenticated USING (((store_id IS NULL) OR public.has_store_access(store_id)));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fin_rules_update ON public.fin_rule_versions FOR UPDATE TO authenticated USING ((((store_id IS NULL) AND public.is_admin()) OR ((store_id IS NOT NULL) AND public.has_store_role(store_id, ARRAY['admin'::text])))) WITH CHECK ((((store_id IS NULL) AND public.is_admin()) OR ((store_id IS NOT NULL) AND public.has_store_role(store_id, ARRAY['admin'::text]))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fiscal_closings_insert ON public.fiscal_closings FOR INSERT TO authenticated WITH CHECK (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fiscal_closings_select ON public.fiscal_closings FOR SELECT TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY fiscal_closings_update ON public.fiscal_closings FOR UPDATE TO authenticated USING (public.has_store_access(store_id)) WITH CHECK (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY inv_res_access ON public.inventory_reservations TO authenticated USING (public.has_store_access(store_id)) WITH CHECK (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY inventory_adjustments_delete_rls ON public.inventory_adjustments FOR DELETE TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = inventory_adjustments.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY inventory_adjustments_insert_rls ON public.inventory_adjustments FOR INSERT TO authenticated WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = inventory_adjustments.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY inventory_adjustments_select_rls ON public.inventory_adjustments FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = inventory_adjustments.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY inventory_adjustments_tenant_insert_with_check ON public.inventory_adjustments FOR INSERT TO authenticated WITH CHECK ((store_id = ANY (public.current_user_store_ids())));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY inventory_adjustments_update_rls ON public.inventory_adjustments FOR UPDATE TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = inventory_adjustments.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY inventory_deny_delete ON public.inventory FOR DELETE TO authenticated USING (false);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY inventory_deny_insert ON public.inventory FOR INSERT TO authenticated WITH CHECK (false);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY inventory_deny_update ON public.inventory FOR UPDATE TO authenticated USING (false);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY inventory_insert_auth ON public.inventory FOR INSERT TO authenticated WITH CHECK (((store_id IN ( SELECT profiles.active_store_id
+   FROM public.profiles
+  WHERE (profiles.id = auth.uid()))) OR (EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = 'admin'::public.user_role))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY inventory_movements_selective_read ON public.inventory_movements FOR SELECT TO authenticated USING ((public.is_admin() OR (user_id = auth.uid()) OR (EXISTS ( SELECT 1
+   FROM public.products p
+  WHERE ((p.id = inventory_movements.product_id) AND public.has_store_access(p.store_id))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY inventory_tenant_select ON public.inventory FOR SELECT TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = public.current_user_tenant_id()) AND (public.is_admin() OR (store_id = ANY (public.current_user_store_ids()))))
+    ELSE (public.is_admin() OR public.has_store_access(store_id))
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY issue_slip_items_store_isolation ON public.issue_slip_items TO authenticated USING ((slip_id IN ( SELECT issue_slips.id
+   FROM public.issue_slips
+  WHERE (issue_slips.store_id = ANY (public.current_user_store_ids()))))) WITH CHECK ((slip_id IN ( SELECT issue_slips.id
+   FROM public.issue_slips
+  WHERE (issue_slips.store_id = ANY (public.current_user_store_ids())))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY issue_slips_store_isolation ON public.issue_slips TO authenticated USING ((store_id = ANY (public.current_user_store_ids()))) WITH CHECK ((store_id = ANY (public.current_user_store_ids())));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY kardex_entries_tenant_insert_with_check ON public.kardex_entries FOR INSERT TO authenticated WITH CHECK ((store_id = ANY (public.current_user_store_ids())));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY kardex_insert_own_store ON public.kardex_entries FOR INSERT TO authenticated WITH CHECK (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY kardex_select_own_store ON public.kardex_entries FOR SELECT TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY learning_cards_delete ON public.learning_cards FOR DELETE TO authenticated USING (public.is_admin());
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY learning_cards_insert ON public.learning_cards FOR INSERT TO authenticated WITH CHECK (public.is_admin());
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY learning_cards_select_authenticated ON public.learning_cards FOR SELECT TO authenticated USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY learning_cards_update ON public.learning_cards FOR UPDATE TO authenticated USING (public.is_admin());
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY lots_delete ON public.product_lots FOR DELETE TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY lots_insert ON public.product_lots FOR INSERT TO authenticated WITH CHECK (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY lots_select ON public.product_lots FOR SELECT TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY lots_update ON public.product_lots FOR UPDATE TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY master_change_log_select ON public.master_change_log FOR SELECT TO authenticated USING (public.can_read_master_catalog(tenant_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY master_change_proposals_select ON public.master_change_proposals FOR SELECT TO authenticated USING (public.can_read_master_catalog(tenant_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY master_parties_select ON public.master_parties FOR SELECT TO authenticated USING (public.can_read_master_parties(tenant_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY master_products_select ON public.master_products FOR SELECT TO authenticated USING (public.can_read_master_catalog(tenant_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY material_request_items_store_isolation ON public.material_request_items TO authenticated USING ((request_id IN ( SELECT material_requests.id
+   FROM public.material_requests
+  WHERE (material_requests.store_id = ANY (public.current_user_store_ids()))))) WITH CHECK ((request_id IN ( SELECT material_requests.id
+   FROM public.material_requests
+  WHERE (material_requests.store_id = ANY (public.current_user_store_ids())))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY material_requests_store_isolation ON public.material_requests TO authenticated USING ((store_id = ANY (public.current_user_store_ids()))) WITH CHECK ((store_id = ANY (public.current_user_store_ids())));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY memberships_delete_admin ON public.user_store_memberships FOR DELETE TO authenticated USING ((public.is_global_admin() OR public.has_store_role(store_id, ARRAY['admin'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY memberships_insert_admin_manager ON public.user_store_memberships FOR INSERT TO authenticated WITH CHECK ((public.is_global_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY memberships_select_own_and_managed ON public.user_store_memberships FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR public.is_global_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY memberships_update_admin ON public.user_store_memberships FOR UPDATE TO authenticated USING ((public.is_global_admin() OR public.has_store_role(store_id, ARRAY['admin'::text]))) WITH CHECK ((public.is_global_admin() OR public.has_store_role(store_id, ARRAY['admin'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY ofertas_select_rls ON public.ofertas FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = ofertas.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY orphaned_users_log_insert_admin ON public.orphaned_users_log FOR INSERT TO authenticated WITH CHECK (public.is_admin());
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY orphaned_users_log_select_admin ON public.orphaned_users_log FOR SELECT TO authenticated USING (public.is_admin());
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY orphaned_users_log_update_admin ON public.orphaned_users_log FOR UPDATE TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY party_change_log_select ON public.party_change_log FOR SELECT TO authenticated USING (public.can_read_master_parties(tenant_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY party_store_links_select ON public.party_store_links FOR SELECT TO authenticated USING ((public.is_admin() OR public.is_catalog_governor(tenant_id, auth.uid()) OR (EXISTS ( SELECT 1
+   FROM public.profiles p
+  WHERE ((p.id = auth.uid()) AND (p.tenant_id = party_store_links.tenant_id))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY payment_transactions_delete_own_store ON public.payment_transactions FOR DELETE TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY payment_transactions_insert_own_store ON public.payment_transactions FOR INSERT TO authenticated WITH CHECK (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY payment_transactions_select_own_store ON public.payment_transactions FOR SELECT TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY payment_transactions_tenant_insert_with_check ON public.payment_transactions FOR INSERT TO authenticated WITH CHECK ((store_id = ANY (public.current_user_store_ids())));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY payment_transactions_update_own_store ON public.payment_transactions FOR UPDATE TO authenticated USING (public.has_store_access(store_id)) WITH CHECK (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY payroll_item_concepts_admin_privacy ON public.payroll_item_concepts FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM (public.payroll_items i
+     JOIN public.payrolls p ON ((p.id = i.payroll_id)))
+  WHERE ((i.id = payroll_item_concepts.item_id) AND public.can_read_payroll_store(p.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY payroll_item_concepts_admin_privacy_write ON public.payroll_item_concepts TO authenticated USING ((EXISTS ( SELECT 1
+   FROM (public.payroll_items i
+     JOIN public.payrolls p ON ((p.id = i.payroll_id)))
+  WHERE ((i.id = payroll_item_concepts.item_id) AND public.can_read_payroll_store(p.store_id))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM (public.payroll_items i
+     JOIN public.payrolls p ON ((p.id = i.payroll_id)))
+  WHERE ((i.id = payroll_item_concepts.item_id) AND public.can_read_payroll_store(p.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY payroll_items_admin_privacy ON public.payroll_items FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.payrolls p
+  WHERE ((p.id = payroll_items.payroll_id) AND public.can_read_payroll_store(p.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY payroll_items_admin_privacy_write ON public.payroll_items TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.payrolls p
+  WHERE ((p.id = payroll_items.payroll_id) AND public.can_read_payroll_store(p.store_id))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.payrolls p
+  WHERE ((p.id = payroll_items.payroll_id) AND public.can_read_payroll_store(p.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY payrolls_admin_privacy ON public.payrolls FOR SELECT TO authenticated USING (public.can_read_payroll_store(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY payrolls_admin_privacy_write ON public.payrolls TO authenticated USING (public.can_read_payroll_store(store_id)) WITH CHECK (public.can_read_payroll_store(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY pcs_insert_auth ON public.product_cost_sheets FOR INSERT TO authenticated WITH CHECK (((store_id IN ( SELECT profiles.active_store_id
+   FROM public.profiles
+  WHERE (profiles.id = auth.uid()))) OR (EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = 'admin'::public.user_role))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY physical_count_items_via_count ON public.physical_count_items TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.physical_counts pc
+  WHERE ((pc.id = physical_count_items.count_id) AND public.has_store_access(pc.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY physical_counts_store_isolation ON public.physical_counts TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY physical_inventories_insert ON public.physical_inventories FOR INSERT TO authenticated WITH CHECK ((public.is_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY physical_inventories_select ON public.physical_inventories FOR SELECT TO authenticated USING ((public.is_admin() OR public.has_store_access(store_id)));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY physical_inventories_update ON public.physical_inventories FOR UPDATE TO authenticated USING (((status = ANY (ARRAY['draft'::text, 'prepared'::text, 'in_progress'::text])) AND (public.is_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])))) WITH CHECK (((status = ANY (ARRAY['draft'::text, 'prepared'::text, 'in_progress'::text])) AND (public.is_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text]))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY physical_inventory_adjustments_select ON public.physical_inventory_adjustments FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.physical_inventories pi
+  WHERE ((pi.id = physical_inventory_adjustments.pi_id) AND (public.is_admin() OR public.has_store_access(pi.store_id))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY physical_inventory_count_log_select ON public.physical_inventory_count_log FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.physical_inventories pi
+  WHERE ((pi.id = physical_inventory_count_log.pi_id) AND (public.is_admin() OR public.has_store_access(pi.store_id))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY physical_inventory_items_insert ON public.physical_inventory_items FOR INSERT TO authenticated WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.physical_inventories pi
+  WHERE ((pi.id = physical_inventory_items.pi_id) AND (pi.status = ANY (ARRAY['draft'::text, 'prepared'::text, 'in_progress'::text])) AND (public.is_admin() OR public.has_store_role(pi.store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text]))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY physical_inventory_items_select ON public.physical_inventory_items FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.physical_inventories pi
+  WHERE ((pi.id = physical_inventory_items.pi_id) AND ((pi.blind_mode = false) OR public.is_admin() OR public.has_store_role(pi.store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])) AND (public.is_admin() OR public.has_store_access(pi.store_id))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY physical_inventory_items_update ON public.physical_inventory_items FOR UPDATE TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.physical_inventories pi
+  WHERE ((pi.id = physical_inventory_items.pi_id) AND (pi.status = ANY (ARRAY['draft'::text, 'prepared'::text, 'in_progress'::text])) AND (public.is_admin() OR public.has_store_role(pi.store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.physical_inventories pi
+  WHERE ((pi.id = physical_inventory_items.pi_id) AND (pi.status = ANY (ARRAY['draft'::text, 'prepared'::text, 'in_progress'::text])) AND (public.is_admin() OR public.has_store_role(pi.store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text]))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY physical_inventory_sheets_select ON public.physical_inventory_sheets FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.physical_inventories pi
+  WHERE ((pi.id = physical_inventory_sheets.pi_id) AND (public.is_admin() OR public.has_store_access(pi.store_id))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY pick3_history_admin_manage ON public.pick3_history TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY pick3_history_select_authenticated ON public.pick3_history FOR SELECT TO authenticated USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY po_ins ON public.purchase_orders FOR INSERT TO authenticated WITH CHECK (((store_id IN ( SELECT user_store_memberships.store_id
+   FROM public.user_store_memberships
+  WHERE (user_store_memberships.user_id = auth.uid()))) OR (EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = 'admin'::public.user_role))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY po_insert_authenticated ON public.purchase_orders FOR INSERT TO authenticated WITH CHECK (((store_id IN ( SELECT user_store_memberships.store_id
+   FROM public.user_store_memberships
+  WHERE ((user_store_memberships.user_id = auth.uid()) AND (user_store_memberships.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role, 'encargado'::public.user_role]))))) OR (EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = 'admin'::public.user_role))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY po_items_insert_authenticated ON public.purchase_order_items FOR INSERT TO authenticated WITH CHECK ((po_id IN ( SELECT purchase_orders.id
+   FROM public.purchase_orders
+  WHERE ((purchase_orders.store_id IN ( SELECT user_store_memberships.store_id
+           FROM public.user_store_memberships
+          WHERE ((user_store_memberships.user_id = auth.uid()) AND (user_store_memberships.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role, 'encargado'::public.user_role]))))) OR (EXISTS ( SELECT 1
+           FROM public.profiles
+          WHERE ((profiles.id = auth.uid()) AND (profiles.role = 'admin'::public.user_role))))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY po_items_select_authenticated ON public.purchase_order_items FOR SELECT TO authenticated USING ((po_id IN ( SELECT purchase_orders.id
+   FROM public.purchase_orders
+  WHERE ((purchase_orders.store_id IN ( SELECT user_store_memberships.store_id
+           FROM public.user_store_memberships
+          WHERE (user_store_memberships.user_id = auth.uid()))) OR (EXISTS ( SELECT 1
+           FROM public.profiles
+          WHERE ((profiles.id = auth.uid()) AND (profiles.role = 'admin'::public.user_role))))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY po_sel ON public.purchase_orders FOR SELECT TO authenticated USING (((store_id IN ( SELECT user_store_memberships.store_id
+   FROM public.user_store_memberships
+  WHERE (user_store_memberships.user_id = auth.uid()))) OR (EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = 'admin'::public.user_role))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY po_select_authenticated ON public.purchase_orders FOR SELECT TO authenticated USING (((store_id IN ( SELECT user_store_memberships.store_id
+   FROM public.user_store_memberships
+  WHERE (user_store_memberships.user_id = auth.uid()))) OR (EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = 'admin'::public.user_role))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY po_upd ON public.purchase_orders FOR UPDATE TO authenticated USING (((store_id IN ( SELECT user_store_memberships.store_id
+   FROM public.user_store_memberships
+  WHERE (user_store_memberships.user_id = auth.uid()))) OR (EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = 'admin'::public.user_role))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY po_update_authenticated ON public.purchase_orders FOR UPDATE TO authenticated USING (((store_id IN ( SELECT user_store_memberships.store_id
+   FROM public.user_store_memberships
+  WHERE ((user_store_memberships.user_id = auth.uid()) AND (user_store_memberships.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role, 'encargado'::public.user_role]))))) OR (EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = 'admin'::public.user_role))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY poi_ins ON public.purchase_order_items FOR INSERT TO authenticated WITH CHECK ((po_id IN ( SELECT purchase_orders.id
+   FROM public.purchase_orders
+  WHERE ((purchase_orders.store_id IN ( SELECT user_store_memberships.store_id
+           FROM public.user_store_memberships
+          WHERE (user_store_memberships.user_id = auth.uid()))) OR (EXISTS ( SELECT 1
+           FROM public.profiles
+          WHERE ((profiles.id = auth.uid()) AND (profiles.role = 'admin'::public.user_role))))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY poi_sel ON public.purchase_order_items FOR SELECT TO authenticated USING ((po_id IN ( SELECT purchase_orders.id
+   FROM public.purchase_orders
+  WHERE ((purchase_orders.store_id IN ( SELECT user_store_memberships.store_id
+           FROM public.user_store_memberships
+          WHERE (user_store_memberships.user_id = auth.uid()))) OR (EXISTS ( SELECT 1
+           FROM public.profiles
+          WHERE ((profiles.id = auth.uid()) AND (profiles.role = 'admin'::public.user_role))))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY pr2_backup_receipt_items_admin_read ON public.pr2_backup_receipt_items_20260810 FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = 'admin'::public.user_role)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY pr2_backup_receipts_admin_read ON public.pr2_backup_receipts_20260810 FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = 'admin'::public.user_role)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY price_change_history_tenant_insert_with_check ON public.price_change_history FOR INSERT TO authenticated WITH CHECK (((tenant_id = public.current_user_tenant_id()) AND (store_id = ANY (public.current_user_store_ids()))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY price_change_history_tenant_select ON public.price_change_history FOR SELECT TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = public.current_user_tenant_id()) AND (public.is_admin() OR (store_id = ANY (public.current_user_store_ids()))))
+    ELSE (public.is_admin() OR (store_id = ANY (public.current_user_store_ids())))
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY price_commit_log_insert_admin ON public.price_commit_log FOR INSERT TO authenticated WITH CHECK ((public.is_global_admin() OR public.has_store_role(NULL::uuid, ARRAY['admin'::text, 'manager'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY price_commit_log_select_authenticated ON public.price_commit_log FOR SELECT TO authenticated USING ((public.is_global_admin() OR public.is_store_member(store_id)));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY price_commit_log_update_admin ON public.price_commit_log FOR UPDATE TO authenticated USING (public.is_global_admin());
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY product_cost_sheets_delete_admin ON public.product_cost_sheets FOR DELETE TO authenticated USING (public.is_global_admin());
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY product_cost_sheets_insert_roles ON public.product_cost_sheets FOR INSERT TO authenticated WITH CHECK ((public.is_global_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text, 'costo'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY product_cost_sheets_select_authenticated ON public.product_cost_sheets FOR SELECT TO authenticated USING ((public.is_global_admin() OR public.is_store_member(store_id)));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY product_cost_sheets_select_rls ON public.product_cost_sheets FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = product_cost_sheets.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY product_cost_sheets_update_roles ON public.product_cost_sheets FOR UPDATE TO authenticated USING ((public.is_global_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text, 'costo'::text]))) WITH CHECK ((public.is_global_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text, 'costo'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY production_orders_tenant_select ON public.production_orders FOR SELECT TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = public.current_user_tenant_id()) AND (public.is_admin() OR (store_id = ANY (public.current_user_store_ids()))))
+    ELSE (public.is_admin() OR (store_id = ANY (public.current_user_store_ids())))
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY products_delete_rls ON public.products FOR DELETE TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = products.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY products_select_rls ON public.products FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = products.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY products_tenant_delete ON public.products FOR DELETE TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = public.current_user_tenant_id()) AND public.is_admin())
+    ELSE public.is_admin()
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY products_tenant_insert ON public.products FOR INSERT TO authenticated WITH CHECK (((tenant_id = public.current_user_tenant_id()) AND (store_id = ANY (public.current_user_store_ids()))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY products_tenant_select ON public.products FOR SELECT TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = public.current_user_tenant_id()) AND (public.is_admin() OR (store_id = ANY (public.current_user_store_ids()))))
+    ELSE (public.is_admin() OR public.has_store_access(store_id))
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY products_tenant_update ON public.products FOR UPDATE TO authenticated USING (((tenant_id = public.current_user_tenant_id()) AND (public.is_admin() OR (store_id = ANY (public.current_user_store_ids()))))) WITH CHECK (((tenant_id = public.current_user_tenant_id()) AND (store_id = ANY (public.current_user_store_ids()))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY profiles_delete_admin ON public.profiles FOR DELETE TO authenticated USING (public.is_admin());
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY profiles_insert_admin ON public.profiles FOR INSERT TO authenticated WITH CHECK (public.is_admin());
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY profiles_tenant_select ON public.profiles FOR SELECT TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((id = auth.uid()) OR public.is_admin_with_access(active_store_id) OR (public.is_admin() AND (tenant_id = public.current_user_tenant_id())))
+    ELSE ((id = auth.uid()) OR public.is_admin() OR (created_by = auth.uid()) OR public.is_managed_user(id))
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY profiles_tenant_update ON public.profiles FOR UPDATE TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((id = auth.uid()) OR (public.is_admin() AND (tenant_id = public.current_user_tenant_id())))
+    ELSE ((id = auth.uid()) OR public.is_admin())
+END) WITH CHECK (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((id = auth.uid()) OR (public.is_admin() AND (tenant_id = public.current_user_tenant_id())))
+    ELSE ((id = auth.uid()) OR public.is_admin())
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY purchase_order_items_delete_deny ON public.purchase_order_items FOR DELETE TO authenticated USING (false);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY purchase_order_items_update_deny ON public.purchase_order_items FOR UPDATE TO authenticated USING (false) WITH CHECK (false);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY purchase_orders_select_rls ON public.purchase_orders FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = purchase_orders.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY quotation_items_insert ON public.quotation_items FOR INSERT TO authenticated WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.quotations q
+  WHERE ((q.id = quotation_items.quotation_id) AND public.has_store_access(q.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY quotation_items_select ON public.quotation_items FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.quotations q
+  WHERE ((q.id = quotation_items.quotation_id) AND public.has_store_access(q.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY quotations_delete_own_store ON public.quotations FOR DELETE TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY quotations_insert_own_store ON public.quotations FOR INSERT TO authenticated WITH CHECK (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY quotations_select_own_store ON public.quotations FOR SELECT TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY quotations_update_own_store ON public.quotations FOR UPDATE TO authenticated USING (public.has_store_access(store_id)) WITH CHECK (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY receipt_items_delete_denied ON public.receipt_items FOR DELETE TO authenticated USING (false);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY receipt_items_insert_isolated ON public.receipt_items FOR INSERT TO authenticated WITH CHECK ((public.is_superadmin() OR (EXISTS ( SELECT 1
+   FROM (public.receipts r
+     JOIN public.user_store_memberships m ON ((m.store_id = r.store_id)))
+  WHERE ((r.id = receipt_items.receipt_id) AND (m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.role = 'encargado'::public.user_role))))));
+
+
+pg_restore: error: could not execute query: ERROR:  policy "receipt_items_insert_isolated" for table "receipt_items" does not exist
+Command was: COMMENT ON POLICY receipt_items_insert_isolated ON public.receipt_items IS 'CP-BRA-R06: INSERT de líneas = mismo permiso de creación (encargado|superadmin).';
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY receipt_items_select_isolated ON public.receipt_items FOR SELECT TO authenticated USING ((public.is_admin() OR (EXISTS ( SELECT 1
+   FROM public.receipts r
+  WHERE ((r.id = receipt_items.receipt_id) AND (public.is_admin() OR public.has_store_access(r.store_id)))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY receipt_items_update_denied ON public.receipt_items FOR UPDATE TO authenticated USING (false) WITH CHECK (false);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY receipt_tasa_audit_insert_admin ON public.receipt_tasa_audit FOR INSERT TO authenticated WITH CHECK ((public.is_global_admin() OR public.has_store_role(NULL::uuid, ARRAY['admin'::text, 'manager'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY receipt_tasa_audit_select_authenticated ON public.receipt_tasa_audit FOR SELECT TO authenticated USING ((public.is_global_admin() OR (EXISTS ( SELECT 1
+   FROM (public.receipt_items ri
+     JOIN public.receipts r ON ((ri.receipt_id = r.id)))
+  WHERE ((ri.id = receipt_tasa_audit.receipt_item_id) AND public.is_store_member(r.store_id))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY receipts_delete_rls ON public.receipts FOR DELETE TO authenticated USING (((public.is_superadmin() OR (user_id = auth.uid())) AND (status = 'pending'::text)));
+
+
+pg_restore: error: could not execute query: ERROR:  policy "receipts_delete_rls" for table "receipts" does not exist
+Command was: COMMENT ON POLICY receipts_delete_rls ON public.receipts IS 'CP-BRA-R06: borrado directo = creador o superadmin, solo borradores pendientes.';
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY receipts_insert_rls ON public.receipts FOR INSERT TO authenticated WITH CHECK ((public.is_superadmin() OR (EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.store_id = receipts.store_id) AND (m.status = 'active'::public.membership_status) AND (m.role = 'encargado'::public.user_role))))));
+
+
+pg_restore: error: could not execute query: ERROR:  policy "receipts_insert_rls" for table "receipts" does not exist
+Command was: COMMENT ON POLICY receipts_insert_rls ON public.receipts IS 'CP-BRA-R06: creación por INSERT directo = encargado con membresía activa o superadmin.';
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY receipts_select_rls ON public.receipts FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = receipts.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY receipts_tenant_select ON public.receipts FOR SELECT TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = public.current_user_tenant_id()) AND (public.is_admin() OR (store_id = ANY (public.current_user_store_ids()))))
+    ELSE (public.is_admin() OR public.has_store_access(store_id))
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY receipts_update_rls ON public.receipts FOR UPDATE TO authenticated USING ((public.is_superadmin() OR (user_id = auth.uid()))) WITH CHECK ((public.is_superadmin() OR (user_id = auth.uid())));
+
+
+pg_restore: error: could not execute query: ERROR:  policy "receipts_update_rls" for table "receipts" does not exist
+Command was: COMMENT ON POLICY receipts_update_rls ON public.receipts IS 'CP-BRA-R06: mutación directa = creador original o superadmin; confirmación/anulación solo vía RPC con gate.';
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY received_services_insert_auth ON public.received_services FOR INSERT TO authenticated WITH CHECK (((store_id IN ( SELECT profiles.active_store_id
+   FROM public.profiles
+  WHERE (profiles.id = auth.uid()))) OR (EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = 'admin'::public.user_role))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY received_services_select_authenticated ON public.received_services FOR SELECT TO authenticated USING ((public.has_store_access(store_id) OR (EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = 'admin'::public.user_role))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY registry_read_authenticated ON public.backup_table_registry FOR SELECT TO authenticated USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY registry_write_admin_only ON public.backup_table_registry TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = 'admin'::public.user_role))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = 'admin'::public.user_role)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY restore_sessions_store_access ON public.restore_sessions TO authenticated USING (public.has_store_access(store_id)) WITH CHECK (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY sal_delete_deny ON public.service_audit_log FOR DELETE TO authenticated USING (false);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY sal_select_authenticated ON public.service_audit_log FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.received_services rs
+  WHERE ((rs.id = service_audit_log.service_id) AND public.has_store_access(rs.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY sal_update_deny ON public.service_audit_log FOR UPDATE TO authenticated USING (false) WITH CHECK (false);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY sale_items_selective_read ON public.sale_items FOR SELECT TO authenticated USING ((public.is_admin() OR (EXISTS ( SELECT 1
+   FROM public.sales s
+  WHERE ((s.id = sale_items.sale_id) AND ((s.cashier_id = auth.uid()) OR public.is_admin())))) OR (EXISTS ( SELECT 1
+   FROM public.products p
+  WHERE ((p.id = sale_items.product_id) AND public.has_store_access(p.store_id))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY sales_selective_read ON public.sales FOR SELECT TO authenticated USING ((public.is_admin() OR (cashier_id = auth.uid()) OR (EXISTS ( SELECT 1
+   FROM (public.sale_items si
+     JOIN public.products p ON ((si.product_id = p.id)))
+  WHERE ((si.sale_id = sales.id) AND public.has_store_access(p.store_id))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY sales_transactions_delete ON public.sales_transactions FOR DELETE TO authenticated USING (public.is_admin());
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY sales_transactions_insert ON public.sales_transactions FOR INSERT TO authenticated WITH CHECK ((public.is_admin() OR (EXISTS ( SELECT 1
+   FROM (public.user_store_memberships m
+     JOIN public.profiles p ON ((p.id = m.user_id)))
+  WHERE ((m.user_id = auth.uid()) AND (m.store_id = sales_transactions.store_id) AND (m.status = 'active'::public.membership_status) AND (p.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role])))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY sales_transactions_select ON public.sales_transactions FOR SELECT TO authenticated USING ((public.is_admin() OR (EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.store_id = sales_transactions.store_id) AND (m.status = 'active'::public.membership_status))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "service_role" does not exist
+Command was: CREATE POLICY sales_transactions_service_role_all ON public.sales_transactions TO service_role USING (true) WITH CHECK (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY sales_transactions_tenant_select ON public.sales_transactions FOR SELECT TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = public.current_user_tenant_id()) AND (public.is_admin() OR (store_id = ANY (public.current_user_store_ids()))))
+    ELSE (public.is_admin() OR (store_id = ANY (public.current_user_store_ids())))
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY sales_transactions_update ON public.sales_transactions FOR UPDATE TO authenticated USING ((public.is_admin() OR (EXISTS ( SELECT 1
+   FROM (public.user_store_memberships m
+     JOIN public.profiles p ON ((p.id = m.user_id)))
+  WHERE ((m.user_id = auth.uid()) AND (m.store_id = sales_transactions.store_id) AND (m.status = 'active'::public.membership_status) AND (p.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role])))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY scd_delete_deny ON public.service_cost_distributions FOR DELETE TO authenticated USING (false);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY scd_insert_authenticated ON public.service_cost_distributions FOR INSERT TO authenticated WITH CHECK (((EXISTS ( SELECT 1
+   FROM public.received_services rs
+  WHERE ((rs.id = service_cost_distributions.service_id) AND public.has_store_access(rs.store_id)))) AND (EXISTS ( SELECT 1
+   FROM (public.receipt_items ri
+     JOIN public.receipts r ON ((r.id = ri.receipt_id)))
+  WHERE ((ri.id = service_cost_distributions.receipt_item_id) AND public.has_store_access(r.store_id))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY scd_select_authenticated ON public.service_cost_distributions FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.received_services rs
+  WHERE ((rs.id = service_cost_distributions.service_id) AND public.has_store_access(rs.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY scd_update_deny ON public.service_cost_distributions FOR UPDATE TO authenticated USING (false) WITH CHECK (false);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY service_types_read ON public.service_types FOR SELECT TO authenticated USING (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "service_role" does not exist
+Command was: CREATE POLICY service_types_write ON public.service_types TO service_role USING (true) WITH CHECK (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY spol_read ON public.service_production_order_links FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.received_services rs
+  WHERE ((rs.id = service_production_order_links.service_id) AND public.has_store_access(rs.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "service_role" does not exist
+Command was: CREATE POLICY spol_write ON public.service_production_order_links TO service_role USING (true) WITH CHECK (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY srl_delete_deny ON public.service_reception_links FOR DELETE TO authenticated USING (false);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY srl_insert_authenticated ON public.service_reception_links FOR INSERT TO authenticated WITH CHECK (((EXISTS ( SELECT 1
+   FROM public.received_services rs
+  WHERE ((rs.id = service_reception_links.service_id) AND public.has_store_access(rs.store_id)))) AND (EXISTS ( SELECT 1
+   FROM public.receipts r
+  WHERE ((r.id = service_reception_links.receipt_id) AND public.has_store_access(r.store_id))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY srl_select_authenticated ON public.service_reception_links FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.received_services rs
+  WHERE ((rs.id = service_reception_links.service_id) AND public.has_store_access(rs.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY srl_update_deny ON public.service_reception_links FOR UPDATE TO authenticated USING (false) WITH CHECK (false);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY stock_movements_delete_rls ON public.stock_movements FOR DELETE TO authenticated USING (false);
+
+
+pg_restore: error: could not execute query: ERROR:  policy "stock_movements_delete_rls" for table "stock_movements" does not exist
+Command was: COMMENT ON POLICY stock_movements_delete_rls ON public.stock_movements IS 'Iteración 11.1 (H-13): stock_movements is immutable — DELETE denied to authenticated.';
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY stock_movements_insert_rls ON public.stock_movements FOR INSERT TO authenticated WITH CHECK (false);
+
+
+pg_restore: error: could not execute query: ERROR:  policy "stock_movements_insert_rls" for table "stock_movements" does not exist
+Command was: COMMENT ON POLICY stock_movements_insert_rls ON public.stock_movements IS 'Iteración 11.1 (H-13): Authenticated users cannot INSERT directly — must use register_stock_movement RPC. service_role bypasses RLS.';
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY stock_movements_tenant_delete ON public.stock_movements FOR DELETE TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = public.current_user_tenant_id()) AND public.is_admin())
+    ELSE false
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY stock_movements_tenant_select ON public.stock_movements FOR SELECT TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = public.current_user_tenant_id()) AND (public.is_admin() OR (store_id = ANY (public.current_user_store_ids()))))
+    ELSE (public.is_admin() OR public.has_store_access(store_id))
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY stock_movements_update_rls ON public.stock_movements FOR UPDATE TO authenticated USING (false);
+
+
+pg_restore: error: could not execute query: ERROR:  policy "stock_movements_update_rls" for table "stock_movements" does not exist
+Command was: COMMENT ON POLICY stock_movements_update_rls ON public.stock_movements IS 'Iteración 11.1 (H-13): stock_movements is immutable — UPDATE denied to authenticated.';
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY store_cost_templates_delete_admin ON public.store_cost_templates FOR DELETE TO authenticated USING ((public.is_global_admin() OR public.has_store_role(store_id, ARRAY['admin'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY store_cost_templates_insert_roles ON public.store_cost_templates FOR INSERT TO authenticated WITH CHECK ((public.is_global_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY store_cost_templates_select_authenticated ON public.store_cost_templates FOR SELECT TO authenticated USING ((public.is_global_admin() OR public.is_store_member(store_id)));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY store_cost_templates_select_rls ON public.store_cost_templates FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = store_cost_templates.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY store_cost_templates_update_roles ON public.store_cost_templates FOR UPDATE TO authenticated USING ((public.is_global_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text]))) WITH CHECK ((public.is_global_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY store_rates_delete ON public.store_exchange_rates FOR DELETE TO authenticated USING ((public.is_admin() OR public.has_store_role_as(auth.uid(), store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY store_rates_insert ON public.store_exchange_rates FOR INSERT TO authenticated WITH CHECK ((public.is_admin() OR public.has_store_role_as(auth.uid(), store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY store_rates_update ON public.store_exchange_rates FOR UPDATE TO authenticated USING (true) WITH CHECK ((public.is_admin() OR public.has_store_role_as(auth.uid(), store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY store_rates_view ON public.store_exchange_rates FOR SELECT TO authenticated USING ((public.is_admin() OR public.has_store_access(store_id)));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY store_reset_snapshots_admin_all ON public.store_reset_snapshots TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = 'admin'::public.user_role)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY stores_delete_admin_only ON public.stores FOR DELETE TO authenticated USING ((public.is_global_admin() OR public.has_store_role(id, ARRAY['admin'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY stores_insert_admin_manager ON public.stores FOR INSERT TO authenticated WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role]))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY stores_select_authenticated ON public.stores FOR SELECT TO authenticated USING ((public.is_global_admin() OR public.is_store_member(id)));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY stores_tenant_delete ON public.stores FOR DELETE TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN (public.is_superadmin() OR ((tenant_id = public.current_user_tenant_id()) AND public.is_admin()))
+    ELSE public.is_admin()
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY stores_tenant_select ON public.stores FOR SELECT TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN (public.is_superadmin() OR (tenant_id = public.current_user_tenant_id()))
+    ELSE (public.is_superadmin() OR (public.is_admin() AND (NOT (tenant_id IS DISTINCT FROM public.current_user_tenant_id()))) OR (id = ANY (public.current_user_store_ids())))
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY stores_tenant_update ON public.stores FOR UPDATE TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN (public.is_superadmin() OR ((tenant_id = public.current_user_tenant_id()) AND public.is_admin()))
+    ELSE (public.is_admin() OR public.has_store_access(id))
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY stores_update_member_roles ON public.stores FOR UPDATE TO authenticated USING ((public.is_global_admin() OR public.has_store_role(id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text]))) WITH CHECK ((public.is_global_admin() OR public.has_store_role(id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY suppliers_insert_authenticated ON public.suppliers FOR INSERT TO authenticated WITH CHECK (((store_id IN ( SELECT m.store_id
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role, 'encargado'::public.user_role]))))) OR public.is_admin()));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY suppliers_select_authenticated ON public.suppliers FOR SELECT TO authenticated USING ((public.has_store_access(store_id) OR public.is_admin()));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY suppliers_update_authenticated ON public.suppliers FOR UPDATE TO authenticated USING (((store_id IN ( SELECT m.store_id
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role, 'encargado'::public.user_role]))))) OR public.is_admin())) WITH CHECK (((store_id IN ( SELECT m.store_id
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role, 'encargado'::public.user_role]))))) OR public.is_admin()));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY system_config_admin_manage ON public.system_config TO authenticated USING (public.is_admin()) WITH CHECK (public.is_admin());
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY system_config_read_authenticated ON public.system_config FOR SELECT TO authenticated USING ((public.is_admin() OR public.has_role('manager'::public.user_role)));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY tax_configurations_delete ON public.tax_configurations FOR DELETE TO authenticated USING ((((store_id IS NULL) AND public.is_admin()) OR ((store_id IS NOT NULL) AND (public.is_admin() OR public.has_store_role_as(auth.uid(), store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY tax_configurations_insert ON public.tax_configurations FOR INSERT TO authenticated WITH CHECK ((((store_id IS NULL) AND public.is_admin()) OR ((store_id IS NOT NULL) AND (public.is_admin() OR public.has_store_role_as(auth.uid(), store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY tax_configurations_select ON public.tax_configurations FOR SELECT TO authenticated USING (((store_id IS NULL) OR public.has_store_access(store_id)));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY tax_configurations_update ON public.tax_configurations FOR UPDATE TO authenticated USING ((((store_id IS NULL) AND public.is_admin()) OR ((store_id IS NOT NULL) AND (public.is_admin() OR public.has_store_role_as(auth.uid(), store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text]))))) WITH CHECK ((((store_id IS NULL) AND public.is_admin()) OR ((store_id IS NOT NULL) AND (public.is_admin() OR public.has_store_role_as(auth.uid(), store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY tenants_delete_admin_only ON public.tenants FOR DELETE TO authenticated USING (public.is_superadmin());
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY tenants_insert_admin_only ON public.tenants FOR INSERT TO authenticated WITH CHECK (public.is_superadmin());
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY tenants_select_own_or_admin ON public.tenants FOR SELECT TO authenticated USING ((public.is_superadmin() OR (owner_id = auth.uid()) OR (id = public.current_user_tenant_id())));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY tenants_select_own_or_store_member ON public.tenants FOR SELECT TO authenticated USING ((public.is_superadmin() OR (EXISTS ( SELECT 1
+   FROM public.profiles p
+  WHERE ((p.id = auth.uid()) AND (p.tenant_id = tenants.id)))) OR (EXISTS ( SELECT 1
+   FROM (public.user_store_memberships m
+     JOIN public.stores s ON ((s.id = m.store_id)))
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (s.tenant_id = tenants.id))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY tenants_update_own_or_admin ON public.tenants FOR UPDATE TO authenticated USING ((public.is_superadmin() OR (owner_id = auth.uid()))) WITH CHECK ((public.is_superadmin() OR (owner_id = auth.uid())));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY transactions_delete_rls ON public.transactions FOR DELETE TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = transactions.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY transactions_select_rls ON public.transactions FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = transactions.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY transactions_tenant_delete ON public.transactions FOR DELETE TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = public.current_user_tenant_id()) AND public.is_admin())
+    ELSE public.is_admin()
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY transactions_tenant_insert_with_check ON public.transactions FOR INSERT TO authenticated WITH CHECK (((tenant_id = public.current_user_tenant_id()) AND (store_id = ANY (public.current_user_store_ids()))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY transactions_tenant_select ON public.transactions FOR SELECT TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = public.current_user_tenant_id()) AND (public.is_admin() OR (store_id = ANY (public.current_user_store_ids()))))
+    ELSE (public.is_admin() OR public.has_store_access(store_id))
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY transactions_tenant_update ON public.transactions FOR UPDATE TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = public.current_user_tenant_id()) AND (public.is_admin() OR (store_id = ANY (public.current_user_store_ids()))))
+    ELSE (public.is_admin() OR public.has_store_access(store_id))
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY transactions_update_rls ON public.transactions FOR UPDATE TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = transactions.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY transfer_approval_rules_tenant_select ON public.transfer_approval_rules FOR SELECT TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = public.current_user_tenant_id()) AND public.is_admin())
+    ELSE (public.is_admin() OR public.is_global_admin())
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY transfers_select_rls ON public.transfers FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.status = 'active'::public.membership_status) AND (m.store_id = transfers.origin_store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY transfers_tenant_select ON public.transfers FOR SELECT TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN (tenant_id = public.current_user_tenant_id())
+    ELSE (public.is_admin() OR (origin_store_id = ANY (public.current_user_store_ids())) OR (destination_store_id = ANY (public.current_user_store_ids())))
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY tx_lots_select ON public.transaction_item_lots FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM (public.transaction_items ti
+     JOIN public.transactions t ON ((t.id = ti.transaction_id)))
+  WHERE ((ti.id = transaction_item_lots.transaction_item_id) AND public.has_store_access(t.store_id)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "service_role" does not exist
+Command was: CREATE POLICY usage_aggregates_insert_service ON public.usage_aggregates FOR INSERT TO service_role WITH CHECK (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY usage_aggregates_select_admin ON public.usage_aggregates FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = 'admin'::public.user_role)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "service_role" does not exist
+Command was: CREATE POLICY usage_aggregates_update_service ON public.usage_aggregates FOR UPDATE TO service_role USING (true) WITH CHECK (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "service_role" does not exist
+Command was: CREATE POLICY usage_alerts_insert_service ON public.usage_alerts FOR INSERT TO service_role WITH CHECK (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY usage_alerts_select_admin ON public.usage_alerts FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = 'admin'::public.user_role)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "service_role" does not exist
+Command was: CREATE POLICY usage_alerts_update_service ON public.usage_alerts FOR UPDATE TO service_role USING (true) WITH CHECK (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "service_role" does not exist
+Command was: CREATE POLICY usage_drift_insert_service ON public.usage_drift FOR INSERT TO service_role WITH CHECK (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY usage_drift_select_admin ON public.usage_drift FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = 'admin'::public.user_role)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY usage_thresholds_select_admin ON public.usage_thresholds FOR SELECT TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = 'admin'::public.user_role)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY usage_thresholds_update_admin ON public.usage_thresholds FOR UPDATE TO authenticated USING ((EXISTS ( SELECT 1
+   FROM public.profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = 'admin'::public.user_role))))) WITH CHECK ((EXISTS ( SELECT 1
+   FROM public.profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = 'admin'::public.user_role)))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY user_invitations_insert_admin_manager ON public.user_invitations FOR INSERT TO authenticated WITH CHECK ((public.is_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY user_invitations_select_own_managed ON public.user_invitations FOR SELECT TO authenticated USING ((public.is_admin() OR (invited_by = auth.uid()) OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY user_invitations_update_admin_manager ON public.user_invitations FOR UPDATE TO authenticated USING ((public.is_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text]))) WITH CHECK ((public.is_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY user_progress_delete ON public.user_progress FOR DELETE TO authenticated USING (((auth.uid() = user_id) OR public.is_admin()));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY user_progress_insert ON public.user_progress FOR INSERT TO authenticated WITH CHECK ((auth.uid() = user_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY user_progress_select ON public.user_progress FOR SELECT TO authenticated USING (((auth.uid() = user_id) OR public.is_admin()));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY user_progress_update ON public.user_progress FOR UPDATE TO authenticated USING ((auth.uid() = user_id)) WITH CHECK ((auth.uid() = user_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY wh_delete ON public.warehouses FOR DELETE TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY wh_insert ON public.warehouses FOR INSERT TO authenticated WITH CHECK (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY wh_select ON public.warehouses FOR SELECT TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY wh_update ON public.warehouses FOR UPDATE TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY whs_delete ON public.warehouse_stock FOR DELETE TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY whs_insert ON public.warehouse_stock FOR INSERT TO authenticated WITH CHECK (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY whs_select ON public.warehouse_stock FOR SELECT TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY whs_update ON public.warehouse_stock FOR UPDATE TO authenticated USING (public.has_store_access(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY worker_salary_rates_admin_privacy ON public.worker_salary_rates FOR SELECT TO authenticated USING (public.can_read_payroll_store(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY worker_salary_rates_admin_privacy_write ON public.worker_salary_rates TO authenticated USING (public.can_read_payroll_store(store_id)) WITH CHECK (public.can_read_payroll_store(store_id));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY workers_delete_admin ON public.workers FOR DELETE TO authenticated USING (public.is_admin());
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY workers_insert_admin_manager ON public.workers FOR INSERT TO authenticated WITH CHECK ((public.is_admin() OR (EXISTS ( SELECT 1
+   FROM (public.user_store_memberships m
+     JOIN public.profiles p ON ((p.id = m.user_id)))
+  WHERE ((m.user_id = auth.uid()) AND (m.store_id = workers.store_id) AND (m.status = 'active'::public.membership_status) AND (p.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role])))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY workers_select_authenticated ON public.workers FOR SELECT TO authenticated USING ((public.is_admin() OR (EXISTS ( SELECT 1
+   FROM public.user_store_memberships m
+  WHERE ((m.user_id = auth.uid()) AND (m.store_id = workers.store_id) AND (m.status = 'active'::public.membership_status))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "service_role" does not exist
+Command was: CREATE POLICY workers_service_role_all ON public.workers TO service_role USING (true) WITH CHECK (true);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY workers_tenant_select ON public.workers FOR SELECT TO authenticated USING (
+CASE
+    WHEN (current_setting('app.use_tenant_rls'::text, true) = 'true'::text) THEN ((tenant_id = public.current_user_tenant_id()) AND (public.is_admin() OR (store_id = ANY (public.current_user_store_ids()))))
+    ELSE (public.is_admin() OR (store_id = ANY (public.current_user_store_ids())))
+END);
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY workers_update_admin_manager ON public.workers FOR UPDATE TO authenticated USING ((public.is_admin() OR (EXISTS ( SELECT 1
+   FROM (public.user_store_memberships m
+     JOIN public.profiles p ON ((p.id = m.user_id)))
+  WHERE ((m.user_id = auth.uid()) AND (m.store_id = workers.store_id) AND (m.status = 'active'::public.membership_status) AND (p.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role])))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY z_reports_select_own ON public.z_reports FOR SELECT TO authenticated USING ((public.is_admin() OR public.has_store_role(store_id, ARRAY['admin'::text, 'manager'::text, 'encargado'::text])));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY product_images_delete_product_owner ON storage.objects FOR DELETE TO authenticated USING (((bucket_id = 'product-images'::text) AND (public.is_admin() OR (EXISTS ( SELECT 1
+   FROM public.products p
+  WHERE (((p.id)::text = "left"(p.name, 36)) AND public.has_store_access(p.store_id)))) OR ((name ~~ 'master-%'::text) AND (EXISTS ( SELECT 1
+   FROM public.master_products mp
+  WHERE (((mp.id)::text = SUBSTRING(mp.name FROM 8 FOR 36)) AND (EXISTS ( SELECT 1
+           FROM public.catalog_store_links csl
+          WHERE ((csl.tenant_id = mp.tenant_id) AND (csl.status = 'connected'::text) AND public.has_store_access(csl.store_id)))))))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY product_images_insert_product_owner ON storage.objects FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'product-images'::text) AND (public.is_admin() OR (EXISTS ( SELECT 1
+   FROM public.products p
+  WHERE (((p.id)::text = "left"(p.name, 36)) AND public.has_store_access(p.store_id)))) OR ((name ~~ 'master-%'::text) AND (EXISTS ( SELECT 1
+   FROM public.master_products mp
+  WHERE (((mp.id)::text = SUBSTRING(mp.name FROM 8 FOR 36)) AND (EXISTS ( SELECT 1
+           FROM public.catalog_store_links csl
+          WHERE ((csl.tenant_id = mp.tenant_id) AND (csl.status = 'connected'::text) AND public.has_store_access(csl.store_id)))))))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY product_images_select_public ON storage.objects FOR SELECT TO authenticated, anon USING ((bucket_id = 'product-images'::text));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY product_images_update_product_owner ON storage.objects FOR UPDATE TO authenticated USING (((bucket_id = 'product-images'::text) AND (public.is_admin() OR (EXISTS ( SELECT 1
+   FROM public.products p
+  WHERE (((p.id)::text = "left"(p.name, 36)) AND public.has_store_access(p.store_id)))) OR ((name ~~ 'master-%'::text) AND (EXISTS ( SELECT 1
+   FROM public.master_products mp
+  WHERE (((mp.id)::text = SUBSTRING(mp.name FROM 8 FOR 36)) AND (EXISTS ( SELECT 1
+           FROM public.catalog_store_links csl
+          WHERE ((csl.tenant_id = mp.tenant_id) AND (csl.status = 'connected'::text) AND public.has_store_access(csl.store_id))))))))))) WITH CHECK (((bucket_id = 'product-images'::text) AND (public.is_admin() OR (EXISTS ( SELECT 1
+   FROM public.products p
+  WHERE (((p.id)::text = "left"(p.name, 36)) AND public.has_store_access(p.store_id)))) OR ((name ~~ 'master-%'::text) AND (EXISTS ( SELECT 1
+   FROM public.master_products mp
+  WHERE (((mp.id)::text = SUBSTRING(mp.name FROM 8 FOR 36)) AND (EXISTS ( SELECT 1
+           FROM public.catalog_store_links csl
+          WHERE ((csl.tenant_id = mp.tenant_id) AND (csl.status = 'connected'::text) AND public.has_store_access(csl.store_id)))))))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY store_banners_delete_admin_manager ON storage.objects FOR DELETE TO authenticated USING (((bucket_id = 'stores'::text) AND ((storage.foldername(name))[1] = 'store-banners'::text) AND (EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role])))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY store_banners_insert_admin_manager ON storage.objects FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'stores'::text) AND ((storage.foldername(name))[1] = 'store-banners'::text) AND (EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role])))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY store_banners_select_public ON storage.objects FOR SELECT TO authenticated, anon USING (((bucket_id = 'stores'::text) AND ((storage.foldername(name))[1] = 'store-banners'::text)));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY store_banners_update_admin_manager ON storage.objects FOR UPDATE TO authenticated USING (((bucket_id = 'stores'::text) AND ((storage.foldername(name))[1] = 'store-banners'::text) AND (EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role]))))))) WITH CHECK (((bucket_id = 'stores'::text) AND ((storage.foldername(name))[1] = 'store-banners'::text) AND (EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role])))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY store_promo_images_delete_admin_manager ON storage.objects FOR DELETE TO authenticated USING (((bucket_id = 'stores'::text) AND ((storage.foldername(name))[1] = 'store-promo-images'::text) AND (EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role, 'encargado'::public.user_role])))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY store_promo_images_insert_admin_manager ON storage.objects FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'stores'::text) AND ((storage.foldername(name))[1] = 'store-promo-images'::text) AND (EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role, 'encargado'::public.user_role])))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY store_promo_images_update_admin_manager ON storage.objects FOR UPDATE TO authenticated USING (((bucket_id = 'stores'::text) AND ((storage.foldername(name))[1] = 'store-promo-images'::text) AND (EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role, 'encargado'::public.user_role]))))))) WITH CHECK (((bucket_id = 'stores'::text) AND ((storage.foldername(name))[1] = 'store-promo-images'::text) AND (EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role, 'encargado'::public.user_role])))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY stores_delete_admin ON storage.objects FOR DELETE TO authenticated USING (((bucket_id = 'stores'::text) AND (EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((auth.uid() = profiles.id) AND (profiles.role = 'admin'::public.user_role))))));
+
+
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY stores_upload_auth ON storage.objects FOR INSERT TO authenticated WITH CHECK (((bucket_id = 'stores'::text) AND ((storage.foldername(name))[1] = 'store-logos'::text) AND (EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((auth.uid() = profiles.id) AND (profiles.role = ANY (ARRAY['admin'::public.user_role, 'manager'::public.user_role, 'encargado'::public.user_role])))))));
+
+
+pg_restore: warning: errors ignored on restore: 397

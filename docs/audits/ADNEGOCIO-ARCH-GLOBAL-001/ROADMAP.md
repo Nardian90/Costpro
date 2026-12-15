@@ -1,206 +1,258 @@
-# ROADMAP — Hoja de ruta post-auditoría ADNEGOCIO-ARCH-GLOBAL-001 (2026-12-09 · actualizado 2026-12-12)
+# ROADMAP — Hoja de ruta maestra post-auditoría ADNEGOCIO-ARCH-GLOBAL-001
 
-> Misiones pequeñas, ordenadas por prioridad (seguridad → integridad financiera → aislamiento → gateways → consistencia → mantenibilidad). **Ninguna se implementa en la auditoría original.** Agrupadas por dependencias reales. Cada misión es independiente salvo dependencia explícita.
+**Rebaseline:** 2026-12-16 (misión `ADNEGOCIO-LEDGER-HASH-RECTIFICATION-PRODUCTION-ROADMAP-REBASELINE-001`) · **Documento único de misiones:** este archivo es el roadmap maestro; no existen roadmaps paralelos.
+**Base verificada:** `origin/main` `a7b13d04c` (merge PR #1851) · producción `wthkddeleylijmonclxg` consultada READ-ONLY (Management API §11g) el 2026-12-15/16 · registro de riesgos v2.19 (37 riesgos: 19 VERIFIED · 17 OPEN · 1 ACCEPTED).
+
+---
+
+## 0. Cómo leer este roadmap
+
+**Vocabulario de estados (exclusivo y con evidencia obligatoria):**
+
+| Estado | Significado |
+|---|---|
+| **COMPLETADA Y VERIFICADA EN PRODUCCIÓN** | Merge en main **Y** aplicación/verificación en la BD productiva (§11g o equivalente) con sondas en vivo |
+| **COMPLETADA EN CÓDIGO; PENDIENTE DE PRODUCCIÓN** | PR fusionado a main pero SIN aplicar a producción todavía (aparece como `SIN_APLICAR` en `ledger-sync-check` o efecto ausente en vivo) |
+| **PARCIAL** | Parte del objetivo entregado y verificado; parte pendiente (el campo «trabajo restante» es vinculante) |
+| **EN CURSO** | Trabajo activo con PR abierto o misión en ejecución |
+| **PENDIENTE** | Definida, sin empezar |
+| **BLOQUEADA POR DECISIÓN DEL PROPIETARIO** (o por limitación técnica documentada) | No puede avanzar sin una decisión/autorización expresa del propietario o sin resolver la limitación que la bloquea |
+| **DEUDA HISTÓRICA ACEPTADA** | Divergencia o vacío preexistente, documentado y aceptado como está |
+
+**Reglas:** (1) nunca confundir «PR fusionado» con «verificado en producción»; (2) nunca confundir `SOLVED` con `VERIFIED`; (3) un piloto no es una migración completa de área; (4) todo estado cita su evidencia verificable (PR/merge, fila del ledger, expediente, worklog o salida de herramienta con fecha).
+
+---
+
+## 1. Resumen ejecutivo
+
+**Verificado en producción:** las 4 misiones de seguridad P1 (OLA 1: F1, F2, F3, D14), la recuperación de fidelidad E2E (F4), el plan financiero F5 completo (8 operaciones §11g, 2026-12-14, riesgos R-07/R-08/R-09/R-16/R-19 → VERIFIED) y R-21 LOTE 1 (fila 113). El mecanismo de rectificación de hashes del ledger está **aplicado en producción** (migración `20261215120000`, fila 114, 2026-12-15) y las filas 22 y 25 están **rectificadas y reconciliadas** (`MATCH_RECONCILED`).
+
+**Completado en código, pendiente de producción:** **R-12** (validador documental 3/4 superficies, PR #1851) — es la ÚNICA divergencia stream-ahead viva (fidelidad FULL 6/7: `fn_validate_document_transition`), y su aplicación §11g es la prioridad inmediata del roadmap.
+
+**Bloqueada con limitación técnica documentada:** la rectificación de la **fila 104** — el hash almacenado real tiene **65 caracteres** (la transcripción errónea insertó un carácter, no solo sustituyó), lo que contradice el CHECK `^[0-9a-f]{64}$` del registro de rectificaciones; el INSERT transaccional fue rechazado limpiamente (sin escrituras parciales) y la autorización `RECTAUTH-20261215-104-1` queda sin usar. Requiere una migración futura (ampliar el CHECK al valor real) + autorización §11g.
+
+**En curso:** el PR #1848 (landing cinematográfica) pertenece a una misión independiente y sigue ABIERTO (CI previo fallido + hallazgos de revisión sin resolver al 2026-12-15).
+
+**Parciales:** R-21 (LOTE 2 + 6 escritores §6 fila 3 + predicados con actor explícito), R-33 (mapa canónico de «pagado»: decisión A/B), R-12 residual (`purchase_orders`, propuesta §5 lista para un «sí»).
+
+**Deuda histórica aceptada:** filas 73/100 del ledger (variantes productivas legítimas), 7 FICHERO_DESCONOCIDO, y el resto de riesgos OPEN del registro (17: 14 AUTO · 2 HUMAN · 1 HYBRID) gobernados por el ciclo diario.
+
+---
+
+## 2. Panel de estado maestro
+
+| Área | Misión | Estado actual | Evidencia | Trabajo restante | Prioridad |
+|---|---|---|---|---|---|
+| Seguridad P1 | ARCH-SEC-F1 — BOLA cross-store en 2 rutas API | **COMPLETADA Y VERIFICADA EN PRODUCCIÓN** | PR #1816 merge `cfe4e3db5` (2026-12-11); E2E de denegación 403 | — | — |
+| Seguridad P1 | ARCH-SEC-F2 — lectura cross-store idempotency_registry | **COMPLETADA Y VERIFICADA EN PRODUCCIÓN** | Migración `20261210120000`, ledger fila 102; anon→42501 re-verificado en el cierre | — | — |
+| Seguridad P1 | ARCH-SEC-F3 — limpieza audit_events | **COMPLETADA Y VERIFICADA EN PRODUCCIÓN** | Migración `20261210130000`, fila 101; PR #1813 `b778170d6`; RLS+anon 42501 re-verificados | — | — |
+| Seguridad P1 | ARCH-SEC-D14 — rutas alternativas D1-D4 (Servicios Recibidos) | **COMPLETADA Y VERIFICADA EN PRODUCCIÓN** | Migración `20261211120000`, fila 103; PR #1817 `4d58e55e97`; 11 superficies certificadas en vivo | — | — |
+| Fidelidad E2E | ARCH-E2E-F4 — fidelidad BD aislada (H-04) | **COMPLETADA Y VERIFICADA EN PRODUCCIÓN** | PR #1821 `d73a8efb4`; FULL 7/7 en su cierre (682 idénticas) | — | — |
+| Finanzas | ARCH-FIN-F5 — 8 operaciones §11g (vales/CxC/receipts/R-08/R-09/R-16/R-19) | **COMPLETADA Y VERIFICADA EN PRODUCCIÓN** | §11g 2026-12-14; ledger filas 104, 106-112; backfill CxC 1.072/1.072; R-07/08/09/16/19 VERIFIED; FAC-0009 intacto | — | — |
+| Seguridad | R-21 (SEC-002) LOTE 1 — primitiva de autoría en 2 RPC | **COMPLETADA Y VERIFICADA EN PRODUCCIÓN** (LOTE 1) | §11g 2026-12-14; fila 113; POST 17/17 con autorización en vivo; allowlist 119→117 | LOTE 2; 6 escritores §6 fila 3; ~8 predicados actor explícito (R-21 sigue OPEN) | P2 |
+| Documentos | R-12 (DOC-001) — validador cubre received_services / issue_slips / cash_flow_documents | **COMPLETADA EN CÓDIGO; PENDIENTE DE PRODUCCIÓN** | PR #1851 merge `a7b13d04c` (2026-12-15); batería aislada 32/32; test estático 9/9; `SIN_APLICAR` (sin fila de ledger); fidelidad FULL 6/7 por `fn_validate_document_transition` stream-ahead | Aplicar `20261215150000` por §11g; decisión `purchase_orders` (§5 del expediente) | **P1** |
+| Reportes | R-33 — mapa canónico de las 3 definiciones de «pagado» | **PARCIAL** | Expediente 2026-12-14 (censo medido); sonda R-33 con 5 señales validadas ± | Decisión del propietario A (consolidar) / B (batería de paridad) | P2 |
+| Ledger | Mecanismo de rectificación append-only (`20261215120000`) | **COMPLETADA Y VERIFICADA EN PRODUCCIÓN** | §11g 2026-12-15, fila 114 (sha256 `161cb0bd…` == archivo de main); verificación de catálogo 15/15 (2 tablas RLS deny-all, 4 triggers, 5 índices, 4 CHECKs) — 2026-12-16 | — | — |
+| Ledger | Rectificación de hashes filas 22 y 25 | **COMPLETADA Y VERIFICADA EN PRODUCCIÓN** | INSERT §11g 2026-12-15 14:06 UTC; `ledger-sync-check` 2026-12-16: **MATCH_RECONCILED ×2** (94 MATCH · 2 MATCH_RECONCILED) | — | — |
+| Ledger | Rectificación de hash fila 104 | **BLOQUEADA POR LIMITACIÓN TÉCNICA DEL MECANISMO** | Autorización `RECTAUTH-20261215-104-1` creada y sin usar; INSERT transaccional RECHAZADO por CHECK `rectifications_sha256_format` (`^[0-9a-f]{64}$`): el hash almacenado real mide **65 caracteres** (error de transcripción con carácter INSERTADO — prefijo 16 hex correcto, cola desviada); rollback limpio verificado (2 rectificaciones, 0 usos de la autorización, fila intacta) | Migración futura que admita el valor real (ampliar el CHECK, p. ej. `^[0-9a-f]{64,}$` acotado) + re-batería + nueva autorización §11g | P2 |
+| Ledger | Filas 73 y 100 del ledger | **DEUDA HISTÓRICA ACEPTADA** (divergencias legítimas, NO rectificables por diseño) | Expediente `ADNEGOCIO-LEDGER-HASH-RECONCILIATION-001` §1.5; `HASH_MISMATCH` permanente y documentado en `ledger-sync-check` | Gobernanza documental opcional (decisión separada del propietario) | — |
+| Ledger | 7 FICHERO_DESCONOCIDO | **DEUDA HISTÓRICA ACEPTADA** | CP-MASTER-001-G*/log-unif; clasificación byte a byte conservada en `ledger-sync-check` | — | — |
+| Gateways | PILOT-007 (bulk precios) / PILOT-008 / PILOT-009 / PILOT-010 | **COMPLETADAS Y VERIFICADAS EN PRODUCCIÓN** | PRs #1798/#1801, #1802/#1803, #1808/#1809, #1810; migración `20261209000000` fila 97 §11g; línea base UI-Supabase 438→293 | — | — |
+| Gateways | ARCH-GW-F6 — retirar las 39 escrituras directas UI→tabla (F6a-F6e) | **PENDIENTE** | Empaquetado definido (F6a Config/Usuarios · F6b Catálogo · F6c Mensajería · F6d Caja · F6e pick3); DATA-ACCESS-MAP §2 + H-05 reclasificado P2 | 5 sub-PRs; F6e exige decisión de producto (¿lotería?) | P2 |
+| Gateways | ARCH-GW-F7 — servicio de dominio finanzas | **PENDIENTE** | DOMAIN-MATRIX #4; dependencia F5 ✓ (estado contable al día) | MVP: /api/cash-report a servicio + desmontar CashReportView | P3 |
+| Gateways | ARCH-GW-F8 — normalizar 67 rutas service-role | **PENDIENTE** | B-2 §6 (H-06) | Por dominio (stores, commissions, product-cost-sheets, fin config) | P3 |
+| Contratos | ARCH-CTR-F9 — validación y errores uniformes | **PENDIENTE** | H-11 (B-2 §3/§5) | Helper central parse+error-map, gradual por dominio | P3 |
+| Contratos | ARCH-CTR-F10 — CSRF y rate-limit en 62+29 rutas | **PENDIENTE** | B-2 §7 (H-10) | `withSecurity` en todas las escrituras | **P2** (seguridad) |
+| BD | ARCH-BD-F11 — higiene del contrato BD | **PENDIENTE** | H-15/H-14/H-07; DATABASE-SECURITY §4.2/§5 | 1-2 migraciones + decisiones de producto (cancel_transfer /2 vs /3) | P2 |
+| Mantenibilidad | ARCH-MNT-F12 — código muerto frontend | **PENDIENTE** (deuda medida) | B-4 §4: 59 archivos ≈10.052 líneas huérfanas; 14 shadcn sin uso | 3 lotes con re-verificación por borrado | P3 |
+| Mantenibilidad | ARCH-MNT-F13 — duplicación estructural | **PENDIENTE** | B-4 §3: espejo WhatsApp/Telegram 5.180 líneas | Después de F6c | P3 |
+| Mantenibilidad | ARCH-MNT-F14 — dependencias sin uso | **PENDIENTE** (candidata «misión de un día») | H-19: 4 sistemas de gráficos (2 sin uso), 2 XLSX+2 CSV, 8 @types runtime | Uninstall + bundle-gate | P3 |
+| Mantenibilidad | ARCH-MNT-F15 — i18n y rendimiento cliente | **PENDIENTE** (POTENCIAL — medir antes) | H-20 (27% claves sin consumidor; 30+ strings hardcodeados) + H-21 (101 fetch sin abort) | Medir impacto real antes de tocar | P4 |
+| Mantenibilidad | ARCH-MNT-F16 — invariante D1 (PT001 rama muerta) | **BLOQUEADA POR DECISIÓN DEL PROPIETARIO** | Expediente PTXXX D1; reglas contables | Análisis contable + decisión de producto | P3 |
+| Responsive & UX | Diagnóstico inicial | **COMPLETADA** | PR #1831 `1a3c9c850` (2026-12-13) | — | — |
+| Responsive & UX | POS tablet 768–1023 (#1834) | **COMPLETADA** (merge `552a36c92`) | Tiles 138px→219px; precios cortados 12/12→0/12; grids consistente 3↔1→2/2 @768 | — | — |
+| Responsive & UX | Costeo Dinámico (#1841 + cierre #1842) | **COMPLETADA** (merge `e2564b247`) | Jerarquía de columnas: decisión (margen/precio) siempre visible sin scroll @360–1366 | — | — |
+| Responsive & UX | Estructura de Costo (#1846 + cierre #1847) | **COMPLETADA** (merge `4c4170f98`) | Columna Producto sticky; overflow de filtros 64px→0 @360; contenido 1218→865-905px móvil/tablet | — | — |
+| Responsive & UX | Fichas de Costo — nav principal (#1849 + cierre #1850) | **COMPLETADA** (merge `502324879`) | 7/7 controles principales visibles a 360–1920px (antes parcialmente ocultos) | — | — |
+| Responsive & UX | Fichas de Costo — tabs internas (#1852 + cierre #1853) | **COMPLETADA** (merge `c6005e551`) | «Anexos» 379/341/301px oculta→**0px** @360/390/430; @768 139px clipeados→**0 (wrap 2 filas)**; 32/32 mediciones sin overflowX ni scrollY | — | — |
+| Landing | ADNEGOCIO-LANDING-CINEMATIC-EXPERIENCE-001 | **EN CURSO** (PR #1848 ABIERTO — misión independiente) | +1.967/−1 en 89 archivos; CI fallido en `c6ef51971` y re-run en curso al 2026-12-15; hallazgos Codex sin resolver | Su propia misión (no forma parte del alcance de arquitectura) | ajena |
+| Riesgos | Ciclo diario de riesgos (RISK-OPERATING-MODEL, cron 555207) | **EN CURSO** (permanente) | Registro v2.19: 19 VERIFIED · 17 OPEN (14 AUTO · 2 HUMAN: R-13, R-28 · 1 HYBRID: R-35) · 1 ACCEPTED; `risk-scan --strict` 18/18 ok (2026-12-16) | Continuidad del ciclo; decisiones humanas R-13/R-28/R-35 | continuo |
+
+---
+
+## 3. Detalle por líneas
+
+### 3.1 OLA 1 — Seguridad P1: CERRADA Y VERIFICADA EN PRODUCCIÓN
+Las cuatro misiones (F1, F2, F3, D14) se aplicaron y verificaron entre el 2026-12-10 y el 2026-12-11 (ledger filas 101, 102, 103; merges #1813/#1816/#1817). Criterios de aceptación E2E cumplidos (403/42501 cross-store verificados en runtime). **Sin trabajo restante.**
+
+### 3.2 OLA 2 — Fidelidad e integridad financiera: CERRADA Y VERIFICADA EN PRODUCCIÓN
+- **F4** (PR #1821): fidelidad estructural restaurada y certificada; gate `verify-e2e-fidelity.mjs` añadido. El estado de fidelidad FULL actual (6/7 con divergencia R-12) NO es una reapertura de F4: es la divergencia stream-ahead de R-12 pendiente de producción (ver 3.8).
+- **F5** (§11g 2026-12-14): las 8 operaciones A1→C2 aplicadas con PRE/POST fail-closed, respaldo con prueba de restauración real, backfill CxC 1.072/1.072 reconciliado, firma `create_sale_v2` /37 única con ambos guards, FAC-0009 intacto byte a byte, R-07/R-08/R-09/R-16/R-19 → VERIFIED. Expediente: `docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/` (§11 de PRODUCTION-PREFLIGHT + RUNBOOK §6).
+
+### 3.3 Rectificación del ledger de migraciones — línea de esta misión (PARCIAL: 104 bloqueada)
+**Contexto:** la incidencia de la fila 104 (sha256 mal transcrito en el INSERT manual de F5-A1) quedó documentada en `ADNEGOCIO-R21-LOT1-PRODUCTION-ROLLOUT-001`; el mecanismo append-only de rectificación se diseñó y fusionó en `ADNEGOCIO-LEDGER-HASH-RECONCILIATION-001` (PR #1845, 2026-12-15); su aplicación productiva y las rectificaciones 22/25/104 fueron autorizadas expresamente por el propietario en la misión `ADNEGOCIO-LEDGER-HASH-RECTIFICATION-PRODUCTION-ROADMAP-REBASELINE-001`.
+
+**Ejecución (2 sesiones, canal §11g Management API):**
+1. **DDL aplicado:** `20261215120000` en UNA llamada transaccional (2026-12-15 14:00:22 UTC); fila 114 del ledger con sha256 computado programáticamente == archivo de main (`161cb0bd…`); verificación independiente de catálogo 15/15 (2026-12-16: 2 tablas RLS deny-all sin políticas, 4 triggers vivos, 5 índices únicos/auxiliares, 4 CHECKs).
+2. **Autorizaciones:** 3 INSERTs con la frase literal del propietario (una por fila, refs `RECTAUTH-20261215-22-1` / `-25-1` / `-104-1`), acotadas a fila+versión+hash original exactos.
+3. **Rectificaciones 22 y 25 APLICADAS** (2026-12-15 14:06 UTC): error de transcripción de UN carácter (fila 22 posición 53 `5ef519→5ef719`; fila 25 posición 41 `…ccd15b42…→…ccd15c42…`), archivos inmutables desde 2026-11-13 (commit único `8ea1254f7`). `ledger-sync-check` (2026-12-16): **MATCH_RECONCILED ×2**.
+4. **Rectificación 104 BLOQUEADA:** el hash almacenado real tiene **65 caracteres** (la transcripción insertó un carácter además de desviar la cola — hallazgo del propio intento de aplicación: PostgreSQL rechazó el INSERT por `rectifications_sha256_format CHECK ^[0-9a-f]{64}$`). El trigger I4 exige `stored_sha256 == valor real almacenado` y el CHECK exige 64 hex exactos: contradicción insoluble con el DDL actual. El INSERT falló de forma transaccional (rollback limpio verificado: 2 rectificaciones, autorización sin usar, fila 104 intacta). La autorización `RECTAUTH-20261215-104-1` queda **sin usar** (un solo uso, no consumido). **Límite de evidencia preservado:** el hash de los bytes ejecutados históricamente no es demostrable criptográficamente desde el ledger; la rectificación pretendía corregir la referencia documental por convergencia de evidencia, no reconstruir bytes históricos.
+5. **Backups:** volcado lógico completo fresco pre-rect104 (13.121.153 bytes, sha256 `dd6bee35…`) + restauración REAL en instancia aislada local PG 17.12 con 13/13 conteos idénticos + par FAC-0009 intacto (md5 de fila completa) + hash de integridad del ledger idéntico + copia cifrada al propietario (`download/costpro-prod-backup-20261216-pre-rect104.zip`, sha256 `227cf057…`); además permanece el volcado pre-mecanismo del 2026-12-15 (sha256 verificado `6b807011…`).
+6. **Estado del gate:** `ledger-sync-check` = FALLO fail-closed con **10 bloqueantes**: 7 FICHERO_DESCONOCIDO (históricos) + 3 HASH_MISMATCH (73/100 legítimas + 104 bloqueada). RECONCILIATION_INVALID: 0.
+
+**Trabajo restante de esta línea:** migración futura que amplíe el CHECK `rectifications_sha256_format` para admitir el valor real de 65 chars (p. ej. `^[0-9a-f]{64,128}$`), re-ejecutar la batería aislada, actualizar el contrato estático y PR + §11g con autorización del propietario; después, insertar la rectificación consumiendo la autorización existente (o una nueva si el propietario prefiere re-expresarla). Expediente: `docs/audits/ADNEGOCIO-LEDGER-HASH-RECONCILIATION-001/` §8-§9.
+
+### 3.4 OLA 3 — Gateways: PARCIAL
+Los 4 pilotos (007-010) completados y verificados; **los objetivos globales F6 (39 escrituras directas en 6 paquetes), F7 (servicio finanzas) y F8 (67 rutas) siguen abiertos**. La línea base del gate UI-Supabase es 293 puntos (bajó de 438). F6a es el paquete recomendado para abrir la ola (el más sensible: suscripción plan + taxes/ai_keys); F6e (pick3, 19 escrituras) exige primero decisión de producto.
+
+### 3.5 OLA 4 — Consistencia y contratos: PENDIENTE
+F9 (contratos/errores), F10 (CSRF + rate-limit en 62+29 rutas — la de mayor valor de seguridad de la ola) y F11 (higiene BD: 3 funciones deprecated vivas, drift ×3, grants del ajustador). F11 conviene coordinarla con una ventana §11g.
+
+### 3.6 OLA 5 — Mantenibilidad: PENDIENTE / BLOQUEADA
+F12 (deuda medida: 59 huérfanos), F13 (después de F6c), F14 (dependencias — rápida), F15 (POTENCIAL: medir antes), F16 (BLOQUEADA: exige análisis y decisión contable).
+
+### 3.7 Línea Responsive & UX (independiente) — 5 pilotos CERRADOS, pendientes medidos
+**Completados:** diagnóstico #1831 · POS tablet #1834 · Costeo Dinámico #1841 · Estructura de Costo #1846 · Fichas de Costo nav #1849 · Fichas de Costo tabs #1852 (cada uno con PR funcional + PR documental, merge commit y verificación de main; métricas BEFORE/AFTER reproducibles en los worklogs y evidencia bajo `audit-evidence/responsive-*-2026121*`).
+
+**Pendientes medidos (candidatos futuros, del diagnóstico y de la deuda de cada piloto):**
+1. Tabla editable del Experto (`CostSheetFlatTable.tsx`) — misión dedicada (colgroup/resize/selección/teclado).
+2. Tabla de Vista Asistida (`CostSheetInteractiveTable.tsx`).
+3. IPV (imputación de pagos) — del diagnóstico original.
+4. Recibos térmicos y posventa (after-sales) — del diagnóstico original.
+5. Configuración — del diagnóstico original.
+6. Finanzas con datos contables — del diagnóstico original.
+7. Storefront público — del diagnóstico original.
+8. AI chat — del diagnóstico original.
+9. Verificación en dispositivos físicos (los barridos son emulados: 360–1920px + paisaje).
+10. Sticky inerte del rail móvil (`CostSheetView.tsx`, contenedor corto) — deuda técnica medida del piloto de tabs.
+
+### 3.8 Registro de riesgos y ciclo diario
+Estado v2.19 (2026-12-15): **19 VERIFIED · 17 OPEN · 1 ACCEPTED**. OPEN por clase: 14 AUTO (el ciclo diario los ataca por FIFO), 2 HUMAN (R-13, R-28), 1 HYBRID (R-35). Riesgos OPEN relevantes para el roadmap: R-12 (3/4 superficies, pendiente producción), R-21 (LOTE 1 ✓, LOTE 2 pendiente), R-33 (decisión A/B), R-23/R-30/R-32/R-34 (señales del escáner). `risk-scan --strict` 18/18 ok el 2026-12-16 sobre el worktree de esta misión.
+
+### 3.9 Fidelidad E2E — estado actual
+`verify-e2e-fidelity.mjs --mode=full` (2026-12-16): **6/7** — F1 falla ÚNICAMENTE por `fn_validate_document_transition` (divergencia stream-ahead de R-12: aplicada en la aislada por su batería 32/32, pendiente §11g en producción). Las 3 funciones trigger del mecanismo de rectificación pasaron a idénticas tras la aplicación productiva (686 idénticas + 5 declaradas `e2e_*`; antes 684 + 8). **La aplicación de R-12 restaura el 7/7.**
+
+---
+
+## 4. Deudas y decisiones
+
+### 4.1 Deuda técnica confirmada (medida)
+- 39 escrituras directas UI→tabla (F6, en 6 paquetes; la de `profiles.plan` contenida por trigger SEC-005).
+- 67 rutas service-role artesanales + 18 createClient inline + 6 singleton anon (F8).
+- 62 escrituras sin CSRF + 29 sin rate-limit (F10).
+- 59 archivos huérfanos ≈10.052 líneas; 14 shadcn sin uso; 3 backups versionados (F12).
+- 3 funciones deprecated vivas; drift LIVE-vs-stream ×3; grants UPDATE latentes del ajustador (F11).
+- Sticky inerte del rail móvil de Fichas de Costo (`CostSheetView.tsx`) — medido en el piloto de tabs.
+- TypeCheck/Build local del sandbox con OOM documentado (cubiertos por CI obligatorio en cada PR).
+
+### 4.2 Dependencias técnicas
+- F13 → después de F6c. F7 → después de F5 ✓. F11 → ventana §11g. R-12 producción → restaura fidelidad 7/7 y desbloquea la señal de su sonda. Fila 104 → requiere la migración de ampliación del CHECK antes de poder insertar la rectificación.
+
+### 4.3 Decisiones del propietario pendientes (solo producto/reglas/riesgo irreversible)
+1. **R-12 `purchase_orders`:** propuesta exacta lista (expediente §5: mapa sobreseto estricto + trigger). Un «sí» habilita la cobertura 10/10 de DOC-001.
+2. **R-33:** opción A (consolidación canónica `document_paid_state`) vs B (batería de paridad).
+3. **R-21 §6 fila 3:** 6 escritores en superficies FIN/INV/PUR certificadas + LOTE 2 tras R-28.
+4. **F6e:** ¿se mantiene el módulo lotería pick3? (eliminación vs gateway).
+5. **F16:** decisión contable sobre la rama de sobrepago (D1/PTXXX).
+6. **Fila 104:** autorizar la migración de ampliación del CHECK + rectificación (la autorización previa quedó sin usar).
+7. **Filas 73/100:** gobernanza documental opcional (divergencias legítimas; NO rectificar).
+8. **F11:** ¿`cancel_transfer` /2 o /3? (drift con decisión de producto).
+
+### 4.4 Deuda histórica aceptada
+- 7 FICHERO_DESCONOCIDO del ledger (CP-MASTER-001-G*/log-unif) — clasificación conservada byte a byte.
+- Filas 73/100 del ledger — hash honesto de bytes aplicados distintos del archivo actual del repo.
+- `NEXT_PUBLIC_USE_V2_*` residuales mantenidos por decisión del propietario.
+- Eventos de prueba de infraestructura (sin impacto productivo) gobernados por sus propias tareas.
+
+---
+
+## 5. Métricas — disciplina
+
+Las cifras de la auditoría original (2026-12-09, `METRICS.json`) conservan su fecha y método: **no se re-miden ni se promedian con datos nuevos**. Solo se registran mediciones nuevas, fechadas y comparables:
+- UI-Supabase: 438 → **293** (pilotos 007-010, 2026-12-12).
+- Fidelidad FULL: 674+12 declaradas (F4) → 682 (F5) → 684+8 (R-21 L1) → **686 idénticas + 5 declaradas + 1 divergencia R-12** (2026-12-16).
+- Control de hashes del ledger: antes invisible → **94 MATCH · 2 MATCH_RECONCILED · 3 HASH_MISMATCH · 0 RECONCILIATION_INVALID** (2026-12-16).
+- Bloqueantes del `ledger-sync-check`: 12 → **10** (tras rectificar 22/25; la 104 quedará en 9 cuando su limitación se resuelva).
+**No existe ni se inventa un porcentaje global de progreso.** `METRICS.json` solo recibe bloques fechados con método y evidencia (el de esta misión: `estado_rectificacion_ledger_2026_12_16`).
+
+---
+
+## 6. Próximas 5 misiones priorizadas (criterio: seguridad → impacto → dependencias → tamaño → autonomía)
+
+> Cada misión se detalla con los 10 campos obligatorios. **Ninguna se inicia en este PR** — quedan listas para el siguiente encargo.
+
+### M1 — ADNEGOCIO-R12-PRODUCTION-ROLLOUT-001 · Aplicación productiva §11g de R-12 ⭐ RECOMENDADA
+1. **Objetivo:** aplicar `20261215150000_cp_doc001_transition_validator_coverage.sql` a producción y verificar (restaura fidelidad FULL 7/7; cierra la cobertura documental 3/4 en producción).
+2. **Alcance:** 1 migración ya fusionada (re-emisión byte-exacta + 3 entradas de mapa + 3 triggers); registro de ledger; sin cambios TS.
+3. **Justificación:** única divergencia stream-ahead viva; regla CRÍTICA (DOC-001) con cumplimiento PARCIAL en producción; su sonda seguirá en señal hasta aplicarla.
+4. **Impacto:** máquina de estados documental fail-closed sobre received_services / issue_slips / cash_flow_documents en producción; fidelidad 7/7; R-12 a un paso del cierre (resta solo `purchase_orders`).
+5. **Dependencias:** ninguna (batería 32/32 ya verde en aislada).
+6. **Riesgos:** bajo (patrón probado F5/R-21; cuerpo preservado byte-exacto); mitigación: PRE fail-closed + POST por sonda + rollback quirúrgico documentado (DROP TRIGGER ×3 + re-emitir función del stream anterior).
+7. **Pruebas:** PRE/POST fail-closed ( triggers 0→3, parity byte-exacto, fail-closed e INVOKER), batería 32/32 re-ejecutada post-aplicación, fidelity FULL 7/7, ledger-sync-check, CI.
+8. **Autorización requerida:** frase literal §11g del propietario para la aplicación productiva (respaldo previo con prueba de restauración).
+9. **Tamaño:** pequeño (1 llamada transaccional + registro + verificación).
+10. **Autonomía:** alta — cierra sin decisiones de producto (la decisión `purchase_orders` es aparte y opcional en la misma ventana si el propietario la aprueba).
+
+### M2 — ADNEGOCIO-LEDGER-RECT104-CHECK-EXTENSION-001 · Ampliación del CHECK para rectificar la fila 104
+1. **Objetivo:** permitir la rectificación de la fila 104 ampliando `rectifications_sha256_format` al valor real (65 chars).
+2. **Alcance:** 1 migración nueva (ALTER … DROP/ADD CHECK con rango acotado p. ej. `^[0-9a-f]{64,128}$`), actualización del test estático de contrato, re-batería, insert de la rectificación consumiendo (o renovando) la autorización.
+3. **Justificación:** completa el objetivo bloqueado de esta misión; la autorización ya existe (sin usar) y la evidencia forense está cerrada.
+4. **Impacto:** fila 104 → MATCH_RECONCILED; bloqueantes del ledger-sync-check 10→9.
+5. **Dependencias:** ninguna técnica; exige decisión del propietario (autorizar el cambio de constraint — es una protección del mecanismo certificado).
+6. **Riesgos:** bajo-medio (relajar un CHECK de formato); mitigación: rango máximo acotado + mantener corrected ^[0-9a-f]{64}$ + batería ampliada con caso 65 chars.
+7. **Pruebas:** batería 15/15 + caso nuevo (stored 65 chars aceptado, 129 rechazado), vitest de contrato actualizado, ledger-sync-check antes/después, CI.
+8. **Autorización requerida:** §11g para la migración Y para el INSERT de rectificación (o re-expresión de la autorización previa si el propietario lo prefiere).
+9. **Tamaño:** pequeño.
+10. **Autonomía:** media — la decisión de relajar la protección es del propietario; la implementación es autónoma una vez aprobada.
+
+### M3 — ADNEGOCIO-CTR-F10-001 · CSRF y rate-limit en las 62+29 rutas restantes
+1. **Objetivo:** cobertura 100% de escrituras con `withSecurity` (CSRF + rate-limit).
+2. **Alcance:** rutas de escritura sin protección (grupos: catalog ×14, material-requests ×6, inventory/stock ×10…); sin migraciones.
+3. **Justificación:** deuda de seguridad explícita (H-10) de bajo riesgo de implementación y alto valor de cierre; sin decisiones de producto.
+4. **Impacto:** cierre de superficie de ataque; test de rechazo sin Origin malicioso.
+5. **Dependencias:** ninguna.
+6. **Riesgos:** bajo (verificar consumers sin navegador — no hay evidencia de apps nativas).
+7. **Pruebas:** test de rechazo por ruta afectada + suite de regresión + CI.
+8. **Autorización:** ninguna §11g (solo código + CI).
+9. **Tamaño:** medio (por dominios, en 2-3 PRs).
+10. **Autonomía:** alta.
+
+### M4 — ADNEGOCIO-R21-LOT2-001 · R-21 LOTE 2 (completar SEC-002)
+1. **Objetivo:** `get_global_max_operation_date` + lecturas baseline-only + predicados con actor explícito (~8).
+2. **Alcance:** 1-2 migraciones + ajustes de allowlist; los 6 escritores en superficies certificadas (§6 fila 3) quedan explícitamente EXCLUIDOS hasta decisión del propietario.
+3. **Justificación:** R-21 sigue OPEN tras LOTE 1; el bloqueo R-28 es del propietario pero el resto del lote avanza.
+4. **Impacto:** cierre progresivo de SEC-002; allowlist a mínimos.
+5. **Dependencias:** R-28 (decisión) para la parte baseline-only.
+6. **Riesgos:** medio (superficies contables); mitigación: PRE/POST + batería dedicada.
+7. **Pruebas:** batería dedicada en aislada + fidelity + allowlist gate + CI.
+8. **Autorización:** §11g para la parte productiva.
+9. **Tamaño:** medio.
+10. **Autonomía:** media (parte del lote depende de R-28).
+
+### M5 — ADNEGOCIO-GW-F6A-001 · Gateway Config/Usuarios (abrir OLA 3)
+1. **Objetivo:** migrar SettingsView.plan + taxes/ai_keys a rutas `/api/store-config/*` con Zod + auditoría.
+2. **Alcance:** 1 paquete F6a (el más sensible de F6); sin migraciones esperadas.
+3. **Justificación:** F6 es el siguiente objetivo arquitectológico tras F5 ✓; la elevación de plan ya está contenida por SEC-005 (no explotable) pero la escritura directa debe migrarse.
+4. **Impacto:** inicia la retirada de las 39 escrituras directas (H-05); línea base del gate decrece.
+5. **Dependencias:** ninguna (F6e sí la tiene — se deja para después).
+6. **Riesgos:** medio (camino de escritura de suscripción); mitigación: E2E del flujo UI idéntico + denegación sin sesión + contador decreciente.
+7. **Pruebas:** E2E del flujo + batería de autorización + gate UI-Supabase + CI.
+8. **Autorización:** ninguna §11g.
+9. **Tamaño:** medio.
+10. **Autonomía:** alta.
+
+**Recomendación única: M1 (R-12 producción).** Es la única misión que restaura un contrato global (fidelidad FULL 7/7), cierra una regla CRÍTICA en producción, tiene la menor incertidumbre (batería 32/32 ya ejecutada contra el mismo archivo que está en main) y el menor radio de impacto (una función re-emitida byte-exacta + 3 triggers). M2 la sigue en prioridad lógica (completa el objetivo bloqueado de esta misión) pero exige la decisión de relajar una protección; M3/M5 son las mejores sin autorización; M4 es la de mayor fricción de decisiones.
+
+---
+
+## 7. Historial de actualizaciones (conservado)
+
+> **Actualización 2026-12-16 (ADNEGOCIO-LEDGER-HASH-RECTIFICATION-PRODUCTION-ROADMAP-REBASELINE-001):** rebaseline completo del roadmap a estado verificado: mecanismo de rectificación aplicado en producción (fila 114) + filas 22/25 rectificadas (MATCH_RECONCILED ×2) + fila 104 BLOQUEADA por limitación del CHECK (`^[0-9a-f]{64}$`) ante un hash almacenado de 65 caracteres; R-12/landing/#1848 clasificados; línea Responsive & UX con 5 pilotos cerrados; M1-M5 priorizadas. Evidencia: `audit-evidence/ledger-rect-prod-20261216/`.
 >
 > **Actualización 2026-12-14 (ADNEGOCIO-R21-LOT1-PRODUCTION-ROLLOUT-001):** **R-21 SEC-002 LOTE 1 APLICADO EN PRODUCCIÓN** — migración `20261213140000` aplicada por canal gobernado §11g (aplicador `s11g-apply-step.mjs` paso `r21`; PRE 5/5, POST 8/8 + ampliado 17/17 con autorización en vivo: anon/no-miembro→42501, miembro/service_role→permitido), ledger **fila 113**, batería dedicada **19/19** pre y post en la aislada, **fidelidad FULL 7/7 con 684 idénticas + 5 declaradas** (antes 682+7 — las 2 RPC dejan de ser divergencia), allowlist 119→117, respaldo fresco con prueba de restauración real (conteos idénticos + par FAC-0009 intacto). **R-21 sigue OPEN (progreso parcial):** pendiente LOTE 2, 6 escritores en superficies certificadas (§6 fila 3) y predicados con actor explícito. Incidencia de auditoría documentada: fila 104 del ledger (A1 vales) con sha256 mal transcrito — **no corregida** (ledger append-only; evidencia `audit-evidence/r21-lot1-rollout-20261215/LEDGER-FILA-104-INCIDENCIA.md`). Ver `docs/audits/R-21-SEC002-AUTH-PRIMITIVE-LOT1-20261213/` §6-§7 y `worklog/14122026-r21-lot1-production-rollout.md`.
 >
 > **Actualización 2026-12-14 (ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001):** **F5 APLICADA Y VERIFICADA EN PRODUCCIÓN** — las 8 operaciones del dictamen GO (A1/A2/A2b/A3/A4/B/C1/C2) ejecutadas por canal gobernado §11g con PRE/POST fail-closed, respaldo con prueba de restauración real, fidelidad E2E 7/7 (682 idénticas), suite aislada 252/252 y ledger completo (filas 104, 106-112); **R-07/R-08/R-09/R-16/R-19 → VERIFIED**. R-21 LOTE 1 `20261213140000` queda pendiente de su propia misión (excluida de F5). Ver §11 de `docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/PRODUCTION-PREFLIGHT.md` y `worklog/14122026-f5-s11g-production-rollout.md`.
 >
 > **Actualización 2026-12-12 (ADNEGOCIO-ARCH-ROADMAP-F5-REBASELINE-001):** OLA 1 verificada y aplicada; F4 cerrada con certificación completa; riesgos R-08/R-09/R-16/R-19 SOLVED (VERIFIED pendiente §11g); F5 rebaselined sobre 7 migraciones candidatas con preflight de producción completado. Ver `docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/PRODUCTION-PREFLIGHT.md`.
-
-## OLAS DE EJECUCIÓN
-
-### ── OLA 1 — SEGURIDAD P1 (ejecución inmediata, sin dependencias entre sí) ──
-
-#### ARCH-SEC-F1 — Cierre BOLA cross-store en 2 rutas API — ✅ EJECUTADA, FUSIONADA Y VERIFICADA EN PRODUCCIÓN (ADNEGOCIO-ARCH-SEC-F1+F2-001, PR #1816 MERGED 2026-12-11 `cfe4e3db5`)
-- **Problema:** `/api/inventory/estructura-costo` y `/api/received-services/analysis` aceptan `store_id` del cliente y consultan con service-role sin verificar membresía → cualquier usuario autenticado lee costos/comisiones/tasas de cualquier tienda.
-- **Evidencia:** H-01 (DIAGNOSTICO §3; verificación de código de primera mano; estructura-costo/route.ts:27,35-90; received-services/analysis/route.ts:15,19; RPC get_product_cost_analysis sin auth-check — 20260625000001:172-207). Alcance probatorio: la ausencia de check está probada por inspección de código (determinista); NO se reprodujo con sesión real de producción (misión read-only); por eso esta misión DEBE cerrar el ciclo con la reproducción E2E de denegación.
-- **Archivos:** 2 route.ts (+ opcional re-emisión de get_product_cost_analysis con gate interno si se elige la variante RPC).
-- **Riesgo:** bajo (cambio de autorización en 2 GET; ninguna escritura).
-- **Migraciones:** ninguna (la variante RPC exigiría 1 migración opcional §11g).
-- **Tests obligatorios:** batería E2E de denegación cross-store (usuario tienda A → storeId B = 403) + test unitario del wrapper + BOLA contract test extendido a estas 2 rutas. La E2E de denegación es el criterio de aceptación principal: convierte el hallazgo (hoy probado solo por código) en explotación/rechazo verificados en runtime.
-- **Criterio de aceptación:** 403 verificable E2E para no-miembro; batería existente sin regresión; gate BOLA actualizado.
-- **Independiente:** sí.
-
-#### ARCH-SEC-F2 — Cierre de lectura cross-store de idempotency_registry — ✅ EJECUTADA, FUSIONADA Y VERIFICADA EN PRODUCCIÓN (migración 20261210120000 aplicada a producción bajo CP-INFRA-019, ledger fila 102; PR #1816 MERGED 2026-12-11 `cfe4e3db5`; anon REST → 42501 re-verificado en el cierre del ciclo)
-- **Problema:** política `FOR ALL TO authenticated USING true` hace legible el registro completo (1637 filas, resultados de operaciones incluidos) para cualquier usuario autenticado.
-- **Evidencia:** H-02 (empírico: SET LOCAL ROLE authenticated → 1637/1637 filas; migración 20260810000012 con comentario que contradice la política).
-- **Archivos:** 1 migración SQL (DROP POLICY + CREATE con filtro por tienda o revocación SELECT a authenticated y lectura vía RPC SD).
-- **Riesgo:** medio — debe verificarse que ningún flujo legítimo lee esa tabla con rol authenticated (uso actual: check_idempotency SD + rutas server con service-role → seguro).
-- **Migraciones:** 1 (§11g tras validar en E2E).
-- **Tests obligatorios:** E2E de checkout/sync (idempotencia sigue funcionando) + test de denegación de lectura authenticated + sonda SET LOCAL ROLE → 0 filas.
-- **Criterio de aceptación:** authenticated ve 0 filas; 148+ E2E de regresión PASS (especialmente sync/checkout idempotentes).
-- **Independiente:** sí.
-
-#### ARCH-SEC-F3 — Limpieza de audit_events (superficie muerta) — ✅ EJECUTADA, FUSIONADA Y VERIFICADA EN PRODUCCIÓN (ADNEGOCIO-ARCH-SEC-F3-001, migración 20261210130000 aplicada, ledger fila 101; PR #1813 MERGED 2026-12-11 `b778170d6`; RLS+0 políticas+anon 42501 re-verificados en el cierre)
-- **Problema:** grants CRUD a anon+authenticated + política PERMISSIVE "Deny…" USING true PUBLIC (contradictoria) en tabla vacía sin triggers.
-- **Evidencia:** H-03 (pg_policy + grants + 0 filas + 0 triggers).
-- **Archivos:** 1 migración (REVOKE ALL a anon/authenticated/PUBLIC + DROP de las 2 políticas contradictorias o conversión a RESTRICTIVE).
-- **Riesgo:** bajo (tabla sin uso — verificar con forense pg_stat como en CP-SEC-EXCHANGE-RATES).
-- **Tests:** sonda anon (400/401), verificación de que ninguna ruta la toca (grep).
-- **Criterio:** anon sin acceso efectivo; superficie declarada en expediente.
-- **Independiente:** sí.
-
-#### ARCH-SEC-D14 — Cierre D1-D4 de rutas alternativas PostgREST + RPC (dominio Servicios Recibidos) — ✅ EJECUTADA, FUSIONADA Y APLICADA A PRODUCCIÓN (ADNEGOCIO-ARCH-SEC-D1-D4-001, derivados de F1+F2 §2.4/§2.5; migración única `20261211120000`, ledger fila 103; PR #1817 MERGED 2026-12-11 `4d58e55e97`; batería E2E 20/20 net-zero; 11 superficies certificadas en vivo — worklog `11122026-arch-sec-d1-d4.md`)
-- **Problema:** D1/D2 WITH CHECK unilaterales en `service_reception_links`/`service_cost_distributions` (INSERT cross-store por PostgREST directo), D3 RPC `get_product_cost_analysis` sin acote de tienda en el propio join de `scd` (importe contaminado), D4 `spol_read USING(true)` (lectura cross-store).
-- **Evidencia:** hallazgos D1-D4 de ARCH-SEC-F1+F2-001 §2.4/§2.5 + PRE capturado en vivo en producción (2026-12-11).
-- **Criterio cumplido:** D1/D2 → 42501 cross-store; D3 → importe externo excluido (70→0 en batería); D4 → invisible cross-store; RPC legítimo 50→50; contrato íntegro; net-zero; rollback documentado (reabre D1-D4 — solo decisión expresa del propietario).
-
-### ── OLA 2 — FIDELIDAD DEL SISTEMA DE CERTIFICACIÓN (antes de la próxima misión funcional) ──
-
-#### ARCH-E2E-F4 — Restablecer la fidelidad de la BD aislada (H-04) — ✅ EJECUTADA, FUSIONADA Y CERTIFICADA (ADNEGOCIO-ARCH-E2E-F4-001, PR #1821 MERGED 2026-12-11 `d73a8efb4`)
-- **Problema original:** E2E difiere de producción en 9 funciones de autorización (familia payroll: has_store_access_as vs can_manage_payroll_as) pese a registro de replay "aplicada" con sha correcto; además la fila 85 del ledger (lote fin f2 20261128153000..153600) no dejó los cuerpos vivos correspondientes.
-- **Resolución certificada (evidencia en el expediente):**
-  - Reconciliación de la fila 85: registro fiel de una aplicación efectiva — 7/7 SHA == repo y efectos verificados en vivo en producción (gates de gestión 6/6, `fin_rule_scope_guard`, triggers de inmutabilidad, `amount_cup`, `fin_active_generation`, frenos TRUNCATE). Cero operación productiva pendiente por la fila 85.
-  - Fidelidad restaurada en la aislada: **674 cuerpos idénticos + 12 divergencias declaradas** (2 cuerpos §11g stream-ahead `fin_compute_metrics`/`update_payment_status`; firma `create_sale_v2` /36↔/37; 3 funciones solo-E2E §11g; 5 helpers `e2e_*`; 1 solo-prod) — **cero drift no declarado** según el contrato de F4.
-  - Gate de fidelidad nuevo `scripts/e2e/verify-e2e-fidelity.mjs` (FULL **7/7** con Management API; CI **3/3** con los 4 secrets del entorno) + spec `e2e/payroll-fidelity.spec.ts` en el fumador del workflow + verificador de nómina **36/36** (antes 16/36).
-  - Suite E2E final sobre el HEAD definitivo: **252/252 PASS** (0 failed/flaky/skipped) · guardrail de higiene **net delta = 0**.
-- **Cierre de H-04:** el P1 restante de la auditoría queda cerrado. Nota: la certificación «cero drift no declarado» quedó desfasada tras las aplicaciones de validación R-08/R-16/R-19 en la aislada sin registro de replay (hallazgo del preflight F5 §4); F5 re-sincroniza y re-certifica.
-- **Nota histórica:** la causa operativa exacta (apilador del 14-nov) es irreconstruible; F4 corrigió el estado y añadió el guard.
-
-#### ARCH-FIN-F5 — Reconciliación §11g de las 7 migraciones candidatas — PREFLIGHT COMPLETADO (2026-12-12); APLICACIÓN PRODUCTIVA PENDIENTE DE AUTORIZACIÓN GOBERNADA §11g — REBASLINED (ADNEGOCIO-ARCH-FIN-F5-001)
-- **Problema:** migraciones del stream fusionadas a `main` pero NO aplicadas a producción ni registradas en el ledger §11g. **Lectura original (2026-12-09): «5 pendientes» — REFUTADA por F4:** `20261128153100` (fin f2) y `20261128153400` (fin f5) están APLICADAS en producción y cubiertas por la fila 85 del ledger (7/7 SHA verificados, efectos verificados en vivo) — no requieren operación productiva.
-- **Alcance real rebaselined (7 candidatas, verificadas individualmente en vivo el 2026-12-12 — ver `docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/PRODUCTION-PREFLIGHT.md`):**
-  1. `20261201120000` — vales de salida (edición de pendientes): `update_vale_salida_pending` ausente en producción.
-  2. `20261201130000` — cuentas por cobrar: columnas `payment_status`/`paid_amount`, lógica 3.2B (`cob_pendiente`/ACT_CXC), `register_sale_receivable_payment`, regla VENTA v2 y **cambio de firma `create_sale_v2` /36→/37** — ausentes todas en producción.
-  3. Receipts identidad normalizada — **paso productivo: correctiva `20261213120000`** (supersede §11g de `20261208120000`, que permanece intacta en el stream y NO se ejecuta literalmente en producción): `normalize_invoice_key` e índice final ausentes en producción (el exacto B1 sigue vivo). **FAC-0009 resuelto POR DISEÑO el 2026-12-13** (identidad definitiva = tienda + proveedor normalizado + factura normalizada; 0 conflictos bajo la clave final; las dos recepciones históricas intactas — decisión del propietario, misión R-07 fusionada vía PRs #1832/#1833).
-  4. `20261209120000` — R-08: guard `ERR_PAYMENT_DISTRIBUTION_MISMATCH` ausente del cuerpo vivo (producción /36).
-  5. `20261211130000` — R-09: guard `ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED` ausente del cuerpo vivo.
-  6. `20261212130000` — R-16: funciones de normalización e índices de dedup ausentes; 0 conflictos de datos.
-  7. `20261212200000` — R-19: trigger `catalog_guard_clerk_price_lock` y guards de precio ausentes.
-- **Estado (2026-12-14):** **LAS 8 OPERACIONES APLICADAS Y VERIFICADAS** (A1/A2/A2b/A3/A4/B/C1/C2; ledger filas 104, 106-112, mecanismo `owner_authorized_management_api (§11g)`); FAC-0009 intacto; backfill CxC 1.072/1.072 reconciliado; integridad contable sin cambios netos; fidelidad E2E FULL 7/7 con drift stream-ahead desaparecido; riesgos R-07/R-08/R-09/R-16/R-19 VERIFIED. Estado previo (histórico 2026-12-12): NINGUNA de las 7 estaba aplicada; última fila de ledger = 103. En CostproE2E: vales/CxC/receipts aplicadas con fila de replay; R-08/R-16/R-19 con efectos vivos pero sin fila de replay; **R-09 NO aplicada de forma persistente en la aislada** (hallazgo del preflight: desincronización a corregir dentro de F5 antes de re-certificar).
-- **Dependencia estructural:** **CxC (`20261201130000`) es dependencia previa de R-08 y R-09** (la re-emisión /37 sobre una producción /36 crearía un overload — caso documentado). Orden cronológico del stream satisface todas las dependencias: vales → CxC → receipts → R-08 → R-09 → R-16 → R-19.
-- **La firma `/37` y ambos guards R-08/R-09 se conservan como objetivo de la cadena de ventas** (estado final del stream: última re-emisión = R-09).
-- **Riesgo:** alto (aplicación productiva contable) → exige autorización expresa del propietario, respaldo verificable, POST-checks de datos (conteos fin_entries/fin_movements, backfill de 1.072 transacciones) y E2E re-certificada post-estado. La «resolución previa del conflicto FAC-0009» de la redacción original quedó resuelta por diseño el 2026-12-13 (identidad con proveedor) — ya no es precondición.
-- **Plan ejecutable listo (fase 4 de la misión de rebaseline):** tandas A (capa de datos aditiva: vales/receipts/R-16/R-19), B (CxC aislada), C (R-08 → R-09), con PRE/POST por migración, rollback por cambio y evidencia §11g — ver PRODUCTION-PREFLIGHT.md §7. **No ejecutado; pendiente de autorización.**
-- **Criterio de cierre:** ledger al día (7 filas nuevas); firma /37 + ambos guards vivos en producción; surface re-certificado; E2E re-sincronizada y re-certificada; R-07/R-08/R-09/R-16/R-19 → VERIFIED.
-- **Dependencias:** F4 ✓ completada (la certificación E2E post-aplicación confía en el pipeline).
-
-### ── OLA 3 — CONSOLIDACIÓN DE GATEWAYS (dominio por dominio) ──
-
-**Estado (2026-12-12):** pilotos de inventariado completados — **PILOT-007** (PR #1798 + cierre #1801, merge `5c3eecbfb`), **PILOT-008** (PR #1802 + cierre #1803, merge `6cae398be`), **PILOT-009** (PR #1808 + cierre #1809, merge `c9434905b`), **PILOT-010** (PR #1810, merge `ef7a689ee`; migración productiva `20261209000000`, ledger fila 97 §11g) — todos fusionados, certificados y verificados. La línea base UI-Supabase bajó de 438 a 293 puntos de intervención (ver METRICS). **OLA 3 NO está terminada:** persisten los objetivos globales de centralización (F6, F7, F8).
-
-#### ARCH-GW-F6 — Retirar las 39 escrituras directas UI→tabla (paquetes por dominio)
-- **Problema:** H-05 — 39 escrituras en 14 archivos bypassan los gateways. Reclasificadas en 6 categorías con evidencia RLS (DIAGNOSTICO §3 H-05): (a) `profiles.plan` ×1 — auto-elevación VERIFICADA COMO NO EXPLOTABLE el 2026-12-10 (trigger SEC-005 activo: 42501 COSTPRO_GUARD efectivo, dictamen Caso A en `docs/audits/ADNEGOCIO-ARCH-SEC-F1-F2-001/H05-SEC005-VERIFICATION.md`); (b) `ai_api_keys` ×3; (c) financieras `cash_closures`/`tax_configurations`/`products` ×6; (d) mensajería/config ×10; (e) pick3 huérfano ×19; (f) 2 RPC + 2 Storage aparte. H-05 completo reclasificado P1→P2 (deuda funcional/arquitectónica).
-- **Evidencia:** DATA-ACCESS-MAP §2 + DIAGNOSTICO §3 H-05 (reconteo v2 + RLS/grants por tabla).
-- **Empaquetado sugerido (cada sub-PR independiente):**
-  - F6a **Config/Usuarios (P2 — antes P1)**: SettingsView plan (categoría a; trigger SEC-005 contiene la elevación, pero la escritura directa debe migrarse a gateway con verificación de autoridad explícita) + taxes/ai_keys → rutas /api/store-config/* con Zod + auditoría. La más sensible del paquete.
-  - F6b **Catálogo**: SalesCatalogView/StoreCatalogView/recalculate-on-price-change → rutas existentes (visibility) + /api/catalog/products bulk.
-  - F6c **Mensajería**: telegram/whatsapp ×6 tablas → gateway /api/telegram|whatsapp con store-membership (resuelve también H-08 anon-identity).
-  - F6d **Caja**: cash-service → RPC de cierre (o ruta /api/cash-closures con servicio).
-  - F6e **Limpieza pick3**: extracción/eliminación del módulo huérfano (23 archivos, 19 escrituras, factory service-role) — decisión de producto (¿se mantiene la lotería?): si se elimina, retirar también RPC/process_pick3_transaction y tablas (con expediente).
-- **Riesgo:** medio (cambia el camino de escritura; comportamiento de negocio debe preservarse exacto).
-- **Tests:** por paquete: E2E del flujo UI (mismo resultado), denegación sin sesión, contador UI Supabase gate decreciente.
-- **Criterio:** 0 escrituras directas restantes (excepto auth+storage documentadas); línea base del gate actualizada a la baja. Nota: ninguna de las 38 no-plan permite escritura cross-tenant (RLS verificada por tabla) — la urgencia de cada paquete es de integridad/auditoría, no de fuga.
-- **Independiente:** cada sub-paquete sí.
-
-#### ARCH-GW-F7 — Servicio de dominio para finanzas (src/server/fin)
-- **Problema:** dominio 4 fragmentado — sin servicio TS; caja triplicada (CashReportView 3.546 + /api/cash-report 775 + lib); /api/fin/** con if-chains de errores.
-- **Evidencia:** DOMAIN-MATRIX #4; B-3.
-- **Alcance mínimo viable:** mover /api/cash-report a servicio + excepciones tipadas (patrón recepciones/http.ts) + desmontar CashReportView en 3-4 subcomponentes.
-- **Riesgo:** medio-alto (dominio financiero con 11 e2e existentes como red de seguridad).
-- **Tests:** 11 e2e de finanzas + 90 unit sin regresión.
-- **Dependencias:** después de F5 (estado contable al día).
-- **Independiente:** parcial (no simultáneo con F8 del mismo dominio).
-
-#### ARCH-GW-F8 — Normalización de rutas que escriben directo (67 rutas / ~40 tablas)
-- **Problema:** H-06 — 67 rutas escriben con service-role sin RPC/servicio; 18 con createClient inline; 6 con singleton anon.
-- **Evidencia:** B-2 §6.
-- **Empaquetado:** por dominio (empezando por los de mayor riesgo financiero: stores, commissions, product-cost-sheets, fin config).
-- **Riesgo:** medio; cada ruta es una autorización artesanal a rediseñar.
-- **Tests:** batería de autorización por ruta (403/404 casos) + E2E de dominio.
-- **Criterio:** contador de rutas con escritura directa → 0 (o excepciones documentadas); factory única de clientes.
-- **Independiente:** por paquete.
-
-### ── OLA 4 — CONSISTENCIA Y CONTRATOS ──
-
-#### ARCH-CTR-F9 — Uniformización de validación y errores
-- **Problema:** H-11 (15 .strict vs 27 .passthrough; 11 escrituras sin Zod) + 3 estilos de mapeo ERR_*→HTTP sin helper global.
-- **Evidencia:** B-2 §3/§5.
-- **Alcance:** helper central parse+error-map (patrón src/server/*/http.ts generalizado); .strict() por defecto en contratos nuevos; no reescribir los 122 schemas locales de golpe (gradual por dominio).
-- **Tests:** contract tests por dominio migrado.
-- **Independiente:** sí (gradual).
-
-#### ARCH-CTR-F10 — CSRF y rate-limit en las 62+29 rutas de escritura restantes
-- **Problema:** H-10 — 62 escrituras sin CSRF (grupos enteros: catalog ×14, material-requests ×6, inventory/stock ×10…) y 29 sin rate limit; validateOrigin acepta requests sin Origin.
-- **Evidencia:** B-2 §7 (listas completas).
-- **Riesgo:** bajo (añadir withSecurity); verificar clientes que no envían Origin (apps nativas — no hay evidencia de consumers sin navegador).
-- **Criterio:** cobertura 100% de escrituras; test de rechazo sin Origin malicioso.
-- **Independiente:** sí.
-
-#### ARCH-BD-F11 — Higiene del contrato BD
-- **Problema:** H-15 + H-14 + H-07 — 3 funciones deprecated vivas (y 2 firmas deprecadas adicionales), drift LIVE-vs-stream ×3 (cancel_transfer/2, create_received_service_v2/15, reset_store_data/2), rol ajustador con grants UPDATE latentes.
-- **Evidencia:** DATABASE-SECURITY §4.2/§5; bd-prod-metricas.
-- **Alcance:** 1-2 migraciones (DROP FUNCTION deprecated; REVOKE UPDATE del rol ajustador o política con filtro de tienda; re-emisión de las 3 funciones drift con el cuerpo del stream tras verificar que el stream es lo correcto) + decisiones de producto (¿cancel_transfer /2 o /3?).
-- **Tests:** contract surface re-certificado + E2E de transferencias/recepciones/reset.
-- **Dependencias:** coordinar con F5 (misma ventana §11g es más eficiente).
-- **Independiente:** sí.
-
-### ── OLA 5 — MANTENIBILIDAD Y RENDIMIENTO ──
-
-#### ARCH-MNT-F12 — Código muerto frontend (59 huérfanos + shadcn stock + backups)
-- **Problema:** H-17/H-23 — 59 archivos ≈10.052 líneas huérfanos (cost_sheet viejo ×15), 14 shadcn sin uso (2.594), 3 backups versionados, 2 rutas muertas, ViewType con IDs retirados.
-- **Evidencia:** B-4 §4 (método y limitaciones documentados; cada borrado se re-verifica antes).
-- **Riesgo:** bajo (borrados verificados; exige re-verificación de referencias dinámicas).
-- **Tests:** build + suite unit + E2E smoke tras cada lote.
-- **Empaquetado:** 3 lotes (cost_sheet viejo / shadcn+backups / rutas+ViewType).
-- **Independiente:** sí.
-
-#### ARCH-MNT-F13 — Duplicación estructural (espejo mensajería + pares de componentes)
-- **Problema:** H-18 — espejo WhatsApp/Telegram 5.180 líneas; 5 pares homónimos divergentes; 2 hooks de toasts.
-- **Evidencia:** B-4 §3.
-- **Riesgo:** medio (unificación cambia UI activa — preservar estética según encargo §8 de esta auditoría; la misión futura la define su propietario).
-- **Nota:** ejecutar después de F6c (gateway de mensajería) para no duplicar esfuerzo.
-- **Independiente:** parcial.
-
-#### ARCH-MNT-F14 — Dependencias (gráficos, XLSX, @types, sin-uso)
-- **Problema:** H-19 — 4 sistemas de gráficos (2 sin uso), 2 XLSX + 2 CSV, 8 @types en runtime, ≥8 deps sin import.
-- **Riesgo:** bajo (uninstall + verificación de bundle); el bundle-gate protege.
-- **Independiente:** sí. (Rápida: candidato a "misión de un día".)
-
-#### ARCH-MNT-F15 — i18n y rendimiento cliente
-- **Problema:** H-20 (27% claves sin consumidor; landing 0%; 30+ strings hardcodeados) + H-21 (101 fetch sin abort; 41 <img>).
-- **Riesgo:** bajo; medir impacto real antes (POTENCIAL según B-4).
-- **Independiente:** sí.
-
-#### ARCH-MNT-F16 — Invariante D1 (PT001 código muerto) — decisión contable
-- **Problema:** la rama de sobrepago del trigger validate_payment_transactions_invariants nunca dispara en INSERT (NEW.amount_cup generado = NULL en trigger BEFORE). Heredado de PTXXX-001.
-- **Evidencia:** expediente PTXXX D1 (experimento controlado); defensa real en create_sale_v2.
-- **Alcance:** análisis contable (¿debe el INSERT directo poder superar el total? ¿quién inserta payment_transactions fuera de RPC?) + fix (comparación con NEW.amount * NEW.exchange_rate) o retirada explícita de la rama muerta + trigger AFTER alternativo.
-- **Riesgo:** alto (reglas contables — exige decisión del propietario y regresión contable específica).
-- **Independiente:** sí (pero coordinar con contabilidad/producto).
-
-## Riesgos recientemente cerrados (estado del registro v2.11, 2026-12-12)
-
-| Riesgo | Estado | Nota |
-|---|---|---|
-| R-07 (PUR-002, dedup de factura) | **VERIFIED** | Aplicada a producción §11g el 2026-12-14 (tanda A2, ledger fila 106, ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001); FAC-0009 intacto byte a byte |
-| R-08 (POS-002, reconciliación de distribuciones de pago) | **SOLVED** | VERIFIED pendiente de la aplicación gobernada §11g (`20261209120000`; requiere CxC `20261201130000` primero; en producción vive la firma /36) |
-| R-09 (POS-003, referencia de transferencia) | **SOLVED** | VERIFIED pendiente de la aplicación gobernada §11g (`20261211130000`; junto a CxC y R-08) |
-| R-16 (PRO-002, dedup de clientes) | **SOLVED** | VERIFIED pendiente de la aplicación gobernada §11g (`20261212130000`) |
-| R-19 (CAT-005, clerk no modifica precios) | **SOLVED** | VERIFIED pendiente de la aplicación gobernada §11g (`20261212200000`) |
-
-Estados tomados del `RISK-REGISTER.md` v2.11 / `risk-register.json` (no modificados por la misión de rebaseline). Solucionados (PR fusionado; aplicación §11g pendiente): **5** — R-07, R-08, R-09, R-16, R-19. Su VERIFIED se materializa con la tanda §11g de F5 y el PR documental de cierre posterior (modelo §4 del registro).
-
-## Orden recomendado (secuencia con dependencias) — actualizado 2026-12-12
-
-```
-OLA 1:  F1 ∥ F2 ∥ F3 ∥ D14        (✅ COMPLETADA — aplicada y verificada en producción; ledger filas 101/102/103)
-OLA 2:  F4 (✅ CERRADA)  →  F5    (✅ APLICADA Y VERIFICADA — 2026-12-14, 8 operaciones §11g)
-OLA 3:  F6a..F6e (paquetes) → F7 → F8   (gateways; PILOT-007..010 completados; objetivos globales F6/F7/F8 abiertos)
-OLA 4:  F9 ∥ F10 ∥ F11          (consistencia; F11 coordinado con F5)
-OLA 5:  F12 ∥ F14 (rápidas) → F13 → F15 → F16   (mantenibilidad; F16 con producto)
-```
-
-**Secuencia posterior priorizada (2026-12-12):**
-1. **F5 — Integridad financiera:** ✅ APLICADA Y VERIFICADA (2026-12-14; ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001). **Siguiente paso arquitectónico:** F6 (gateways).
-2. **F6 — Gateways:** continuar por paquetes pequeños (F6a-F6e separados), priorizando los que afectan datos sensibles y escrituras de negocio.
-3. **F11 — Contrato de base de datos:** coordinar con F5 cuando exista una dependencia real (misma ventana §11g).
-4. **F7 — Servicio de dominio de finanzas:** después de F5 (estado contable al día).
-5. **F8 — Normalización de rutas service-role:** por dominio y con autorización verificable.
-6. **F9 y F10:** contratos/errores, CSRF y rate-limit, en misiones acotadas.
-7. **F12-F16:** mantenibilidad y deuda técnica no prioritaria.
-
-La secuencia admite ajuste si el preflight o la aplicación de F5 descubren una dependencia distinta; cualquier cambio se documenta con justificación concreta (p. ej., el hallazgo §4 del preflight F5 añade la re-sincronización de la aislada como paso obligatorio dentro de F5).
-
-**Próxima misión recomendada: ARCH-FIN-F5 — aplicación gobernada §11g de las 7 migraciones candidatas** (paso receipts = correctiva `20261213120000`; preflight READ-ONLY completado con evidencia en `docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/`; plan ejecutable listo en PRODUCTION-PREFLIGHT.md §7; requiere autorización expresa del propietario y respaldo — FAC-0009 resuelto por diseño el 2026-12-13). F4 está cerrada; OLA 1 completa y verificada.
+>
+> **Original (2026-12-09, ADNEGOCIO-ARCH-GLOBAL-001):** auditoría arquitectónica integral — 14 dominios, 326 endpoints, 677 RPC, hallazgos H-01..H-23 clasificados en 5 olas. Ninguna misión se implementó en la auditoría original. Ver `DIAGNOSTICO.md`, `DATA-ACCESS-MAP.md`, `DOMAIN-MATRIX.md`, `DATABASE-SECURITY.md`, `TECHNICAL-DEBT.md`, `METRICS.json`.
