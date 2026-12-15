@@ -1,0 +1,16 @@
+{
+  "mission": "ADNEGOCIO-RESPONSIVE-FICHAS-COSTO-TABS-PILOT-001",
+  "runId": "FCST-TABS-20261215-47GCWS",
+  "createdAt": "2026-12-15T13:31:37.098Z",
+  "projectRef": "lguovmvrozxgssupkwpf",
+  "admin": {
+    "id": "25957966-7fef-4c2c-b533-10e93b3d9c57",
+    "email": "e2e-fcst-tabs-20261215-47gcws-adm@costpro.test",
+    "password": "[REDACTADO \u2014 usuario eliminado en cleanup net-zero]"
+  },
+  "tenantId": "e732e6b0-04dd-4acd-b1b7-192a2fc34026",
+  "store": {
+    "id": "07e7ab61-38bb-4454-937c-f47ce9e635d1",
+    "name": "E2E80 FCST-TABS-20261215-47GCWS TABS 47GCWS"
+  }
+}
