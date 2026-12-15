@@ -1,0 +1,81 @@
+{
+  "report": [
+    {
+      "vp": "360",
+      "checks": {
+        "splashPrimeraVisita": true,
+        "splashCerrado": true,
+        "stagePresente": true,
+        "ctasVisibles": true,
+        "sinOverflowX": true,
+        "llegoAlFinal": true,
+        "splashOmitidoMismaSesion": true
+      }
+    },
+    {
+      "vp": "390",
+      "checks": {
+        "splashPrimeraVisita": true,
+        "splashCerrado": true,
+        "stagePresente": true,
+        "ctasVisibles": true,
+        "sinOverflowX": true,
+        "llegoAlFinal": true,
+        "splashOmitidoMismaSesion": true
+      }
+    },
+    {
+      "vp": "768",
+      "checks": {
+        "splashPrimeraVisita": true,
+        "splashCerrado": true,
+        "stagePresente": true,
+        "ctasVisibles": true,
+        "sinOverflowX": true,
+        "llegoAlFinal": true,
+        "splashOmitidoMismaSesion": true
+      }
+    },
+    {
+      "vp": "1024",
+      "checks": {
+        "splashPrimeraVisita": true,
+        "splashCerrado": true,
+        "stagePresente": true,
+        "ctasVisibles": true,
+        "sinOverflowX": true,
+        "llegoAlFinal": true,
+        "splashOmitidoMismaSesion": true
+      }
+    },
+    {
+      "vp": "1440",
+      "checks": {
+        "splashPrimeraVisita": true,
+        "splashCerrado": true,
+        "stagePresente": true,
+        "ctasVisibles": true,
+        "sinOverflowX": true,
+        "llegoAlFinal": true
+      },
+      "error": "reload: Timeout 60000ms exceeded."
+    },
+    {
+      "vp": "1440-reduced",
+      "checks": {
+        "splashOmitido": true,
+        "ctasVisibles": true,
+        "sinOverflowX": true
+      }
+    },
+    {
+      "vp": "1440-skip",
+      "checks": {
+        "splashAntesDeTecla": true,
+        "splashCerradoAlTeclear": true,
+        "ctaClicableTrasSalto": true
+      }
+    }
+  ],
+  "consoleErrors": []
+}

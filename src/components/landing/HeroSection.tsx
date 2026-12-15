@@ -46,6 +46,17 @@
  *   la segunda presentación (FINAL-POLISH-004); el selector «¿Qué quieres
  *   hacer?» (3 caminos) vive en PathsAccessSection — escena 05, en el
  *   capítulo de acceso. Contenido, rutas y funcionalidades intactos.
+ *
+ * ESCENA PARALLAX MULTICAPA (ADNEGOCIO-LANDING-CINEMATIC-EXPERIENCE-001):
+ *   El núcleo deja de flotar en un vacío — AdnHeroStage añade los planos que
+ *   el canvas 3D no tiene: arcos orbitales de fondo (detrás del núcleo),
+ *   polvo de luz y obsidiana con rim-light de primer plano (por encima del
+ *   núcleo y de la viñeta: sandwich de profundidad completo). Parallax de
+ *   cursor por capas + push-in de cámara por scroll/exitProgress. En móvil
+ *   (<768px, sin WebGL) la alternativa hero-3d-fallback pasa de un orbe
+ *   estático a la composición 2D completa (podio + N + órbitas) dentro del
+ *   MISMO contenedor con testid. Menos malabares, más negocio — ahora con
+ *   una escena que lo dice sin una sola palabra de contenido comercial.
  * ============================================================================
  */
 
@@ -60,6 +71,9 @@ import LandingCta from '@/components/landing/LandingCta';
 // ADN-UX-3D-INTEGRATION-001: el NÚCLEO ADN como firma de fondo del hero —
 // una sola experiencia de entrada (sin valla COMENZAR), recesión al scroll.
 import AdnHeroScene from '@/components/landing/AdnHeroScene';
+// ADNEGOCIO-LANDING-CINEMATIC-EXPERIENCE-001: escena multicapa (arcos, polvo,
+// obsidiana) + composición 2D completa para móvil (podio, N, órbitas).
+import AdnHeroStage, { AdnHeroStageMobile } from '@/components/landing/AdnHeroStage';
 
 /* ── Firma de marca del hero — PRESENCIA CONTINUA ──
    MISIÓN ADN-LANDING-MOTION-REFINEMENT-003 (§2.1): el nombre ADNegocio se
@@ -167,6 +181,14 @@ export default function HeroSection({
           />
         </div>
 
+        {/* ── Layer 2.3: ESCENA MULTICAPA (ADNEGOCIO-LANDING-CINEMATIC-EXPERIENCE-001)
+             — planos de profundidad alrededor del núcleo: arcos orbitales de
+             fondo (quedan DETRÁS del canvas 3D por orden DOM, ambos a nivel
+             auto) y, en un plano z-2 interno, polvo + obsidiana de primer
+             plano. Parallax de cursor por capas y push-in por scroll/
+             exitProgress. Todo decorativo y aria-hidden. ── */}
+        <AdnHeroStage exitProgress={exitProgress} />
+
         {/* ── Layer 2.4: viñeta cinematográfica — foco en el protagonista,
              bordes que respiran hacia el negro (sin sombras que oculten
              detalles del modelo: el centro queda intacto). ── */}
@@ -184,6 +206,11 @@ export default function HeroSection({
              la composición minimalista NO se rompe y la navegación no se
              bloquea mientras carga (misión §6). */}
         <AdnHeroScene exitProgress={exitProgress} />
+        {/* ADNEGOCIO-LANDING-CINEMATIC-EXPERIENCE-001 — el fallback de móvil
+            (<768px, sin WebGL) pasa de un orbe estático a la composición 2D
+            completa: podio + N de cristal + órbitas pintadas + resplandor.
+            Mismo contenedor y testid (contrato de tests intacto): el gap del
+            gradiente se conserva como base y las capas se montan encima. */}
         <div
           aria-hidden="true"
           data-testid="hero-3d-fallback"
@@ -192,7 +219,9 @@ export default function HeroSection({
             background:
               'radial-gradient(ellipse 62% 46% at 50% 42%, rgba(34,197,94,0.14) 0%, rgba(34,197,94,0.05) 45%, transparent 72%)',
           }}
-        />
+        >
+          <AdnHeroStageMobile />
+        </div>
 
         {/* ── Content layer: marca + DOS acciones. Sin textos comerciales. ── */}
         <div className="relative z-10 flex flex-col min-h-[100svh]">
