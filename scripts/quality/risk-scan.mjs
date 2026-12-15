@@ -225,6 +225,43 @@ const probes = {
     const missing = tables.filter((t) => !enabled.includes(t));
     return { open: missing.length > 0, note: `RLS habilitado: ${enabled.join(",") || "ninguna"}; sin RLS: ${missing.join(",") || "ninguna"}` };
   },
+  "R-12": () => {
+    // DOC-001 — cobertura del validador global de transiciones. Sonda de la
+    // migración 20261215150000 (batería aislada 32/32). Conservadora: sigue
+    // ABIERTA mientras purchase_orders (4ª superficie del hallazgo, superficie
+    // PUR-001 certificada) siga sin trigger — decisión del propietario §6 fila 3,
+    // propuesta en docs/audits/R-12-DOC001-TRANSITION-VALIDATOR-COVERAGE-20261215/.
+    // Regresiones que encienden: migración de cobertura ausente, trigger
+    // retirado de cualquiera de las 3 tablas cubiertas, mapa nuevo alterado,
+    // semántica fail-closed perdida, mapa original (receipts) mutilado.
+    const migFile = path.join(REPO, "supabase/migrations/20261215150000_cp_doc001_transition_validator_coverage.sql");
+    const problems = [];
+    let mig = null;
+    try { mig = read(migFile); } catch { /* ignore */ }
+    if (!mig) problems.push("migración de cobertura 20261215150000 ausente");
+    else {
+      const covered = [
+        ["received_services", "'received_services', jsonb_build_object("],
+        ["issue_slips", "'issue_slips', jsonb_build_object("],
+        ["cash_flow_documents", "'cash_flow_documents', jsonb_build_object("],
+      ];
+      for (const [tbl, marker] of covered) {
+        if (!mig.includes(marker)) problems.push(`mapa de ${tbl} ausente en la migración de cobertura`);
+        const triggerRe = new RegExp(`CREATE\\s+TRIGGER\\s+trg_validate_\\w+_transition\\s+BEFORE\\s+UPDATE\\s+OF\\s+status\\s+ON\\s+public\\.${tbl}\\s+FOR\\s+EACH\\s+ROW\\s+EXECUTE\\s+FUNCTION\\s+public\\.fn_validate_document_transition\\('${tbl}'\\)`, "i");
+        if (!triggerRe.test(mig)) problems.push(`trigger de ${tbl} ausente o alterado`);
+      }
+      if (!/IF\s+\(v_valid_transitions->v_table_name\)\s+IS\s+NULL/i.test(mig) ||
+          (mig.match(/NOT COALESCE\(/g) || []).length !== 2 ||
+          !/ERR_INVALID_TRANSITION/.test(mig)) problems.push("semántica fail-closed perdida en la re-emisión");
+      if (!mig.includes(`'pending',   '["confirmed","active","voided"]'::jsonb`)) problems.push("mapa original de receipts mutilado (regresión)");
+      if (!mig.includes(`'pending',   '["confirmed","reversed","voided"]'::jsonb`)) problems.push("mapa original de inventory_adjustments mutilado (regresión)");
+    }
+    // Conservadora: open=true SIEMPRE mientras purchase_orders (4ª superficie)
+    // siga sin trigger; los problemas detectados se listan en la nota.
+    return { open: true, note: problems.length
+      ? `PROBLEMAS: ${problems.join("; ")} (además: residual purchase_orders sin trigger)`
+      : `cobertura DOC-001: triggers en received_services/issue_slips/cash_flow_documents presentes; residual purchase_orders sin trigger (superficie PUR-001 certificada, §6 fila 3 — propuesta en el expediente)` };
+  },
   "R-10": () => {
     // VERIFIED 2026-12-08 (PR #1742 incluía FASE 2 backend, no solo UI).
     // Regresión = la puerta server-side desaparece de las migraciones o la

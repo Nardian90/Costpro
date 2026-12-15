@@ -28,6 +28,26 @@
    operativa es que el paso 2 (fila en el libro) ocurre en el MISMO ciclo que la
    aplicación, y este script lo verifica de forma reproducible.
 
+## Rectificación de hashes del libro (ADNEGOCIO-LEDGER-HASH-RECONCILIATION-001, 2026-12-15)
+
+Si una fila `applied` del libro tiene un sha256 mal registrado (error de
+transcripción — p. ej. fila 104), NO se modifica jamás la fila original: se
+rectifica por el mecanismo append-only de la migración
+`20261215120000_ledger_hash_rectification_registry.sql` (tablas
+`production_migration_ledger_rectification_authorizations` y
+`..._rectifications`), que exige: autorización EXPRESA del propietario acotada
+a la fila exacta (id + versión + hash original), copia del hash erróneo como
+evidencia, hash corregido == sha256 del archivo canónico y cadena de
+sustitución lineal (`supersedes`). El paso 5 (`ledger-sync-check`) detecta la
+discrepancia (`HASH_MISMATCH`) y la da por reconciliada (`MATCH_RECONCILED`)
+SOLO validando el contrato completo. Procedimiento §11g completo en
+`docs/audits/ADNEGOCIO-LEDGER-HASH-RECONCILIATION-001/README.md` §8.
+
+IMPORTANTE: el mecanismo rectifica ERRORES DE REGISTRO. Divergencias donde los
+bytes aplicados difieren legítimamente del archivo actual del repo (filas
+73/100 — variantes productivas documentadas) NO se rectifican con él: su
+gobernanza es una decisión separada del propietario.
+
 ## Compuertas (frases literales del propietario)
 
 Cualquier escritura en producción exige la frase literal correspondiente de

@@ -1,6 +1,6 @@
 {
-  "version": "2.17",
-  "updated": "2026-12-14",
+  "version": "2.19",
+  "updated": "2026-12-15",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
     "human_view": "docs/quality/business-rules/RISK-REGISTER.md",
@@ -258,9 +258,11 @@
       "status": "OPEN",
       "priority": "P3",
       "owner": "agente-diario",
-      "last_action": "2026-11-30",
+      "last_action": "2026-12-15",
       "evidence": [
-        "20260913000001:68-77"
+        "20260913000001:68-77",
+        "migración 20261215150000_cp_doc001_transition_validator_coverage.sql (cuerpo byte-exacto de 20260913000001 + 3 mapas de guards vivos + 3 triggers BEFORE UPDATE OF status; batería aislada 32/32; test estático 9/9; manifiesto replay 266 MATCH)",
+        "expediente docs/audits/R-12-DOC001-TRANSITION-VALIDATOR-COVERAGE-20261215/README.md (§5 propuesta exacta purchase_orders, §6 fila 3 — PUR-001 certificada)"
       ]
     },
     {
@@ -667,5 +669,5 @@
       "note": "AUTO: la sonda remota verifica diariamente que la proteccion siga activa (regresion = HTTP 404). HUMAN (deuda documentada): revision externa de PRs (repo de mantenedor unico, 0 aprobaciones requeridas); rotacion de credenciales de larga vida en R-35. 2026-12-12: proteccion aplicada y verificada; sin bypass (enforce_admins activo, restrictions null); el escape unico es administrativo (editar o desactivar la proteccion, accion registrada en el audit log de GitHub)."
     }
   ],
-  "generated": "2026-12-14 (ciclo diario 555207)"
+  "generated": "2026-12-15 (ciclo diario 555207)"
 }

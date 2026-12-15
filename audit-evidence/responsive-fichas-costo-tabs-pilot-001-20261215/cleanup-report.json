@@ -1,0 +1,27 @@
+{
+  "runId": "FCST-TABS-20261215-47GCWS",
+  "mission": "ADNEGOCIO-RESPONSIVE-FICHAS-COSTO-TABS-PILOT-001",
+  "cleanedAt": "2026-12-15T14:23:41.635Z",
+  "steps": [
+    {
+      "step": "hardDeleteTestStore",
+      "id": "07e7ab61-38bb-4454-937c-f47ce9e635d1",
+      "ok": true
+    },
+    {
+      "step": "hardDeleteRunUser",
+      "id": "25957966-7fef-4c2c-b533-10e93b3d9c57",
+      "ok": true
+    },
+    {
+      "step": "hardDeleteRunUser(orphan)",
+      "id": "aca51d3f-2c4f-4b29-8059-1333daa03ccb",
+      "ok": true
+    },
+    {
+      "step": "deleteRunTenantIfEmpty",
+      "id": "e732e6b0-04dd-4acd-b1b7-192a2fc34026",
+      "ok": true
+    }
+  ]
+}

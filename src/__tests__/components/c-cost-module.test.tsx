@@ -105,6 +105,38 @@ describe('C7 — CostSheetMainTabs', () => {
     // No debe haber un badge "0"
     expect(queryAllByText('0').length).toBe(0);
   });
+
+  // PILOTO RESPONSIVE TABS (2026-12-15): los indicadores de desplazamiento
+  // aparecen SOLO cuando hay overflow real. jsdom no implementa layout
+  // (scrollWidth/clientWidth = 0) → sin overflow → sin indicadores.
+  it('no muestra indicadores de desplazamiento sin overflow real', async () => {
+    const { CostSheetMainTabs } = await import('@/components/views/terminal/views/cost_sheet/CostSheetMainTabs');
+    const { container } = render(
+      <CostSheetMainTabs activeTab="structure" onTabChange={vi.fn()} annexCount={0} />,
+      { wrapper: Wrapper }
+    );
+    expect(container.querySelector('[data-testid="tabs-scroll-left"]')).toBeNull();
+    expect(container.querySelector('[data-testid="tabs-scroll-right"]')).toBeNull();
+  });
+
+  // PILOTO RESPONSIVE TABS: al cambiar activeTab la tab activa se revela
+  // desplazando SOLO el rail (block/inline nearest — no altera el scroll
+  // vertical de la página). En jsdom scrollIntoView no existe; se simula.
+  it('revela la tab activa con scrollIntoView nearest al cambiar activeTab', async () => {
+    const scrollIntoViewMock = vi.fn();
+    window.HTMLElement.prototype.scrollIntoView = scrollIntoViewMock;
+    const { CostSheetMainTabs } = await import('@/components/views/terminal/views/cost_sheet/CostSheetMainTabs');
+    const { container, rerender } = render(
+      <CostSheetMainTabs activeTab="templates" onTabChange={vi.fn()} />,
+      { wrapper: Wrapper }
+    );
+    // El efecto de revelado también corre al montar: se limpia para medir
+    // exclusivamente la transición al cambiar activeTab.
+    scrollIntoViewMock.mockClear();
+    rerender(<CostSheetMainTabs activeTab="annexes" onTabChange={vi.fn()} annexCount={5} />);
+    expect(scrollIntoViewMock).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' });
+    expect(container.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain('Anexos');
+  });
 });
 
 describe('C7 — MobileTabBar contextual por módulo', () => {

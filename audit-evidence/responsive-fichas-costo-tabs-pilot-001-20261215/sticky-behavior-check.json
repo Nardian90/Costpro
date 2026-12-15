@@ -1,0 +1,10 @@
+{
+  "mision": "ADNEGOCIO-RESPONSIVE-FICHAS-COSTO-TABS-PILOT-001",
+  "verificado": "2026-12-15",
+  "metodo": "Playwright: scroll del ancestro interno (.adn-entry.terminal) hasta el máximo y medición de la posición del rail móvil (360px)",
+  "resultado": {
+    "before_código_original": { "railTop_natural": 610, "topAt600": 10, "topAt1500": -890, "topAtMaxScroll": -2519, "stickyEngaged": false },
+    "after_piloto": { "railTop_natural": 563, "topAt600": -37, "topAt1500": -937, "topAtMaxScroll": -2519, "stickyEngaged": false },
+    "conclusion": "El sticky top-0 era YA INERTE en main: el bloque contenedor del rail (div.w-full.max-w-6xl con FichaIdBar+tabs) termina antes que el contenido, por lo que el rail se desplaza linealmente con el scroll en ambas versiones (identidad de comportamiento conservada: sin regresión). Corregirlo exigiría modificar el contenedor padre en CostSheetView.tsx — prohibido por el alcance del piloto; documentado como deuda técnica."
+  }
+}

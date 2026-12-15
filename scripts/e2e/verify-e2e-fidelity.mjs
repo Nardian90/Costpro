@@ -113,6 +113,13 @@ const DECLARED = {
     { fn: 'catalog_guard_clerk_price_lock', razon: 'E2E = stream (R-19 20261212200000, aplicada por su validación aislada sin fila de replay — hallazgo §4 del preflight F5); producción pendiente §11g — ARCH-FIN-F5.' },
     { fn: 'register_sale_receivable_payment', razon: 'E2E = stream (CxC 20261201130000); producción pendiente §11g — ARCH-FIN-F5.' },
     { fn: 'update_vale_salida_pending', razon: 'E2E = stream (vales 20261201120000); producción pendiente §11g — ARCH-FIN-F5.' },
+    // ADNEGOCIO-LEDGER-HASH-RECONCILIATION-001 (2026-12-15): funciones trigger
+    // del registro de rectificaciones de hash (20261215120000). Solo-E2E hasta
+    // la aplicación productiva §11g del mecanismo; al aplicarse, la divergencia
+    // desaparece (mismo patrón que las F5 que ya se retiraron de esta lista).
+    { fn: 'production_migration_rectifications_append_only', razon: 'E2E = stream (rectificación hash ledger 20261215120000); producción pendiente §11g — LEDGER-HASH-RECONCILIATION.' },
+    { fn: 'production_migration_rectifications_validate', razon: 'E2E = stream (rectificación hash ledger 20261215120000); producción pendiente §11g — LEDGER-HASH-RECONCILIATION.' },
+    { fn: 'production_migration_rectification_auth_validate', razon: 'E2E = stream (rectificación hash ledger 20261215120000); producción pendiente §11g — LEDGER-HASH-RECONCILIATION.' },
   ],
   // Funciones SOLO en producción: la firma /36 de create_sale_v2 (el stream
   // ya define /37; producción la igualará al aplicar §11g — ARCH-FIN-F5).
