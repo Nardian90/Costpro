@@ -1,6 +1,6 @@
 {
   "_doc": "Manifiesto de scripts ESCRITORES Supabase en scripts/ (CP-INFRA-019-FOLLOWUP fix D). Lo verifica scripts/lib/check-writers.mjs en CI: todo archivo con señal de endpoint Supabase + operación de escritura (SQL/RPC/método POST-PATCH-PUT-DELETE) DEBE estar aquí. guardProtected = invoca assert-not-production con el destino real; isolationProtected = protegido por assert-isolated-db (CP-INFRA-011); exceptions = no protegido, justificación obligatoria. Un script NUEVO con señal de escritor y sin entrada aquí rompe CI.",
-  "_updated": "2026-12-15 — ADNEGOCIO-LEDGER-HASH-RECONCILIATION-001: añadida scripts/e2e/ledger-rectification-battery.mjs (batería del mecanismo de rectificación de hashes del ledger: BEGIN…ROLLBACK contra la BD aislada CostproE2E con centinela e2e_is_isolated_db() DENTRO de la transacción — equivalente SQL del guard assert-isolated-db — + fase de concurrencia en esquema desechable) y actualizada la entrada de scripts/ops/ledger-sync-check.mjs (control de hashes, sigue read-only; nueva lógica pura en scripts/ops/ledger-sync-check-logic.mjs sin señal de endpoint). 2026-12-14 — ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001: añadidos scripts/s11g-apply-step.mjs (aplicador §11g por paso: PRE fail-closed → Management API una llamada → POST → ledger idempotente; guard CP-INFRA-019 doble flag) y scripts/s11g-step-probe.mjs (sondas READ-ONLY por paso, guard read-only) — usados por la tanda productiva del plan F5. 2026-12-14",
+  "_updated": "2026-12-15 (R-12: batería aislada declarada isolationProtected)",
   "guardProtected": [
     "scripts/apply-migration-mgmt.ts",
     "scripts/apply-migration.cjs",
@@ -205,6 +205,7 @@
     "scripts/r16/e2e-validate-r16.mjs",
     "scripts/r19/e2e-validate-r19.mjs",
     "scripts/r21/e2e-validate-r21-lot1.mjs",
+    "scripts/r12/e2e-validate-r12.mjs",
     "scripts/rate-limit-concurrency-proof.mjs",
     "scripts/sc006-e2e-verification.mjs",
     "scripts/sc006-real-reception-evidence.mjs",
