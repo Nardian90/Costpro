@@ -124,7 +124,6 @@ describe('C7 — CostSheetMainTabs', () => {
   // vertical de la página). En jsdom scrollIntoView no existe; se simula.
   it('revela la tab activa con scrollIntoView nearest al cambiar activeTab', async () => {
     const scrollIntoViewMock = vi.fn();
-    // @ts-expect-error jsdom no implementa scrollIntoView — simulado para el test
     window.HTMLElement.prototype.scrollIntoView = scrollIntoViewMock;
     const { CostSheetMainTabs } = await import('@/components/views/terminal/views/cost_sheet/CostSheetMainTabs');
     const { container, rerender } = render(
