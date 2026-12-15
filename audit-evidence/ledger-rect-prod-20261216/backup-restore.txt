@@ -1,0 +1,84 @@
+=== LRR §3 backup-restore-verify — inicio: 2026-12-15T16:48:16Z ===
+
+=== 1) Dump lógico completo (pg_dump custom, vía pooler sesión) ===
+SKIP_DUMP=1 — dump existente íntegro (sha256 verificado), NO se re-dumpea
+
+=== 2) SHA-256 del dump ===
+dd6bee356c6b18a5e2d5c700ad2f40982d475b3447165d1b768a03f35c8fb9c7  /home/z/my-project/backups/costpro-prod-full-20261216-pre-rect104.dump
+
+=== 3) Instancia aislada local PG 17.12 (initdb + arranque) ===
+127.0.0.1:55432 - accepting connections
+
+=== 4) Restauración en la instancia aislada ===
+NOTICE:  database "costpro_restore" does not exist, skipping
+DROP DATABASE
+CREATE DATABASE
+pg_restore exit: 1 (continúa tras errores de objetos del entorno Supabase — clasificación: 5 líneas de supabase_vault, 880 líneas de otros avisos)
+-- primeras 15 líneas de advertencias de restauración --
+pg_restore: error: could not execute query: ERROR:  extension "supabase_vault" is not available
+DETAIL:  Could not open extension control file "/home/z/my-project/tools/pgdeb/pgsrv/usr/share/postgresql/17/extension/supabase_vault.control": No such file or directory.
+HINT:  The extension must first be installed on the system where PostgreSQL is running.
+Command was: CREATE EXTENSION IF NOT EXISTS supabase_vault WITH SCHEMA vault;
+
+
+pg_restore: error: could not execute query: ERROR:  extension "supabase_vault" does not exist
+Command was: COMMENT ON EXTENSION supabase_vault IS 'Supabase Vault Extension';
+
+
+pg_restore: error: could not execute query: ERROR:  relation "vault.secrets" does not exist
+Command was: COPY vault.secrets (id, name, description, secret, key_id, nonce, created_at, updated_at) FROM stdin;
+pg_restore: error: could not execute query: ERROR:  role "authenticated" does not exist
+Command was: CREATE POLICY havana_transitions_public_read ON app_time.havana_transitions FOR SELECT TO authenticated, anon USING (true);
+
+-- total líneas de advertencia: 2073 --
+
+=== 5) Conteos críticos PRODUCCIÓN (READ-ONLY, tras el dump) ===
+customers|3
+fin_entries|4589
+fin_movements|15434
+payment_transactions|1258
+payment_transactions_sale|1137
+production_migration_ledger|109
+products|453
+receipts|109
+receipts_con_reference_doc|109
+rectification_authorizations|3
+rectifications|2
+stores|5
+transactions|1075
+
+=== 6) Conteos críticos RESTAURACIÓN LOCAL ===
+customers|3
+fin_entries|4589
+fin_movements|15434
+payment_transactions|1258
+payment_transactions_sale|1137
+production_migration_ledger|109
+products|453
+receipts|109
+receipts_con_reference_doc|109
+rectification_authorizations|3
+rectifications|2
+stores|5
+transactions|1075
+
+=== 7) COMPARACIÓN de conteos ===
+PASS — conteos críticos IDÉNTICOS producción vs restauración (13 tablas)
+
+=== 8) Par FAC-0009 ===
+PASS — par FAC-0009 IDÉNTICO byte a byte en producción y restauración (hashes md5 de campos clave empatados)
+
+=== 9) Integridad del ledger (md5 id:version:sha256:status) ===
+producción:   d729f99f1c33228e1cc385a79516a6ed
+restauración: d729f99f1c33228e1cc385a79516a6ed
+PASS — hash de integridad del ledger IDÉNTICO
+
+=== fin: 2026-12-15T16:48:30Z · resultado global: PASS ===
+
+=== 8b) CORRECCIÓN del control FAC-0009 (proyección con total_cost + md5 de fila completa) ===
+NOTA: la pasada 8 original usaba r.total (columna inexistente) — ambas consultas fallaron y el PASS era FALSO; se invalida y se repite aquí correctamente.
+55ed12df-2810-4b4e-a9ee-73f63f35b64d|5e6fe821-5465-48b1-b3f1-3aa3182edc38|Fac-0009|Juan Carlos|2026-11-06|4877|active
+d5f3a77b-6b98-4ef4-b9c9-4a50ecb956b0|5e6fe821-5465-48b1-b3f1-3aa3182edc38|FAC-0009|Tienda Pueblo|2026-10-26|35490|active
+PASS — par FAC-0009 IDÉNTICO en producción y restauración (proyección con total_cost + md5 de fila completa empatados):
+    md5(fila): 616b4b41d9efb39443969439d22e503d
+    md5(fila): 69cca193e561f43d10e3aa25ba020cbf

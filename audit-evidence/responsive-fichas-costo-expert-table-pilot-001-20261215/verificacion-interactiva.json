@@ -1,0 +1,165 @@
+{
+  "results": [
+    {
+      "name": "768: clic selecciona celda CONCEPTO (ring)",
+      "pass": true,
+      "detail": {
+        "activeCell": "1:1"
+      }
+    },
+    {
+      "name": "768: doble clic (clic sobre seleccionada) abre edición",
+      "pass": true
+    },
+    {
+      "name": "768: edición de Concepto guarda (Enter → store local)",
+      "pass": true
+    },
+    {
+      "name": "768: teclado (End/flechas) mueve selección y revela celda activa",
+      "pass": true,
+      "detail": {
+        "cell": "1:4",
+        "activeVisible": true,
+        "scrollLeft": 184
+      }
+    },
+    {
+      "name": "768: Shift+ArrowLeft extiende rango (desde End)",
+      "pass": true,
+      "detail": {
+        "ranged": 2,
+        "active": "1:2"
+      }
+    },
+    {
+      "name": "768: Ctrl+C copia TSV de la selección",
+      "pass": true,
+      "detail": {
+        "clip": "Pesos\t0\t=SUMA(hijos)"
+      }
+    },
+    {
+      "name": "768: Ctrl+V pega TSV en celdas editables",
+      "pass": true,
+      "detail": {
+        "umText": "Kg",
+        "toast": "Pegado aplicado en 2 celdas|Celda copiada|20 tiendas llevan "
+      }
+    },
+    {
+      "name": "768: resize por arrastre ajusta TOTAL y persiste",
+      "pass": true,
+      "detail": {
+        "before": 152,
+        "after": {
+          "w": 193,
+          "stored": 180
+        }
+      }
+    },
+    {
+      "name": "768: ancho persistido sobrevive a la recarga",
+      "pass": true,
+      "detail": {
+        "afterReload": 193,
+        "beforeReload": 193
+      }
+    },
+    {
+      "name": "768: scroll horizontal funciona y giran los indicadores",
+      "pass": true,
+      "detail": {
+        "before": {
+          "sl": 0,
+          "sw": 675,
+          "cw": 458
+        },
+        "afterSl": 217,
+        "leftIndicatorAtEnd": true,
+        "overflow": 217
+      }
+    },
+    {
+      "name": "360: clic selecciona celda CONCEPTO (ring)",
+      "pass": true,
+      "detail": {
+        "activeCell": "1:1"
+      }
+    },
+    {
+      "name": "360: doble clic (clic sobre seleccionada) abre edición",
+      "pass": true
+    },
+    {
+      "name": "360: edición de Concepto guarda (Enter → store local)",
+      "pass": true
+    },
+    {
+      "name": "360: teclado (End/flechas) mueve selección y revela celda activa",
+      "pass": true,
+      "detail": {
+        "cell": "1:4",
+        "activeVisible": true,
+        "scrollLeft": 228
+      }
+    },
+    {
+      "name": "360: Shift+ArrowLeft extiende rango (desde End)",
+      "pass": true,
+      "detail": {
+        "ranged": 2,
+        "active": "1:2"
+      }
+    },
+    {
+      "name": "360: Ctrl+C copia TSV de la selección",
+      "pass": true,
+      "detail": {
+        "clip": "Pesos\t0\t=SUMA(hijos)"
+      }
+    },
+    {
+      "name": "360: Ctrl+V pega TSV en celdas editables",
+      "pass": true,
+      "detail": {
+        "umText": "Kg",
+        "toast": "Pegado aplicado en 2 celdas|Celda copiada"
+      }
+    },
+    {
+      "name": "360: resize por arrastre ajusta TOTAL y persiste",
+      "pass": true,
+      "detail": {
+        "before": 130,
+        "after": {
+          "w": 180,
+          "stored": 180
+        }
+      }
+    },
+    {
+      "name": "360: ancho persistido sobrevive a la recarga",
+      "pass": true,
+      "detail": {
+        "afterReload": 180,
+        "beforeReload": 180
+      }
+    },
+    {
+      "name": "360: scroll horizontal funciona y giran los indicadores",
+      "pass": true,
+      "detail": {
+        "before": {
+          "sl": 0,
+          "sw": 633,
+          "cw": 322
+        },
+        "afterSl": 311,
+        "leftIndicatorAtEnd": true,
+        "overflow": 311
+      }
+    }
+  ],
+  "at": "2026-12-15T17:54:05.172Z"
+}

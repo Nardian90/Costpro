@@ -1,0 +1,78 @@
+[
+  {
+    "viewport": "360",
+    "entry": {
+      "overflowPx": 261,
+      "scrollLeft": 0,
+      "left": false,
+      "right": true,
+      "legend": true,
+      "pageOverflowX": 0
+    },
+    "atEnd": {
+      "overflowPx": 261,
+      "scrollLeft": 261,
+      "left": true,
+      "right": false,
+      "legend": true,
+      "pageOverflowX": 0
+    }
+  },
+  {
+    "viewport": "768",
+    "entry": {
+      "overflowPx": 217,
+      "scrollLeft": 0,
+      "left": false,
+      "right": true,
+      "legend": true,
+      "pageOverflowX": 0
+    },
+    "atEnd": {
+      "overflowPx": 217,
+      "scrollLeft": 217,
+      "left": true,
+      "right": false,
+      "legend": true,
+      "pageOverflowX": 0
+    }
+  },
+  {
+    "viewport": "1024",
+    "entry": {
+      "overflowPx": 0,
+      "scrollLeft": 0,
+      "left": false,
+      "right": false,
+      "legend": false,
+      "pageOverflowX": 0
+    },
+    "atEnd": {
+      "overflowPx": 0,
+      "scrollLeft": 0,
+      "left": false,
+      "right": false,
+      "legend": false,
+      "pageOverflowX": 0
+    }
+  },
+  {
+    "viewport": "1920",
+    "entry": {
+      "overflowPx": 0,
+      "scrollLeft": 0,
+      "left": false,
+      "right": false,
+      "legend": false,
+      "pageOverflowX": 0
+    },
+    "atEnd": {
+      "overflowPx": 0,
+      "scrollLeft": 0,
+      "left": false,
+      "right": false,
+      "legend": false,
+      "pageOverflowX": 0
+    }
+  }
+]

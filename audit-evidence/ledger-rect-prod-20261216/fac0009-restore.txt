@@ -1,0 +1,2 @@
+55ed12df-2810-4b4e-a9ee-73f63f35b64d|5e6fe821-5465-48b1-b3f1-3aa3182edc38|Fac-0009|Juan Carlos|2026-11-06|4877|active
+d5f3a77b-6b98-4ef4-b9c9-4a50ecb956b0|5e6fe821-5465-48b1-b3f1-3aa3182edc38|FAC-0009|Tienda Pueblo|2026-10-26|35490|active
