@@ -1,0 +1,14 @@
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v4.1.12 /home/z/my-project/wt-ledger-rect
+
+ ✓ src/__tests__/ops/ledger-sync-check-states.test.ts (18 tests) 31ms
+ ✓ src/__tests__/migrations/ledger-hash-rectification-registry.test.ts (11 tests) 5ms
+
+ Test Files  2 passed (2)
+      Tests  29 passed (29)
+   Start at  16:55:01
+   Duration  1.67s (transform 90ms, setup 231ms, import 48ms, tests 37ms, environment 1.03s)
+

@@ -1,0 +1,148 @@
+/* ============================================================================
+   ADNEGOCIO-LANDING-CINEMATIC-EXPERIENCE-001 — Capa cinematográfica del landing
+   ----------------------------------------------------------------------------
+   Alcance: keyframes y utilidades de la ESCENA del hero (AdnHeroStage) y del
+   SPLASH numérico (AdnSplash). Todo acotado a #landing-root mediante las
+   clases con prefijo .adn-cine- — sin selectores globales, sin tocar tokens.
+
+   Reglas de la misión:
+   · Solo transform/opacity/filter animados (GPU).
+   · prefers-reduced-motion: toda flotación/deriva se detiene; la composición
+     queda estática y VISIBLE (la retirada del hero la hace el scroll nativo).
+   · Sin captura de rueda ni bloqueo de scroll en ningún caso.
+   ============================================================================ */
+
+#landing-root {
+  /* Acento neón de la capa cinematográfica: la versión energética del verde
+     de marca (#22c55e). No es una segunda identidad: es la misma familia. */
+  --adn-neon: #00ff66;
+  --adn-neon-soft: rgba(0, 255, 102, 0.38);
+}
+
+/* ── Polvo de luz (canvas de AdnHeroStage) ────────────────────────────────── */
+.adn-cine-dust {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ── Capas de la escena: flotación idle (el núcleo respira) ───────────────── */
+@keyframes adn-cine-float-kf {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -7px, 0); }
+}
+.adn-cine-float {
+  animation: adn-cine-float-kf 7.5s ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes adn-cine-float-soft-kf {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -4px, 0); }
+}
+.adn-cine-float-soft {
+  animation: adn-cine-float-soft-kf 9s ease-in-out 1.2s infinite;
+  will-change: transform;
+}
+
+/* ── Resplandor del suelo: respira con la escena (Claude: .floor yoyo) ───── */
+@keyframes adn-cine-glow-breathe-kf {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.92; }
+}
+.adn-cine-glow-breathe {
+  animation: adn-cine-glow-breathe-kf 6.5s ease-in-out infinite;
+}
+
+/* ── SPLASH NUMÉRICO ──────────────────────────────────────────────────────────
+   Contador protagonista con ecos fantasma (profundidad) y barrido de salida.
+   El overlay es pointer-events-none SIEMPRE: la navegación (header/pager)
+   queda disponible desde el primer frame; tecla o clic lo saltan. */
+.adn-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 30; /* bajo el header (z-40) y el ActPager (z-40): nav clicable */
+  display: grid;
+  place-items: center;
+  background: #05070a;
+  pointer-events: none;
+  will-change: transform;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.adn-splash::before {
+  /* Atmósfera propia del splash (no depende de capas del hero) */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(58% 46% at 50% 44%, rgba(0, 255, 102, 0.055) 0%, transparent 68%),
+    radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(5, 7, 10, 0.9) 100%);
+  pointer-events: none;
+}
+.adn-splash-number {
+  font-family: var(--font-space-grotesk), system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(4.8rem, 19vw, 12.5rem);
+  line-height: 1;
+  letter-spacing: -0.055em;
+  font-variant-numeric: tabular-nums;
+  color: transparent;
+  background: linear-gradient(180deg, #8affc1 0%, var(--adn-neon) 46%, #00b857 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 42px var(--adn-neon-soft));
+  will-change: transform, filter;
+}
+.adn-splash-echo {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  user-select: none;
+}
+.adn-splash-label {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.42);
+  text-indent: 0.42em; /* compensa el tracking del último carácter */
+}
+.adn-splash-hairline {
+  position: relative;
+  width: min(58vw, 420px);
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.adn-splash-hairline > i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(0, 255, 102, 0.25), var(--adn-neon));
+  box-shadow: 0 0 12px var(--adn-neon-soft);
+  transform-origin: 0 50%;
+  will-change: transform;
+}
+/* Línea neón en el borde del barrido de salida */
+.adn-splash-sweepline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, var(--adn-neon) 30%, var(--adn-neon) 70%, transparent 100%);
+  box-shadow: 0 0 18px var(--adn-neon-soft), 0 0 42px var(--adn-neon-soft);
+  opacity: 0;
+}
+
+/* ── Movimiento reducido: TODO estático, TODO visible ────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .adn-cine-float,
+  .adn-cine-float-soft,
+  .adn-cine-glow-breathe {
+    animation: none !important;
+  }
+}

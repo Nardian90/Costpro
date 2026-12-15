@@ -1,0 +1,13 @@
+customers|3
+fin_entries|4589
+fin_movements|15434
+payment_transactions|1258
+payment_transactions_sale|1137
+production_migration_ledger|109
+products|453
+receipts|109
+receipts_con_reference_doc|109
+rectification_authorizations|3
+rectifications|2
+stores|5
+transactions|1075

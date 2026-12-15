@@ -1,0 +1,46 @@
+# probe-readonly — 2026-12-15T17:02:37.750Z (ref wthkddeleylijmonclxg)
+
+## Filas 22/25/73/100/104 del ledger:
+  fila 22 · 20261113120300 · supabase/migrations/20261113120300_cp_fin_triggers_diferidos.sql
+    status=applied · sha256=3d0b1e494740dd5b6a68735f96f5a5d6978a5adaeec894a5365ef519d92f14e9
+    mechanism=management_api · applied_by=agent · applied_at=2026-11-13 15:12:00+00
+    notes=REGULARIZACIÓN (m017): lote 2 m015 (triggers diferidos) — 10/10 OK.
+  fila 25 · 20261113120600 · supabase/migrations/20261113120600_cp_fin_fix_audit_logs_check.sql
+    status=applied · sha256=7d4fb088e3a039d4d9b64e38171ba5f830f7ccd15b42e03a9ff5ed4e12a6def2
+    mechanism=management_api · applied_by=agent · applied_at=2026-11-13 15:12:00+00
+    notes=REGULARIZACIÓN (m017): lote 2 m015 (whitelist audit_logs) — hora documentada del lote (15:12 UTC).
+  fila 73 · 20261120120000 · supabase/migrations/20261120120000_cp_fin003_generations_canonical_mapping.sql
+    status=applied · sha256=e14691845b71cede502307f14fd63a7be5cf7f7329c6aaa44814932c550d105f
+    mechanism=supabase-management-api · applied_by=agente-cpfin003 · applied_at=2026-11-19 21:10:04.295816+00
+    notes=Generaciones contables + mapeo canónico fin_account_mapping + categorías ACT_TRANSF_EXTERIOR/EFECTIVO_EUR/MLC + reglas VENTA v3/SERVICIO v2/RECEPCION v2/DEVOLUCION v2 + métricas v4 + informes por generación activa + regi
+  fila 100 · 20261209010200 · supabase/migrations/20261209010200_ptxxx_f3_create_sale_v2.sql
+    status=applied · sha256=48fb3509cfb4c53a7c5d505c946e774d93b2414ea72217d12e14e13811a2195b
+    mechanism=owner_authorized_management_api (§11g) · applied_by=owner · applied_at=2026-12-09 16:11:05.945184+00
+    notes=PTXXX-001 lote F3 — VARIANTE PRODUCTIVA de create_sale_v2 (cuerpo vivo /36 SIN p_transfer_pending — CxC 20261201130000 pendiente de compuerta §11g; la re-emisión del stream /37 referenciaría columnas inexistentes): 5 clá
+  fila 104 · 20261201120000 · supabase/migrations/20261201120000_vales_salida_editar_revision.sql
+    status=applied · sha256=efe2a3c671864207b41bfedea5de669965aa8498cf2734597b1db314f18d5c56b
+    mechanism=owner_authorized_management_api (§11g) · applied_by=owner_authorized:f5-s11g-rollout · applied_at=2026-12-14 17:29:06.482079+00
+    notes=F5-A1 vales: RPC aditiva update_vale_salida_pending (edición de vales En Revisión, sin tocar datos)
+
+## Ledger: 109 filas (ids 1..114)
+  últimas: fila 114 · 20261215120000 · applied
+  últimas: fila 113 · 20261213140000 · applied
+  últimas: fila 112 · 20261211130000 · applied
+  últimas: fila 111 · 20261209120000 · applied
+  últimas: fila 110 · 20261201130000 · applied
+
+## Tablas del registro de rectificaciones (migración 20261215120000):
+  production_migration_ledger_rectification_authorizations (RLS=true)
+  production_migration_ledger_rectifications (RLS=true)
+  rectificaciones insertadas: 2 · autorizaciones insertadas: 3
+    rect#1 fila=22 auth=RECTAUTH-20261215-22-1 stored=3d0b1e494740dd5b… corrected=3d0b1e494740dd5b… by=owner_authorized:ledger-rect-prod-20261215 at=2026-12-15 14:06:43.434069+00
+    rect#2 fila=25 auth=RECTAUTH-20261215-25-1 stored=7d4fb088e3a039d4… corrected=7d4fb088e3a039d4… by=owner_authorized:ledger-rect-prod-20261215 at=2026-12-15 14:06:51.72196+00
+    auth#1 ref=RECTAUTH-20261215-22-1 fila=22 ver=20261113120300 stored=3d0b1e494740dd5b… via=prompt propietario §11g — ADNEGOCIO-LEDGER-HASH-RECTIFICATION-PRODUCTION-ROADMAP-REBASELINE-001 (canal gobernado Management API) by=owner_authorized:ledger-rect-prod-20261215 at=2026-12-15 14:00:40.916075+00
+    auth#2 ref=RECTAUTH-20261215-25-1 fila=25 ver=20261113120600 stored=7d4fb088e3a039d4… via=prompt propietario §11g — ADNEGOCIO-LEDGER-HASH-RECTIFICATION-PRODUCTION-ROADMAP-REBASELINE-001 (canal gobernado Management API) by=owner_authorized:ledger-rect-prod-20261215 at=2026-12-15 14:00:49.199747+00
+    auth#3 ref=RECTAUTH-20261215-104-1 fila=104 ver=20261201120000 stored=efe2a3c671864207… via=prompt propietario §11g — ADNEGOCIO-LEDGER-HASH-RECTIFICATION-PRODUCTION-ROADMAP-REBASELINE-001 (canal gobernado Management API) by=owner_authorized:ledger-rect-prod-20261215 at=2026-12-15 14:00:56.89984+00
+
+## Migraciones recientes del stream (estado en producción):
+  20261215120000: REGISTRADA en ledger
+  20261215150000: SIN fila en ledger (pendiente §11g)
+
+## Par FAC-0009: 2 recepciones históricas presentes

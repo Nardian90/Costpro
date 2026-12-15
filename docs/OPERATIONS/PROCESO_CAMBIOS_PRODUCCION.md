@@ -40,8 +40,17 @@ a la fila exacta (id + versión + hash original), copia del hash erróneo como
 evidencia, hash corregido == sha256 del archivo canónico y cadena de
 sustitución lineal (`supersedes`). El paso 5 (`ledger-sync-check`) detecta la
 discrepancia (`HASH_MISMATCH`) y la da por reconciliada (`MATCH_RECONCILED`)
-SOLO validando el contrato completo. Procedimiento §11g completo en
-`docs/audits/ADNEGOCIO-LEDGER-HASH-RECONCILIATION-001/README.md` §8.
+SOLO validando el contrato completo. Procedimiento completo en
+`docs/audits/ADNEGOCIO-LEDGER-HASH-RECONCILIATION-001/README.md` §8-§9.
+
+**Estado (2026-12-16, aplicación productiva ejecutada):** mecanismo aplicado
+en producción (fila 114) y filas **22 y 25 rectificadas** (`MATCH_RECONCILED`).
+La **fila 104 está BLOQUEADA por el propio contrato**: su hash almacenado real
+mide 65 caracteres (transcripción con carácter insertado) y el CHECK
+`^[0-9a-f]{64}$` del registro impide copiarlo como `stored_sha256`; su
+resolución exige una migración futura que amplíe el CHECK (autorización §11g
+del propietario — la autorización `RECTAUTH-20261215-104-1` quedó creada y sin
+usar).
 
 IMPORTANTE: el mecanismo rectifica ERRORES DE REGISTRO. Divergencias donde los
 bytes aplicados difieren legítimamente del archivo actual del repo (filas

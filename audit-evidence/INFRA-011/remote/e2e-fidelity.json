@@ -1,17 +1,17 @@
 {
-  "generado": "2026-12-15T02:55:44.825Z",
+  "generado": "2026-12-15T16:55:25.735Z",
   "modo": "full",
   "ref": "lguovmvrozxgssupkwpf",
   "prod": "wthkddeleylijmonclxg",
-  "funciones_prod": 684,
+  "funciones_prod": 687,
   "funciones_e2e": 692,
-  "cuerpos_identicos": 684,
-  "divergencias_declaradas": 8,
+  "cuerpos_identicos": 686,
+  "divergencias_declaradas": 5,
   "checks": [
     {
       "id": "F1.cuerpos-prod-e2e-exactos",
-      "ok": true,
-      "detalle": "prod=684 e2e=692 · 684 idénticas + 8 declaradas"
+      "ok": false,
+      "detalle": "prod=687 e2e=692 · 686 idénticas + 5 declaradas — DIVERGENCIA: cuerpo: fn_validate_document_transition()"
     },
     {
       "id": "F2.a-sd-sin-execute-anon-public",

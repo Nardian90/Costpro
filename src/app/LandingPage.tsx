@@ -48,6 +48,9 @@ import {
 } from '@/components/landing/Modals';
 import InteractiveDemoModal from '@/components/landing/InteractiveDemoModal';
 import CommandPalette from '@/components/landing/CommandPalette';
+// ADNEGOCIO-LANDING-CINEMATIC-EXPERIENCE-001: secuencia de arranque numérica
+// (1 vez por sesión, no bloqueante, saltable — ver AdnSplash.tsx).
+import AdnSplash from '@/components/landing/AdnSplash';
 
 /* ── Landing / Login Split Screen ── */
 export default function LandingPage() {
@@ -677,6 +680,15 @@ export default function LandingPage() {
 
   return (
     <div id="landing-root" className="landing-tokens min-h-screen flex flex-col bg-[#05070A] pb-[env(safe-area-inset-bottom)]">
+      {/* ─── ADNEGOCIO-LANDING-CINEMATIC-EXPERIENCE-001 — SPLASH NUMÉRICO ───
+          Secuencia de arranque (000→100) UNA VEZ POR SESIÓN: espera al
+          CostProLoader existente, no bloquea (pointer-events:none, header y
+          pager clicables desde el primer frame), saltable con tecla/clic y
+          omitida en prefers-reduced-motion. Su barrido de salida revela la
+          escena del hero a mitad de cascada (ART_DIRECTION.md §6). Se
+          autogestiona: si ya se vio en la sesión, no renderiza nada. ─── */}
+      <AdnSplash />
+
       {/* ─── Reading Progress Bar ─── */}
       <div className="fixed top-0 left-0 right-0 z-50 h-1 pointer-events-none">
         <div className="h-full w-full bg-white/5" />
