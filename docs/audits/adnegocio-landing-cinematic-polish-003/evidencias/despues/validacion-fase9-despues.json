@@ -1,0 +1,117 @@
+{
+  "mode": "despues",
+  "report": [
+    {
+      "vp": "360",
+      "checks": {
+        "splashPrimeraVisita": true,
+        "handoffDuranteSalida": true,
+        "splashCerrado": true,
+        "handoffRetirado": true,
+        "stagePresente": true,
+        "ctasVisibles": true,
+        "sinOverflowX": true,
+        "llegoAlFinal": true,
+        "splashOmitidoMismaSesion": true
+      }
+    },
+    {
+      "vp": "390",
+      "checks": {
+        "splashPrimeraVisita": true,
+        "perfSplash": {
+          "frames": 54,
+          "fps": 45,
+          "longFrames": 4
+        },
+        "handoffDuranteSalida": true,
+        "splashCerrado": true,
+        "handoffRetirado": true,
+        "stagePresente": true,
+        "ctasVisibles": true,
+        "sinOverflowX": true,
+        "perfHeroReposo": {
+          "frames": 121,
+          "fps": 61,
+          "longFrames": 0
+        },
+        "llegoAlFinal": true,
+        "tapConocerDesplaza": true,
+        "splashOmitidoMismaSesion": true
+      }
+    },
+    {
+      "vp": "768",
+      "checks": {
+        "splashPrimeraVisita": true,
+        "handoffDuranteSalida": true,
+        "splashCerrado": true,
+        "handoffRetirado": true,
+        "stagePresente": true,
+        "ctasVisibles": true,
+        "sinOverflowX": true,
+        "ctaHoverOk": true,
+        "llegoAlFinal": true,
+        "splashOmitidoMismaSesion": true
+      }
+    },
+    {
+      "vp": "1024",
+      "checks": {
+        "splashPrimeraVisita": true,
+        "handoffDuranteSalida": true,
+        "splashCerrado": true,
+        "handoffRetirado": true,
+        "stagePresente": true,
+        "ctasVisibles": true,
+        "sinOverflowX": true,
+        "ctaHoverOk": true,
+        "llegoAlFinal": true,
+        "splashOmitidoMismaSesion": true
+      }
+    },
+    {
+      "vp": "1440",
+      "checks": {
+        "splashPrimeraVisita": true,
+        "perfSplash": {
+          "frames": 2,
+          "fps": 2,
+          "longFrames": 1
+        },
+        "handoffDuranteSalida": true,
+        "splashCerrado": true,
+        "handoffRetirado": true,
+        "stagePresente": true,
+        "ctasVisibles": true,
+        "sinOverflowX": true,
+        "perfHeroReposo": {
+          "frames": 3,
+          "fps": 2,
+          "longFrames": 2
+        },
+        "ctaHoverOk": true,
+        "llegoAlFinal": true,
+        "splashOmitidoMismaSesion": true
+      }
+    },
+    {
+      "vp": "1440-reduced",
+      "checks": {
+        "splashOmitido": true,
+        "handoffAusente": true,
+        "ctasVisibles": true,
+        "sinOverflowX": true
+      }
+    },
+    {
+      "vp": "1440-skip",
+      "checks": {
+        "splashAntesDeTecla": true,
+        "splashCerradoAlTeclear": true,
+        "ctaClicableTrasSalto": true
+      }
+    }
+  ],
+  "consoleErrors": []
+}
