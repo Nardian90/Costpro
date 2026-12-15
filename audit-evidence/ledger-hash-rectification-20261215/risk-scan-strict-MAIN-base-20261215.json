@@ -1,0 +1,159 @@
+{
+  "ts": "2026-12-15T03:11:55.728Z",
+  "repo": "/tmp/wt-main-scan",
+  "checks": [
+    {
+      "id": "schema",
+      "ok": true,
+      "note": "esquema JSON valido"
+    },
+    {
+      "id": "consistency-md-json",
+      "ok": true,
+      "note": "MD y JSON consistentes"
+    },
+    {
+      "id": "R-07",
+      "ok": true,
+      "risk_status": "VERIFIED",
+      "risk_klass": "AUTO",
+      "risk_still_open": false,
+      "note": "identidad de factura tienda+proveedor+factura (decisión 2026-12-13): migración correctiva=true; unicidad con proveedor=true; función IMMUTABLE=true; precheck proveedor=true (todas true = riesgo cerrado)"
+    },
+    {
+      "id": "R-08",
+      "ok": true,
+      "risk_status": "VERIFIED",
+      "risk_klass": "AUTO",
+      "risk_still_open": false,
+      "note": "reconciliación POS-002 (filas↔componentes): última re-emisión de create_sale_v2=20261211130000_cp_pos003_component_transfer_reference.sql; guard ERR_PAYMENT_DISTRIBUTION_MISMATCH en ella=true; migración del fix presente=true (todas true = riesgo cerrado)"
+    },
+    {
+      "id": "R-09",
+      "ok": true,
+      "risk_status": "VERIFIED",
+      "risk_klass": "AUTO",
+      "risk_still_open": false,
+      "note": "referencia de transferencia en componentes (POS-003): última re-emisión de create_sale_v2=20261211130000_cp_pos003_component_transfer_reference.sql; guard ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED en ella=true (true = riesgo cerrado)"
+    },
+    {
+      "id": "R-30",
+      "ok": true,
+      "risk_status": "OPEN",
+      "risk_klass": "AUTO",
+      "risk_still_open": true,
+      "note": "umbrales reales=50/40/40/45; doc menciona 80%=true"
+    },
+    {
+      "id": "R-32",
+      "ok": true,
+      "risk_status": "OPEN",
+      "risk_klass": "AUTO",
+      "risk_still_open": true,
+      "note": "warnings fail-silent en withAuth: 1 (se esperan 0 si se remedia)"
+    },
+    {
+      "id": "R-23",
+      "ok": true,
+      "risk_status": "OPEN",
+      "risk_klass": "AUTO",
+      "risk_still_open": true,
+      "note": "migraciones revisadas=675; guard preciso de conversion_factor=0 (0 = riesgo abierto)"
+    },
+    {
+      "id": "R-19",
+      "ok": true,
+      "risk_status": "VERIFIED",
+      "risk_klass": "HYBRID",
+      "risk_still_open": false,
+      "note": "control de rol para precios presente=true (policy con filtro de rol o trigger catalog_guard_clerk_price_lock en products+product_variants; false = riesgo abierto; memberships simples NO cuentan)"
+    },
+    {
+      "id": "R-16",
+      "ok": true,
+      "risk_status": "VERIFIED",
+      "risk_klass": "AUTO",
+      "risk_still_open": false,
+      "note": "dedup/UNIQUE preciso sobre customers=true (false = riesgo abierto)"
+    },
+    {
+      "id": "R-34",
+      "ok": true,
+      "risk_status": "OPEN",
+      "risk_klass": "AUTO",
+      "risk_still_open": true,
+      "note": "RLS habilitado: ninguna; sin RLS: roles,tax_configurations,bulk_confirmation_tokens,idempotency_keys"
+    },
+    {
+      "id": "R-10",
+      "ok": true,
+      "risk_status": "VERIFIED",
+      "risk_klass": "AUTO",
+      "risk_still_open": false,
+      "note": "puerta server-side de identidad del pagador: migracion con ERR_TRANSFER_IDENTITY_REQUIRED=true; lib de mapeo=true"
+    },
+    {
+      "id": "R-18",
+      "ok": true,
+      "risk_status": "VERIFIED",
+      "risk_klass": "AUTO",
+      "risk_still_open": false,
+      "note": "mutaciones cliente directas de variantes=false (se espera false); RPC bulk_update_product_prices=true; mutaciones server-side en service.ts=true"
+    },
+    {
+      "id": "R-21",
+      "ok": true,
+      "risk_status": "OPEN",
+      "risk_klass": "AUTO",
+      "risk_still_open": false,
+      "note": "SEC-002 barrido por lotes (LOTE 1): allowlist=117 (esperado <=119); marcador ERR_UNAUTHORIZED_STORE en el gate=true; migración LOTE 1=20261213140000_cp_sec002_auth_primitive_lot1.sql; funciones endurecidas=2/2; barrera completa=true"
+    },
+    {
+      "id": "R-33",
+      "ok": true,
+      "risk_status": "OPEN",
+      "risk_klass": "AUTO",
+      "risk_still_open": false,
+      "note": "coherencia «pagado» OK: trigger=20261201130000_cuentas_por_cobrar_ventas.sql con 4 ramas; 5 RPCs del motor vivos; 0 writers TS fuera del fallback documentado; calculador CxP netea reversas; get_cash_report=20261124120200_cp_ops_enervida_cash_report_eligibility.sql con guards ENERVIDA"
+    },
+    {
+      "id": "R-35",
+      "ok": true,
+      "risk_status": "OPEN",
+      "risk_klass": "HYBRID",
+      "risk_still_open": true,
+      "note": "secretos en archivos versionados=audit-evidence/20260911-rem-po-1-recovery/raws/03-remote-refs.txt; .env ignorado=true. El riesgo se considera OPEN mientras exista rotacion pendiente (ver nota del JSON)",
+      "secret_hits": [
+        "audit-evidence/20260911-rem-po-1-recovery/raws/03-remote-refs.txt"
+      ]
+    },
+    {
+      "id": "R-36",
+      "ok": true,
+      "risk_status": "VERIFIED",
+      "risk_klass": "HYBRID",
+      "risk_still_open": true,
+      "note": "verificacion local: docs/branch-protection.md existe=true. Para verificar contra GitHub: REMOTE_CHECK=1 GITHUB_PAT=<pat> node scripts/quality/risk-scan.mjs --probe R-36"
+    }
+  ],
+  "summary": {
+    "total": 37,
+    "by_status": {
+      "VERIFIED": 19,
+      "OPEN": 17,
+      "ACCEPTED": 1
+    },
+    "by_klass_open": {
+      "AUTO": 14,
+      "HUMAN": 2,
+      "HYBRID": 1
+    },
+    "probes_with_automated_signal": 15
+  },
+  "hygiene": {
+    "tracked_env_files": [
+      ".env.example"
+    ],
+    "files_with_todo_or_fixme": 240
+  }
+}

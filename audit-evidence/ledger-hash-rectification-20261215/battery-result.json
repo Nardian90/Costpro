@@ -1,0 +1,43 @@
+{
+  "generated": "2026-12-15T02:53:09.074Z",
+  "mision": "ADNEGOCIO-LEDGER-HASH-RECONCILIATION-001",
+  "bd": "CostproE2E (lguovmvrozxgssupkwpf) — aislada, centinela e2e_is_isolated_db() verificada dentro de la transacción",
+  "faseA_bateria_transaccional": {
+    "ok": true,
+    "http": 201,
+    "salida": "[{\"verdict\":\"LEDGER-RECTIFICATION-BATTERY-PASS\"}]"
+  },
+  "restore_cero_residuos": {
+    "ok": true,
+    "censo_ledger_pre": {
+      "baseline": 1,
+      "reconstructed_historical": 7
+    },
+    "censo_ledger_post": {
+      "baseline": 1,
+      "reconstructed_historical": 7
+    },
+    "rectificaciones_pre": -1,
+    "rectificaciones_post": -1,
+    "residuos_fixture": 0
+  },
+  "faseB_concurrencia": {
+    "llamadas": {
+      "A": {
+        "ok": false,
+        "http": 400
+      },
+      "B": {
+        "ok": true,
+        "http": 201
+      }
+    },
+    "ganadoras": 1,
+    "verificacion": "raices=1 total=1 autorizaciones=1 (la perdedora no dejó ni su autorización → cero escrituras parciales)",
+    "exactamente_una_raiz": true,
+    "esquema_desechable_limpio": true,
+    "detalle_perdedora_A": "{\"message\":\"Failed to run sql query: ERROR:  23505: duplicate key value violates unique constraint \\\"conc_rects_root_uidx\\\"\\nDETAIL:  Key (ledger_row_id)=(1) already exists.\\n\"}",
+    "detalle_perdedora_B": null
+  },
+  "veredicto": "LEDGER-RECTIFICATION-BATTERY-PASS"
+}
