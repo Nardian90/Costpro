@@ -226,19 +226,21 @@ const probes = {
     return { open: missing.length > 0, note: `RLS habilitado: ${enabled.join(",") || "ninguna"}; sin RLS: ${missing.join(",") || "ninguna"}` };
   },
   "R-12": () => {
-    // DOC-001 — cobertura del validador global de transiciones. Sonda de la
-    // migración 20261215150000 (batería aislada 32/32). Conservadora: sigue
-    // ABIERTA mientras purchase_orders (4ª superficie del hallazgo, superficie
-    // PUR-001 certificada) siga sin trigger — decisión del propietario §6 fila 3,
-    // propuesta en docs/audits/R-12-DOC001-TRANSITION-VALIDATOR-COVERAGE-20261215/.
+    // DOC-001 — cobertura del validador global de transiciones. Sondas de las
+    // migraciones 20261215150000 (M1, batería aislada 32/32) y
+    // 20261216160000 (4ª superficie purchase_orders, batería aislada
+    // ADNEGOCIO-R12-PURCHASE-ORDERS-RESIDUAL-CLOSURE-001). CERRADA la
+    // cobertura 10/10 cuando ambas migraciones están íntegras; conservadora:
+    // un falso «resuelto» es peor que un «abierto» sin señal.
     // Regresiones que encienden: migración de cobertura ausente, trigger
-    // retirado de cualquiera de las 3 tablas cubiertas, mapa nuevo alterado,
+    // retirado de cualquiera de las 4 tablas cubiertas, mapa nuevo alterado,
     // semántica fail-closed perdida, mapa original (receipts) mutilado.
-    const migFile = path.join(REPO, "supabase/migrations/20261215150000_cp_doc001_transition_validator_coverage.sql");
     const problems = [];
-    let mig = null;
-    try { mig = read(migFile); } catch { /* ignore */ }
-    if (!mig) problems.push("migración de cobertura 20261215150000 ausente");
+    // ── M1: received_services / issue_slips / cash_flow_documents ──
+    const migM1File = path.join(REPO, "supabase/migrations/20261215150000_cp_doc001_transition_validator_coverage.sql");
+    let migM1 = null;
+    try { migM1 = read(migM1File); } catch { /* ignore */ }
+    if (!migM1) problems.push("migración de cobertura 20261215150000 ausente");
     else {
       const covered = [
         ["received_services", "'received_services', jsonb_build_object("],
@@ -246,21 +248,36 @@ const probes = {
         ["cash_flow_documents", "'cash_flow_documents', jsonb_build_object("],
       ];
       for (const [tbl, marker] of covered) {
-        if (!mig.includes(marker)) problems.push(`mapa de ${tbl} ausente en la migración de cobertura`);
+        if (!migM1.includes(marker)) problems.push(`mapa de ${tbl} ausente en la migración de cobertura M1`);
         const triggerRe = new RegExp(`CREATE\\s+TRIGGER\\s+trg_validate_\\w+_transition\\s+BEFORE\\s+UPDATE\\s+OF\\s+status\\s+ON\\s+public\\.${tbl}\\s+FOR\\s+EACH\\s+ROW\\s+EXECUTE\\s+FUNCTION\\s+public\\.fn_validate_document_transition\\('${tbl}'\\)`, "i");
-        if (!triggerRe.test(mig)) problems.push(`trigger de ${tbl} ausente o alterado`);
+        if (!triggerRe.test(migM1)) problems.push(`trigger de ${tbl} ausente o alterado (M1)`);
       }
-      if (!/IF\s+\(v_valid_transitions->v_table_name\)\s+IS\s+NULL/i.test(mig) ||
-          (mig.match(/NOT COALESCE\(/g) || []).length !== 2 ||
-          !/ERR_INVALID_TRANSITION/.test(mig)) problems.push("semántica fail-closed perdida en la re-emisión");
-      if (!mig.includes(`'pending',   '["confirmed","active","voided"]'::jsonb`)) problems.push("mapa original de receipts mutilado (regresión)");
-      if (!mig.includes(`'pending',   '["confirmed","reversed","voided"]'::jsonb`)) problems.push("mapa original de inventory_adjustments mutilado (regresión)");
+      if (!/IF\s+\(v_valid_transitions->v_table_name\)\s+IS\s+NULL/i.test(migM1) ||
+          (migM1.match(/NOT COALESCE\(/g) || []).length !== 2 ||
+          !/ERR_INVALID_TRANSITION/.test(migM1)) problems.push("semántica fail-closed perdida en la re-emisión M1");
+      if (!migM1.includes(`'pending',   '["confirmed","active","voided"]'::jsonb`)) problems.push("mapa original de receipts mutilado (regresión)");
+      if (!migM1.includes(`'pending',   '["confirmed","reversed","voided"]'::jsonb`)) problems.push("mapa original de inventory_adjustments mutilado (regresión)");
     }
-    // Conservadora: open=true SIEMPRE mientras purchase_orders (4ª superficie)
-    // siga sin trigger; los problemas detectados se listan en la nota.
-    return { open: true, note: problems.length
-      ? `PROBLEMAS: ${problems.join("; ")} (además: residual purchase_orders sin trigger)`
-      : `cobertura DOC-001: triggers en received_services/issue_slips/cash_flow_documents presentes; residual purchase_orders sin trigger (superficie PUR-001 certificada, §6 fila 3 — propuesta en el expediente)` };
+    // ── 4ª superficie: purchase_orders (20261216160000, PUR-001) ──
+    const migPOFile = path.join(REPO, "supabase/migrations/20261216160000_cp_doc001_po_transition_coverage.sql");
+    let migPO = null;
+    try { migPO = read(migPOFile); } catch { /* ignore */ }
+    if (!migPO) problems.push("migración de cobertura PO 20261216160000 ausente");
+    else {
+      if (!migPO.includes("'purchase_orders', jsonb_build_object(")) problems.push("mapa de purchase_orders ausente en la migración 20261216160000");
+      const poTriggerRe = new RegExp(`CREATE\\s+TRIGGER\\s+trg_validate_po_transition\\s+BEFORE\\s+UPDATE\\s+OF\\s+status\\s+ON\\s+public\\.purchase_orders\\s+FOR\\s+EACH\\s+ROW\\s+EXECUTE\\s+FUNCTION\\s+public\\.fn_validate_document_transition\\('purchase_orders'\\)`, "i");
+      if (!poTriggerRe.test(migPO)) problems.push("trigger de purchase_orders ausente o alterado (20261216160000)");
+      // mapa PO = unión exacta de los guards vivos (sobreseto estricto R-12 §2)
+      if (!migPO.includes(`'draft',     '["sent","partial","received","cancelled"]'::jsonb`)) problems.push("mapa PO: draft alterado");
+      if (!migPO.includes(`'sent',      '["partial","received","cancelled"]'::jsonb`)) problems.push("mapa PO: sent alterado");
+      if (!migPO.includes(`'partial',   '["received","cancelled"]'::jsonb`)) problems.push("mapa PO: partial alterado");
+      if (!migPO.includes(`'received',  '[]'::jsonb`)) problems.push("mapa PO: received no terminal");
+      if (!migPO.includes(`'cancelled', '[]'::jsonb`)) problems.push("mapa PO: cancelled no terminal");
+      if (/SECURITY\s+DEFINER/i.test(migPO)) problems.push("validador re-emitido como DEFINER (regresión de INVOKER)");
+    }
+    return { open: problems.length > 0, note: problems.length
+      ? `PROBLEMAS: ${problems.join("; ")}`
+      : "cobertura DOC-001 10/10 completa: triggers del validador en las 4 superficies del hallazgo (received_services, issue_slips, cash_flow_documents, purchase_orders) — R-12 residual cerrado (misión ADNEGOCIO-R12-PURCHASE-ORDERS-RESIDUAL-CLOSURE-001)" };
   },
   "R-17": () => {
     // PRO-004/DOC-004 — baja lógica simétrica de terceros. CERRADO 2026-12-16

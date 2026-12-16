@@ -205,6 +205,7 @@
     "scripts/provision-e2e-offers-identity.mjs",
     "scripts/r08/e2e-validate-r08.mjs",
     "scripts/r09/e2e-validate-r09.mjs",
+    "scripts/r12/e2e-validate-r12-po.mjs",
     "scripts/r12/e2e-validate-r12.mjs",
     "scripts/r16/e2e-validate-r16.mjs",
     "scripts/r17/e2e-validate-r17.mjs",
