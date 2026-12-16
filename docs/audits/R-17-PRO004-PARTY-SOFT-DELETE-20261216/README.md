@@ -64,6 +64,7 @@ certificada re-emitida — los writers certificados no borran terceros), `e2e_ha
 | `check-writers` (batería declarada isolationProtected, 86) | **OK** |
 | Escáner (`node scripts/quality/risk-scan.mjs`) | schema+consistencia OK, **17 sondas**, sonda R-17 verde |
 | Escaneo de secretos del diff (github_pat_, sb_secret_, sbp_, sb_publishable_, eyJhbGciOi) | **0 coincidencias** |
+| Gate de contrato (Capa C, REM-INV-6) tras integración #1859 | **0 bloqueantes** — drift intencional `reset_store_data/3` documentado en `ci-gate-allowlist.json` (source_of_truth_baseline, vence 2026-12-31; retiro + re-certificación del surface tras §11g, patrón create_sale_v2/void_transaction) |
 
 **Batería 27/27 — casos clave:** exención E2E probada EN VIVO (T01/T02: DELETE permitido con
 centinela true), fail-closed probado EN VIVO (T03/T04: `DROP FUNCTION e2e_is_isolated_db()`
