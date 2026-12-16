@@ -1,5 +1,5 @@
 {
-  "version": 2.23,
+  "version": 2.24,
   "updated": "2026-12-16",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
@@ -355,7 +355,7 @@
       "rule": "PRO-004/DOC-004",
       "severity": "ALTO",
       "klass": "AUTO",
-      "status": "IN_REVIEW",
+      "status": "SOLVED",
       "priority": "P3",
       "owner": "agente-diario",
       "last_action": "2026-12-16",
@@ -363,7 +363,8 @@
         "20260817000002:155",
         "migración 20261216120000_cp_pro004_party_soft_delete_guard.sql (guard prevent_hard_delete_party + triggers BEFORE DELETE en customers/suppliers con exención E2E por centinela; reset_store_data re-emitido byte-exacto salvo 2 sentencias a baja lógica; paridad por subcadena 10.485 chars)",
         "test estático r17-party-soft-delete-guard.test.ts 14/14; batería aislada scripts/r17/e2e-validate-r17.mjs 27/27 en CostproE2E (fail-closed probado EN VIVO con DROP transaccional del centinela; reset REAL con baja lógica auditada; e2e_hard_delete_store íntegro; higiene 0 residuos)",
-        "expediente docs/audits/R-17-PRO004-PARTY-SOFT-DELETE-20261216/README.md"
+        "expediente docs/audits/R-17-PRO004-PARTY-SOFT-DELETE-20261216/README.md",
+        "PR #1862 FUSIONADO a main por el agente según §6 fila 2 (merge a847d26f7, CI 10/10 SUCCESS en head 3c746af52 incl. E2E Aislado project y Security Audit); SOLVED NO VERIFIED — aplicación §11g en producción pendiente del canal gobernado (drift intencional documentado en ci-gate-allowlist.json, retiro + re-certificación del surface tras aplicar)"
       ]
     },
     {
@@ -677,7 +678,7 @@
   "movements": [
     {
       "fecha": "2026-12-16",
-      "version": "2.23",
+      "version": "2.24",
       "riesgo": "R-12 (DOC-001)",
       "resumen": "R-12 → VERIFIED: cierre del residual purchase_orders — 4ª y última superficie del hallazgo aplicada y verificada en producción §11g (migración 20261216160000, ledger fila 116, sha256 7ae3fee9…). Misión ADNEGOCIO-R12-PURCHASE-ORDERS-RESIDUAL-CLOSURE-001. Política documentada e inequívoca (PUR-001 CONFIRMADA CRÍTICA + STATE-MACHINES §11 + contrato API + censo R-12 §2/§5): mapa = unión exacta de los guards vivos (set_purchase_order_status + receive_against_po); sin decisiones de negocio que elevar. PRE fail-closed 15/15 · aplicación 2026-12-16 16:47 UTC · POST 12/12 (cuerpo == migración byte-exacto; rechazo en vivo; ACL/INVOKER intactas) · batería aislada 49/49 + M1 32/32 · respaldo fresco con restauración REAL 18/18 + DOWN drill · fidelidad: divergencia fn_validate_document_transition DESAPARECIDA (restantes = stream-ahead de R-17, ajeno) · ledger-sync MATCH 95→96 (SIN_APLICAR 56→55) · sonda R-12 del escáner VERDE (10/10 superficies). DOC-001 → CUMPLE. Mantener separado: R-21 LOTE 2, fila 104 (RECTAUTH-20261215-104-1 sin usar), 7 FICHERO_DESCONOCIDO, aplicación productiva pendiente de R-17 (stream-ahead propio)."
     }

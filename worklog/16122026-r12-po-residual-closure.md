@@ -69,7 +69,7 @@
 
 ## 8. DOCUMENTACIÓN
 
-Expediente R-12 **§8** nuevo + tabla §1 actualizada (purchase_orders CUBIERTA) · catálogo DOC-001 → **CUMPLE** (10/10) y PUR-001 con la imposición en BD documentada · STATE-MACHINES §1/§11/§16 actualizados (purchase_orders Impuesta en BD: SÍ) · RISK-REGISTER MD+JSON **v2.23** (R-12 → VERIFIED; movimiento nuevo; consistencia verificada por el escáner; commit base `a847d26f7`) · ROADMAP (resumen, panel, §3.8 v2.23, §3.9 fidelidad, §4.2, §4.3 decisión 1 resuelta, M1b nueva, historial) · METRICS.json bloque `estado_r12_cierre_po_2026_12_16` · evidencia completa `audit-evidence/r12-po-rollout-20261216/` · este worklog.
+Expediente R-12 **§8** nuevo + tabla §1 actualizada (purchase_orders CUBIERTA) · catálogo DOC-001 → **CUMPLE** (10/10) y PUR-001 con la imposición en BD documentada · STATE-MACHINES §1/§11/§16 actualizados (purchase_orders Impuesta en BD: SÍ) · RISK-REGISTER MD+JSON **v2.24** (R-12 → VERIFIED; movimiento nuevo; consistencia verificada por el escáner; integra el ciclo v2.23 de R-17→SOLVED del PR #1863 fusionado en paralelo; commit base `04a116fd6`) · ROADMAP (resumen, panel, §3.8 v2.23, §3.9 fidelidad, §4.2, §4.3 decisión 1 resuelta, M1b nueva, historial) · METRICS.json bloque `estado_r12_cierre_po_2026_12_16` · evidencia completa `audit-evidence/r12-po-rollout-20261216/` · este worklog.
 
 ## 9. SEGURIDAD
 

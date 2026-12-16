@@ -1,13 +1,13 @@
 'use client';
 
 /**
- * AdnPuff — EL MOMENTO DEL IMPACTO (ADNEGOCIO-LANDING-COIN-TRANSITION-001)
+ * AdnPuff — EL MOMENTO DEL IMPACTO (COIN-TRANSITION-001 → PORTAL-EXPERIENCE-003)
  * ============================================================================
- * El PUSH/PUFF del cruce: cuando la cámara alcanza la moneda, una expansión
- * BREVE de energía — destello verde-neón, anillos que se abren, rayos de luz
- * y una viñeta que se cierra antes del impacto — cubre la sustitución de la
- * escena. Breve, elegante, sorprendente (misión §2.C): ni explosión de
- * videojuego ni fade genérico.
+ * El PUSH/PUFF del cruce: cuando la cámara alcanza el medallón, una expansión
+ * BREVE de energía cubre la sustitución de la escena. PORTAL-EXPERIENCE-003
+ * lo convierte en TRAVESÍA DE PORTAL: destello verde-neón, núcleo que se
+ * expande, barrido verde (la línea ADN), constelación de partículas de
+ * direcciones fijas y líneas de velocidad — breve, elegante, memorable.
  *
  * SINCRONIZACIÓN: función PURA del progreso real del scroll (MotionValue).
  *   · cine (escritorio, escenario GSAP): overlay FIJO a nivel de LandingPage,
@@ -37,6 +37,12 @@ export interface AdnPuffProps {
   /** cine: overlay fijo · flow: overlay absoluto con useScroll propio. */
   variant?: 'cine' | 'flow';
 }
+
+/* Constelación de partículas del portal — DIRECCIONES Y DISTANCIAS FIJAS
+   (constantes del módulo, sin Math.random en render: hidratación estable y
+   reversibilidad exacta al rebobinar el scroll). 14 puntos de energía. */
+const BURST_ANGLES = [15, 40, 68, 95, 117, 142, 168, 195, 221, 248, 275, 301, 328, 352];
+const BURST_RADII = [46, 60, 38, 72, 52, 66, 42, 58, 70, 44, 62, 50, 68, 40];
 
 export default function AdnPuff({ progress, variant = 'cine' }: AdnPuffProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -70,6 +76,27 @@ export default function AdnPuff({ progress, variant = 'cine' }: AdnPuffProps) {
     cine ? [0.14, 0.28, 0.42, 0.58] : [0.3, 0.44, 0.56, 0.72],
     [0, 0.5, 0.65, 0],
   );
+
+  /* ── THE PORTAL (ADNEGOCIO-LANDING-PORTAL-EXPERIENCE-003) — el cruce se
+     convierte en TRAVESÍA DE PORTAL. Cuatro capas nuevas, todas f(progreso),
+     solo transform/opacity/filter, reversibles al subir:
+     · NÚCLEO que se expande — el corazón del medallón pasa al overlay y crece
+       hasta fundirse con el destello (la pieza «se abre», no se corta).
+     · BARRIDO VERDE — la línea ADN (vocabulario del splash y de ADN-006)
+       atraviesa el centro en el pico: continuidad del lenguaje visual.
+     · CONSTELACIÓN DE PARTÍCULAS — 14 puntos de energía con direcciones y
+       distancias FIJAS (constantes deterministas, sin Math.random: hidratación
+       estable); la constelación entera escala y se apaga como una sola capa.
+     · LÍNEAS DE VELOCIDAD — trazos horizontales que se estiran en el pico:
+       sensación de aceleración de la cámara (blur direccional barato). */
+  const coreScale = useTransform(mv, cine ? [0.26, 0.46] : [0.42, 0.68], [0.3, 3.4]);
+  const coreOpacity = useTransform(mv, cine ? [0.26, 0.34, 0.5] : [0.42, 0.52, 0.7], [0, 1, 0]);
+  const sweepScaleX = useTransform(mv, cine ? [0.28, 0.42, 0.54] : [0.44, 0.58, 0.72], [0.05, 1, 1.7]);
+  const sweepOpacity = useTransform(mv, cine ? [0.28, 0.36, 0.5] : [0.44, 0.54, 0.7], [0, 0.85, 0]);
+  const burstScale = useTransform(mv, cine ? [0.27, 0.52] : [0.43, 0.74], [0.35, 2.9]);
+  const burstOpacity = useTransform(mv, cine ? [0.27, 0.36, 0.52] : [0.43, 0.54, 0.74], [0, 0.7, 0]);
+  const speedScaleX = useTransform(mv, cine ? [0.28, 0.46] : [0.44, 0.68], [0.3, 1.8]);
+  const speedOpacity = useTransform(mv, cine ? [0.28, 0.36, 0.5] : [0.44, 0.54, 0.7], [0, 0.5, 0]);
   /* Centro del efecto: cine — el corazón de la moneda en pantalla; flujo — el
      borde inferior del hero (la línea que el visitante atraviesa). */
   const centerY = cine ? '43%' : '100%';
@@ -104,6 +131,80 @@ export default function AdnPuff({ progress, variant = 'cine' }: AdnPuffProps) {
           mixBlendMode: 'screen',
         }}
       />
+
+      {/* NÚCLEO DEL PORTAL que se expande — el corazón del medallón pasa al
+          overlay y crece hasta fundirse con el destello (PORTAL-003). */}
+      <div className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2" style={{ top: centerY }}>
+        <motion.div
+          data-testid="adn-puff-core"
+          className="aspect-square w-[34vmin] rounded-full"
+          style={{
+            scale: coreScale,
+            opacity: coreOpacity,
+            background:
+              'radial-gradient(circle, rgba(232,255,242,0.9) 0%, rgba(0,255,102,0.55) 30%, rgba(0,210,110,0.22) 55%, transparent 74%)',
+            mixBlendMode: 'screen',
+          }}
+        />
+      </div>
+
+      {/* BARRIDO VERDE — la línea ADN atraviesa el centro en el pico
+          (vocabulario del splash y de las transiciones ADN-006). */}
+      <div className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2" style={{ top: centerY }}>
+        <motion.div
+          data-testid="adn-puff-sweep"
+          className="h-[2px] w-[92vw] origin-center"
+          style={{
+            scaleX: sweepScaleX,
+            opacity: sweepOpacity,
+            background:
+              'linear-gradient(90deg, transparent 0%, rgba(0,255,102,0.75) 22%, #d6ffe8 50%, rgba(0,255,102,0.75) 78%, transparent 100%)',
+            boxShadow: '0 0 18px rgba(0,255,102,0.55), 0 0 44px rgba(0,255,102,0.25)',
+          }}
+        />
+      </div>
+
+      {/* CONSTELACIÓN DE PARTÍCULAS — direcciones fijas; la capa entera escala
+          y se apaga (una sola capa = un solo motor escribiendo transform). */}
+      <div className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2" style={{ top: centerY }}>
+        <motion.div
+          data-testid="adn-puff-burst"
+          className="relative h-0 w-0"
+          style={{ scale: burstScale, opacity: burstOpacity }}
+        >
+          {BURST_ANGLES.map((deg, i) => (
+            <span
+              key={deg}
+              className="absolute left-0 top-0 h-[3px] w-[3px] rounded-full"
+              style={{
+                transform: `rotate(${deg}deg) translateX(${BURST_RADII[i] / 10}rem)`,
+                background: 'rgba(190,255,220,0.95)',
+                boxShadow: '0 0 10px rgba(0,255,102,0.85)',
+              }}
+              aria-hidden="true"
+            />
+          ))}
+        </motion.div>
+      </div>
+
+      {/* LÍNEAS DE VELOCIDAD — la aceleración de la cámara comprime la escena
+          (blur direccional barato: trazos horizontales que se estiran). */}
+      <div className="absolute left-1/2 -translate-x-1/2 -translate-y-1/2" style={{ top: centerY }}>
+        <motion.div className="relative h-0 w-0" style={{ scaleX: speedScaleX, opacity: speedOpacity }}>
+          {[-9, 0, 9].map((dy) => (
+            <div
+              key={dy}
+              className="absolute left-1/2 top-0 h-px w-[64vw] -translate-x-1/2"
+              style={{
+                transform: `translate(-50%, ${dy * 4}px)`,
+                background:
+                  'linear-gradient(90deg, transparent 0%, rgba(140,255,190,0.5) 30%, rgba(224,255,238,0.75) 50%, rgba(140,255,190,0.5) 70%, transparent 100%)',
+              }}
+              aria-hidden="true"
+            />
+          ))}
+        </motion.div>
+      </div>
 
       {/* Rayos de luz — el paso de la cámara (6 haces radiales) */}
       <div className="absolute left-1/2" style={{ top: centerY }}>
