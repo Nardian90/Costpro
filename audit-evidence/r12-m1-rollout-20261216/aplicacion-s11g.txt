@@ -1,0 +1,8 @@
+[scripts/apply-migration.mjs] AUTORIZADO (explícito): escritura contra producción https://wthkddeleylijmonclxg.supabase.co — ALLOW_PROD_WRITE=I_UNDERSTAND presente.
+Aplicando supabase/migrations/20261215150000_cp_doc001_transition_validator_coverage.sql → prod (wthkddeleylijmonclxg) …
+HTTP 201
+resultado: []
+pgrst reload: HTTP 201
+sha256 computado: 6a50a90a8588c4e9c32dfb0b095da3d1b4257a8e2b3621bcc5e8da3c7fd31859
+HTTP 201
+[{"id":115,"version":"20261215150000","status":"applied","applied_at":"2026-12-16 13:02:31.506531+00"}]

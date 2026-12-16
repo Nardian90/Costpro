@@ -1,0 +1,22 @@
+═══ PRE PRODUCTIVO FAIL-CLOSED — R-12 M1 20261215150000 ═══
+PASS · 1. ref de destino == producción (wthkddeleylijmonclxg) → wthkddeleylijmonclxg
+PASS · 2a. SHA-256 del archivo del worktree == verificado contra main
+PASS · 2b. SHA-256 de main == declarado (6a50a90a8588c4e9c32dfb0b095da3d1b4257a8e2b3621bcc5e8da3c7fd31859)
+PASS · 3a. ledger SIN fila de 20261215150000 (0 filas → 0)
+PASS · 3b. cuerpo productivo == base 20260913000001 (pre-M1, sin aplicación silenciosa)
+   dependencias: tablas|triggers|checks = 3|6|1
+PASS · 4. 3 tablas presentes · 6 triggers base (sin los 3 nuevos) · checks de status vigentes
+   invoker|acl|triggers_nuevos = false|2|0
+PASS · 5. SECURITY INVOKER (false) · ACL 2 grants esperados · 0 triggers nuevos preexistentes
+   ledger|rect|auth = 109|2|3
+PASS · 6. ledger 109 filas · rectificaciones 2 (22/25) · autorizaciones 3
+PASS · 7. respaldo fresco verificado + restauración REAL probada (FASE 4 PASS)
+PASS · 8. salud productiva HTTP 200 → 200
+   escrituras 24h en las 3 superficies (rs|is|cf): n/d (columnas updated_at pueden no existir en todas)
+   conexiones activas con INSERT/UPDATE ahora: 0
+PASS · 9. sin escrituras concurrentes relevantes en curso (activas: 0)
+PASS · 10a. batería aislada 32/32 (FASE 3) sobre el MISMO archivo de main
+PASS · 10b. drill de recuperación DOWN probado con datos inalterados
+
+═══ PRE: 13 PASS · 0 FAIL ═══
+PRE: APROBADO — condiciones para aplicación §11g SATISFECHAS

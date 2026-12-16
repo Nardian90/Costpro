@@ -142,3 +142,68 @@ si se rechaza, el residual queda ACCEPTED con la razón documentada en el regist
   (como R-07/R-08/R-09/R-16/R-19/R-21-LOT1, ya aplicadas por sus misiones).
 - Sonda R-12 vigila regresión de la cobertura (§9 del modelo operativo).
 - DOC-001 (catálogo) mantiene «brecha» hasta la decisión sobre `purchase_orders`.
+
+---
+
+## 7. Aplicación productiva §11g — M1 (ADNEGOCIO-R12-M1-CONTROLLED-PRODUCTION-ROLLOUT-001, 2026-12-16)
+
+**Estado: `20261215150000` APLICADA Y VERIFICADA EN PRODUCCIÓN** (fidelidad FULL 7/7 restaurada).
+
+- **Preflight real:** `origin/main` = `da617074d` (PR #1856; los anclajes históricos `a7b13d04c` PR #1851 y
+  `2b98ca5c0` PR #1854 son ancestros). PR #1851/#1854/#1848/#1856 MERGED verificados por API;
+  único PR abierto #1857 (landing, 88 archivos, 0 migraciones — sin impacto). SHA-256 del archivo
+  en main == worktree == declarado: `6a50a90a8588c4e9c32dfb0b095da3d1b4257a8e2b3621bcc5e8da3c7fd31859`.
+- **Estado productivo pre-aplicación (READ-ONLY):** función viva con el cuerpo base
+  `20260913000001` byte-exacto (md5 normalizado `84c8873e…`), 6 triggers del validador, 0 triggers
+  en las 3 superficies nuevas, ACL postgres/authenticated/service_role, INVOKER. Ledger sin la
+  versión (109 filas; rectificaciones 22/25 aplicadas; autorización de fila 104 sin usar — su
+  incidencia sigue BLOQUEADA por el CHECK `^[0-9a-f]{64}$` y es gobernancia separada).
+- **Dictamen `purchase_orders` (fase 1 de la misión):** **no afecta a M1** — la migración no la
+  toca (cabecera explícita, test estático «purchase_orders ausente», batería diseñada sin ella);
+  la decisión pendiente §5 es de una migración FUTURA independiente (política §6 fila 3). M1 se
+  despliega sin esa decisión; la propuesta §5 queda intacta esperando el «sí» del propietario.
+- **Respaldo y recuperación (FASE 4):** volcado lógico fresco 13.144.488 bytes
+  (sha256 `51d418deb4f4eb54f6ea54e918402799b1d044809ad03c6a2b638b83e914bc41`, 2026-12-16 12:52-12:57 UTC)
+  + restauración REAL en instancia aislada local PG 17.12: **17/17 conteos idénticos**, hash de
+  integridad del ledger idéntico (`d729f99f…`), par FAC-0009 idéntico por md5 de fila completa,
+  rectificaciones 22/25 idénticas. Copia cifrada al propietario
+  (`download/costpro-prod-backup-20261216-pre-r12m1.zip`, sha256 `003654cf…`). Avisos de
+  restauración (2.073 líneas) clasificados como exclusivos del entorno (roles authenticated×357,
+  service_role×15, costpro_transaction_adjuster×8, costpro_snapshot_restorer×1, extensión
+  supabase_vault) — sin impacto en datos. **DOWN drill probado** en la restauración: M1 → DOWN
+  (3 DROP TRIGGER + re-emisión base) → 6 triggers y cuerpo byte-idéntico al pre-M1, conteos y
+  hash del ledger sin cambios; re-M1 idempotente.
+- **PRE productivo fail-closed: 13/13 PASS** (identidad del destino, SHA exacto, ausencia de
+  aplicación previa, cuerpo == base, dependencias 3 tablas/6 triggers/CHECKs, INVOKER + ACL,
+  ledger 109/2/3, respaldo verificado, salud 200, 0 escrituras concurrentes, batería 32/32
+  sobre el mismo archivo, drill DOWN).
+- **Aplicación §11g:** canal gobernado Management API (aplicador versionado
+  `scripts/apply-migration.mjs --target prod --confirm-prod`, archivo COMPLETO en UNA llamada
+  transaccional): **HTTP 201, 2026-12-16 13:02:13-13:02:17 UTC** + reload pgrst 201.
+  Registro en el ledger: **fila 115** (`applied`, sha256 programático `6a50a90a…`,
+  mecanismo `owner_authorized_management_api (§11g)`, evidencia `audit-evidence/r12-m1-rollout-20261216/`).
+- **POST productivo (verificación independiente): 19/19 PASS** — cuerpo vivo == migración
+  (byte-exacto), mapa de 9 entradas, firma/INVOKER/ACL intactas (anon SIN EXECUTE), 9 triggers
+  (3 nuevos con nombre/tabla/argumento correctos + 6 originales + otros 5 preexistentes de las
+  3 tablas intactos), **rechazo EN VIVO verificado** (probe transaccional con ROLLBACK:
+  `ERR_INVALID_TRANSITION: received_services no puede pasar de active a cancelled`),
+  same-value aceptado, cero escrituras parciales (estados y conteos idénticos al pre-M1:
+  rs 75/1/9 · is 258/5/1 · cf 2 · integridad contable intacta: fin_entries 4.606 y
+  fin_movements 15.457 sin cambios; transacciones/pagos/receipts/tiendas/clientes/productos
+  sin cambios), FAC-0009 intacto, salud 200.
+- **Reconciliación E2E (aislada, post-aplicación):** batería R-12 **32/32** re-ejecutada ·
+  **fidelidad FULL 7/7** (687 idénticas + 5 declaradas `e2e_*`; la divergencia
+  `fn_validate_document_transition` DESAPARECIÓ — producción == stream) ·
+  `ledger-sync-check` MATCH 94→**95** (fila 115 con hash correcto; SIN_APLICAR 55→54;
+  10 bloqueantes SIN CAMBIO: filas 73/100/104 + 7 FICHERO_DESCONOCIDO, deuda histórica
+  preexistente) · `check-writers` OK (377) · `risk-scan --strict` 18/18 ok (sonda R-12
+  conservadora en señal mientras `purchase_orders` no tenga trigger) · gate SQL estático +
+  en vivo TODO PASS.
+- **Estado del riesgo:** R-12 **sigue OPEN con progreso parcial ampliado** — 3/4 superficies
+  ahora APLICADAS Y VERIFICADAS EN PRODUCCIÓN; el residual `purchase_orders` (superficie
+  PUR-001 certificada, §6 fila 3) sigue pendiente de decisión del propietario + misión
+  independiente (precedente R-21 LOTE 1). Mantener separado de: decisión `purchase_orders`,
+  R-21 LOTE 2, incidencia hash fila 104, 7 FICHERO_DESCONOCIDO.
+- Evidencia completa: `audit-evidence/r12-m1-rollout-20261216/` (18 archivos: PRE/POST,
+  batería antes/después, fidelidad antes/después, backup/restore, DOWN drill, aplicación §11g,
+  ledger-sync antes/después, check-writers, risk-scan, gate SQL estático/en vivo).

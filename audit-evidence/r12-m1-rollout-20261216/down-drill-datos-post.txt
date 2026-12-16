@@ -1,0 +1,5 @@
+cash_flow_documents|2
+issue_slips|264
+ledger|109
+receipts|110
+received_services|85
