@@ -2,11 +2,12 @@
  * MISIÓN ADN-LANDING-LOCK-002 (§3/§4) + FINAL-POLISH-004 — primera
  * presentación MINIMALISTA y segunda presentación REORGANIZADA.
  *
- * El primer viewport contiene ÚNICAMENTE: la firma ADNegocio, el NÚCLEO ADN
- * (3D ≥768px / orbe ligero en móvil) y DOS acciones — Iniciar (login real
+ * ACTUALIZADO (ADNEGOCIO-LANDING-COIN-TRANSITION-001): el primer viewport
+ * contiene ÚNICAMENTE la MONEDA ADN erguida con la firma en su cara
+ * (BrandWordmark), el kicker descriptivo y DOS acciones — Iniciar (login real
  * existente vía entrarACostpro) y Conocer (navegación canónica a la segunda
  * presentación). PROHIBIDO en esta vista: la frase comercial, subtítulos,
- * buscador, cinta, navegación o cualquier bloque que compita con el modelo.
+ * buscador, cinta, navegación o cualquier bloque que compita con la moneda.
  * La frase «Menos malabares, más negocio» ABRE la segunda presentación
  * (ProblemSection — escena 01) y «Conocer» aterriza exactamente en ella.
  * Los TRES CAMINOS viven en PathsAccessSection (escena 05, capítulo acceso).
@@ -42,10 +43,15 @@ vi.mock('@/lib/fcEntry', () => ({
 }));
 
 vi.mock('@/components/landing/AdnHeroScene', () => ({
-  // el 3D real requiere WebGL/matchMedia: en jsdom el wrapper está deshabilitado
-  // (comportamiento seguro por defecto) — el contrato de gates vive en
-  // adn-hero-scene.test.tsx y aquí no se duplica.
-  default: () => <div data-testid="adn-hero-scene" aria-hidden="true" />,
+  // COIN-TRANSITION-001: la moneda real (DOM/CSS-3D) se prueba íntegra en
+  // adn-hero-scene.test.tsx (sin WebGL, jsdom-safe). Aquí el wrapper mock
+  // PASA LOS CHILDREN — la marca en la cara — para verificar la composición
+  // de la primera presentación sin duplicar esos contratos.
+  default: ({ children }: { children?: React.ReactNode }) => (
+    <div data-testid="adn-hero-scene" aria-hidden="true">
+      {children}
+    </div>
+  ),
 }));
 
 function renderHero(overrides: Partial<Parameters<typeof HeroSection>[0]> = {}) {
