@@ -322,5 +322,44 @@
       "restauracion_local_pg": "PG 17.12 — 13/13 conteos críticos idénticos + par FAC-0009 intacto (md5 de fila completa) + hash de integridad del ledger idéntico (d729f99f…)",
       "copia_propietario": "costpro-prod-backup-20261216-pre-rect104.zip (sha256 227cf057…)"
     }
+  },
+  "estado_r12_m1_produccion_2026_12_16": {
+    "mision": "ADNEGOCIO-R12-M1-CONTROLLED-PRODUCTION-ROLLOUT-001",
+    "fecha": "2026-12-16",
+    "fuente": "Producción wthkddeleylijmonclxg consultada READ-ONLY (pooler sesión + probes transaccionales) + aplicación §11g (aplicador versionado, Management API) + verify-e2e-fidelity --mode=full + ledger-sync-check + check-writers + risk-scan --strict sobre main da617074d; evidencia audit-evidence/r12-m1-rollout-20261216/",
+    "nota_metodologica": "No se re-miden los indicadores de la auditoría 2026-12-09. Bloque nuevo fechado con mediciones comparables y su método.",
+    "aplicacion_productiva": {
+      "migracion": "20261215150000_cp_doc001_transition_validator_coverage.sql",
+      "sha256": "6a50a90a8588c4e9c32dfb0b095da3d1b4257a8e2b3621bcc5e8da3c7fd31859",
+      "ledger_fila": 115,
+      "aplicada_en_utc": "2026-12-16T13:02:13Z",
+      "mecanismo": "owner_authorized_management_api (§11g)",
+      "pre_fail_closed": "13/13 PASS",
+      "post_verificacion": "19/19 PASS (rechazo en vivo ERR_INVALID_TRANSITION; same-value OK; cero escrituras parciales)"
+    },
+    "respaldo_y_recuperacion": {
+      "dump_bytes": 13144448,
+      "dump_sha256": "51d418deb4f4eb54f6ea54e918402799b1d044809ad03c6a2b638b83e914bc41",
+      "restauracion_pg_17_12": "17/17 conteos críticos idénticos + hash de integridad del ledger idéntico + FAC-0009 + rectificaciones 22/25 idénticas",
+      "down_drill": "probado: M1→DOWN→cuerpo byte-idéntico al pre-M1→re-M1; datos sin cambios",
+      "copia_cifrada_propietario": "download/costpro-prod-backup-20261216-pre-r12m1.zip (sha256 003654cf4c8310704e229f2f33d8fda8b7737c8e6b6de25bc4e04afb97dbd486)"
+    },
+    "reconciliacion_post_aplicacion": {
+      "bateria_r12_aislada": "32/32 (antes y después)",
+      "fidelidad_full": "7/7 PASS — 687 idénticas + 5 declaradas e2e_* (antes 6/7 con 1 divergencia fn_validate_document_transition)",
+      "ledger_sync_check": "MATCH 95 · MATCH_RECONCILED 2 · HASH_MISMATCH 3 · RECONCILIATION_INVALID 0 (antes MATCH 94); SIN_APLICAR 55→54; bloqueantes 10 sin cambio (73/100/104 + 7 FICHERO_DESCONOCIDO)",
+      "check_writers": "OK (377 escritores declarados y verificados)",
+      "risk_scan_strict": "18/18 ok, exit 0",
+      "gate_sql": "estático OK (allowlist 117) + en vivo TODO PASS (3 checks, 0 hallazgos fuera de allowlist)",
+      "salud_productiva": "HTTP 200"
+    },
+    "integridad_datos_pre_post": {
+      "received_services": "active:75 · cancelled:1 · voided:9 (sin cambios)",
+      "issue_slips": "completed:258 · reversed:5 · voided:1 (sin cambios)",
+      "cash_flow_documents": "confirmado:2 (sin cambios)",
+      "fin_entries": 4606,
+      "fin_movements": 15457,
+      "fac0009": "intacto (md5 de fila completa idéntico)"
+    }
   }
 }

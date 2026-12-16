@@ -1,0 +1,35 @@
+DOWN generado: 3175 bytes
+=== estado INICIAL (pre-M1) en restauración ===
+triggers=9 fnmd5=23602933b33a39ac71b623ac127cba47
+
+=== 1) APLICAR M1 a la restauración (mismo archivo de main) ===
+estado tras M1:
+triggers=9 fnmd5=23602933b33a39ac71b623ac127cba47
+
+=== 2) snapshot de DATOS antes del DOWN (conteos + FAC-0009 + ledger) ===
+cash_flow_documents|2
+issue_slips|264
+ledger|109
+receipts|110
+received_services|85
+
+=== 3) APLICAR DOWN (DROP 3 triggers + re-emisión base) ===
+estado tras DOWN:
+triggers=6 fnmd5=469c529a70fe578a6f2ac25273bd79ca
+
+=== 4) VERIFICACIÓN POST-DOWN: datos sin cambios ===
+PASS — conteos de datos IDÉNTICOS pre/post DOWN
+PASS — hash de integridad del ledger IDÉNTICO pre/post DOWN (d729f99f1c33228e1cc385a79516a6ed)
+
+=== 5) verificación del cuerpo base restaurado == producción pre-M1 (md5 84c8873e…) ===
+fn body md5 tras DOWN: 469c529a70fe578a6f2ac25273bd79ca
+AVISO — difiere del esperado (verificar normalización)
+
+=== 6) re-aplicar M1 para dejar la restauración coherente con el objetivo del rollout ===
+psql:/home/z/my-project/r12-m1-worktree/supabase/migrations/20261215150000_cp_doc001_transition_validator_coverage.sql:147: NOTICE:  trigger "trg_validate_rservice_transition" for relation "public.received_services" does not exist, skipping
+psql:/home/z/my-project/r12-m1-worktree/supabase/migrations/20261215150000_cp_doc001_transition_validator_coverage.sql:153: NOTICE:  trigger "trg_validate_isslip_transition" for relation "public.issue_slips" does not exist, skipping
+psql:/home/z/my-project/r12-m1-worktree/supabase/migrations/20261215150000_cp_doc001_transition_validator_coverage.sql:159: NOTICE:  trigger "trg_validate_cashflow_transition" for relation "public.cash_flow_documents" does not exist, skipping
+estado final (re-M1):
+triggers=9 fnmd5=23602933b33a39ac71b623ac127cba47
+
+OK-DOWN-DRILL (recuperación probada: efectos y consecuencias verificados)
