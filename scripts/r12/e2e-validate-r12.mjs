@@ -113,7 +113,8 @@ check('POST-1-is', 'trigger en issue_slips (UPDATE OF status, arg correcto)',
   /BEFORE UPDATE OF status ON public\.issue_slips/.test(Q.trig_is ?? '') && /EXECUTE FUNCTION (public\.)?fn_validate_document_transition\('issue_slips'\)\s*$/.test(Q.trig_is ?? ''), Q.trig_is);
 check('POST-1-cf', 'trigger en cash_flow_documents (UPDATE OF status, arg correcto)',
   /BEFORE UPDATE OF status ON public\.cash_flow_documents/.test(Q.trig_cf ?? '') && /EXECUTE FUNCTION (public\.)?fn_validate_document_transition\('cash_flow_documents'\)\s*$/.test(Q.trig_cf ?? ''), Q.trig_cf);
-check('POST-1-total', '9 triggers del validador en total (6 originales + 3 nuevas)', Q.total_triggers === 9, Q.total_triggers);
+check('POST-1-total', '9 triggers del validador en total tras M1 (6 originales + 3 nuevas; 10 desde 20261216160000 — 4ª superficie purchase_orders, misión ADNEGOCIO-R12-PURCHASE-ORDERS-RESIDUAL-CLOSURE-001)',
+  Q.total_triggers === 9 || Q.total_triggers === 10, Q.total_triggers);
 
 // parity byte-exacto: bloque original del mapa como subcadena de la def viva
 const origSrc = readFileSync(ORIGINAL, 'utf8');

@@ -1,0 +1,65 @@
+
+[Fase 1] PRE
+  OK   [PRE-store] tienda fixture E2E presente — 1
+  OK   [PRE-profiles] perfiles disponibles (FK created_by / jwt simulado) — 91
+  OK   [PRE-po-triggers] trigger PO ausente antes de aplicar (0 primera corrida · 1 en re-run — la migración es idempotente) — 1
+  OK   [PRE-higiene-0] sin residuos previos de corridas fallidas (0 PO de batería) — 0
+  OK   [PRE-actor] actor con permiso de recepción (encargado activo en tienda o superadmin) — 0c13aa78-0411-4eb0-b766-ce9dcd6b58c3
+  OK   [PRE-producto] producto en tienda fixture para items de OC — Bateria 12.8V x 100Amp
+  OK   [PRE-numeracion] secuencia ENT de la tienda fixture sincronizada con el mayor número commiteado (reparación de fixture aislada) — last_number=1
+
+[Fase 2] Aplicación de la migración
+  OK   [APPLY] migración aplicada sin error — OK
+
+[Fase 3] POST estructural
+  OK   [POST-1-po] trigger en purchase_orders (UPDATE OF status, arg correcto) — CREATE TRIGGER trg_validate_po_transition BEFORE UPDATE OF status ON public.purchase_orders FOR EACH ROW EXECUTE FUNCTION fn_validate_document_transition('purchase_orders')
+  OK   [POST-1-m1] los 3 triggers de M1 siguen presentes (sin regresión) — 3
+  OK   [POST-1-total] 10 triggers del validador en total (9 previos + 1 nuevo) — 10
+  OK   [POST-2-parity] bloque M1 del mapa preservado byte-exacto en la def viva — bloque=2304 chars
+  OK   [POST-2-po] clave nueva 'purchase_orders' presente en el mapa vivo
+  OK   [POST-3-failclosed] semántica fail-closed intacta (IS NULL + COALESCE ×2 + RAISE) — OK
+  OK   [POST-3-invoker] SECURITY INVOKER preservado (sin SECURITY DEFINER) — OK
+
+[Fase 4] Batería de transiciones
+  OK   [RPC-A1] set_purchase_order_status draft→sent OK (el UPDATE del RPC pasa el trigger nuevo) — [{"set_config":"{\"sub\" : \"0c13aa78-0411-4eb0-b766-ce9dcd6b58c3\", \"role\" : \"authenticated\"}"}]
+  OK   [RPC-A2] set_purchase_order_status draft→cancelled OK — [{"set_config":"{\"sub\" : \"0c13aa78-0411-4eb0-b766-ce9dcd6b58c3\", \"role\" : \"authenticated\"}"}]
+  OK   [RPC-A3] set_purchase_order_status sent→cancelled OK — [{"set_config":"{\"sub\" : \"0c13aa78-0411-4eb0-b766-ce9dcd6b58c3\", \"role\" : \"authenticated\"}"}]
+  OK   [RPC-A4] set_purchase_order_status partial→cancelled OK — [{"set_config":"{\"sub\" : \"0c13aa78-0411-4eb0-b766-ce9dcd6b58c3\", \"role\" : \"authenticated\"}"}]
+  OK   [RPC-A5] set_purchase_order_status same-value → no_change (early return del RPC) — [{"set_config":"{\"sub\" : \"0c13aa78-0411-4eb0-b766-ce9dcd6b58c3\", \"role\" : \"authenticated\"}"}]
+  OK   [RPC-A6] set_purchase_order_status draft→received RECHAZADO por el guard del RPC (partial/received nunca manuales) — {"message":"Failed to run sql query: ERROR:  P0001: ERR_INVALID_TRANSITION: draft → received not allowed (allowed: sent, cancelled)\nCONTEXT:  PL/pgSQ
+  OK   [RPC-A7] set_purchase_order_status received→sent RECHAZADO por el guard del RPC (terminal) — {"message":"Failed to run sql query: ERROR:  P0001: ERR_INVALID_TRANSITION: received → sent not allowed (allowed: none)\nCONTEXT:  PL/pgSQL function s
+  OK   [RPC-B1] receive_against_po draft→received OK (vía calculada, todo recibido) — [{"set_config":"{\"sub\" : \"0c13aa78-0411-4eb0-b766-ce9dcd6b58c3\", \"role\" : \"authenticated\"}"}]
+  OK   [RPC-B2] receive_against_po draft→partial OK (recepción parcial) — [{"set_config":"{\"sub\" : \"0c13aa78-0411-4eb0-b766-ce9dcd6b58c3\", \"role\" : \"authenticated\"}"}]
+  OK   [RPC-B3] receive_against_po sent→partial OK — [{"set_config":"{\"sub\" : \"0c13aa78-0411-4eb0-b766-ce9dcd6b58c3\", \"role\" : \"authenticated\"}"}]
+  OK   [RPC-B4] receive_against_po sent→received OK — [{"set_config":"{\"sub\" : \"0c13aa78-0411-4eb0-b766-ce9dcd6b58c3\", \"role\" : \"authenticated\"}"}]
+  OK   [RPC-B5] receive_against_po partial→received OK (segunda tanda) — [{"set_config":"{\"sub\" : \"0c13aa78-0411-4eb0-b766-ce9dcd6b58c3\", \"role\" : \"authenticated\"}"}]
+  OK   [RPC-B6] receive_against_po sobre received RECHAZADO (ERR_PO_NOT_RECEIVABLE, terminal) — {"message":"Failed to run sql query: ERROR:  P0001: ERR_PO_NOT_RECEIVABLE: status received is terminal\nCONTEXT:  PL/pgSQL function receive_against_po
+  OK   [RPC-B7] receive_against_po sobre cancelled RECHAZADO (ERR_PO_CANCELLED) — {"message":"Failed to run sql query: ERROR:  P0001: ERR_PO_CANCELLED\nCONTEXT:  PL/pgSQL function receive_against_po(uuid,jsonb,uuid,timestamp with ti
+  OK   [RPC-B8] receive_against_po SIN permiso (jwt no-miembro) RECHAZADO (ERR_FORBIDDEN_ROLE, R-06 §0.1) — {"message":"Failed to run sql query: ERROR:  P0001: ERR_FORBIDDEN_ROLE: recibir contra una orden de compra requiere rol encargado con membresía activa
+  OK   [BYP-P1] UPDATE directo draft→sent (EN el mapa) OK — el bypass legítimo no se rompe — []
+  OK   [BYP-P2] UPDATE directo draft→received (EN el mapa por diseño: vía calculada de receive_against_po) OK — el validador impone la MÁQUINA DE ESTADOS, no el writer — []
+  OK   [BYP-P3] UPDATE directo received→draft RECHAZADO (terminal) — {"message":"Failed to run sql query: ERROR:  P0001: ERR_INVALID_TRANSITION: purchase_orders no puede pasar de received a draft\nCONTEXT:  PL/pgSQL fun
+  OK   [BYP-P4] UPDATE directo cancelled→draft RECHAZADO (terminal) — {"message":"Failed to run sql query: ERROR:  P0001: ERR_INVALID_TRANSITION: purchase_orders no puede pasar de cancelled a draft\nCONTEXT:  PL/pgSQL fu
+  OK   [BYP-P5] UPDATE directo sent→draft RECHAZADO (fuera del mapa) — {"message":"Failed to run sql query: ERROR:  P0001: ERR_INVALID_TRANSITION: purchase_orders no puede pasar de sent a draft\nCONTEXT:  PL/pgSQL functio
+  OK   [BYP-P6] UPDATE directo same-value OK (early return del validador) — []
+  OK   [BYP-P7] UPDATE directo partial→sent RECHAZADO (fuera del mapa: la rama “sent” de receive_against_po es defensiva — qty>0 obligatorio) — {"message":"Failed to run sql query: ERROR:  P0001: ERR_INVALID_TRANSITION: purchase_orders no puede pasar de partial a sent\nCONTEXT:  PL/pgSQL funct
+  OK   [BYP-P8] UPDATE directo received→cancelled RECHAZADO (terminal sin salida) — {"message":"Failed to run sql query: ERROR:  P0001: ERR_INVALID_TRANSITION: purchase_orders no puede pasar de received a cancelled\nCONTEXT:  PL/pgSQL
+  OK   [FX-1] receive draft→partial: PO=partial · item qty=7 · receipt creado CON po_id (enlace CP-RECEP-001) — st=partial qty=7 rc=1
+  OK   [CONC-S] composición secuencial sobre la misma OC: sent→partial→received coherente, sin interbloqueo (anti-deadlock #5) — final=received · r1=partial · r2=received
+
+[Fase 4b] Concurrencia real (dos llamadas paralelas sobre la misma OC)
+  OK   [CONC-P-fixture] fixture concurrencia creada (OC sent + 2 items, commiteada — limpieza garantizada al final) — 5b9c5bb1-854a-4223-b153-45e57d128a9a
+  OK   [CONC-P-items] items de la fixture creados (2) — a6bcbcc6-6f29-4d94-b4c8-3d8e03675908,63411998-6c2a-4bac-a02f-c6d26aab7cf9
+  OK   [CONC-P1] dos receive_against_po PARALELOS sobre la misma OC: lock FOR UPDATE serializa, ambas COMPLETAN SIN ERROR (sin ERR_, sin deadlock, sin 23505) — r1=[{"receive_against_po":{"status":"success","po_status":"partial","receipt_id":"7 · r2=[{"receive_against_po":{"status":"success","po_status":"partial","receipt_id":"d
+  OK   [CONC-P2] tras el paralelismo (todo ROLLBACK): OC sigue sent con items sin recibir — cero escrituras parciales — sent
+  OK   [ATOM-1] UPDATE sent→draft rechazado: ERR_INVALID_TRANSITION del validador Y cero escritura parcial (subtransacción limpia) — err=ERR_INVALID_TRANSITION: purchase_orders no puede pasar de se · en_draft=0
+  OK   [T16-insert] INSERT status='draft' aceptado (INSERT no dispara — patrón canónico) — []
+
+[Fase 5] Idempotencia
+  OK   [T19-reapply] re-aplicación idempotente de la migración — OK
+
+[Fase 6] Limpieza e higiene
+  OK   [CONC-P-clean] fixture de concurrencia eliminada (items → receipts → PO) — []
+  OK   [T20-higiene] cero residuos de la batería (ROLLBACK por caso + limpieza de fixtures commiteadas) — {"residuo_po":0,"residuo_rc":0}
+
+═══ RESULTADO: 49 OK · 0 FAIL ═══

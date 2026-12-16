@@ -1,17 +1,17 @@
 {
-  "generado": "2026-12-16T13:05:47.472Z",
+  "generado": "2026-12-16T16:50:03.275Z",
   "modo": "full",
   "ref": "lguovmvrozxgssupkwpf",
   "prod": "wthkddeleylijmonclxg",
   "funciones_prod": 687,
-  "funciones_e2e": 692,
-  "cuerpos_identicos": 687,
+  "funciones_e2e": 693,
+  "cuerpos_identicos": 686,
   "divergencias_declaradas": 5,
   "checks": [
     {
       "id": "F1.cuerpos-prod-e2e-exactos",
-      "ok": true,
-      "detalle": "prod=687 e2e=692 · 687 idénticas + 5 declaradas"
+      "ok": false,
+      "detalle": "prod=687 e2e=693 · 686 idénticas + 5 declaradas — DIVERGENCIA: cuerpo: reset_store_data(target_store_id uuid, p_keep_catalog boolean, p_user_id uuid) | solo-e2e: prevent_hard_delete_party()"
     },
     {
       "id": "F2.a-sd-sin-execute-anon-public",
