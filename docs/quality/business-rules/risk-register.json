@@ -1,5 +1,5 @@
 {
-  "version": "2.21",
+  "version": 2.22,
   "updated": "2026-12-16",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
@@ -258,11 +258,11 @@
       "status": "OPEN",
       "priority": "P3",
       "owner": "agente-diario",
-      "last_action": "2026-12-15",
+      "last_action": "2026-12-16",
       "evidence": [
         "20260913000001:68-77",
-        "migración 20261215150000_cp_doc001_transition_validator_coverage.sql (cuerpo byte-exacto de 20260913000001 + 3 mapas de guards vivos + 3 triggers BEFORE UPDATE OF status; batería aislada 32/32; test estático 9/9; manifiesto replay 266 MATCH)",
-        "expediente docs/audits/R-12-DOC001-TRANSITION-VALIDATOR-COVERAGE-20261215/README.md (§5 propuesta exacta purchase_orders, §6 fila 3 — PUR-001 certificada)"
+        "migración 20261215150000_cp_doc001_transition_validator_coverage.sql — APLICADA EN PRODUCCIÓN §11g 2026-12-16 (ledger fila 115, sha256 6a50a90a…; PRE 13/13 · POST 19/19 con rechazo en vivo ERR_INVALID_TRANSITION; cuerpo base byte-exacto + 3 mapas de guards vivos + 3 triggers BEFORE UPDATE OF status; batería aislada 32/32 antes y después; fidelidad FULL 7/7 restaurada)",
+        "expediente docs/audits/R-12-DOC001-TRANSITION-VALIDATOR-COVERAGE-20261215/README.md (§5 propuesta exacta purchase_orders pendiente de decisión, §6 fila 3 — PUR-001 certificada; §7 aplicación productiva) + audit-evidence/r12-m1-rollout-20261216/"
       ]
     },
     {

@@ -1,0 +1,15 @@
+◇ injected env (0) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+◇ injected env (0) from .env.local // tip: ⌁ auth for agents [www.vestauth.com]
+[fidelity] modo FULL — e2e=lguovmvrozxgssupkwpf · prod=wthkddeleylijmonclxg (READ-ONLY)
+[fidelity] identidad OK: CostproE2E · centinela OK
+FAIL · F1.cuerpos-prod-e2e-exactos — prod=687 e2e=692 · 686 idénticas + 5 declaradas — DIVERGENCIA: cuerpo: fn_validate_document_transition()
+PASS · F2.a-sd-sin-execute-anon-public — 0 funciones SD con grant anon/PUBLIC
+PASS · F2.b-service-role-only — 5/5 sin EXECUTE para authenticated
+PASS · F3.a-politicas-nomina-sin-laxas — 0 políticas *_store_isolation
+PASS · F3.b-politicas-privacy-completas — 8/8 políticas admin_privacy(+_write)
+PASS · F3.c-rls-forced-4-tablas — 4/4
+PASS · F4.guards-9-funciones-H04 — 9/9
+
+== FIDELIDAD FULL: 6/7 PASS ==
+[fidelity] evidencia: audit-evidence/INFRA-011/remote/e2e-fidelity.json
+FALLOS: F1.cuerpos-prod-e2e-exactos

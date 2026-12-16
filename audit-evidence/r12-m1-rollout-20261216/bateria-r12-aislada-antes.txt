@@ -1,0 +1,46 @@
+
+[Fase 1] PRE
+  OK   [PRE-store] tienda fixture E2E presente — 1
+  OK   [PRE-profile] perfiles disponibles para FK (responsible/created_by) — true
+  OK   [PRE-triggers] triggers previos del validador en las 3 tablas (0 primera corrida · 3 re-run) — 3
+
+[Fase 2] Aplicación de la migración
+  OK   [APPLY] migración aplicada sin error — OK
+
+[Fase 3] POST estructural
+  OK   [POST-1-rs] trigger en received_services (UPDATE OF status, arg correcto) — CREATE TRIGGER trg_validate_rservice_transition BEFORE UPDATE OF status ON public.received_services FOR EACH ROW EXECUTE FUNCTION fn_validate_document_transition('received_services')
+  OK   [POST-1-is] trigger en issue_slips (UPDATE OF status, arg correcto) — CREATE TRIGGER trg_validate_isslip_transition BEFORE UPDATE OF status ON public.issue_slips FOR EACH ROW EXECUTE FUNCTION fn_validate_document_transition('issue_slips')
+  OK   [POST-1-cf] trigger en cash_flow_documents (UPDATE OF status, arg correcto) — CREATE TRIGGER trg_validate_cashflow_transition BEFORE UPDATE OF status ON public.cash_flow_documents FOR EACH ROW EXECUTE FUNCTION fn_validate_document_transition('cash_flow_documents')
+  OK   [POST-1-total] 9 triggers del validador en total (6 originales + 3 nuevas) — 9
+  OK   [POST-2-parity] bloque original del mapa preservado byte-exacto en la def viva — bloque=1758 chars
+  OK   [POST-2-keyreceived_services] clave nueva 'received_services' presente en el mapa vivo
+  OK   [POST-2-keyissue_slips] clave nueva 'issue_slips' presente en el mapa vivo
+  OK   [POST-2-keycash_flow_documents] clave nueva 'cash_flow_documents' presente en el mapa vivo
+  OK   [POST-3-failclosed] semántica fail-closed intacta (IS NULL + COALESCE ×2 + RAISE) — OK
+  OK   [POST-3-invoker] SECURITY INVOKER preservado (sin SECURITY DEFINER) — OK
+
+[Fase 4] Batería de transiciones
+  OK   [T01-rs-draft-active] received_services draft→active OK (guard set_received_service_status) — []
+  OK   [T02-rs-draft-cancelled] received_services draft→cancelled OK — []
+  OK   [T03-rs-active-voided] received_services active→voided OK (void con reversa) — []
+  OK   [T04-rs-active-cancelled] received_services active→cancelled RECHAZADO — {"message":"Failed to run sql query: ERROR:  P0001: ERR_INVALID_TRANSITION: received_services no puede pasar de active a cancelled\nCONTEXT:  PL/pgSQL
+  OK   [T05-rs-draft-voided] received_services draft→voided RECHAZADO (el guard vivo tampoco lo permite) — {"message":"Failed to run sql query: ERROR:  P0001: ERR_INVALID_TRANSITION: received_services no puede pasar de draft a voided\nCONTEXT:  PL/pgSQL fun
+  OK   [T06-rs-voided-active] received_services voided→active RECHAZADO (terminal; por el guard preexistente ERR_SERVICE_VOIDED o por el validador) — {"message":"Failed to run sql query: ERROR:  P0001: ERR_SERVICE_VOIDED: no se puede editar un servicio anulado (solo el motor de pagos netea sus campo
+  OK   [T07-is-pend-completed] issue_slips pending→completed OK (confirm) — []
+  OK   [T08-is-pend-voided] issue_slips pending→voided OK (void con guard ERR_NOT_PENDING) — []
+  OK   [T09-is-comp-reversed] issue_slips completed→reversed OK (Devolver/V-03) — []
+  OK   [T10-is-completed-voided] issue_slips completed→voided RECHAZADO (no existe writer vivo) — {"message":"Failed to run sql query: ERROR:  P0001: ERR_INVALID_TRANSITION: issue_slips no puede pasar de completed a voided\nCONTEXT:  PL/pgSQL funct
+  OK   [T11-is-pend-reversed] issue_slips pending→reversed RECHAZADO — {"message":"Failed to run sql query: ERROR:  P0001: ERR_INVALID_TRANSITION: issue_slips no puede pasar de pending a reversed\nCONTEXT:  PL/pgSQL funct
+  OK   [T12-is-reversed-pending] issue_slips reversed→pending RECHAZADO (terminal) — {"message":"Failed to run sql query: ERROR:  P0001: ERR_INVALID_TRANSITION: issue_slips no puede pasar de reversed a pending\nCONTEXT:  PL/pgSQL funct
+  OK   [T13-cf-conf-anulado] cash_flow confirmado→anulado OK (anulación) — []
+  OK   [T14-cf-anulado-conf] cash_flow anulado→confirmado RECHAZADO (terminal) — {"message":"Failed to run sql query: ERROR:  P0001: ERR_INVALID_TRANSITION: cash_flow_documents no puede pasar de anulado a confirmado\nCONTEXT:  PL/p
+  OK   [T15-cf-same-value] cash_flow confirmado→confirmado OK (early return same-value) — []
+  OK   [T16-insert] INSERT draft aceptado (sin trigger en INSERT, patrón canónico) — []
+
+[Fase 5] Idempotencia
+  OK   [T19-reapply] re-aplicación idempotente de la migración — OK
+
+[Fase 6] Higiene
+  OK   [T20-higiene] cero residuos de la batería (ROLLBACK por caso) — {"residuo_rs":0,"residuo_is":0,"residuo_cf":0}
+
+═══ RESULTADO: 32 OK · 0 FAIL ═══
