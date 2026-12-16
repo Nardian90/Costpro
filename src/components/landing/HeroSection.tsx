@@ -1,10 +1,12 @@
 'use client';
 
 /**
- * HeroSection — HERO EDITORIAL ADNegocio
+ * HeroSection — HERO DE IDENTIDAD ADNegocio — LA MONEDA ADN
  * ============================================================================
- * MISIÓN ADN-BRAND-HERO-REFINEMENT-002 (2026-11-18) — rediseño creativo del
- * hero sobre el PR #1651 (ADN-BRAND-REBUILD-001 sigue en la misma rama).
+ * MISIÓN ADNEGOCIO-LANDING-COIN-TRANSITION-001 (2026-12-16) — la moneda de
+ * identidad erguida y el viaje de cámara; evolución del hero de
+ * ADN-BRAND-HERO-REFINEMENT-002 (la pieza editorial «Del caos al orden» vive
+ * en ProblemSection — escena 01 de la segunda presentación).
  *
  * CONCEPTO CREATIVO — «DEL CAOS AL ORDEN»
  *   MENOS MALABARES.  → «MALABARES.» en hueco (stroke): el caos se desvanece;
@@ -39,81 +41,68 @@
  *     mode-enhanced y pausadas fuera de pantalla (IntersectionObserver).
  *   - Offsets deterministas (arrays fijos): hidratación estable, sin Math.random.
  *
- * SIMPLIFICACIÓN DE LA PRIMERA PRESENTACIÓN (ADN-ENHANCED-AMBIENT-001 · PARTE 1):
- *   El primer pantallazo se concentra en: identidad (wordmark), NÚCLEO ADN 3D
- *   como protagonista y DOS acciones (Iniciar / Conocer). La pieza editorial
- *   N.01–N.04 («los cuatro malabares») vive en ProblemSection — escena 01 de
- *   la segunda presentación (FINAL-POLISH-004); el selector «¿Qué quieres
- *   hacer?» (3 caminos) vive en PathsAccessSection — escena 05, en el
- *   capítulo de acceso. Contenido, rutas y funcionalidades intactos.
+ * JERARQUÍA DE LA PRIMERA PRESENTACIÓN (misión COIN-TRANSITION-001 §3):
+ *   1. La MONEDA ADN erguida como protagonista (AdnHeroScene → AdnCoin,
+ *      DOM/CSS-3D en TODOS los viewports — sin WebGL ni chunk 3D).
+ *   2. La identidad ADN grabada en la cara (BrandWordmark como slot).
+ *   3. Kicker mono + DOS acciones (Iniciar / Conocer) BAJO la moneda, sin
+ *      atravesarla visualmente; se retiran temprano con la aproximación.
+ *   4. Fondo oscuro con profundidad espacial y detalles verdes.
  *
- * ESCENA PARALLAX MULTICAPA (ADNEGOCIO-LANDING-CINEMATIC-EXPERIENCE-001):
- *   El núcleo deja de flotar en un vacío — AdnHeroStage añade los planos que
- *   el canvas 3D no tiene: arcos orbitales de fondo (detrás del núcleo),
- *   polvo de luz y obsidiana con rim-light de primer plano (por encima del
- *   núcleo y de la viñeta: sandwich de profundidad completo). Parallax de
- *   cursor por capas + push-in de cámara por scroll/exitProgress. En móvil
- *   (<768px, sin WebGL) la alternativa hero-3d-fallback pasa de un orbe
- *   estático a la composición 2D completa (podio + N + órbitas) dentro del
- *   MISMO contenedor con testid. Menos malabares, más negocio — ahora con
- *   una escena que lo dice sin una sola palabra de contenido comercial.
+ * SECUENCIA DE SCROLL (misión §2 — «una sola película»):
+ *   A. Aproximación: la cámara avanza, las capas responden con velocidades
+ *      distintas (AdnHeroStage: arcos lentos, rocas que se ABREN, polvo).
+ *   B. Profundidad: la moneda crece (dolly), el halo despierta, la viñeta
+ *      cierra el túnel — penetrar en la escena, no ampliar una imagen.
+ *   C. El cruce: PUSH/PUFF — destello + anillos de energía (AdnPuff),
+ *      breve y elegante, cubre la sustitución de escena.
+ *   D. La segunda presentación aparece como consecuencia natural del viaje;
+ *      el scroll continúa con normalidad. Todo f(progreso real del scroll):
+ *      reversible al subir, sin bloqueos, sin cortes.
  * ============================================================================
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, useReducedMotion, type MotionValue } from 'framer-motion';
+import { motion, useReducedMotion, useScroll, useTransform, type MotionStyle, type MotionValue } from 'framer-motion';
 import { ArrowDown, ArrowRight } from 'lucide-react';
 import { entrarACostpro } from '@/lib/auth-recovery';
 import { BrandWordmark } from '@/components/landing/BrandWordmark';
 // ADN-LANDING-CONSISTENCIA-005: sistema ÚNICO de CTA — mismo lenguaje que el
 // header, FinalCTA y las escenas de cine (fin de las 6+ implementaciones sueltas).
 import LandingCta from '@/components/landing/LandingCta';
-// ADN-UX-3D-INTEGRATION-001: el NÚCLEO ADN como firma de fondo del hero —
-// una sola experiencia de entrada (sin valla COMENZAR), recesión al scroll.
+// ADN-UX-3D-INTEGRATION-001 → COIN-TRANSITION-001: la MONEDA ADN erguida —
+// una sola experiencia de entrada, aproximación cinematográfica al scroll.
+// La marca EN LA CARA se compone aquí como slot (BrandWordmark canónico).
 import AdnHeroScene from '@/components/landing/AdnHeroScene';
-// ADNEGOCIO-LANDING-CINEMATIC-EXPERIENCE-001: escena multicapa (arcos, polvo,
-// obsidiana) + composición 2D completa para móvil (podio, N, órbitas).
+// CINEMATIC-EXPERIENCE-001 → COIN-TRANSITION-001: escena multicapa (arcos,
+// polvo, obsidiana con paralaje diferencial) + atmósfera del fallback móvil.
 import AdnHeroStage, { AdnHeroStageMobile } from '@/components/landing/AdnHeroStage';
+// COIN-TRANSITION-001: el PUSH/PUFF del cruce (variante flujo — el overlay
+// del modo cine vive a nivel de LandingPage, alimentado por heroExitMv).
+import AdnPuff from '@/components/landing/AdnPuff';
 // ADNEGOCIO-LANDING-CINEMATIC-POLISH-003 (FASE 4): la cascada de entrada del
 // hero se alinea al barrido del splash («una sola película») y la energía del
 // barrido aterriza en el escenario (puente visual). Constantes compartidas
 // con AdnSplash — sin literales duplicados.
 import { ADN_SPLASH_DONE_EVENT, ADN_SPLASH_SESSION_KEY } from '@/components/landing/AdnSplash';
 
-/* ── Firma de marca del hero — PRESENCIA CONTINUA ──
-   MISIÓN ADN-LANDING-MOTION-REFINEMENT-003 (§2.1): el nombre ADNegocio se
-   presenta UNA SOLA VEZ por carga (revelación en el splash CostProLoader);
-   aquí NO hay segunda animación. Reduced-motion: estático por construcción.
-
-   MISIÓN ADN-LANDING-CONSISTENCIA-005 (§1) — composición central reequilibrada:
-   se retira la línea asimétrica a la izquierda del wordmark y se sustituye por
-   un stack centrado — kicker mono descriptivo (el posicionamiento real del
-   producto, mismo texto del título del documento) + firma tipográfica. Sin
-   decoración añadida: jerarquía por escala y espaciado, acabado SaaS. */
-function HeroBrandSignOff() {
-  return (
-    <div className="mt-[clamp(12px,2.2svh,32px)] flex flex-col items-center [@media(max-height:950px)]:mt-[clamp(6px,1.2svh,18px)] [@media(max-height:760px)]:mt-1!">
-      <p className="font-mono text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.32em] text-white/50 select-none">
-        Plataforma empresarial integral
-      </p>
-      <span className="mt-[clamp(10px,1.6svh,20px)] block pb-[0.3em] -mb-[0.22em]">
-        <BrandWordmark
-          className="inline-block font-[family-name:var(--font-space-grotesk)] font-bold tracking-[-0.03em] leading-[1.04] text-[clamp(2.7rem,5vw,4.6rem)] [@media(max-height:920px)]:text-[clamp(2.5rem,4.6vw,4.3rem)] select-none"
-        />
-      </span>
-    </div>
-  );
-}
+/* ── La marca vive EN LA MONEDA (COIN-TRANSITION-001 §3) ──
+   El wordmark gigante flotante se retira: competía con el logotipo grabado en
+   la cara de la moneda (misión: «Evitar que el texto, los botones o los
+   efectos luminosos compitan con el logotipo»). La jerarquía de la primera
+   pantalla queda: 1. moneda erguida · 2. identidad ADN en su cara · 3. kicker
+   mono + CTAs equilibrados BAJO la moneda · 4. fondo oscuro con profundidad. */
 
 /* ── FASE 4 · HeroSplashHandoff — el barrido deposita su energía («UNA SOLA
-   PELÍCULA», ADNEGOCIO-LANDING-CINEMATIC-POLISH-003) ──────────────────────
+   PELÍCULA», ADNEGOCIO-LANDING-CINEMATIC-POLISH-003) ───────────────────
    Escucha ÚNICA de 'adn-splash-done' (evento existente de AdnSplash, emitido
    al abrirse el barrido de salida). En ese instante monta una capa dedicada
    con tres keyframes CSS de una sola pasada:
      · línea de horizonte que se enciende (+60 ms — la línea del splash pasa
        por el suelo primero: la revelación es de abajo hacia arriba),
      · bloom del suelo que crece y se calma (+60 ms → pico ~0.8 s),
-     · halo transitorio del núcleo (+160 ms — el núcleo «recibe» la energía).
+     · halo transitorio de la MONEDA (+160 ms — la pieza «recibe» la energía;
+       el halo se centra en la cara de AdnCoin, top 19%+23% ≈ 42%).
    Todos terminan en opacity 0 (forwards) y la capa se desmonta a los 2.6 s:
    coste residual cero y ningún estado permanente en la escena.
 
@@ -122,7 +111,7 @@ function HeroBrandSignOff() {
    actúa en las transiciones mask/sweep/typo del corredor — acoplar el splash
    a él rompería la exclusividad del motor y duplicaría un efecto existente.
    Este puente es un nodo decorativo propio: no escribe transforms de
-   GSAP/framer, no añade motores, no duplicar efectos, y SOLO existe si el
+   GSAP/framer, no añade motores, no duplica efectos, y SOLO existe si el
    splash sonó de verdad (una vez por sesión). Reduced-motion: el splash no
    se muestra → no hay evento → no hay puente (defensa CSS adicional). */
 function HeroSplashHandoff() {
@@ -196,15 +185,15 @@ export default function HeroSection({
 
      Alineación (solo cuando el splash va a sonar en esta sesión):
      · CTAs entran a +0.55 s del evento 'adn-splash-done' (el evento abre el
-       barrido de 0.62 s: la línea revela los CTAs y estos crecen justo cuando
-       la energía aterriza en el suelo — puente visual de AdnHeroStage/HeroSection).
+       barrido de 0.62 s: la línea revela los CTAs y crecen justo cuando la
+       energía aterriza en el suelo — puente visual de HeroSplashHandoff).
      · Scroll-cue a +1.15 s (el gesto de invitación llega con la calma).
      · Sin splash pendiente (recarga de sesión / skip completado / reduced-motion):
        beats originales intactos — el landing ya no repite la apertura.
      · Failsafe 8 s: si el evento nunca llega (p. ej. pestaña en segundo plano
        durante la espera), la cascada arranca con los beats originales.
-     · La firma de marca permanece ESTÁTICA (MOTION-REFINEMENT-003 §2.1 — sin
-       segunda animación de marca). */
+     · La marca permanece EN LA CARA de la moneda y SIN animación propia
+       (COIN-TRANSITION-001 §3 — MOTION-REFINEMENT-003 §2.1 intacto). */
   const [ctasBeat, setCtasBeat] = useState<{ hold: boolean; delay: number }>({ hold: false, delay: 1.32 });
   const [cueBeat, setCueBeat] = useState<{ hold: boolean; delay: number }>({ hold: false, delay: 2.1 });
   useEffect(() => {
@@ -234,13 +223,30 @@ export default function HeroSection({
     };
   }, [reduceMotion]);
 
-  /* ADN-LANDING-LOCK-002 (§3.1) — PRIMERA PRESENTACIÓN MINIMALISTA.
-     La primera vista contiene ÚNICAMENTE: el NÚCLEO ADN como protagonista
-     visual, la firma de marca y DOS acciones («Iniciar» abre el login real
-     existente; «Conocer» lleva a la segunda presentación). El mensaje
-     «Menos malabares, más negocio» y la navegación viven A PARTIR de la
-     segunda presentación (ProblemSection y LandingHeader con aparición por
-     scroll) — misión §3.1/§5. */
+  /* ── COIN-TRANSITION-001 — progreso real del scroll ──
+     En cine lo aporta exitProgress (puente del corredor del Acto 1); en flujo
+     se mide sobre el propio hero. Alimenta la RETIRADA del contenido
+     (kicker, CTAs y cue): se disuelven temprano para que la aproximación
+     pertenezca por completo a la moneda (misión §3 — nada compite con el
+     logotipo) y vuelven al rebobinar: f(progress) pura, sin estados. */
+  const ownProgress = useScroll({ target: leftPanelRef, offset: ['start start', 'end start'] });
+  const progress: MotionValue<number> = exitProgress ?? ownProgress.scrollYProgress;
+  const cine = exitProgress != null;
+  const contentOpacity = useTransform(progress, cine ? [0, 0.12] : [0, 0.2], [1, 0]);
+  const contentY = useTransform(progress, cine ? [0, 0.2] : [0, 0.3], [0, -18]);
+  const contentPointer = useTransform(progress, (v) =>
+    v > (cine ? 0.13 : 0.21) ? 'none' : 'auto',
+  );
+  const contentStyle = reduceMotion
+    ? undefined
+    : ({ opacity: contentOpacity, y: contentY, pointerEvents: contentPointer } as MotionStyle);
+
+  /* ADN-LANDING-LOCK-002 (§3.1) → COIN-TRANSITION-001 — PRIMERA PRESENTACIÓN.
+     La primera vista contiene ÚNICAMENTE: la MONEDA ADN como protagonista
+     visual con la marca en su cara, el kicker descriptivo y DOS acciones
+     («Iniciar» abre el login real existente; «Conocer» lleva a la segunda
+     presentación). El mensaje «Menos malabares, más negocio» y la navegación
+     viven A PARTIR de la segunda presentación — misión §3.1/§5. */
   return (
     <div ref={leftPanelRef} className="relative w-full min-h-[100svh] bg-[#05070A]">
       <div className="relative w-full min-h-[100svh] overflow-hidden">
@@ -291,28 +297,10 @@ export default function HeroSection({
              exitProgress. Todo decorativo y aria-hidden. ── */}
         <AdnHeroStage exitProgress={exitProgress} />
 
-        {/* ── Layer 2.4: viñeta cinematográfica — foco en el protagonista,
-             bordes que respiran hacia el negro (sin sombras que oculten
-             detalles del modelo: el centro queda intacto). ── */}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          aria-hidden="true"
-          style={{
-            background: 'radial-gradient(ellipse 92% 86% at 50% 46%, transparent 58%, rgba(5,7,10,0.55) 88%, rgba(5,7,10,0.82) 100%)',
-          }}
-        />
-
-        {/* ── Layer 2.5: NÚCLEO ADN — PROTAGONISTA de la primera presentación.
-             Composición centrada y protagonista (ver AdnHeroScene). Sin WebGL
-             o <768px: la alternativa ligera es el orbe estático de abajo —
-             la composición minimalista NO se rompe y la navegación no se
-             bloquea mientras carga (misión §6). */}
-        <AdnHeroScene exitProgress={exitProgress} />
-        {/* ADNEGOCIO-LANDING-CINEMATIC-EXPERIENCE-001 — el fallback de móvil
-            (<768px, sin WebGL) pasa de un orbe estático a la composición 2D
-            completa: podio + N de cristal + órbitas pintadas + resplandor.
-            Mismo contenedor y testid (contrato de tests intacto): el gap del
-            gradiente se conserva como base y las capas se montan encima. */}
+        {/* ── Layer 2.4: ATMÓSFERA DEL FALLBACK MÓVIL — DEBAJO de la moneda
+             (reordenado COIN-TRANSITION-001: la luz ambiente queda DETRÁS de
+             la pieza; antes pintaba por encima y velaba al protagonista).
+             Mismo contenedor y testid (contrato de tests intacto). ── */}
         <div
           aria-hidden="true"
           data-testid="hero-3d-fallback"
@@ -325,30 +313,66 @@ export default function HeroSection({
           <AdnHeroStageMobile />
         </div>
 
-        {/* ── Layer 2.6: PUENTE DE ENERGÍA SPLASH → ESCENA (003 · FASE 4).
+        {/* ── Layer 2.5: LA MONEDA ADN — PROTAGONISTA de la primera presentación
+             (ADNEGOCIO-LANDING-COIN-TRANSITION-001). Erguida, de frente al
+             visitante, con la marca grabada en la cara (DOM/CSS-3D — existe
+             en TODOS los viewports; sin WebGL ni chunk 3D; misión §5).
+             Aproximación por exitProgress/scroll + disolución en el cruce. ── */}
+        <AdnHeroScene exitProgress={exitProgress}>
+          {/* LA MARCA EN LA CARA — lockup canónico; el halo neón lo aporta la
+              moneda. Escala ligada a la pieza (svh → responsive). */}
+          <BrandWordmark className="inline-block font-[family-name:var(--font-space-grotesk)] font-bold tracking-[-0.035em] leading-[1.02] text-[clamp(2rem,6.2svh,4.2rem)] select-none" />
+        </AdnHeroScene>
+
+        {/* ── Layer 2.55: PUENTE DE ENERGÍA SPLASH → ESCENA (003 · FASE 4).
              Depósito visual de la energía del barrido: la línea de horizonte
-             se enciende, el suelo recibe un bloom y el núcleo un halo — tres
+             se enciende, el suelo recibe un bloom y la MONEDA un halo — tres
              keyframes CSS de UNA pasada que terminan en opacity 0. Capa propia
              (no escribe transforms de GSAP/framer), montada SOLO durante la
              salida del splash (evento 'adn-splash-done', una vez por sesión).
-             Se renderiza tras el canvas 3D para leer por encima de la escena
+             Se renderiza tras la moneda para leer por encima de la escena
              completa, y bajo el contenido (z-10). Reduced-motion: sin splash
              → sin evento → sin puente (defensa CSS adicional). ── */}
         <HeroSplashHandoff />
 
-        {/* ── Content layer: marca + DOS acciones. Sin textos comerciales. ── */}
-        <div className="relative z-10 flex flex-col min-h-[100svh]">
-          <div ref={heroRef} className="flex-1 flex flex-col items-center justify-center px-6 sm:px-10">
-            {/* Firma de marca (wordmark ADNegocio) — identidad, no contenido comercial */}
-            <div className="flex justify-center [&>div]:mt-0">
-              <HeroBrandSignOff />
-            </div>
+        {/* ── Layer 2.6: viñeta cinematográfica — AHORA sobre la moneda: el
+             foco cierra sobre la pieza y los bordes respiran hacia el negro
+             (túnel de la aproximación, misión §2.B). ── */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          aria-hidden="true"
+          style={{
+            background: 'radial-gradient(ellipse 92% 86% at 50% 42%, transparent 56%, rgba(5,7,10,0.55) 88%, rgba(5,7,10,0.82) 100%)',
+          }}
+        />
 
-            {/* Dos acciones — Iniciar (login real) · Conocer (2ª presentación).
-                MISIÓN CONSISTENCIA-005 §1: mismo sistema LandingCta que el resto
-                del landing — proporciones sobrias (48px), jerarquía primaria/
-                secundaria clara, sin efectos pesados; la flecha del primario es
-                el único micro-movimiento (hover). */}
+        {/* ── Layer 2.7: PUSH/PUFF del cruce — variante FLUJO (solo flujo: en
+             cine el overlay vive a nivel de LandingPage, fuera del panel y
+             alimentado por heroExitMv — nunca dos puffs activos a la vez).
+             Recibe el MISMO MotionValue del hero (fuente única de progreso). ── */}
+        {!cine && <AdnPuff variant="flow" progress={progress} />}
+
+        {/* ── Content layer: KICKER + DOS acciones BAJO la moneda (misión §3:
+             botones equilibrados que NO atraviesan la moneda). El bloque se
+             RETIRA temprano con la aproximación (contentStyle: opacity/y/
+             pointerEvents como f(progress)) — nada compite con el logotipo
+             de la cara durante el viaje de cámara. Sin textos comerciales. ── */}
+        <div className="relative z-10 flex flex-col min-h-[100svh]">
+          <div
+            ref={heroRef}
+            className="flex w-full flex-1 flex-col items-center justify-end px-6 pb-[clamp(84px,13svh,150px)] sm:px-10 [@media(max-height:760px)]:pb-[clamp(64px,10svh,110px)]"
+          >
+            <motion.div style={contentStyle} className="flex flex-col items-center">
+              {/* Kicker mono — el posicionamiento real del producto */}
+              <p className="font-mono text-[10px] font-bold uppercase tracking-[0.32em] text-white/50 select-none sm:text-[11px]">
+                Plataforma empresarial integral
+              </p>
+
+              {/* Dos acciones — Iniciar (login real) · Conocer (2ª presentación).
+                  MISIÓN CONSISTENCIA-005 §1: mismo sistema LandingCta que el resto
+                  del landing — proporciones sobrias (48px), jerarquía primaria/
+                  secundaria clara, sin efectos pesados; la flecha del primario es
+                  el único micro-movimiento (hover). */}
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, y: 14 }}
               animate={reduceMotion ? { opacity: 1, y: 0 } : ctasBeat.hold ? { opacity: 0, y: 14 } : { opacity: 1, y: 0 }}
@@ -386,24 +410,30 @@ export default function HeroSection({
                     lenguaje, dirección propia; motion-reduce lo detiene. */}
                 <ArrowDown className="w-4 h-4 text-[#22c55e] transition-all duration-200 group-hover:text-[#4ade80] group-hover:translate-y-0.5 motion-reduce:transform-none" aria-hidden="true" />
               </LandingCta>
-            </motion.div>
+              </motion.div>
+            </motion.div>{/* cierre del fade de contenido (contentStyle) */}
           </div>
         </div>
 
         {/* ── Indicador de scroll — la invitación al recorrido (misión §6/§8:
              la navegación debe invitar a seguir descubriendo). Un solo
-             elemento, discreto, que comparte destino con «Conocer». ── */}
+             elemento, discreto, que comparte destino con «Conocer». Se
+             retira con la aproximación (contentStyle). ── */}
         {onConocer && (
-          <motion.button
-            type="button"
-            onClick={onConocer}
-            initial={reduceMotion ? false : { opacity: 0 }}
-            animate={reduceMotion ? { opacity: 1 } : cueBeat.hold ? { opacity: 0 } : { opacity: 1 }}
-            transition={{ delay: cueBeat.delay, duration: 0.9 }}
-            className="absolute bottom-[clamp(14px,3svh,34px)] left-1/2 -translate-x-1/2 z-10 group flex flex-col items-center gap-1.5 rounded-md px-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
-            aria-label="Bajar a la segunda presentación"
-            data-testid="hero-scroll-cue"
+          <motion.div
+            style={contentStyle}
+            className="absolute inset-x-0 bottom-[clamp(14px,3svh,34px)] z-10 flex justify-center"
           >
+            <motion.button
+              type="button"
+              onClick={onConocer}
+              initial={reduceMotion ? false : { opacity: 0 }}
+              animate={reduceMotion ? { opacity: 1 } : cueBeat.hold ? { opacity: 0 } : { opacity: 1 }}
+              transition={{ delay: cueBeat.delay, duration: 0.9 }}
+              className="group flex flex-col items-center gap-1.5 rounded-md px-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              aria-label="Bajar a la segunda presentación"
+              data-testid="hero-scroll-cue"
+            >
             {/* Silueta de ratón con rueda — el gesto que sigue */}
             <span
               aria-hidden="true"
@@ -423,7 +453,8 @@ export default function HeroSection({
             >
               <ArrowDown className="h-3.5 w-3.5" />
             </motion.span>
-          </motion.button>
+            </motion.button>
+          </motion.div>
         )}
 
         {/* ── Bottom gradient fade — transición a la segunda presentación ── */}
