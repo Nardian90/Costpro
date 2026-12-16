@@ -1,0 +1,30 @@
+{
+  "mision": "ADNEGOCIO-LANDING-PORTAL-EXPERIENCE-003",
+  "fecha": "2026-12-16T14:08:35.206Z",
+  "mediciones": [
+    {
+      "viewport": "390x844",
+      "fpsReposo": 60,
+      "framesReposo": 179,
+      "framesLargosReposo": 0,
+      "peorFrameReposoMs": 33,
+      "frames": 179,
+      "longFrames": 0,
+      "worstFrameMs": 33,
+      "fpsMedio": 21,
+      "segundos": 8.6
+    },
+    {
+      "viewport": "1440x900",
+      "fpsReposo": 34,
+      "framesReposo": 102,
+      "framesLargosReposo": 0,
+      "peorFrameReposoMs": 50,
+      "frames": 102,
+      "longFrames": 0,
+      "worstFrameMs": 50,
+      "fpsMedio": 9,
+      "segundos": 11.4
+    }
+  ]
+}
