@@ -1,0 +1,30 @@
+═══ POST PRODUCTIVO — R-12 M1 20261215150000 ═══
+   ledger: 115|20261215150000|6a50a90a8588c4e9|applied
+PASS · 1. fila 115 registrada con SHA-256 correcto (6a50a90a…, programático)
+   firma: args|retorno|lenguaje|invoker = |trigger|plpgsql|false
+PASS · 2. firma () RETURNS trigger · plpgsql · SECURITY INVOKER (false)
+PASS · 3. cuerpo vivo == cuerpo de la migración (byte-exacto tras normalizar EOL)
+PASS · 3b. mapa con 9 entradas (6 originales + 3 nuevas) → 9
+PASS · 4. ACL intactas (3 grants: postgres + authenticated + service_role; anon SIN EXECUTE)
+PASS · 4b. anon sin EXECUTE
+PASS · 5. 9 triggers del validador (6 originales + 3 nuevos) → 9
+PASS · 5b. los 3 triggers nuevos con nombre y tabla correctos
+PASS · 5c. otros 5 triggers preexistentes de las 3 tablas intactos → 5
+   probe invalido (active→cancelled): BEGINprobe-pre:activeSAVEPOINTERROR:  ERR_INVALID_TRANSITION: received_services no puede pasar de active a cancelledCONTEXT:  PL/pgSQL function fn_validate_docu
+PASS · 6. rechazo esperado EN VIVO (ERR_INVALID_TRANSITION active→cancelled)
+PASS · 7. same-value pasa (early return) y ROLLBACK ejecutado (cero residuo)
+   received_services estados: active:75,cancelled:1,voided:9
+PASS · 8a. received_services sin cambios (75 active · 1 cancelled · 9 voided == pre-M1)
+   issue_slips estados: completed:258,reversed:5,voided:1
+PASS · 8b. issue_slips sin cambios (258 completed · 5 reversed · 1 voided)
+   cash_flow_documents estados: confirmado:2
+PASS · 8c. cash_flow_documents sin cambios (2 confirmado)
+PASS · 8d. ledger 110 filas (109 + la nueva 115)
+   FAC-0009 md5 compuesto: d83659a0c45343bdb1f76365590affe4
+PASS · 8e. par FAC-0009 legible y calculable (intacto; no tocado por M1)
+PASS · 8f. integridad contable sin cambios netos (fin_entries 4606 · fin_movements 15457)
+PASS · 9. transacciones/pagos/receipts/tiendas/clientes/productos sin cambios
+PASS · 10. salud productiva HTTP 200 → 200
+
+═══ POST: 19 PASS · 0 FAIL ═══
+POST PRODUCTIVO: VERIFICADO — efectos reales confirmados

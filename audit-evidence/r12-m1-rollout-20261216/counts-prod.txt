@@ -1,0 +1,17 @@
+cash_flow_documents|2
+customers|3
+fin_entries|4606
+fin_movements|15457
+issue_slips|264
+ledger_rect_auth|3
+ledger_rectifications|2
+payment_transactions|1264
+payment_transactions_sale|1142
+production_migration_ledger|109
+products|453
+purchase_orders|0
+receipts|110
+receipts_con_reference_doc|110
+received_services|85
+stores|15
+transactions|1079
