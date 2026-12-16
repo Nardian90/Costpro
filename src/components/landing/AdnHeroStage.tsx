@@ -1,36 +1,36 @@
 'use client';
 
 /**
- * AdnHeroStage — ESCENA PARALLAX MULTICAPA del hero (Fase 4 de la misión).
+ * AdnHeroStage — ESCENA PARALLAX MULTICAPA del hero.
  * ============================================================================
- * ADNEGOCIO-LANDING-CINEMATIC-EXPERIENCE-001.
+ * ADNEGOCIO-LANDING-COIN-TRANSITION-001 (evolución de CINEMATIC-EXPERIENCE-001).
  *
- * CONCEPTO — «EL NÚCLEO EN SU ESCENA» (docs/audits/
- * adnegocio-landing-cinematic-experience-001/ART_DIRECTION.md):
- * el NÚCLEO ADN (AdnHeroScene, intacto) flota dentro de una composición con
- * profundidad real construida con las imágenes de referencia de la misión:
+ * CONCEPTO — «LA MONEDA EN SU ESCENA»: la MONEDA ADN (AdnCoin en AdnHeroScene,
+ * protagonista) flota dentro de una composición con profundidad real. La
+ * escena NO cambia de identidad — se PROFUNDIZA para el viaje de cámara
+ * (misión §2): capas con velocidades diferenciales, primer plano que se abre
+ * al pasar la cámara, luz que despierta con la aproximación.
  *
  *   PLANO PROFUNDO   · arcos orbitales barriendo el fondo (arco-fondo.webp,
- *                      blend screen) — el "sistema" que envuelve al núcleo.
+ *                      blend screen) — el "sistema" que envuelve a la moneda.
  *   ATMÓSFERA        · polvo de luz en canvas (deriva lenta + repulsión de
- *                      cursor, como el #dust del HTML de referencia).
+ *                      cursor).
  *   PRIMER PLANO     · obsidiana con rim-light verde en las dos esquinas
  *                      inferiores (rocas-izq/der.webp) — el plano MÁS
- *                      cercano, el que más se mueve.
+ *                      cercano: se ABRE lateralmente y sale de cuadro cuando
+ *                      la cámara atraviesa la escena.
  *
- * MÓVIL (<768px, sin WebGL): la alternativa ligera deja de ser un orbe
- * estático y pasa a ser la COMPOSICIÓN COMPLETA en 2D dentro del contenedor
- * hero-3d-fallback de HeroSection (podio + N de cristal + órbitas pintadas).
- * El chunk de three.js ni siquiera se descarga (gate existente intacto).
+ * MÓVIL (<768px): la moneda DOM existe igual en todos los viewports (misión
+ * §5 Responsive) — el fallback hero-3d-fallback aporta ATMÓSFERA
+ * (resplandores) y el chunk de three.js ni siquiera se descarga.
  *
  * MOTOR DE PARALLAX:
  *   · Cursor (solo hover:hover + pointer:fine y sin reduced-motion): rAF con
- *     lerp (equivalente a gsap.quickTo del HTML de referencia, sin GSAP aquí),
- *     capas con data-depth; pausado cuando el hero no está en pantalla.
- *   · Scroll: en modo flujo, useScroll del propio hero (push-in de cámara:
- *     arcos escala 1→1.16 y rocas 1→1.22 mientras el contenido sale). En modo
- *     cine, el MISMO mapa lo gobierna exitProgress (MotionValue del corredor
- *     del Acto 1 — mismo puente que AdnHeroScene). Solo transform/opacity.
+ *     lerp, capas con data-depth; pausado cuando el hero no está en pantalla.
+ *   · Scroll: aproximación cinematográfica con velocidades DIFERENCIALES
+ *     (misión §2.B). En modo cine lo gobierna exitProgress (MotionValue del
+ *     corredor del Acto 1 — mismo puente que AdnHeroScene); en flujo,
+ *     useScroll del propio hero. Solo transform/opacity.
  *
  * RENDIMIENTO Y A11Y:
  *   · Todo decorativo: aria-hidden, alt vacío, sin captura de rueda ni
@@ -92,16 +92,23 @@ export default function AdnHeroStage({ exitProgress }: AdnHeroStageProps) {
   });
   const progress: MotionValue<number> = exitProgress ?? flowProgress.scrollYProgress;
 
-  /* ── Push-in de cámara por scroll/cine (solo transform) ──
-     Los planos PROFUNDOS crecen despacio; el PRIMER PLANO corre más (como en
-     el HTML de referencia: escala 2.6 en el logo, 1.9 en la roca cercana). */
-  const arcScale = useTransform(progress, [0, 1], [1, 1.16]);
-  const arcY = useTransform(progress, [0, 1], ['0%', '-8%']);
-  const arcOpacity = useTransform(progress, [0, 0.9], [1, 0.25]);
-  const rockScale = useTransform(progress, [0, 1], [1, 1.22]);
-  const rockY = useTransform(progress, [0, 1], ['0%', '7%']);
-  const dustOpacity = useTransform(progress, [0, 0.75], [1, 0]);
-  const dustY = useTransform(progress, [0, 1], ['0%', '-10%']);
+  /* ── Aproximación cinematográfica por scroll/cine (solo transform) ──
+     Velocidades DIFERENCIALES = profundidad física (misión §2.B): el plano
+     profundo crece despacio; el PRIMER PLANO corre, se ABRE y pasa junto a
+     la cámara; el polvo se precipita. En cine la transición del escenario
+     vive en 0→0.75 (el cruce, en ~0.3-0.5); en flujo el hero sale completo
+     (0→1). Todos los mapas terminan antes del reposo de la nueva escena. */
+  const cine = exitProgress != null;
+  const arcScale = useTransform(progress, cine ? [0, 0.36] : [0, 0.66], [1, cine ? 1.58 : 1.5]);
+  const arcY = useTransform(progress, cine ? [0, 0.36] : [0, 0.66], ['0%', cine ? '-14%' : '-18%']);
+  const arcOpacity = useTransform(progress, cine ? [0.05, 0.33] : [0.4, 0.72], [1, 0]);
+  const rockScale = useTransform(progress, cine ? [0, 0.34] : [0, 0.7], [1, cine ? 1.85 : 1.62]);
+  const rockLX = useTransform(progress, cine ? [0, 0.34] : [0, 0.7], ['0%', cine ? '-34%' : '-30%']);
+  const rockRX = useTransform(progress, cine ? [0, 0.34] : [0, 0.7], ['0%', cine ? '34%' : '30%']);
+  const rockY = useTransform(progress, cine ? [0, 0.34] : [0, 0.7], ['0%', '10%']);
+  const rockOpacity = useTransform(progress, cine ? [0.18, 0.36] : [0.5, 0.76], [1, 0]);
+  const dustOpacity = useTransform(progress, cine ? [0.12, 0.32] : [0.45, 0.7], [1, 0]);
+  const dustY = useTransform(progress, cine ? [0, 0.38] : [0, 0.7], ['0%', '-30%']);
 
   /* ── Parallax de cursor: rAF + lerp por capa (data-depth) ── */
   useEffect(() => {
@@ -353,7 +360,7 @@ export default function AdnHeroStage({ exitProgress }: AdnHeroStageProps) {
         {/* Obsidiana con rim-light (esquinas inferiores) — el plano MÁS cercano */}
         <motion.div
           className="absolute bottom-0 left-0"
-          style={reduceMotion ? undefined : { scale: rockScale, y: rockY }}
+          style={reduceMotion ? undefined : { scale: rockScale, x: rockLX, y: rockY, opacity: rockOpacity }}
         >
           <div
             ref={rockLRef}
@@ -372,7 +379,7 @@ export default function AdnHeroStage({ exitProgress }: AdnHeroStageProps) {
         </motion.div>
         <motion.div
           className="absolute bottom-0 right-0"
-          style={reduceMotion ? undefined : { scale: rockScale, y: rockY }}
+          style={reduceMotion ? undefined : { scale: rockScale, x: rockRX, y: rockY, opacity: rockOpacity }}
         >
           <div
             ref={rockRRef}
@@ -395,63 +402,15 @@ export default function AdnHeroStage({ exitProgress }: AdnHeroStageProps) {
 }
 
 /**
- * AdnHeroStageMobile — COMPOSICIÓN 2D COMPLETA para <768px (sin WebGL).
- * Vive DENTRO del contenedor data-testid="hero-3d-fallback" de HeroSection
- * (el contrato del fallback se mantiene: mismo testid, md:hidden).
- * Podio + N de cristal + arcos orbitales + resplandor, con flotación idle y
- * depth para el sandwich de profundidad junto a las rocas de AdnHeroStage.
+ * AdnHeroStageMobile — ATMÓSFERA del fallback <768px (hero-3d-fallback).
+ * La moneda erguida vive en AdnHeroScene (DOM — existe igual en móvil, misión
+ * §5 Responsive); este componente aporta SOLO la luz ambiente del escenario
+ * (resplandor del suelo + halo ancla de la moneda). Sin N/podio: la pieza
+ * horizontal que leía como disco/plataforma ya no existe.
  */
-const MOBILE_DEPTH_PODIUM = 8;
-const MOBILE_DEPTH_N = 14;
-const MOBILE_DEPTH_ARC = -6;
-
 export function AdnHeroStageMobile() {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const podiumRef = useRef<HTMLDivElement>(null);
-  const coreRef = useRef<HTMLDivElement>(null);
-  const arcMobileRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-    const mobileCandidates: Array<{ el: HTMLElement | null; depth: number }> = [
-      { el: podiumRef.current, depth: MOBILE_DEPTH_PODIUM },
-      { el: coreRef.current, depth: MOBILE_DEPTH_N },
-      { el: arcMobileRef.current, depth: MOBILE_DEPTH_ARC },
-    ];
-    const layers = mobileCandidates.filter(
-      (l): l is { el: HTMLElement; depth: number } => !!l.el,
-    );
-    if (layers.length === 0) return;
-
-    let raf = 0;
-    let tx = 0;
-    let ty = 0;
-    let cx = 0;
-    let cy = 0;
-    const onMove = (e: PointerEvent) => {
-      tx = e.clientX / window.innerWidth - 0.5;
-      ty = e.clientY / window.innerHeight - 0.5;
-    };
-    const tick = () => {
-      cx += (tx - cx) * 0.06;
-      cy += (ty - cy) * 0.06;
-      for (const l of layers) {
-        l.el.style.transform = `translate3d(${(cx * l.depth * 2).toFixed(2)}px, ${(cy * l.depth).toFixed(2)}px, 0)`;
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    window.addEventListener('pointermove', onMove, { passive: true });
-    raf = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('pointermove', onMove);
-    };
-  }, []);
-
   return (
-    <div ref={rootRef} className="absolute inset-0" aria-hidden="true">
+    <div className="absolute inset-0" aria-hidden="true">
       {/* Resplandor base (el suelo del escenario) */}
       <div
         className="adn-cine-glow-breathe absolute inset-x-0 bottom-[-6%] mx-auto h-[42%] w-[120%]"
@@ -460,67 +419,14 @@ export function AdnHeroStageMobile() {
           filter: 'blur(46px)',
         }}
       />
-
-      {/* Halo propio del núcleo — lo ancla al escenario y separa el N del fondo */}
+      {/* Halo propio de la moneda — la ancla al escenario y separa su cara del fondo */}
       <div
-        className="absolute left-1/2 top-[21%] h-[38%] w-[86%] -translate-x-1/2"
+        className="absolute left-1/2 top-[20%] h-[42%] w-[88%] -translate-x-1/2"
         style={{
           background: 'radial-gradient(ellipse at center, rgba(0,255,102,0.14) 0%, rgba(34,197,94,0.06) 48%, transparent 72%)',
           filter: 'blur(34px)',
         }}
       />
-
-      {/* Arcos orbitales (mismo plano profundo que escritorio — coherencia) */}
-      <div ref={arcMobileRef} className="absolute left-1/2 top-[18%] w-[170%] max-w-none -translate-x-1/2 will-change-transform">
-        <div className="opacity-50">
-        <Image
-          src="/landing/hero/arco-fondo.webp"
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          width={1200}
-          height={675}
-          sizes="170vw"
-          loading="eager"
-          className="h-auto w-full"
-          style={{ mixBlendMode: 'screen' }}
-        />
-        </div>
-      </div>
-
-      {/* N de cristal flotando — SIN blend screen: su cuerpo oscuro debe
-          leerse sobre el fondo (screen anulaba los píxeles oscuros). */}
-      <div ref={coreRef} className="absolute left-1/2 top-[29%] w-[58%] max-w-[300px] -translate-x-1/2 will-change-transform">
-        <div className="adn-cine-float">
-          <Image
-            src="/landing/hero/nucleo-n.webp"
-            alt=""
-            aria-hidden="true"
-            draggable={false}
-            width={900}
-            height={506}
-            sizes="58vw"
-            loading="eager"
-            className="h-auto w-full"
-            style={{ filter: 'drop-shadow(0 16px 44px rgba(0,255,102,0.28)) drop-shadow(0 3px 14px rgba(0,0,0,0.6))' }}
-          />
-        </div>
-      </div>
-
-      {/* Pedestal neón bajo el núcleo */}
-      <div ref={podiumRef} className="absolute bottom-[9%] left-1/2 w-[74%] max-w-[400px] -translate-x-1/2 will-change-transform">
-        <Image
-          src="/landing/hero/podio-nucleo.webp"
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          width={1100}
-          height={618}
-          sizes="74vw"
-          loading="eager"
-          className="h-auto w-full opacity-[0.94]"
-        />
-      </div>
     </div>
   );
 }

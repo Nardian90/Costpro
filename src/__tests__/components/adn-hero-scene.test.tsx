@@ -1,17 +1,25 @@
 /**
- * ADN-UX-3D-INTEGRATION-001 — tests de la firma 3D del hero del landing.
+ * ADNEGOCIO-LANDING-COIN-TRANSITION-001 — tests de la moneda de identidad del hero.
+ *
+ * CONTRATO ACTUALIZADO (antes: ADN-UX-3D-INTEGRATION-001, firma 3D three.js):
+ * La firma central del hero ya NO es el canvas WebGL con gate de viewport —
+ * es la MONEDA ADN erguida (AdnCoin, composición DOM/CSS-3D) que existe en
+ * TODOS los viewports (misión §5 Responsive: la misma identidad en escritorio
+ * y móvil, con tamaño/perspectiva adaptados por CSS). El chunk de three.js ya
+ * no se descarga para el landing (el loader compartido sigue disponible para
+ * dashboard/screensaver).
  *
  * Contratos de la misión:
- *   · GATE MÓVIL: el canvas 3D SOLO se monta en viewports ≥768px — por
- *     debajo, la alternativa ligera son las capas existentes del hero y el
- *     chunk de three.js ni siquiera se descarga (stub no montado).
+ *   · La moneda se monta en MÓVIL (<768px) y en ESCRITORIO — una sola
+ *     instancia (no hay duplicado fallback/3D).
  *   · La capa es aria-hidden + pointer-events-none: el contenido y los CTAs
  *     del hero reciben SIEMPRE la interacción.
  *   · Reduced-motion: la capa sigue presente (estática) — no desaparece.
+ *   · El chunk 3D no forma parte del hero (sin stub de AdnCoreIdentity).
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, act, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, act } from '@testing-library/react';
 import React from 'react';
 
 // ── matchMedia controlable (jsdom no implementa media queries) ──
@@ -31,6 +39,13 @@ function setViewport(desktop: boolean) {
   const mq = mediaQueries.get('(min-width: 768px)')!;
   mq.matches = desktop;
   mq.listeners.forEach((fn) => fn({ matches: desktop }));
+}
+
+function setReduced(reduced: boolean) {
+  ensureQueries();
+  const mq = mediaQueries.get('(prefers-reduced-motion: reduce)')!;
+  mq.matches = reduced;
+  mq.listeners.forEach((fn) => fn({ matches: reduced }));
 }
 
 beforeEach(() => {
@@ -68,42 +83,37 @@ afterEach(() => {
   cleanup();
 });
 
-// ── Núcleo sustituto: verifica QUE se monta, no la escena WebGL ──
-vi.mock('@/components/views/terminal/views/dashboard/lazy', () => ({
-  loadAdnCoreIdentity: async () => ({
-    default: () => <div data-testid="adn-hero-core-stub" />,
-  }),
-}));
-
 import AdnHeroScene from '@/components/landing/AdnHeroScene';
 
-describe('AdnHeroScene — firma 3D del hero (ADN-UX-3D-INTEGRATION-001)', () => {
-  it('viewport móvil (<768px): NO monta el núcleo — alternativa ligera, chunk 3D sin descargar', async () => {
+describe('AdnHeroScene — la moneda de identidad del hero (COIN-TRANSITION-001)', () => {
+  it('viewport móvil (<768px): la moneda DOM está presente — la identidad NO se recorta en móvil', async () => {
     setViewport(false);
     render(<AdnHeroScene />);
     await act(async () => {});
-    // La capa existe (posicionamiento del wrapper) pero sin contenido 3D.
     const layer = screen.getByTestId('adn-hero-scene');
     expect(layer.className).toContain('pointer-events-none');
+    expect(screen.getByTestId('adn-coin')).toBeInTheDocument();
+    // El chunk 3D ya no forma parte del hero: sin stub de AdnCoreIdentity.
     expect(screen.queryByTestId('adn-hero-core-stub')).not.toBeInTheDocument();
   });
 
-  it('viewport escritorio (≥768px): monta el núcleo como fondo del hero', async () => {
+  it('viewport escritorio (≥768px): la moneda se monta como protagonista del hero', async () => {
     setViewport(true);
     render(<AdnHeroScene />);
     expect(screen.getByTestId('adn-hero-scene').getAttribute('aria-hidden')).toBe('true');
-    await waitFor(() => expect(screen.getByTestId('adn-hero-core-stub')).toBeInTheDocument());
+    expect(screen.getByTestId('adn-coin')).toBeInTheDocument();
   });
 
-  it('transición de viewport en vuelo: al reducirse <768px el núcleo SE DESMONTA', async () => {
+  it('transición de viewport en vuelo: UNA sola moneda (sin duplicados fallback/3D)', async () => {
     setViewport(true);
     render(<AdnHeroScene />);
-    await waitFor(() => expect(screen.getByTestId('adn-hero-core-stub')).toBeInTheDocument());
+    expect(screen.getAllByTestId('adn-coin')).toHaveLength(1);
 
     act(() => {
       setViewport(false);
     });
-    expect(screen.queryByTestId('adn-hero-core-stub')).not.toBeInTheDocument();
+    // La pieza es DOM: persiste en el cambio de viewport (misma identidad).
+    expect(screen.getAllByTestId('adn-coin')).toHaveLength(1);
   });
 
   it('la capa jamás intercepta interacción (pointer-events-none + aria-hidden)', () => {
@@ -112,5 +122,15 @@ describe('AdnHeroScene — firma 3D del hero (ADN-UX-3D-INTEGRATION-001)', () =>
     const layer = screen.getByTestId('adn-hero-scene');
     expect(layer.className).toContain('pointer-events-none');
     expect(layer.getAttribute('aria-hidden')).toBe('true');
+    const coin = screen.getByTestId('adn-coin');
+    expect(coin.className).toContain('pointer-events-none');
+  });
+
+  it('reduced-motion: la moneda permanece presente y estática (composición visible)', async () => {
+    setReduced(true);
+    render(<AdnHeroScene />);
+    await act(async () => {});
+    expect(screen.getByTestId('adn-coin')).toBeInTheDocument();
+    expect(screen.getByTestId('adn-hero-scene').getAttribute('aria-hidden')).toBe('true');
   });
 });
