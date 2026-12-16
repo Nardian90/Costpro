@@ -64,6 +64,7 @@ Ningún test debilitado: las aserciones protegen el MISMO interés (identidad ú
 2. **Test 14 del pager (snap al reposo)** — preexistente en main (verificado hoy por swap de servidor; documentado además en 001 §6 / 002 §6).
 3. **Warnings `sizes` de next/image** en `StoryVisual` (escenas de cine) — preexistentes; no regresan al landing visible.
 4. **OOM local de `tsc`/build completo** — limitación del contenedor (auditoría §4.2); mitigado con `tsconfig.mision-coin-transition.json` (precedente de misiones anteriores).
+5. **CI rojo por un test AJENO al landing: `transfers-gateway-routes.test.ts` «operation_date válida (hoy)»** — esperaba 200 y recibió 422 (la puerta BD rechaza la fecha como futura/retroactiva). **Reproducido IDÉNTICO en main pristino (`da617074d`, sin cambios de esta rama) con TZ=UTC a la 02:55-03:00 UTC del 2026-12-16** — la CI de main corrió verde en horas anteriores (ventana 00:00-05:00 UTC = día UTC ≠ día local de La Habana UTC-5; el test envía «hoy 12:00 UTC» y la puerta lo clasifica fuera del día). Flake de frontera horaria, sin ninguna intersección de código con el landing (transfers/API/fechas vs hero/scroll). No se toca (misión: fallos preexistidos fuera de alcance); se auto-restaura al cerrar la ventana horaria — rerun de CI después de ~05:00 UTC.
 
 ## 7. Mejoras futuras (no scope de esta misión)
 
