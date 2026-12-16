@@ -167,3 +167,46 @@ oculta en parallax y polvo; splash con failsafe; cleanup de listeners verificado
 - Sin despliegues productivos; sin merge — a espera de revisión y aceptación del propietario.
 - Evidencias visuales: `evidencias/antes/` y `evidencias/despues/` (5 viewports × splash/salida/
   hero/mid/end/recarga/hover + reduced-motion + JSON estructural de cada pasada).
+
+## 9. RECUPERACIÓN E INTEGRACIÓN — «ADNEGOCIO-SEQUENTIAL-INTEGRATION-AND-PORTAL-001 · Parte A» (2026-12-16)
+
+El PR quedó bloqueado cuando **#1858 (COIN-TRANSITION-001) se fusionó antes** (merge `a01ac1c3d`):
+`mergeable_state: dirty`, 3 archivos en conflicto que ambos cambios tocaron desde la misma base
+(`da617074d`). Diagnóstico y reparación (misión Parte A, FASES A1–A5):
+
+### 9.1 Diagnóstico del conflicto (FASE A2)
+
+| Archivo | #1857 (POLISH-003) | #1858 (COIN, en main) | Resolución |
+|---|---|---|---|
+| `AdnHeroStage.tsx` | lerp por plano, profundidades 16/21, contraluz del núcleo, composición móvil N/podio reforzada | reescritura mayor (−140): paralaje diferencial f(scroll) cine/flujo + `AdnHeroStageMobile` como atmósfera estática (la moneda vive en `AdnHeroScene`) | base main + re-aplicar lerp 0.04/0.07, profundidades, contraluz y halo móvil reforzado; DESCARTADA la composición N/podio (obsoleta: sustituida por la moneda única en todos los viewports) |
+| `HeroSection.tsx` | puente splash (HeroSplashHandoff) + cascada CTAs/cue alineada + eco de flecha + cue táctil | marca EN LA CARA (retira `HeroBrandSignOff`), retirada temprana del contenido f(scroll), `AdnPuff` variante flujo | base main + re-aplicar puente (halo centrado en la cara de `AdnCoin`, ~42%), cascada con failsafe 8 s, eco de flecha y `py-2.5` táctil |
+| `landing-cinematic.css` | `adn-cine-glow-soft` (suelo que respira) + estilos `adn-cine-handoff-*` | bloque `.adn-coin-*` (float/sheen/halo/brand) | unión de ambos bloques; media query reduced-motion con la lista completa (coin + glow-soft + handoff con `opacity:0`) |
+
+Conflictos semánticos evaluados (no textuales): la arquitectura COIN no invalida FASE 4/5/6 — el
+puente conserva sentido (halo re-anclado a la cara de la moneda), el lerp por capa convive con el
+paralaje de scroll (nodos separados: rAF interior / MotionValues exteriores), y la marca sigue sin
+animación propia. Descartes justificados: sólo los tweaks de la composición móvil retirada (N 64 %,
+arcos 150 %, lerps móviles). Los `e2e/scripts` temporales de la misión 002 quedaron retirados por el
+merge (higiene ya incluida en esta rama).
+
+### 9.2 Validación local (FASE A4) — sandbox con límites de memoria documentados
+
+- ESLint repo: **0 errores** (warnings preexistidos).
+- Suites de contrato del landing: **42/42** (pager-contract 25 · first-view 12 · adn-hero-scene 5)
+  + splash/brand **15/15**.
+- `tsc` grafo de la misión (`tsconfig.mision-coin-transition.json`): **0 errores nuevos**; 1 error
+  preexistente del entorno (`ParticleBackground.tsx:292`, tipos styled-jsx del grafo) **reproducido
+  idéntico en main pristino** (`a01ac1c3d`) en worktree separado — demostrado preexistente, no
+  regresión. CI ejecuta el tsc completo.
+- Suite completa local y build: **OOM del contenedor** (limitación preexistente, §4.2 de la misión
+  COIN) → la evidencia completa (unit/integration/build/E2E) la aporta CI sobre este HEAD.
+
+### 9.3 Integración (FASE A5) — autorización explícita del propietario
+
+- Merge de main en la rama (commit `5391c19b1`, sin rebase ni force-push), resolución semántica
+  hunk a hunk — sin ours/theirs ni descartes de archivos.
+- Merge del PR con **merge commit** y `expected_head_sha` del HEAD validado (protección anti-HEAD
+  distinto). Relación temporal: **#1858 primero (coin), #1857 después (polish 003)** — main queda
+  con moneda erguida + puente splash→moneda + paralaje de carácter + microinteracciones.
+- CI: Security CI Gate verde al push; CI / Test Coverage / E2E Aislado validados sobre el HEAD
+  definitivo antes del merge (se registran en el PR).
