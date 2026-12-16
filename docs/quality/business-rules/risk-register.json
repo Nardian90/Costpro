@@ -1,5 +1,5 @@
 {
-  "version": 2.22,
+  "version": 2.23,
   "updated": "2026-12-16",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
@@ -255,14 +255,15 @@
       "rule": "DOC-001",
       "severity": "ALTO",
       "klass": "AUTO",
-      "status": "OPEN",
+      "status": "VERIFIED",
       "priority": "P3",
       "owner": "agente-diario",
       "last_action": "2026-12-16",
       "evidence": [
         "20260913000001:68-77",
-        "migración 20261215150000_cp_doc001_transition_validator_coverage.sql — APLICADA EN PRODUCCIÓN §11g 2026-12-16 (ledger fila 115, sha256 6a50a90a…; PRE 13/13 · POST 19/19 con rechazo en vivo ERR_INVALID_TRANSITION; cuerpo base byte-exacto + 3 mapas de guards vivos + 3 triggers BEFORE UPDATE OF status; batería aislada 32/32 antes y después; fidelidad FULL 7/7 restaurada)",
-        "expediente docs/audits/R-12-DOC001-TRANSITION-VALIDATOR-COVERAGE-20261215/README.md (§5 propuesta exacta purchase_orders pendiente de decisión, §6 fila 3 — PUR-001 certificada; §7 aplicación productiva) + audit-evidence/r12-m1-rollout-20261216/"
+        "migración 20261215150000_cp_doc001_transition_validator_coverage.sql — M1 APLICADA EN PRODUCCIÓN §11g 2026-12-16 (ledger fila 115, sha256 6a50a90a…; PRE 13/13 · POST 19/19 con rechazo en vivo)",
+        "migración 20261216160000_cp_doc001_po_transition_coverage.sql — 4ª superficie purchase_orders APLICADA Y VERIFICADA EN PRODUCCIÓN §11g 2026-12-16 (ledger fila 116, sha256 7ae3fee9…; mapa = unión exacta de los guards vivos de PUR-001 + trigger trg_validate_po_transition; PRE 15/15 · POST 12/12 con rechazo en vivo ERR_INVALID_TRANSITION sent→draft; batería aislada 49/49 + M1 32/32 sin regresión; cuerpo M1 byte-exacto; cierra el bypass del UPDATE directo vía RLS po_upd) — misión ADNEGOCIO-R12-PURCHASE-ORDERS-RESIDUAL-CLOSURE-001",
+        "expediente docs/audits/R-12-DOC001-TRANSITION-VALIDATOR-COVERAGE-20261215/ (§7 M1 + §8 cierre PO) + audit-evidence/r12-m1-rollout-20261216/ + audit-evidence/r12-po-rollout-20261216/"
       ]
     },
     {
@@ -672,5 +673,13 @@
       "note": "AUTO: la sonda remota verifica diariamente que la proteccion siga activa (regresion = HTTP 404). HUMAN (deuda documentada): revision externa de PRs (repo de mantenedor unico, 0 aprobaciones requeridas); rotacion de credenciales de larga vida en R-35. 2026-12-12: proteccion aplicada y verificada; sin bypass (enforce_admins activo, restrictions null); el escape unico es administrativo (editar o desactivar la proteccion, accion registrada en el audit log de GitHub)."
     }
   ],
-  "generated": "2026-12-16 (ADNEGOCIO-LEDGER-HASH-RECTIFICATION-PRODUCTION-ROADMAP-REBASELINE-001 — aplicación §11g del registro de rectificaciones del ledger; sin cambios de riesgos)"
+  "generated": "2026-12-16 (ADNEGOCIO-LEDGER-HASH-RECTIFICATION-PRODUCTION-ROADMAP-REBASELINE-001 — aplicación §11g del registro de rectificaciones del ledger; sin cambios de riesgos)",
+  "movements": [
+    {
+      "fecha": "2026-12-16",
+      "version": "2.23",
+      "riesgo": "R-12 (DOC-001)",
+      "resumen": "R-12 → VERIFIED: cierre del residual purchase_orders — 4ª y última superficie del hallazgo aplicada y verificada en producción §11g (migración 20261216160000, ledger fila 116, sha256 7ae3fee9…). Misión ADNEGOCIO-R12-PURCHASE-ORDERS-RESIDUAL-CLOSURE-001. Política documentada e inequívoca (PUR-001 CONFIRMADA CRÍTICA + STATE-MACHINES §11 + contrato API + censo R-12 §2/§5): mapa = unión exacta de los guards vivos (set_purchase_order_status + receive_against_po); sin decisiones de negocio que elevar. PRE fail-closed 15/15 · aplicación 2026-12-16 16:47 UTC · POST 12/12 (cuerpo == migración byte-exacto; rechazo en vivo; ACL/INVOKER intactas) · batería aislada 49/49 + M1 32/32 · respaldo fresco con restauración REAL 18/18 + DOWN drill · fidelidad: divergencia fn_validate_document_transition DESAPARECIDA (restantes = stream-ahead de R-17, ajeno) · ledger-sync MATCH 95→96 (SIN_APLICAR 56→55) · sonda R-12 del escáner VERDE (10/10 superficies). DOC-001 → CUMPLE. Mantener separado: R-21 LOTE 2, fila 104 (RECTAUTH-20261215-104-1 sin usar), 7 FICHERO_DESCONOCIDO, aplicación productiva pendiente de R-17 (stream-ahead propio)."
+    }
+  ]
 }

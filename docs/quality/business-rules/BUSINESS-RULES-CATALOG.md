@@ -206,7 +206,7 @@ Método de construcción (resumen; detalle en STANDARD-CP-BRA-001.md §1):
 
 ### PUR-001 · Ciclo compra→recepción→inventario→obligación→pago con estados explícitos
 - **Estado:** CONFIRMADA · **Severidad:** CRÍTICA · **Cumplimiento:** CUMPLE
-- **Descripción:** PO `draft|sent|partial|received|cancelled`; `partial/received` SOLO vía `receive_against_po_final` (que crea receipt vía `register_reception` y obligación CxP); recepción `pending→active` por `confirm_pending_reception` con WAC primero y movimiento después, `ERR_RECEIPT_ALREADY_CONFIRMED`, enlace documental `notes=receipt_id` (CP-RECEP-001).
+- **Descripción:** PO `draft|sent|partial|received|cancelled`; `partial/received` SOLO vía `receive_against_po_final` (que crea receipt vía `register_reception` y obligación CxP); recepción `pending→active` por `confirm_pending_reception` con WAC primero y movimiento después, `ERR_RECEIPT_ALREADY_CONFIRMED`, enlace documental `notes=receipt_id` (CP-RECEP-001). **Máquina de estados PO impuesta en BD desde `20261216160000` (fila 116): trigger `trg_validate_po_transition` con el mapa unión exacta de los guards vivos (sobreseto estricto — cierra el UPDATE directo vía RLS `po_upd`); el guard de cada RPC sigue exigiendo la vía correcta (defensa en profundidad).**
 - **Autorización R-06 (DECIDIDA e implementada, CP-BRA-R06-FINAL-CERTIFICATION-001):** CREAR = encargado con membresía activa en la tienda o superadmin de plataforma (§0.1; el acceso/admin/manager/almacenero/clerk NO concede); CONFIRMAR/ANULAR = creador original con membresía activa o superadmin (§0.2, sin exigencia de rol sobre recepción propia); superadmin global conservando identidad real y sujeto a todos los invariantes (§0.3/§0.4); históricos sin creador verificable reservados al superadmin, creador inmutable por trigger (§0.5/§2.1). Barrera autoritativa en BD (gates en 10 RPC + RLS + trigger) + espejo en rutas + UI alineada; pruebas positiva y negativa por rol en la batería 40/40.
 - **Evidencia:** `20260808000004_v2_24_g4`; `20260808000003_v2_24_g3:64-71,152-155`; `20261125120000_cp_recep001_confirm_notes_link.sql:50-101,109-213,218-243`; `20261128120000_cpbra_r06_reception_authorization.sql`; `e2e/creation/r06-reception-authorization.spec.ts` (40/40); `docs/audits/CP-BRA-R06-FINAL-CERTIFICATION-001/`.
 
@@ -281,10 +281,10 @@ Método de construcción (resumen; detalle en STANDARD-CP-BRA-001.md §1):
 ## 7. FAMILIA DOC — Ciclo de vida documental
 
 ### DOC-001 · Máquina de estados documental impuesta en BD, fail-closed
-- **Estado:** CONFIRMADA · **Severidad:** CRÍTICA · **Cumplimiento:** PARCIAL
-- **Descripción:** trigger global `fn_validate_document_transition` sobre `transactions, devolutions, receipts, transfers, inventory_adjustments, production_orders`; tabla/estado desconocido → RECHAZO (fail-closed).
-- **Brecha:** `received_services` e `issue_slips` (vales) NO están en el trigger global — sus transiciones solo se imponen en RPC.
-- **Evidencia:** `20260913000001:68-77,116-121`; R-12.
+- **Estado:** CONFIRMADA · **Severidad:** CRÍTICA · **Cumplimiento:** CUMPLE (desde 2026-12-16: 10/10 superficies documentales — M1 fila 115 + cierre `purchase_orders` fila 116)
+- **Descripción:** trigger global `fn_validate_document_transition` sobre `transactions, devolutions, receipts, transfers, inventory_adjustments, production_orders` + `received_services, issue_slips, cash_flow_documents, purchase_orders` (10 superficies); tabla/estado desconocido → RECHAZO (fail-closed).
+- **Cierre del residual:** `purchase_orders` cubierta por `20261216160000` (mapa = unión exacta de los guards vivos de PUR-001 + trigger `trg_validate_po_transition`); batería aislada 49/49 + rechazo en vivo en producción (misión ADNEGOCIO-R12-PURCHASE-ORDERS-RESIDUAL-CLOSURE-001).
+- **Evidencia:** `20260913000001:68-77,116-121`; `20261215150000` (M1, fila 115); `20261216160000` (fila 116); R-12 VERIFIED.
 
 ### DOC-002 · Numeración documental por tienda con consecutivos server-side
 - **Estado:** CONFIRMADA · **Severidad:** MEDIA · **Cumplimiento:** CUMPLE

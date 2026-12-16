@@ -361,5 +361,46 @@
       "fin_movements": 15457,
       "fac0009": "intacto (md5 de fila completa idéntico)"
     }
+  },
+  "estado_r12_cierre_po_2026_12_16": {
+    "mision": "ADNEGOCIO-R12-PURCHASE-ORDERS-RESIDUAL-CLOSURE-001",
+    "fecha": "2026-12-16",
+    "resultado": "R-12 → VERIFIED (4/4 superficies aplicadas y verificadas en producción); DOC-001 CUMPLE 10/10",
+    "migracion": {
+      "version": "20261216160000",
+      "archivo": "supabase/migrations/20261216160000_cp_doc001_po_transition_coverage.sql",
+      "sha256": "7ae3fee9d320e8063f39aee5d15cdc4370b85f0c1ccba4633cf9eb2e187e52ce",
+      "bytes": 7124,
+      "contenido": "cuerpo M1 (fila 115) preservado byte-exacto + única entrada de mapa purchase_orders (unión exacta de los guards vivos de PUR-001) + trigger trg_validate_po_transition BEFORE UPDATE OF status",
+      "ledger_fila": 116,
+      "mecanismo": "owner_authorized_management_api (§11g)",
+      "aplicada_en_utc": "2026-12-16 16:47:34",
+      "pre_fail_closed": "15/15 PASS",
+      "post_verificacion": "12/12 PASS (rechazo en vivo ERR_INVALID_TRANSITION: purchase_orders no puede pasar de sent a draft; draft→sent y same-value OK; cero residuos)"
+    },
+    "politica": "documentada e inequívoca (PUR-001 CONFIRMADA CRÍTICA + STATE-MACHINES §11 + contrato /api/purchase-orders/[id] + censo R-12 §2/§5); mapa = unión exacta de los guards vivos; sin decisión de negocio que elevar",
+    "validacion_previa": {
+      "bateria_po_aislada": "49/49 (scripts/r12/e2e-validate-r12-po.mjs: RPC-A 7/7, RPC-B 8/8 con gates R-06, bypass 8/8, efectos receipt+po_id, concurrencia secuencial y PARALELA real, atomicidad, idempotencia, higiene 0)",
+      "bateria_m1_regresion": "32/32 (sin regresión; total de triggers del validador 9→10 documentado)",
+      "test_estatico": "10/10",
+      "vitest_completo": "8062 passed / 0 failed (596 archivos)",
+      "typecheck_lint": "0 errores",
+      "gate_sql": "estático OK + en vivo TODO PASS (3 checks)",
+      "check_writers": "OK (378)",
+      "risk_scan": "sonda R-12 VERDE (cobertura 10/10); 6 señales preexistentes sin cambio (R-23/R-30/R-32/R-34/R-35/R-36)"
+    },
+    "respaldo_y_recuperacion": {
+      "dump_bytes": 13148099,
+      "dump_sha256": "014ca9a557fbf58e3130bed10a8e22a43dbc871637ee572f3369336fa7f4e121",
+      "restauracion_pg_17_12": "18/18 conteos críticos idénticos + hash de integridad del ledger idéntico + FAC-0009 + rectificaciones 22/25 idénticas",
+      "down_drill": "probado: aplicar→revertir→9 triggers (sin PO), cuerpo M1 restaurado, ledger sin cambios",
+      "copia_cifrada_propietario": "download/costpro-prod-backup-20261216-pre-r12po.zip (sha256 4664fb4bab3a4b4435e0009603afbf693240aaa0f0ffd1e4526427d9c2dd3043)"
+    },
+    "reconciliacion_post_aplicacion": {
+      "fidelidad_full": "divergencia fn_validate_document_transition DESAPARECIDA (686 idénticas + 5 declaradas); divergencias restantes = reset_store_data + prevent_hard_delete_party (stream-ahead de R-17 PR #1862, aplicación §11g pendiente ajena a esta misión)",
+      "ledger_sync_check": "MATCH 96 · MATCH_RECONCILED 2 · HASH_MISMATCH 3 · RECONCILIATION_INVALID 0 (antes MATCH 95); SIN_APLICAR 56→55; bloqueantes 10 sin cambio (73/100/104 + 7 FICHERO_DESCONOCIDO)",
+      "salud_productiva": "HTTP 200"
+    },
+    "trazabilidad_rectificacion_ledger": "cerrada documentalmente: mecanismo 20261215120000 (fila 114, 2026-12-15 14:00:22 UTC) → autorizaciones RECTAUTH-20261215-22-1/-25-1/-104-1 (14:00:40/49/56 UTC, frase literal del propietario) → rectificaciones 22 y 25 aplicadas (14:06:43/51 UTC, MATCH_RECONCILED ×2) → fila 104: INSERT rechazado por CHECK (hash real de 65 caracteres), autorización sin usar, fila intacta; clasificaciones 22/25/73/100/104 conservadas"
   }
 }

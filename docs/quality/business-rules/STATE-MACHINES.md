@@ -6,9 +6,9 @@
 
 ## 1. RESUMEN DE MÁQUINAS IMUESTAS EN BASE DE DATOS
 
-El trigger global `fn_validate_document_transition` (20260913000001:68-77) protege: `transactions`, `devolutions`, `receipts`, `transfers`, `inventory_adjustments`, `production_orders`. **Fail-closed** para tabla/estado desconocido (:116-121).
+El trigger global `fn_validate_document_transition` (20260913000001:68-77) protege: `transactions`, `devolutions`, `receipts`, `transfers`, `inventory_adjustments`, `production_orders` + `received_services`, `issue_slips`, `cash_flow_documents` (20261215150000, M1) + `purchase_orders` (20261216160000, cierre del residual R-12 — 10 superficies). **Fail-closed** para tabla/estado desconocido (:116-121).
 
-**NO cubiertas por el trigger global** (transición solo impuesta en RPC): `received_services`, `issue_slips` (vales), `cash_flow_documents`, `purchase_orders`, `fin_generations`, maestros (`master_products`, `master_parties`). → Hallazgo R-12.
+**NO cubiertas por el trigger global** (transición solo impuesta en RPC/motor): `fin_generations`, maestros (`master_products`, `master_parties`). → Hallazgo R-12 COMPLETAMENTE CERRADO (4/4 superficies en producción, filas 115+116).
 
 ---
 
@@ -134,7 +134,8 @@ pending ──▶ voided
 draft→sent→(partial→received); sent|partial→cancelled; draft→cancelled
 ```
 `partial/received` SOLO vía `receive_against_po_final` (set_purchase_order_status :64-69); Grant a `authenticated` (:108) — sin gate de rol adicional.
-**Evidencia:** `20260808000004_v2_24_g4`; `20260808000003_v2_24_g3`.
+**Impuesta en BD desde `20261216160000` (fila 116):** trigger `trg_validate_po_transition` con el mapa unión exacta de los guards vivos (draft→[sent,partial,received,cancelled] · sent→[partial,received,cancelled] · partial→[received,cancelled] · terminales) — cierra el UPDATE directo vía RLS `po_upd`; el guard de cada RPC sigue exigiendo la vía correcta (defensa en profundidad). Batería aislada 49/49 + rechazo en vivo en producción (ADNEGOCIO-R12-PURCHASE-ORDERS-RESIDUAL-CLOSURE-001).
+**Evidencia:** `20260808000004_v2_24_g4`; `20260808000003_v2_24_g3`; `20261216160000_cp_doc001_po_transition_coverage.sql`.
 
 ## 12. DOCUMENTO CAJA (cash_flow_documents)
 
@@ -172,16 +173,16 @@ Vínculo tienda desconecta sin borrar (`catalog_store_links`); consolidación ma
 | Entidad | Estados | Impuesta en BD (trigger global) | Impuesta en RPC | Impuesta en API | Impuesta solo en UI | Brecha activa |
 |---|---|---|---|---|---|---|
 | receipts | pending/active/voided/reversed | SÍ | SÍ | SÍ | Sí | pagos sin reversión al anular (R-04) |
-| received_services | draft/active/cancelled/voided | NO | SÍ | SÍ | Sí | replay fuera de orden revive defecto |
+| received_services | draft/active/cancelled/voided | SÍ (20261215150000) | SÍ | SÍ | Sí | replay fuera de orden revive defecto |
 | transactions | completed/voided/reversed | SÍ | SÍ | SÍ | Sí | — |
 | payment_transactions | (eventos) | parciales (no DELETE) | SÍ | Sí | — | ~~OT sin asiento (R-03)~~ RESUELTO (fin ORDEN_TRABAJO + lote atómico por orden); sin guard de cierre (R-14) |
 | transfers | PENDIENTE/CONFIRMADA/CANCELADA/REVERSADA | SÍ | SÍ | Sí | Sí | atasco reserva 24 h (R-24) |
 | inventory_adjustments | pending/confirmed/voided/reversed | SÍ | SÍ (sin rol) | Sí | Sí | sin segundo aprobador (R-05) |
 | production_orders | draft..closed (+voided/reversed) | SÍ | SÍ | parcial | — | ~~CxC/OT divergente (R-01/02/03)~~ R-01/R-26 remediados; R-03: lote parcial por orden con atomicidad interna |
 | devolutions | pending/completed/voided/reversed | SÍ | SÍ | SÍ | Sí | — |
-| issue_slips | pending/completed/voided/reversed | NO | SÍ | Sí | Sí | flujo directo sin aprobación (R-13) |
-| purchase_orders | draft/sent/partial/received/cancelled | NO | SÍ | Sí | Sí | sin gate de rol (menor) |
-| cash_flow_documents | confirmado/anulado | NO | SÍ | SÍ | — | — |
+| issue_slips | pending/completed/voided/reversed | SÍ (20261215150000) | SÍ | Sí | Sí | flujo directo sin aprobación (R-13) |
+| purchase_orders | draft/sent/partial/received/cancelled | SÍ (20261216160000) | SÍ | Sí | Sí | sin gate de rol (menor) |
+| cash_flow_documents | confirmado/anulado | SÍ (20261215150000) | SÍ | SÍ | — | — |
 | fin_generations | building..rolled_back | NO (motor) | SÍ | SÍ | — | — |
 | master_products/parties | active/archived | NO | SÍ (guards) | — | — | — |
 

@@ -1,0 +1,7 @@
+🔒 SQL Security Checks — evaluación de resultados
+
+✅ secdef_no_auth: 116 hallazgo(s), 116 en allowlist, 0 NO permitidos
+✅ secdef_public_grant: 0 hallazgo(s), 0 en allowlist, 0 NO permitidos
+✅ tables_no_rls: 0 hallazgo(s), 0 en allowlist, 0 NO permitidos
+
+✅ Resultado: TODO PASS — 3 checks ejecutados completos, 0 hallazgos fuera de allowlist

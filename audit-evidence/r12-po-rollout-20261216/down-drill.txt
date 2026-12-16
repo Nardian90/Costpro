@@ -1,0 +1,44 @@
+BEGIN
+ triggers_validador_pre 
+------------------------
+                      9
+(1 row)
+
+            cuerpo_pre            
+----------------------------------
+ 23602933b33a39ac71b623ac127cba47
+(1 row)
+
+COMMIT
+CREATE FUNCTION
+psql:/home/z/my-project/r12-residual/supabase/migrations/20261216160000_cp_doc001_po_transition_coverage.sql:160: NOTICE:  trigger "trg_validate_po_transition" for relation "public.purchase_orders" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+DROP TRIGGER
+CREATE FUNCTION
+DROP TRIGGER
+CREATE TRIGGER
+DROP TRIGGER
+CREATE TRIGGER
+DROP TRIGGER
+CREATE TRIGGER
+ triggers_validador_post 
+-------------------------
+                       9
+(1 row)
+
+           cuerpo_post            
+----------------------------------
+ 23602933b33a39ac71b623ac127cba47
+(1 row)
+
+ po_en_restore 
+---------------
+             0
+(1 row)
+
+ po_triggers_post 
+------------------
+                0
+(1 row)
+

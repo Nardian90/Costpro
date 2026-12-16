@@ -1,0 +1,19 @@
+═══ POST PRODUCTIVO — R-12 PO 20261216160000 ═══
+   fila 116: 116|20261216160000|applied|7ae3fee9d320e806|owner_authorized_management_api (§11g)
+PASS · 1. ledger fila 116: version+applied+SHA 7ae3fee9…+mecanismo §11g
+PASS · 2. firma intacta: SECURITY INVOKER (false), 0 argumentos (false|1)
+PASS · 3. cuerpo vivo == migración 20261216160000 byte-exacto
+PASS · 4. mapa vivo incluye la entrada purchase_orders (10 entradas totales)
+   validador|triggers_po_totales|def = 10|5|CREATE TRIGGER trg_validate_po_transition BEFORE UPDATE OF status ON public.purchase_orders FOR EACH ROW EXECUTE FUNCTION fn_validate_document_transition('purchase_orders')
+PASS · 5. 10 triggers del validador · 5 en purchase_orders (4 ajenos intactos + 1 nuevo) · trigger PO canónico
+PASS · 6. ACL intactas: 2 grants (authenticated, service_role) · anon SIN EXECUTE
+   (detalle del probe en /tmp/post-probe.txt)
+PASS · 7a. RECHAZO EN VIVO verificado (ERR_INVALID_TRANSITION sent→draft por el trigger)
+PASS · 7b. transición en-mapa draft→sent ACEPTADA en vivo (y same-value sin error)
+PASS · 7c. estado inicial del probe: 0 PO en producción
+PASS · 8. cero residuos del probe (ROLLBACK): purchase_orders sigue en 0
+PASS · 9. ledger 111 filas (110 + fila 116… 110→111 aplicada) → 111
+PASS · 10. salud productiva HTTP 200 → 200
+
+═══ POST: 12 PASS · 0 FAIL ═══
+VERIFICACIÓN POST COMPLETA — efectos reales confirmados (no solo HTTP 201).

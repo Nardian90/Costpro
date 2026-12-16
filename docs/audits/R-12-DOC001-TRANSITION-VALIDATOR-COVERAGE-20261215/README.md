@@ -16,7 +16,7 @@ imponía la máquina de estados solo sobre `production_orders`, `transactions`,
 | `received_services` | fuera del validador | **CUBIERTA** (mapa + trigger) |
 | `issue_slips` | fuera del validador | **CUBIERTA** (mapa + trigger) |
 | `cash_flow_documents` | fuera del validador («cash_flow» del hallazgo: el módulo nació `20261021000001` con esa tabla real) | **CUBIERTA** (mapa + trigger) |
-| `purchase_orders` | fuera del validador | **PROPUESTA** para el propietario (§5 — superficie PUR-001 certificada, §6 fila 3) |
+| `purchase_orders` | fuera del validador | **CUBIERTA Y VERIFICADA EN PRODUCCIÓN** (§8 — migración `20261216160000`, fila 116; mapa unión exacta de los guards vivos de PUR-001) |
 
 ## 2. Diagnóstico medido (censo de writers por migraciones, solo lectura)
 
@@ -207,3 +207,77 @@ si se rechaza, el residual queda ACCEPTED con la razón documentada en el regist
 - Evidencia completa: `audit-evidence/r12-m1-rollout-20261216/` (18 archivos: PRE/POST,
   batería antes/después, fidelidad antes/después, backup/restore, DOWN drill, aplicación §11g,
   ledger-sync antes/después, check-writers, risk-scan, gate SQL estático/en vivo).
+
+---
+
+## 8. Cierre del residual — `purchase_orders` aplicada en producción §11g (ADNEGOCIO-R12-PURCHASE-ORDERS-RESIDUAL-CLOSURE-001, 2026-12-16)
+
+**Estado: `20261216160000` APLICADA Y VERIFICADA EN PRODUCCIÓN (ledger fila 116) — R-12 COMPLETAMENTE CERRADA: 4/4 superficies del hallazgo cubiertas; DOC-001 CUMPLE (10/10 superficies documentales).**
+
+- **Preflight real:** `origin/main` = `a847d26f7` (PR #1862 merge; los anclajes `ef32be4c3` PR #1861
+  y `4e13f8ed9` PR #1859 son ancestros verificados por API). PRs #1859/#1861/#1862 MERGED;
+  abiertos #1863 (docs/riesgos) y #1860 (landing) — 0 impacto en `purchase_orders`. Worktree
+  propio `ops/r12-purchase-orders-residual-20261216` desde main real; checkout ajeno
+  (`fix/arch-r36-branch-protection`) NO tocado.
+- **Diagnóstico completo (§3 de la misión):** censo verificado de escritores de status — 2 RPC vivos
+  (`set_purchase_order_status` 20260911000100:638-643 · `receive_against_po` 20261128120000:569-576,680-692,
+  re-emisiones que superseden 3 cuerpos históricos) + 1 INSERT (`create_purchase_order` g4, status='draft' fijo)
+  + 0 writers TS directos (toda escritura por API→RPC) + **bypass VIVO: la política RLS `po_upd`
+  permite UPDATE directo de status vía PostgREST a cualquier miembro de tienda sin máquina de estados**
+  (clase R-18/R-19 del catálogo §17). Producción: 0 filas en `purchase_orders`, status es
+  `purchase_status_enum` (5 estados), 4 triggers ajenos (ninguno de transición).
+- **Política (documentada e inequívoca — evidencia citada):** PUR-001 (CONFIRMADA · CRÍTICA · CUMPLE:
+  «PO draft|sent|partial|received|cancelled; partial/received SOLO vía receive_against_po_final») ·
+  STATE-MACHINES.md §11 (`draft→sent→(partial→received); sent|partial→cancelled; draft→cancelled`) ·
+  contrato documentado en la ruta API `/api/purchase-orders/[id]` (:90-92) · censo §2 de ESTE expediente +
+  propuesta §5 (mapa sobreseto estricto). La misión del propietario
+  (ADNEGOCIO-R12-PURCHASE-ORDERS-RESIDUAL-CLOSURE-001) es la misión independiente que exige la política
+  §6 fila 3 e incluye la autorización condicionada del rollout («La misión incluye el ciclo de rollout
+  controlado cuando la política ya está establecida por evidencia. No pedir confirmaciones rutinarias.»).
+  **No hubo decisión de negocio pendiente que elevar: el mapa es la unión exacta de los guards vivos.**
+- **Migración `20261216160000_cp_doc001_po_transition_coverage.sql`** (SHA-256
+  `7ae3fee9d320e8063f39aee5d15cdc4370b85f0c1ccba4633cf9eb2e187e52ce`, 7.124 bytes): cuerpo M1
+  (fila 115) preservado **byte-exacto** + única entrada nueva de mapa
+  (`draft→[sent,partial,received,cancelled] · sent→[partial,received,cancelled] · partial→[received,cancelled] ·
+  terminales`) + trigger canónico `trg_validate_po_transition BEFORE UPDATE OF status`; fail-closed e
+  INVOKER intactos; idempotente. Nota de diseño: el validador impone la MÁQUINA DE ESTADOS, no el writer —
+  `draft→received` pasa el validador (vía calculada legítima de `receive_against_po`) y el guard PROPIO del
+  RPC sigue bloqueando el cambio manual (defensa en profundidad preexistente, probada en RPC-A6).
+- **Validación (antes de producción):** batería REAL aislada **49/49** (`scripts/r12/e2e-validate-r12-po.mjs`:
+  RPC-A 7/7 · RPC-B 8/8 con gates R-06 · bypass 8/8 · efectos receipt+po_id · concurrencia secuencial y
+  PARALELA real · atomicidad · idempotencia · higiene neta 0) · batería M1 **32/32** sin regresión (total de
+  triggers 9→10 documentado) · test estático **10/10** · vitest completo **8.062/8.062** · TypeCheck 0 errores ·
+  Lint 0 errores · `check-writers` OK (378) · `risk-scan --strict`: sonda R-12 VERDE (10/10) con 6 señales
+  preexistentes sin cambio (R-30/R-32/R-23/R-34/R-35/R-36) · gate SQL estático + en vivo TODO PASS ·
+  manifiesto replay regenerado MATCH.
+- **Respaldo y recuperación (FASE 7.1-7.3):** volcado lógico fresco 13.148.099 bytes (sha256
+  `014ca9a557fbf58e3130bed10a8e22a43dbc871637ee572f3369336fa7f4e121`, 2026-12-16 16:36:40-16:41:28 UTC) +
+  restauración REAL en PG 17.12 aislado: **18/18 conteos idénticos** (incl. po 0 · triggers validador 9) +
+  hash de integridad del ledger idéntico (`f8bf3fd8…`) + par FAC-0009 idéntico + rectificaciones 22/25
+  idénticas + **DOWN drill probado** (aplicar→revertir→9 triggers sin PO, ledger sin cambios). Copia cifrada
+  al propietario: `download/costpro-prod-backup-20261216-pre-r12po.zip` (sha256 `4664fb4b…`).
+- **PRE productivo fail-closed: 15/15 PASS** (identidad del destino, SHA en árbol del commit, ledger sin la
+  versión, 0 triggers PO, cuerpo == M1, dependencias 1|5|4, INVOKER+ACL+9 triggers, ledger 110/2/3/fila 115,
+  respaldo verificado, salud 200, 0 escrituras concurrentes, baterías 49/49+32/32, DOWN drill).
+- **Aplicación §11g:** canal gobernado Management API (aplicador versionado
+  `scripts/apply-migration.mjs --target prod --confirm-prod`, archivo COMPLETO en UNA llamada transaccional):
+  **HTTP 201, 2026-12-16 16:47:2x UTC** + reload pgrst 201. Registro en el ledger: **fila 116**
+  (`applied`, sha256 programático `7ae3fee9…`, mecanismo `owner_authorized_management_api (§11g)`, evidencia
+  `audit-evidence/r12-po-rollout-20261216/`, applied_by `owner_authorized:r12-po-residual-20261216`).
+- **POST productivo (verificación independiente): 12/12 PASS** — cuerpo vivo == migración byte-exacto · mapa
+  10 entradas · firma/INVOKER/ACL intactas (anon SIN EXECUTE) · 10 triggers del validador (4 ajenos de la
+  tabla intactos) · **rechazo EN VIVO** (probe transaccional con ROLLBACK:
+  `ERR_INVALID_TRANSITION: purchase_orders no puede pasar de sent a draft`) · draft→sent y same-value
+  aceptados · cero residuos (purchase_orders sigue en 0; ledger 111) · salud 200.
+- **Reconciliación post-aplicación:** `fn_validate_document_transition` DESAPARECIÓ de las divergencias de
+  fidelidad (686 idénticas; las restantes `reset_store_data` + `prevent_hard_delete_party` son el stream-ahead
+  de R-17 PR #1862, PENDIENTE DE SU PROPIO §11g — deuda ajena a esta misión, sin tocar) ·
+  `ledger-sync-check` MATCH **95→96** (fila 116 hash correcto), SIN_APLICAR 56→55, 10 bloqueantes SIN CAMBIO
+  (filas 73/100/104 + 7 FICHERO_DESCONOCIDO, deuda histórica preexistente) · sonda R-12 del escáner VERDE
+  (cobertura 10/10) con las mismas 6 señales preexistentes de main.
+- **Estado del riesgo: R-12 → VERIFIED** (todas las superficies del hallazgo aplicadas y verificadas en
+  producción; la sonda del escáner vigila regresión de las 4 superficies). Mantener separado de: R-21 LOTE 2,
+  incidencia hash fila 104 (autorización RECTAUTH-20261215-104-1 sin usar — requiere migración futura que
+  amplíe el CHECK), 7 FICHERO_DESCONOCIDO, decisión R-17 (aplicación productiva pendiente), decisiones F6/F7/F8.
+- Evidencia completa: `audit-evidence/r12-po-rollout-20261216/` (baterías, gates, PRE/POST, backup/restore,
+  DOWN drill, aplicación §11g, ledger-sync antes/después, fidelidad antes/después, risk-scan, drift report).

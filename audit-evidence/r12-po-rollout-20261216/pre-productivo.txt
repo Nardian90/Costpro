@@ -1,0 +1,24 @@
+═══ PRE PRODUCTIVO FAIL-CLOSED — R-12 PO 20261216160000 ═══
+SHA-256 esperado (worktree): 7ae3fee9d320e8063f39aee5d15cdc4370b85f0c1ccba4633cf9eb2e187e52ce
+PASS · 1. ref de destino == producción (wthkddeleylijmonclxg) → wthkddeleylijmonclxg
+PASS · 2. SHA-256 idéntico en el árbol git del commit (7ae3fee9d320e8063f39aee5d15cdc4370b85f0c1ccba4633cf9eb2e187e52ce)
+PASS · 3a. ledger SIN fila de 20261216160000 (0 filas → 0)
+PASS · 3b. 0 triggers del validador en purchase_orders (sin aplicación silenciosa)
+PASS · 3c. cuerpo productivo == M1 byte-exacto (base de esta migración; md5 23602933b33a39ac71b623ac127cba47)
+   dependencias: tabla|estados_enum|triggers_ajenos = 1|5|4
+PASS · 4. purchase_orders presente · enum 5 estados · 4 triggers ajenos (block_truncate, po_updated, mark_items, updated_at)
+   invoker|triggers_vigentes|acl = false|9|2
+PASS · 5. SECURITY INVOKER (false) · 9 triggers vigentes · ACL 2 grants (authenticated, service_role)
+   ledger|rectificaciones|autorizaciones|fila115 = 110|2|3|1
+PASS · 6. ledger 110 · rect 2 (22/25) · auth 3 (104 sin usar) · fila 115 applied
+PASS · 7. respaldo fresco presente (dump 13148099 bytes + zip cifrado 10199962 bytes, restauración REAL verificada 18/18)
+PASS · 7b. SHA-256 del dump == verificado en la restauración
+PASS · 8. salud productiva HTTP 200 (costpro4.vercel.app) → 200
+   sesiones activas tocando purchase_orders (excluyendo esta): 0
+PASS · 9. 0 escrituras/consumidores activos sobre purchase_orders
+PASS · 10a. batería PO 49/49 sobre este archivo (BD aislada, evidencia)
+PASS · 10b. batería M1 32/32 sin regresión (BD aislada)
+PASS · 11. DOWN drill verificado en restauración: triggers=9 (sin PO), ledger=110 sin cambios
+
+═══ PRE: 15 PASS · 0 FAIL ═══
+TODAS LAS CONDICIONES SATISFECHAS — autorizado a proceder por §11g (misión del propietario).
