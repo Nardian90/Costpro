@@ -262,6 +262,47 @@ const probes = {
       ? `PROBLEMAS: ${problems.join("; ")} (además: residual purchase_orders sin trigger)`
       : `cobertura DOC-001: triggers en received_services/issue_slips/cash_flow_documents presentes; residual purchase_orders sin trigger (superficie PUR-001 certificada, §6 fila 3 — propuesta en el expediente)` };
   },
+  "R-17": () => {
+    // PRO-004/DOC-004 — baja lógica simétrica de terceros. CERRADO 2026-12-16
+    // (migración 20261216120000; batería aislada 27/27). Conservadora: un
+    // falso «resuelto» es peor que un «abierto» sin señal — enciende si el
+    // guard desaparece, si el reset vuelve a borrar terceros físicamente, si
+    // los guards fail-closed del reset se mutilan o si la maquinaria E2E
+    // (e2e_hard_delete_store) pierde su mecanismo de desactivar triggers.
+    const migFile = path.join(REPO, "supabase/migrations/20261216120000_cp_pro004_party_soft_delete_guard.sql");
+    const problems = [];
+    let mig = null;
+    try { mig = read(migFile); } catch { /* ignore */ }
+    if (!mig) problems.push("migración 20261216120000 ausente");
+    else {
+      if (!mig.includes("CREATE OR REPLACE FUNCTION public.prevent_hard_delete_party()")) problems.push("función guard ausente");
+      if (!mig.includes("ERR_PARTY_HARD_DELETE_BLOCKED")) problems.push("mensaje fail-closed ausente");
+      // exención E2E fail-closed: sin centinela ⇒ bloquear
+      if (!/EXCEPTION\s+WHEN\s+OTHERS\s+THEN[\s\S]{0,80}v_isolated\s*:=\s*false/.test(mig)) problems.push("exención E2E no fail-closed");
+      for (const [tbl, trg] of [["customers", "prevent_hard_delete_customer"], ["suppliers", "prevent_hard_delete_supplier"]]) {
+        const re = new RegExp(`CREATE\\s+TRIGGER\\s+${trg}\\s+BEFORE\\s+DELETE\\s+ON\\s+public\\.${tbl}\\s+FOR\\s+EACH\\s+ROW\\s+EXECUTE\\s+FUNCTION\\s+public\\.prevent_hard_delete_party\\(\\)`, "i");
+        if (!re.test(mig)) problems.push(`trigger de ${tbl} ausente o alterado`);
+      }
+      if (mig.includes("DELETE FROM customers WHERE store_id = target_store_id") ||
+          mig.includes("DELETE FROM suppliers WHERE store_id = target_store_id")) problems.push("reset re-emitido aún borra terceros físicamente");
+      if (!/UPDATE customers SET is_active = false[\s\S]*COALESCE\(is_active, true\)/.test(mig) ||
+          !/UPDATE suppliers SET is_active = false[\s\S]*COALESCE\(is_active, true\)/.test(mig)) problems.push("baja lógica del reset ausente");
+      for (const guard of ["ERR_UNAUTHORIZED", "ERR_MANAGEMENT_ACCESS_REQUIRED", "ERR_STORE_VALIDATION_UNAVAILABLE", "REVOKE ALL ON FUNCTION public.reset_store_data(uuid, boolean, uuid) FROM PUBLIC;"]) {
+        if (!mig.includes(guard)) problems.push(`guard/ACL del reset mutilado: ${guard}`);
+      }
+      // la migración debe ser la ÚLTIMA que re-emite reset_store_data (viva)
+      const dir = path.join(REPO, "supabase/migrations");
+      const latest = exists(dir) ? readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()
+        .filter((f) => (read(path.join(dir, f)) ?? "").includes("CREATE OR REPLACE FUNCTION public.reset_store_data(")).pop() : null;
+      if (latest !== "20261216120000_cp_pro004_party_soft_delete_guard.sql") problems.push(`la re-emisión viva de reset_store_data NO es la de R-17 (última: ${latest})`);
+    }
+    // maquinaria E2E intacta (regresión = pierde su mecanismo)
+    const e2eHd = read(path.join(REPO, "supabase/migrations/20261005120000_e2e_hard_delete_store.sql")) ?? "";
+    if (!e2eHd || !e2eHd.includes("DISABLE TRIGGER") || !e2eHd.includes("DELETE FROM public.customers")) problems.push("maquinaria E2E e2e_hard_delete_store alterada");
+    return { open: problems.length > 0, note: problems.length
+      ? `PROBLEMAS: ${problems.join("; ")}`
+      : `baja lógica simétrica OK: guard BEFORE DELETE en customers/suppliers (exención E2E por centinela, fail-closed en producción), reset con is_active=false y guards/ACL intactos, e2e_hard_delete_store intacto` };
+  },
   "R-10": () => {
     // VERIFIED 2026-12-08 (PR #1742 incluía FASE 2 backend, no solo UI).
     // Regresión = la puerta server-side desaparece de las migraciones o la
