@@ -85,8 +85,12 @@
 
 ## 11. FASE 10 — PR y merge
 
-- Rama `ops/r12-m1-production-20261216` desde main `da617074d`; PR documental (sin cambios de código de runtime: expediente/roadmap/register/metrics/worklog/evidencia). Declaración CP-BRA-001 incluida.
-- Gates exigidos en el PR: CI (TypeCheck+Lint+Unit+Build), Security Audit, Unit & Integration, E2E Aislado (manual si aplica), Vercel. Merge autorizado condicionado (merge commit + expected_head_sha; sin squash/rebase/force push). Resultado: ver §10 del informe final (se completa al cerrar el PR).
+- Rama `ops/r12-m1-production-20261216` desde main `da617074d`; PR documental **#1859** (40 archivos: expediente/roadmap/register/metrics/worklog/evidencia; 0 archivos de runtime). Declaración CP-BRA-001 incluida (DOC-001).
+- **Main avanzó DOS veces durante la ventana** (PRs ajenos de landing #1858 y #1857): integrado cada vez con **merge commit** (`a86e3a411`, `7682fcb56` — nunca rebase; sin solapamiento de archivos en ambos casos) y gates repetidos sobre cada head final.
+- **Incidencia de CI resuelta:** `Unit & Integration Tests` falló 1 test (`vales-salida-crear-flujo.test.tsx` §9 — «Unable to find… VS-000010-2026», 2.210 ms) sobre el head intermedio `a86e3a411`; verificado **FLAKY** (el mismo test pasa 10/10 localmente sobre ese head exacto en 545 ms, y main había pasado el mismo suite 40 min antes); re-run del job → SUCCESS sin cambios. Clasificación: FLAKY, no un fallo nuevo de esta misión.
+- **Gates sobre el head final `7682fcb56`: 5/5 SUCCESS** — TypeCheck+Lint+Unit+Build · Security Audit · Unit & Integration · E2E Aislado (project) ×2 · Vercel Preview (deployment success + API READY). El deployment «failure» del entorno Render (servicio externo ajeno) es preexistente en los PRs (mismo patrón en #1856) y no es un check requerido.
+- **Merge ejecutado con merge commit + `expected_head_sha`:** PR #1859 **MERGED** — `4e13f8ed9d8185019a6f9e36e70cd6e201c38a96` (2026-12-16 14:19:01 UTC). Sin squash, sin rebase, sin force push.
+- **Post-merge verificado:** main contiene el merge · CI sobre `4e13f8ed9` **3/3 SUCCESS** (Security Audit, TypeCheck+Lint+Unit+Build, Unit & Integration) · Vercel producción READY · salud productiva 200 · diff del merge `7e9a8e23c..4e13f8ed9` = exactamente los 40 archivos de la misión (0 cambios fuera de alcance) · estado productivo final confirmado READ-ONLY (fila 115 `applied`, 9 triggers del validador).
 
 ## 12. Seguridad
 
