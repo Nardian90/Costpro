@@ -1,0 +1,380 @@
+{
+ "320": {
+  "antes": {
+   "secciones_renderizadas": 0,
+   "columnas_encabezado": 0,
+   "filas": 0,
+   "overflow_pagina_px": 0,
+   "acciones_moviles_visibles": 0
+  },
+  "despues": {
+   "secciones_renderizadas": 3,
+   "columnas_encabezado": 18,
+   "filas": 3,
+   "overflow_pagina_px": 0,
+   "indicadores_scroll": {
+    "legend": true,
+    "left": false,
+    "right": true
+   },
+   "total_visible_tras_scroll": true,
+   "overflow_interno_contenedor_real_px": 377,
+   "menu_acciones": {
+    "presente": true,
+    "items": [
+     {
+      "etiqueta": "Mover GASTO MATERIAL hacia arriba",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Mover GASTO MATERIAL hacia abajo",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Aplicar fórmula sugerida a GASTO MATERIAL",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Añadir fila hija a GASTO MATERIAL",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Eliminar concepto GASTO MATERIAL",
+      "alto_px": 44
+     }
+    ]
+   },
+   "foco_teclado_opacidad_contenedor": "1",
+   "resumen_sticky_presente": true
+  }
+ },
+ "360": {
+  "antes": {
+   "secciones_renderizadas": 0,
+   "columnas_encabezado": 0,
+   "filas": 0,
+   "overflow_pagina_px": 0,
+   "acciones_moviles_visibles": 0
+  },
+  "despues": {
+   "secciones_renderizadas": 3,
+   "columnas_encabezado": 18,
+   "filas": 3,
+   "overflow_pagina_px": 0,
+   "indicadores_scroll": {
+    "legend": true,
+    "left": false,
+    "right": true
+   },
+   "total_visible_tras_scroll": true,
+   "overflow_interno_contenedor_real_px": 337,
+   "menu_acciones": {
+    "presente": true,
+    "items": [
+     {
+      "etiqueta": "Mover GASTO MATERIAL hacia arriba",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Mover GASTO MATERIAL hacia abajo",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Aplicar fórmula sugerida a GASTO MATERIAL",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Añadir fila hija a GASTO MATERIAL",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Eliminar concepto GASTO MATERIAL",
+      "alto_px": 44
+     }
+    ]
+   },
+   "foco_teclado_opacidad_contenedor": "1",
+   "resumen_sticky_presente": true
+  }
+ },
+ "390": {
+  "antes": {
+   "secciones_renderizadas": 0,
+   "columnas_encabezado": 0,
+   "filas": 0,
+   "overflow_pagina_px": 0,
+   "acciones_moviles_visibles": 0
+  },
+  "despues": {
+   "secciones_renderizadas": 2,
+   "columnas_encabezado": 12,
+   "filas": 3,
+   "overflow_pagina_px": 0,
+   "indicadores_scroll": {
+    "legend": true,
+    "left": false,
+    "right": true
+   },
+   "total_visible_tras_scroll": true,
+   "overflow_interno_contenedor_real_px": 299,
+   "menu_acciones": {
+    "presente": true,
+    "items": [
+     {
+      "etiqueta": "Mover GASTO MATERIAL hacia arriba",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Mover GASTO MATERIAL hacia abajo",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Aplicar fórmula sugerida a GASTO MATERIAL",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Añadir fila hija a GASTO MATERIAL",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Eliminar concepto GASTO MATERIAL",
+      "alto_px": 44
+     }
+    ]
+   },
+   "foco_teclado_opacidad_contenedor": "1",
+   "resumen_sticky_presente": true
+  }
+ },
+ "430": {
+  "antes": {
+   "secciones_renderizadas": 0,
+   "columnas_encabezado": 0,
+   "filas": 0,
+   "overflow_pagina_px": 0,
+   "acciones_moviles_visibles": 0
+  },
+  "despues": {
+   "secciones_renderizadas": 2,
+   "columnas_encabezado": 12,
+   "filas": 3,
+   "overflow_pagina_px": 0,
+   "indicadores_scroll": {
+    "legend": true,
+    "left": false,
+    "right": true
+   },
+   "total_visible_tras_scroll": true,
+   "overflow_interno_contenedor_real_px": 259,
+   "menu_acciones": {
+    "presente": true,
+    "items": [
+     {
+      "etiqueta": "Mover GASTO MATERIAL hacia arriba",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Mover GASTO MATERIAL hacia abajo",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Aplicar fórmula sugerida a GASTO MATERIAL",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Añadir fila hija a GASTO MATERIAL",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Eliminar concepto GASTO MATERIAL",
+      "alto_px": 44
+     }
+    ]
+   },
+   "foco_teclado_opacidad_contenedor": "1",
+   "resumen_sticky_presente": true
+  }
+ },
+ "768": {
+  "antes": {
+   "secciones_renderizadas": 0,
+   "columnas_encabezado": 0,
+   "filas": 0,
+   "overflow_pagina_px": 0,
+   "acciones_moviles_visibles": 0
+  },
+  "despues": {
+   "secciones_renderizadas": 3,
+   "columnas_encabezado": 18,
+   "filas": 3,
+   "overflow_pagina_px": 0,
+   "indicadores_scroll": {
+    "legend": true,
+    "left": false,
+    "right": true
+   },
+   "total_visible_tras_scroll": true,
+   "overflow_interno_contenedor_real_px": 597,
+   "menu_acciones": {
+    "presente": true,
+    "items": [
+     {
+      "etiqueta": "Mover GASTO MATERIAL hacia arriba",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Mover GASTO MATERIAL hacia abajo",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Aplicar fórmula sugerida a GASTO MATERIAL",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Añadir fila hija a GASTO MATERIAL",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Eliminar concepto GASTO MATERIAL",
+      "alto_px": 44
+     }
+    ]
+   },
+   "foco_teclado_opacidad_contenedor": "1",
+   "resumen_sticky_presente": true
+  }
+ },
+ "1024": {
+  "antes": {
+   "secciones_renderizadas": 0,
+   "columnas_encabezado": 0,
+   "filas": 0,
+   "overflow_pagina_px": 0,
+   "acciones_moviles_visibles": 0
+  },
+  "despues": {
+   "secciones_renderizadas": 3,
+   "columnas_encabezado": 18,
+   "filas": 3,
+   "overflow_pagina_px": 0,
+   "indicadores_scroll": {
+    "legend": true,
+    "left": false,
+    "right": true
+   },
+   "total_visible_tras_scroll": true,
+   "overflow_interno_contenedor_real_px": 523,
+   "menu_acciones": {
+    "presente": false,
+    "items": []
+   },
+   "foco_teclado_opacidad_contenedor": "1",
+   "resumen_sticky_presente": true
+  }
+ },
+ "1366": {
+  "antes": {
+   "secciones_renderizadas": 0,
+   "columnas_encabezado": 0,
+   "filas": 0,
+   "overflow_pagina_px": 0,
+   "acciones_moviles_visibles": 0
+  },
+  "despues": {
+   "secciones_renderizadas": 3,
+   "columnas_encabezado": 18,
+   "filas": 3,
+   "overflow_pagina_px": 0,
+   "indicadores_scroll": {
+    "legend": true,
+    "left": false,
+    "right": true
+   },
+   "total_visible_tras_scroll": true,
+   "overflow_interno_contenedor_real_px": 499,
+   "menu_acciones": {
+    "presente": false,
+    "items": []
+   },
+   "foco_teclado_opacidad_contenedor": "1",
+   "resumen_sticky_presente": true
+  }
+ },
+ "1920": {
+  "antes": {
+   "secciones_renderizadas": 0,
+   "columnas_encabezado": 0,
+   "filas": 0,
+   "overflow_pagina_px": 0,
+   "acciones_moviles_visibles": 0
+  },
+  "despues": {
+   "secciones_renderizadas": 1,
+   "columnas_encabezado": 6,
+   "filas": 3,
+   "overflow_pagina_px": 0,
+   "indicadores_scroll": {
+    "legend": true,
+    "left": false,
+    "right": true
+   },
+   "total_visible_tras_scroll": true,
+   "overflow_interno_contenedor_real_px": 499,
+   "menu_acciones": {
+    "presente": false,
+    "items": []
+   },
+   "foco_teclado_opacidad_contenedor": "1",
+   "resumen_sticky_presente": true
+  }
+ },
+ "740x360-land": {
+  "antes": {
+   "secciones_renderizadas": 0,
+   "columnas_encabezado": 0,
+   "filas": 0,
+   "overflow_pagina_px": 0,
+   "acciones_moviles_visibles": 0
+  },
+  "despues": {
+   "secciones_renderizadas": 2,
+   "columnas_encabezado": 12,
+   "filas": 3,
+   "overflow_pagina_px": 0,
+   "indicadores_scroll": {
+    "legend": true,
+    "left": false,
+    "right": true
+   },
+   "total_visible_tras_scroll": true,
+   "overflow_interno_contenedor_real_px": 314,
+   "menu_acciones": {
+    "presente": true,
+    "items": [
+     {
+      "etiqueta": "Mover SALARIO DIRECTO hacia arriba",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Mover SALARIO DIRECTO hacia abajo",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Aplicar fórmula sugerida a SALARIO DIRECTO",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Añadir fila hija a SALARIO DIRECTO",
+      "alto_px": 44
+     },
+     {
+      "etiqueta": "Eliminar concepto SALARIO DIRECTO",
+      "alto_px": 44
+     }
+    ]
+   },
+   "foco_teclado_opacidad_contenedor": "1",
+   "resumen_sticky_presente": true
+  }
+ }
+}

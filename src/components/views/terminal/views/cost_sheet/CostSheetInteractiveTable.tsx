@@ -5,12 +5,13 @@ import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 
 import React, { useState, memo } from 'react';
 import { useCostSheetStore } from '@/store/cost-sheet-store';
-import { ChevronRight, HelpCircle, CornerDownRight, AlertTriangle, ListFilter, LayoutGrid, Sparkles, Wand2, ArrowRight, FunctionSquare, Plus, Trash2, Edit2, ChevronUp, ChevronDown, Download, Upload, CheckCircle2, XCircle, MoreVertical, Settings2 } from 'lucide-react';
+import { ChevronRight, ChevronLeft, HelpCircle, CornerDownRight, AlertTriangle, ListFilter, LayoutGrid, Sparkles, Wand2, ArrowRight, FunctionSquare, Plus, Trash2, Edit2, ChevronUp, ChevronDown, Download, Upload, CheckCircle2, XCircle, MoreVertical, Settings2, MoveHorizontal } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { cn, formatAccounting } from '@/lib/utils';
 import { FormulaEditor } from './FormulaEditor';
 import { toast } from "sonner";
@@ -37,6 +38,122 @@ import type { CostSheetInteractiveTableProps, CostSheetRowTableProps } from './c
 import { handleImportSectionExcel } from './cost-sheet-view-shared';
 
 import { useTranslations } from 'next-intl';
+
+/**
+ * Resuelve las secciones objetivo para el filtro activo (ASISTIDA-PILOT-001).
+ *
+ * 1. `groupedSections` explícito → `sectionIds` del grupo (comportamiento
+ *    original, intacto para los llamadores que lo proveen).
+ * 2. Id de sección directo (`s3`) → esa sección (comportamiento original).
+ * 3. FALLBACK LOCAL: ids de rango `group-<a>-<b>` sin `groupedSections`
+ *    disponible se resuelven contra el número de sección. El panel
+ *    contextual del modo Asistido (`assisted/ContextualPanel.tsx`, fuera de
+ *    alcance) no pasa `groupedSections` y usa ids como `group-1-5` que no
+ *    existen en el esquema de bloques del hook — BEFORE medido: la tabla
+ *    renderizaba 0 secciones / 0 filas / 0 acciones en 9/9 viewports.
+ * 4. Última línea defensiva: un id no resoluble nunca debe dejar la tabla
+ *    vacía — se muestran todas las secciones conocidas.
+ */
+function resolveTargetSectionIds(
+  sections: CostSheetSection[],
+  groupedSections: { id: string; sectionIds: string[] }[] | undefined,
+  activeSubSectionId: string
+): string[] {
+  const allIds = sections.map(s => s.id);
+  if (activeSubSectionId === 'all') return allIds;
+  const group = groupedSections?.find(g => g.id === activeSubSectionId);
+  if (group) return group.sectionIds;
+  if (sections.some(s => s.id === activeSubSectionId)) return [activeSubSectionId];
+  const range = /^group-(\d+)-(\d+)$/.exec(activeSubSectionId);
+  if (range) {
+    const from = parseInt(range[1], 10);
+    const to = parseInt(range[2], 10);
+    const inRange = sections.filter(s => {
+      const n = parseInt(s.id.replace('s', ''), 10);
+      return !Number.isNaN(n) && n >= from && n <= to;
+    }).map(s => s.id);
+    if (inRange.length > 0) return inRange;
+  }
+  return allIds;
+}
+
+/**
+ * Indicadores de desplazamiento horizontal (ASISTIDA-PILOT-001).
+ * Solo se muestran con overflow REAL, medido sobre el contenedor de scroll
+ * efectivo `[data-slot="table-container"]` (el wrapper compartido del
+ * componente `Table` es el que scrollea; el wrapper declarativo no — hallazgo
+ * estructural ya documentado por el piloto de la tabla plana #1855).
+ * Decorativos: aria-hidden + pointer-events-none; la leyenda accesible
+ * informa el gesto únicamente mientras exista overflow.
+ */
+function TableScrollOverflowHint({ children }: { children: React.ReactNode }) {
+  const hostRef = React.useRef<HTMLDivElement>(null);
+  const [rails, setRails] = React.useState({ any: false, canLeft: false, canRight: false });
+
+  const update = React.useCallback(() => {
+    const el = hostRef.current?.querySelector('[data-slot="table-container"]') as HTMLElement | null;
+    if (!el) {
+      setRails({ any: false, canLeft: false, canRight: false });
+      return;
+    }
+    const max = el.scrollWidth - el.clientWidth;
+    setRails({
+      any: max > 2,
+      canLeft: el.scrollLeft > 2,
+      canRight: el.scrollLeft < max - 2,
+    });
+  }, []);
+
+  React.useEffect(() => {
+    update();
+    const el = hostRef.current?.querySelector('[data-slot="table-container"]') as HTMLElement | null;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    el.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      ro.disconnect();
+      el.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [update]);
+
+  return (
+    <div ref={hostRef} className="relative">
+      {rails.any && (
+        <p
+          className="px-2 pb-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70"
+          data-testid="fc-assist-scroll-legend"
+        >
+          <MoveHorizontal className="w-3 h-3" aria-hidden="true" />
+          Desliza para ver todas las columnas
+        </p>
+      )}
+      {children}
+      {rails.any && rails.canLeft && (
+        <div
+          data-testid="fc-assist-scroll-left"
+          aria-hidden="true"
+          className="pointer-events-none absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-background/95 to-transparent flex items-center justify-start"
+        >
+          <ChevronLeft className="w-3.5 h-3.5 text-primary/80 ml-0.5" />
+        </div>
+      )}
+      {rails.any && rails.canRight && (
+        <div
+          data-testid="fc-assist-scroll-right"
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-background/95 to-transparent flex items-center justify-end"
+        >
+          <ChevronRight className="w-3.5 h-3.5 text-primary/80 mr-0.5" />
+        </div>
+      )}
+    </div>
+  );
+}
+
 /**
  * Renders a single, potentially recursive, row in the cost sheet table.
  */
@@ -106,62 +223,53 @@ const CostSheetRow: React.FC<CostSheetRowTableProps> = memo(({ row, level, index
                 </span>
             )}
 
-            {/* Row Actions */}
-            <div className="flex sm:hidden group-hover/row:flex sm:opacity-0 sm:group-hover/row:opacity-100 transition-opacity items-center gap-0.5 ml-auto shrink-0">
+            {/* Row Actions — DOS superficies con EXACTAMENTE los mismos handlers
+                (ASISTIDA-PILOT-001): (1) Escritorio ≥sm CON hover: columna
+                Acciones revelada por hover y por foco (focus-within — antes el
+                foco de teclado era invisible con opacity-0 puro). (2) Táctil /
+                sin hover: disparador ⋮ SIEMPRE visible que abre un menú
+                compacto con los handlers originales (reorderMainRow /
+                applySuggested / addMainRow / setDeleteTarget) y objetivo
+                táctil ≥44×44 px (28px visual + hit-area ::before −inset-9px)
+                — patrón de paridad con CostSheetFlatTable (PR #1864).
+                BEFORE medido: botones inline h-8 = 32×32 px (<44×44). */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
                 <Button
-                    variant="ghost"
-                    size="icon"
-                    type="button"
-                    className="h-8 w-8 sm:h-6 sm:w-6 text-muted-foreground hover:bg-primary/10 hover:text-primary"
-                    onClick={() => reorderMainRow(path, 'up')}
-                    aria-label={`Mover ${row.label} hacia arriba`}
+                  variant="ghost"
+                  size="icon"
+                  type="button"
+                  className="ml-auto justify-center shrink-0 relative bg-card/95 border border-border/40 rounded-md shadow-sm z-10 text-muted-foreground hover:bg-primary/10 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/60 sm:[@media(hover:hover)]:hidden before:absolute before:-inset-[9px] before:content-['']"
+                  style={{ width: '28px', height: '28px' }}
+                  aria-label={`Acciones de fila: ${row.label}`}
+                  onClick={(e) => e.stopPropagation()}
                 >
-                    <ChevronUp className="h-4 w-4 sm:h-3 sm:w-3" aria-hidden="true" />
+                  <MoreVertical className="h-3.5 w-3.5" aria-hidden="true" />
                 </Button>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    type="button"
-                    className="h-8 w-8 sm:h-6 sm:w-6 text-muted-foreground hover:bg-primary/10 hover:text-primary"
-                    onClick={() => reorderMainRow(path, 'down')}
-                    aria-label={`Mover ${row.label} hacia abajo`}
-                >
-                    <ChevronDown className="h-4 w-4 sm:h-3 sm:w-3" aria-hidden="true" />
-                </Button>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    type="button"
-                    className="h-8 w-8 sm:h-6 sm:w-6 text-primary hover:bg-primary/10"
-                    onClick={() => applySuggested(row.id, path)}
-                    aria-label={`Aplicar fórmula sugerida a ${row.label}`}
-                >
-                    <Wand2 className="h-4 w-4 sm:h-3 sm:w-3" aria-hidden="true" />
-                </Button>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    type="button"
-                    className="h-8 w-8 sm:h-6 sm:w-6 text-primary hover:bg-primary/10"
-                    onClick={() => addMainRow([...path, 'children'])}
-                    aria-label={`Añadir fila hija a ${row.label}`}
-                >
-                    <Plus className="h-4 w-4 sm:h-3 sm:w-3" aria-hidden="true" />
-                </Button>
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    type="button"
-                    className="h-8 w-8 sm:h-6 sm:w-6 text-destructive hover:bg-destructive/10"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setDeleteTarget(path);
-                    }}
-                    aria-label={`Eliminar concepto ${row.label}`}
-                >
-                    <Trash2 className="h-4 w-4 sm:h-3 sm:w-3" aria-hidden="true" />
-                </Button>
-            </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52 text-xs">
+                <DropdownMenuItem className="min-h-[44px] gap-2.5 text-xs" onSelect={() => reorderMainRow(path, 'up')} aria-label={`Mover ${row.label} hacia arriba`}>
+                  <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                  <span>Mover arriba</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem className="min-h-[44px] gap-2.5 text-xs" onSelect={() => reorderMainRow(path, 'down')} aria-label={`Mover ${row.label} hacia abajo`}>
+                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
+                  <span>Mover abajo</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem className="min-h-[44px] gap-2.5 text-xs" onSelect={() => applySuggested(row.id, path)} aria-label={`Aplicar fórmula sugerida a ${row.label}`}>
+                  <Wand2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>Aplicar fórmula sugerida</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem className="min-h-[44px] gap-2.5 text-xs" onSelect={() => addMainRow([...path, 'children'])} aria-label={`Añadir fila hija a ${row.label}`}>
+                  <Plus className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                  <span>Añadir fila hija</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem className="min-h-[44px] gap-2.5 text-xs text-destructive focus:text-destructive" onSelect={() => setDeleteTarget(path)} aria-label={`Eliminar concepto ${row.label}`}>
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Eliminar</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </TableCell>
 
@@ -281,8 +389,8 @@ const CostSheetRow: React.FC<CostSheetRowTableProps> = memo(({ row, level, index
         </TableCell>
 
         {/* Desktop Actions */}
-        <TableCell className="px-2 py-0.5 text-center hidden sm:table-cell w-[100px]">
-           <div className="flex items-center justify-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+        <TableCell className="px-2 py-0.5 text-center hidden sm:[@media(hover:hover)]:table-cell w-[100px]">
+           <div className="flex items-center justify-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                 <Button
                     variant="ghost"
                     size="icon"
@@ -500,9 +608,7 @@ const CostSheetInteractiveTable: React.FC<CostSheetInteractiveTableProps> = memo
             }}
         />
         {(() => {
-            const currentGroup = groupedSections?.find(g => g.id === activeSubSectionId);
-            const isAll = activeSubSectionId === 'all';
-            const targetSectionIds = currentGroup ? currentGroup.sectionIds : (isAll ? sections.map(s => s.id) : [activeSubSectionId]);
+            const targetSectionIds = resolveTargetSectionIds(sections, groupedSections, activeSubSectionId);
 
             return sections.map((section, sectionIndex) => {
                 const isTarget = targetSectionIds.includes(section.id);
@@ -564,6 +670,7 @@ const CostSheetInteractiveTable: React.FC<CostSheetInteractiveTableProps> = memo
                                 className="overflow-hidden"
                             >
                                 <div className="w-full p-0 border-none shadow-none">
+                                    <TableScrollOverflowHint>
                                     <div className="table-scroll-wrapper overflow-x-auto border-border/50">
                                     <Table className="w-full border-collapse min-w-[800px]">
                             <TableHeader className={cn(
@@ -577,7 +684,7 @@ const CostSheetInteractiveTable: React.FC<CostSheetInteractiveTableProps> = memo
                                     <TableHead className="w-[80px] px-2 py-0.5 text-center font-black uppercase tracking-widest border-r border-border/10">UM</TableHead>
                                     <TableHead className="w-[140px] px-2 py-0.5 text-right font-medium uppercase tracking-widest text-muted-foreground/70 bg-muted/10 border-r border-border/10">Valor Histórico</TableHead>
                                     <TableHead className="w-[120px] px-2 py-0.5 text-right font-black uppercase tracking-widest text-primary bg-primary/10 border-r border-primary/30 shadow-sm">Total</TableHead>
-                                    <TableHead className="w-[100px] px-2 py-0.5 text-center font-black uppercase tracking-widest hidden sm:table-cell">Acciones</TableHead>
+                                    <TableHead className="w-[100px] px-2 py-0.5 text-center font-black uppercase tracking-widest hidden sm:[@media(hover:hover)]:table-cell">Acciones</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -598,6 +705,7 @@ const CostSheetInteractiveTable: React.FC<CostSheetInteractiveTableProps> = memo
                             </TableBody>
                         </Table>
                                     </div>
+                                    </TableScrollOverflowHint>
                                 </div>
                             </motion.div>
                         )}

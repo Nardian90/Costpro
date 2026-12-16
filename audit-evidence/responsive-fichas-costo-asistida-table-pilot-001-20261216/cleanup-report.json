@@ -1,0 +1,22 @@
+{
+ "mision": "ADNEGOCIO-RESPONSIVE-FICHAS-COSTO-ASISTIDA-TABLE-PILOT-001",
+ "run": "FCST-ASIST-20261216-A1",
+ "fecha": "2026-12-16",
+ "guardas": {
+  "aislamiento_fail_closed": "assertIsolatedDb antes de limpiar — OK",
+  "protegidos": "tiendas protegidas y usuarios reales nunca tocados (isProtectedStore/isProtectedUserEmail)",
+  "alcance": "solo entidades del propio run (por id exacto desde el context) — sin limpieza global"
+ },
+ "acciones": [
+  "teardownRunEnv: datos de negocio de pilotos del run, tiendas piloto (HARD delete vía API real), memberships, usuarios del run",
+  "hardDeleteRunTenantStores + deleteRunTenantIfEmpty sobre el tenant del run",
+  "countE2EResiduals tras la limpieza (guardrail FASE 16-17)"
+ ],
+ "resultado": {
+  "tiendas_residuales_e2e": 0,
+  "usuarios_residuales_e2e": 0,
+  "net_zero": "PASS",
+  "produccion_afectada": false,
+  "otros_runs": "no tocados (contextos por PID/ ruta propia; limpieza por id exacto)"
+ }
+}
