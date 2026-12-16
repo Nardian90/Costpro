@@ -80,6 +80,11 @@ import AdnHeroStage, { AdnHeroStageMobile } from '@/components/landing/AdnHeroSt
 // COIN-TRANSITION-001: el PUSH/PUFF del cruce (variante flujo — el overlay
 // del modo cine vive a nivel de LandingPage, alimentado por heroExitMv).
 import AdnPuff from '@/components/landing/AdnPuff';
+// ADNEGOCIO-LANDING-CINEMATIC-POLISH-003 (FASE 4): la cascada de entrada del
+// hero se alinea al barrido del splash («una sola película») y la energía del
+// barrido aterriza en el escenario (puente visual). Constantes compartidas
+// con AdnSplash — sin literales duplicados.
+import { ADN_SPLASH_DONE_EVENT, ADN_SPLASH_SESSION_KEY } from '@/components/landing/AdnSplash';
 
 /* ── La marca vive EN LA MONEDA (COIN-TRANSITION-001 §3) ──
    El wordmark gigante flotante se retira: competía con el logotipo grabado en
@@ -87,6 +92,57 @@ import AdnPuff from '@/components/landing/AdnPuff';
    efectos luminosos compitan con el logotipo»). La jerarquía de la primera
    pantalla queda: 1. moneda erguida · 2. identidad ADN en su cara · 3. kicker
    mono + CTAs equilibrados BAJO la moneda · 4. fondo oscuro con profundidad. */
+
+/* ── FASE 4 · HeroSplashHandoff — el barrido deposita su energía («UNA SOLA
+   PELÍCULA», ADNEGOCIO-LANDING-CINEMATIC-POLISH-003) ───────────────────
+   Escucha ÚNICA de 'adn-splash-done' (evento existente de AdnSplash, emitido
+   al abrirse el barrido de salida). En ese instante monta una capa dedicada
+   con tres keyframes CSS de una sola pasada:
+     · línea de horizonte que se enciende (+60 ms — la línea del splash pasa
+       por el suelo primero: la revelación es de abajo hacia arriba),
+     · bloom del suelo que crece y se calma (+60 ms → pico ~0.8 s),
+     · halo transitorio de la MONEDA (+160 ms — la pieza «recibe» la energía;
+       el halo se centra en la cara de AdnCoin, top 19%+23% ≈ 42%).
+   Todos terminan en opacity 0 (forwards) y la capa se desmonta a los 2.6 s:
+   coste residual cero y ningún estado permanente en la escena.
+
+   Por qué un puente y no el sweepline de ADN-006: `.cinema-sweepline` es
+   propiedad del timeline maestro de GSAP (contrato pager-contract) y solo
+   actúa en las transiciones mask/sweep/typo del corredor — acoplar el splash
+   a él rompería la exclusividad del motor y duplicaría un efecto existente.
+   Este puente es un nodo decorativo propio: no escribe transforms de
+   GSAP/framer, no añade motores, no duplica efectos, y SOLO existe si el
+   splash sonó de verdad (una vez por sesión). Reduced-motion: el splash no
+   se muestra → no hay evento → no hay puente (defensa CSS adicional). */
+function HeroSplashHandoff() {
+  const [active, setActive] = useState(false);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    let timer = 0;
+    const onSplashDone = () => {
+      setActive(true);
+      timer = window.setTimeout(() => setActive(false), 2600);
+    };
+    window.addEventListener(ADN_SPLASH_DONE_EVENT, onSplashDone, { once: true });
+    return () => {
+      window.removeEventListener(ADN_SPLASH_DONE_EVENT, onSplashDone);
+      window.clearTimeout(timer);
+    };
+  }, []);
+  if (!active) return null;
+  return (
+    <div
+      data-adn-handoff="1"
+      aria-hidden="true"
+      className="absolute inset-0 pointer-events-none overflow-hidden"
+    >
+      <span className="adn-cine-handoff-bloom" />
+      <span className="adn-cine-handoff-halo" />
+      <span className="adn-cine-handoff-line" />
+    </div>
+  );
+}
 
 export interface HeroSectionProps {
   heroInView: boolean;
@@ -121,6 +177,51 @@ export default function HeroSection({
   onConocer,
 }: HeroSectionProps) {
   const reduceMotion = useReducedMotion();
+
+  /* ── FASE 4 · UNA SOLA PELÍCULA — la cascada de entrada se alinea al barrido ──
+     Los beats originales (CTAs 1.32 s · scroll-cue 2.1 s) sucedían DETRÁS del
+     splash en la primera visita: cuando el barrido los revelaba ya estaban
+     asentados — dos películas montadas por corte, no una secuencia.
+
+     Alineación (solo cuando el splash va a sonar en esta sesión):
+     · CTAs entran a +0.55 s del evento 'adn-splash-done' (el evento abre el
+       barrido de 0.62 s: la línea revela los CTAs y crecen justo cuando la
+       energía aterriza en el suelo — puente visual de HeroSplashHandoff).
+     · Scroll-cue a +1.15 s (el gesto de invitación llega con la calma).
+     · Sin splash pendiente (recarga de sesión / skip completado / reduced-motion):
+       beats originales intactos — el landing ya no repite la apertura.
+     · Failsafe 8 s: si el evento nunca llega (p. ej. pestaña en segundo plano
+       durante la espera), la cascada arranca con los beats originales.
+     · La marca permanece EN LA CARA de la moneda y SIN animación propia
+       (COIN-TRANSITION-001 §3 — MOTION-REFINEMENT-003 §2.1 intacto). */
+  const [ctasBeat, setCtasBeat] = useState<{ hold: boolean; delay: number }>({ hold: false, delay: 1.32 });
+  const [cueBeat, setCueBeat] = useState<{ hold: boolean; delay: number }>({ hold: false, delay: 2.1 });
+  useEffect(() => {
+    if (reduceMotion) return;
+    let played = false;
+    try {
+      played = window.sessionStorage.getItem(ADN_SPLASH_SESSION_KEY) !== null;
+    } catch {
+      played = true; // modo privado: asumir sesión ya iniciada (beats originales)
+    }
+    if (played) return;
+    // Splash pendiente: retener la cascada y soltarla con el barrido.
+    setCtasBeat({ hold: true, delay: 1.32 });
+    setCueBeat({ hold: true, delay: 2.1 });
+    const onSplashDone = () => {
+      setCtasBeat({ hold: false, delay: 0.55 });
+      setCueBeat({ hold: false, delay: 1.15 });
+    };
+    const failsafe = window.setTimeout(() => {
+      setCtasBeat({ hold: false, delay: 1.32 });
+      setCueBeat({ hold: false, delay: 2.1 });
+    }, 8000);
+    window.addEventListener(ADN_SPLASH_DONE_EVENT, onSplashDone, { once: true });
+    return () => {
+      window.removeEventListener(ADN_SPLASH_DONE_EVENT, onSplashDone);
+      window.clearTimeout(failsafe);
+    };
+  }, [reduceMotion]);
 
   /* ── COIN-TRANSITION-001 — progreso real del scroll ──
      En cine lo aporta exitProgress (puente del corredor del Acto 1); en flujo
@@ -167,10 +268,12 @@ export default function HeroSection({
         {/* ── Layer 2.2: PROFUNDIDAD ATMOSFÉRICA (misión §3.1 — referencia de
              acabado): horizonte esmeralda en la base del escenario — el suelo
              del modelo se ancla a un resplandor lejano, no flota sobre un
-             fondo vacío. Estático, solo gradiente. ── */}
+             fondo vacío. 003 · FASE 5 (H4): el suelo RESPIRA con la escena
+             (misma vida que el móvil — keyframe contenido, reduced-motion
+             lo detiene). ── */}
         <div className="absolute inset-x-0 bottom-0 h-[38vh] pointer-events-none overflow-hidden" aria-hidden="true">
           <div
-            className="absolute bottom-[-30%] left-1/2 -translate-x-1/2 w-[110vw] h-[46vh] rounded-full"
+            className="adn-cine-glow-soft absolute bottom-[-30%] left-1/2 -translate-x-1/2 w-[110vw] h-[46vh] rounded-full"
             style={{
               background: 'radial-gradient(ellipse at center, rgba(34,197,94,0.10) 0%, rgba(34,197,94,0.035) 42%, transparent 70%)',
               filter: 'blur(80px)',
@@ -221,6 +324,17 @@ export default function HeroSection({
           <BrandWordmark className="inline-block font-[family-name:var(--font-space-grotesk)] font-bold tracking-[-0.035em] leading-[1.02] text-[clamp(2rem,6.2svh,4.2rem)] select-none" />
         </AdnHeroScene>
 
+        {/* ── Layer 2.55: PUENTE DE ENERGÍA SPLASH → ESCENA (003 · FASE 4).
+             Depósito visual de la energía del barrido: la línea de horizonte
+             se enciende, el suelo recibe un bloom y la MONEDA un halo — tres
+             keyframes CSS de UNA pasada que terminan en opacity 0. Capa propia
+             (no escribe transforms de GSAP/framer), montada SOLO durante la
+             salida del splash (evento 'adn-splash-done', una vez por sesión).
+             Se renderiza tras la moneda para leer por encima de la escena
+             completa, y bajo el contenido (z-10). Reduced-motion: sin splash
+             → sin evento → sin puente (defensa CSS adicional). ── */}
+        <HeroSplashHandoff />
+
         {/* ── Layer 2.6: viñeta cinematográfica — AHORA sobre la moneda: el
              foco cierra sobre la pieza y los bordes respiran hacia el negro
              (túnel de la aproximación, misión §2.B). ── */}
@@ -261,8 +375,8 @@ export default function HeroSection({
                   el único micro-movimiento (hover). */}
             <motion.div
               initial={reduceMotion ? false : { opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1.32, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+              animate={reduceMotion ? { opacity: 1, y: 0 } : ctasBeat.hold ? { opacity: 0, y: 14 } : { opacity: 1, y: 0 }}
+              transition={{ delay: ctasBeat.delay, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
               className="mt-[clamp(26px,4.5svh,44px)] flex flex-col sm:flex-row sm:items-center gap-3.5"
             >
               <LandingCta
@@ -291,7 +405,10 @@ export default function HeroSection({
                 onClick={onConocer}
               >
                 Conocer
-                <ArrowDown className="w-4 h-4 text-[#22c55e] transition-colors duration-200 group-hover:text-[#4ade80]" aria-hidden="true" />
+                {/* 003 · FASE 6: eco del primario — la flecha desciende 2 px en
+                    hover (el primario desplaza la suya a la derecha). Mismo
+                    lenguaje, dirección propia; motion-reduce lo detiene. */}
+                <ArrowDown className="w-4 h-4 text-[#22c55e] transition-all duration-200 group-hover:text-[#4ade80] group-hover:translate-y-0.5 motion-reduce:transform-none" aria-hidden="true" />
               </LandingCta>
               </motion.div>
             </motion.div>{/* cierre del fade de contenido (contentStyle) */}
@@ -311,9 +428,9 @@ export default function HeroSection({
               type="button"
               onClick={onConocer}
               initial={reduceMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 2.1, duration: 0.9 }}
-              className="group flex flex-col items-center gap-1.5 rounded-md px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              animate={reduceMotion ? { opacity: 1 } : cueBeat.hold ? { opacity: 0 } : { opacity: 1 }}
+              transition={{ delay: cueBeat.delay, duration: 0.9 }}
+              className="group flex flex-col items-center gap-1.5 rounded-md px-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
               aria-label="Bajar a la segunda presentación"
               data-testid="hero-scroll-cue"
             >

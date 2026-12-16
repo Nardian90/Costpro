@@ -93,3 +93,27 @@ La implementación visual de la misión 001 (AdnSplash, AdnHeroStage, 6 capas We
 - PR #1848 **abierto**, con la implementación visual aprobada íntegra + el fix de 1 línea + tooling de verificación.
 - Sin merge, sin despliegue productivo, sin cambios en auth/permisos/BD/contratos/reglas de negocio (CP-BRA-001: sin reglas afectadas).
 - Bloqueos externos pendientes de decisión del propietario: warnings de `stripe` (§2.1), SSO del preview (§3.1).
+
+---
+
+## 9. CIERRE POST-MERGE (ADNEGOCIO-LANDING-CINEMATIC-POLISH-003 · 2026-12-16)
+
+El PR #1848 fue **fusionado** (merge commit `9831b53`, 2026-12-15). Tras el merge, la misión
+ADNEGOCIO-LANDING-CINEMATIC-POLISH-003 ha **retirado del repositorio** las dos herramientas
+auxiliares temporales que esta misión había incorporado (tabla §4):
+
+- `e2e/scripts/cleanup-cinematic-preexisting-residues.ts`
+- `e2e/scripts/list-cinematic-residues.ts`
+
+**Motivo del retiro:** eran utilidades de un solo uso para la higiene de la BD aislada durante
+la reparación. El script de limpieza ejecuta eliminaciones físicas con `SUPABASE_SERVICE_ROLE_KEY`
+y **no verifica por sí mismo** que el proyecto configurado sea el entorno E2E aislado (la salvaguarda
+quedaba en manos del operador). Con la limpieza completada y verificada (§3.3, net zero), no deben
+permanecer en el repositorio: el riesgo de ejecución contra producción pesa más que su valor residual.
+La vía canónica para futuras limpiezas sigue siendo `e2e/fixtures/hard-cleanup.ts` (con guardas de
+protegidos) invocada bajo la receta documentada de BD aislada.
+
+**Registros conservados intactos:** la tabla §4 y este documento se mantienen como evidencia
+histórica de lo que se hizo en su momento (incluidas las referencias a ambos scripts); únicamente
+se añade esta sección de cierre. No se ejecutó ningún script durante el retiro y no se tocó
+`hard-cleanup.ts` ni `protected-resources.ts`.
