@@ -108,3 +108,65 @@ núcleo, barrido, partículas y líneas de velocidad.
    demostrado) en una misión de mantenimiento propia.
 4. Sonda de fps no invasiva (PerformanceObserver) para medir el gesto sin
    bloquear rAF.
+
+---
+
+## 10. Cierre post-merge — ADNEGOCIO-THE-PORTAL-003-MERGE-RECOVERY-001 (2026-12-16)
+
+El propietario autorizó la recuperación e integración del PR #1860 tras los
+merges recientes en main (misión `ADNEGOCIO-THE-PORTAL-003-MERGE-RECOVERY-001`,
+con autorización expresa de diagnóstico, actualización de rama, resolución
+semántica y merge).
+
+### 10.1 Estado inicial detectado
+
+- PR #1860 abierto, head `87d7f9f97f` (el HEAD histórico seguía vigente),
+  base `7e9a8e23`; `mergeable_state: behind` — la rama estaba desactualizada
+  respecto a main tras incorporarse el ciclo 2026-12-16: #1859 (R-12 M1
+  producción), #1861 (cierre worklog R-12), #1862 (R-17 baja lógica de
+  terceros) y #1863 (registro de riesgos v2.23).
+- Los 8 checks del HEAD original estaban verdes (CI con attempt=2 por flake
+  previo).
+
+### 10.2 Diagnóstico de integración (matriz)
+
+- Merge de prueba local main→rama: **automático limpio, 0 conflictos
+  textuales**.
+- Solapamiento de archivos: NULO (main tocó docs/audit-evidence/migración
+  R-17/risk-scan/writers.manifest/ci-gate-allowlist; el PR solo landing +
+  evidencias + scripts de captura + contrato de portal).
+- Interferencia semántica: NULA — la sonda R-17 del risk-scan y la entrada
+  `reset_store_data/3` de la allowlist pertenecen al dominio SQL/migraciones,
+  ajeno a los componentes del landing; ni contratos ni arquitectura ADN-006
+  afectados.
+
+### 10.3 Integración y validación
+
+- Merge normal (sin rebase/squash/force-push): `144c62cbb` — conserva el
+  historial de los 2 commits originales de THE PORTAL.
+- Local: contrato del portal 15/15; batería landing+R-17 10 archivos,
+  119/119; ESLint 0 errores; escaneo de secretos en el diff: 0 coincidencias.
+  tsc/build completos no ejecutables en sandbox (heap ~2 GB, OOM —
+  limitación de infraestructura, no de código).
+- CI sobre el HEAD integrado `144c62cbbd`: **8/8 checks verdes** en
+  attempt=1, sin reruns — CI 49845225594 (TypeCheck+Lint+Unit+Build),
+  Test Coverage 49845225548, E2E Aislado 49845225576, Security CI Gate
+  49845225538; checks: Vercel Preview, Security Audit, UI Supabase Direct
+  Access Gate, Allowlist Review, TypeScript Security. La evidencia CI cierra
+  la limitación local de tsc/build.
+- CP-BRA-001: **NINGUNA** regla de negocio afectada (landing, sin dominios
+  críticos).
+
+### 10.4 Merge y verificación
+
+- Merge ejecutado con método merge commit y protección
+  `expected_head_sha=144c62cbbd403bfc303d046d550f1dda0dc0e7b1`:
+  HTTP 200, **merge commit `5c9e32176c8b9ff329111a7fad810e813a8ea4dc`**.
+- Verificación post-merge: PR marcado `merged: True`; `main` en
+  `5c9e32176`; árbol de main idéntico al árbol validado (diff vacío contra
+  `144c62cbb`); `AdnCoin.tsx`, `AdnPuff.tsx`, `HeroSection.tsx` y las 56
+  evidencias de `docs/audits/adnegocio-landing-portal-experience-003/`
+  presentes en main; CI post-merge (push) en curso al cierre de este §10.
+- THE PORTAL queda en main con su experiencia íntegra: medallón erguido
+  negro-cromo, iris, inmersión con blur direccional, travesía PUFF, scroll
+  reversible y reduced-motion.
