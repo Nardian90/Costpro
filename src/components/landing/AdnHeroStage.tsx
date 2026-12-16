@@ -51,10 +51,12 @@ interface AdnHeroStageProps {
   exitProgress?: MotionValue<number> | null;
 }
 
-/** Profundidades del parallax de cursor (px máx. por unidad normalizada). */
+/** Profundidades del parallax de cursor (px máx. por unidad normalizada).
+ *  003 · FASE 5: primer plano más separado del profundo (arcos −8 fijos;
+ *  rocas +16/+21) — sandwich más legible sin desplazamientos excesivos. */
 const DEPTH_ARC = -8;
-const DEPTH_ROCK_L = 14;
-const DEPTH_ROCK_R = 18;
+const DEPTH_ROCK_L = 16;
+const DEPTH_ROCK_R = 21;
 
 export default function AdnHeroStage({ exitProgress }: AdnHeroStageProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -110,25 +112,29 @@ export default function AdnHeroStage({ exitProgress }: AdnHeroStageProps) {
   const dustOpacity = useTransform(progress, cine ? [0.12, 0.32] : [0.45, 0.7], [1, 0]);
   const dustY = useTransform(progress, cine ? [0, 0.38] : [0, 0.7], ['0%', '-30%']);
 
-  /* ── Parallax de cursor: rAF + lerp por capa (data-depth) ── */
+  /* ── Parallax de cursor: rAF + lerp POR CAPA (data-depth) ──
+     003 · FASE 5: inercia diferenciada — los planos profundos responden
+     perezosos (lerp 0.04), el primer plano responde vivo (0.07). La
+     diferencia de CARÁCTER (no solo de magnitud) hace la profundidad
+     orgánica, y convive con el paralaje diferencial de scroll de
+     COIN-TRANSITION-001 (nodos separados: rAF en el nodo interior,
+     MotionValues en el exterior — nunca el mismo style). */
   useEffect(() => {
     if (reduceMotion || !finePointer) return;
-    const candidates: Array<{ el: HTMLElement | null; depth: number }> = [
-      { el: arcRef.current, depth: DEPTH_ARC },
-      { el: rockLRef.current, depth: DEPTH_ROCK_L },
-      { el: rockRRef.current, depth: DEPTH_ROCK_R },
+    const candidates: Array<{ el: HTMLElement | null; depth: number; lerp: number }> = [
+      { el: arcRef.current, depth: DEPTH_ARC, lerp: 0.04 },
+      { el: rockLRef.current, depth: DEPTH_ROCK_L, lerp: 0.07 },
+      { el: rockRRef.current, depth: DEPTH_ROCK_R, lerp: 0.07 },
     ];
-    const layers = candidates.filter(
-      (l): l is { el: HTMLElement; depth: number } => !!l.el,
-    );
+    const layers = candidates
+      .filter((l): l is { el: HTMLElement; depth: number; lerp: number } => !!l.el)
+      .map((l) => ({ ...l, cur: { x: 0, y: 0 } }));
     if (layers.length === 0) return;
 
     let raf = 0;
     let running = true;
     let tx = 0; // objetivo normalizado -0.5..0.5
     let ty = 0;
-    let cx = 0; // valor actual (lerp)
-    let cy = 0;
 
     const onMove = (e: PointerEvent) => {
       tx = e.clientX / window.innerWidth - 0.5;
@@ -136,12 +142,12 @@ export default function AdnHeroStage({ exitProgress }: AdnHeroStageProps) {
     };
     const tick = () => {
       if (!running) return;
-      cx += (tx - cx) * 0.055;
-      cy += (ty - cy) * 0.055;
       for (const l of layers) {
+        l.cur.x += (tx - l.cur.x) * l.lerp;
+        l.cur.y += (ty - l.cur.y) * l.lerp;
         // los planos cercanos se desplazan CON el cursor y en sentido opuesto
         // los profundos (profundidad negativa) — sandwich de profundidad
-        l.el.style.transform = `translate3d(${(cx * l.depth * 2).toFixed(2)}px, ${(cy * l.depth).toFixed(2)}px, 0)`;
+        l.el.style.transform = `translate3d(${(l.cur.x * l.depth * 2).toFixed(2)}px, ${(l.cur.y * l.depth).toFixed(2)}px, 0)`;
       }
       raf = requestAnimationFrame(tick);
     };
@@ -329,6 +335,19 @@ export default function AdnHeroStage({ exitProgress }: AdnHeroStageProps) {
         className="absolute inset-0"
         style={reduceMotion ? undefined : { scale: arcScale, y: arcY, opacity: arcOpacity }}
       >
+        {/* 003 · FASE 5 (H3) — contraluz del núcleo: resplandor propio del
+            escenario DETRÁS de la moneda (AdnCoin, z-0 en AdnHeroScene). La
+            silueta de la pieza gana un borde luminoso que la separa del negro
+            sin tocar AdnCoreIdentity (compartido con dashboard/screensaver).
+            Luz ambiental lejana: estática, sin parallax propio. */}
+        <div
+          className="absolute left-1/2 top-[20%] h-[52%] w-[58%] -translate-x-1/2"
+          style={{
+            background:
+              'radial-gradient(ellipse at center, rgba(0,255,102,0.11) 0%, rgba(34,197,94,0.045) 46%, transparent 72%)',
+            filter: 'blur(44px)',
+          }}
+        />
         <div ref={arcRef} data-depth={DEPTH_ARC} className="absolute inset-0 will-change-transform">
           <div className="absolute left-1/2 top-[16%] w-[142%] max-w-none -translate-x-1/2 opacity-[0.45] [@media(max-width:767px)]:top-[18%] [@media(max-width:767px)]:w-[170%] [@media(max-width:767px)]:opacity-[0.5]">
             <div className="adn-cine-float-soft">
@@ -419,12 +438,13 @@ export function AdnHeroStageMobile() {
           filter: 'blur(46px)',
         }}
       />
-      {/* Halo propio de la moneda — la ancla al escenario y separa su cara del fondo */}
+      {/* Halo propio de la moneda — la ancla al escenario y separa su cara del fondo.
+          003 · FASE 7: presencia reforzada (la pieza debe dominar su tercio). */}
       <div
-        className="absolute left-1/2 top-[20%] h-[42%] w-[88%] -translate-x-1/2"
+        className="absolute left-1/2 top-[20%] h-[40%] w-[90%] -translate-x-1/2"
         style={{
-          background: 'radial-gradient(ellipse at center, rgba(0,255,102,0.14) 0%, rgba(34,197,94,0.06) 48%, transparent 72%)',
-          filter: 'blur(34px)',
+          background: 'radial-gradient(ellipse at center, rgba(0,255,102,0.18) 0%, rgba(34,197,94,0.08) 48%, transparent 72%)',
+          filter: 'blur(36px)',
         }}
       />
     </div>

@@ -30,6 +30,13 @@ import { useEffect, useRef, useState } from 'react';
 
 const SESSION_KEY = 'adn-cine-splash-1';
 const DONE_EVENT = 'adn-splash-done';
+
+/* Constantes compartidas (ADNEGOCIO-LANDING-CINEMATIC-POLISH-003 · FASE 4):
+   el puente visual de AdnHeroStage y la cascada de HeroSection escuchan el
+   mismo evento y consultan la misma marca de sesión — importan estas
+   constantes en lugar de duplicar literales. */
+export const ADN_SPLASH_SESSION_KEY = SESSION_KEY;
+export const ADN_SPLASH_DONE_EVENT = DONE_EVENT;
 /** Duración del conteo (power2.inOut, como el preloader de referencia). */
 const COUNT_MS = 1350;
 /** Pausa con el 100 en pantalla antes del barrido. */
