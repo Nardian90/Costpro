@@ -1,5 +1,5 @@
 {
-  "version": 2.24,
+  "version": 2.25,
   "updated": "2026-12-16",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
@@ -355,16 +355,17 @@
       "rule": "PRO-004/DOC-004",
       "severity": "ALTO",
       "klass": "AUTO",
-      "status": "SOLVED",
+      "status": "VERIFIED",
       "priority": "P3",
       "owner": "agente-diario",
       "last_action": "2026-12-16",
       "evidence": [
         "20260817000002:155",
         "migración 20261216120000_cp_pro004_party_soft_delete_guard.sql (guard prevent_hard_delete_party + triggers BEFORE DELETE en customers/suppliers con exención E2E por centinela; reset_store_data re-emitido byte-exacto salvo 2 sentencias a baja lógica; paridad por subcadena 10.485 chars)",
-        "test estático r17-party-soft-delete-guard.test.ts 14/14; batería aislada scripts/r17/e2e-validate-r17.mjs 27/27 en CostproE2E (fail-closed probado EN VIVO con DROP transaccional del centinela; reset REAL con baja lógica auditada; e2e_hard_delete_store íntegro; higiene 0 residuos)",
-        "expediente docs/audits/R-17-PRO004-PARTY-SOFT-DELETE-20261216/README.md",
-        "PR #1862 FUSIONADO a main por el agente según §6 fila 2 (merge a847d26f7, CI 10/10 SUCCESS en head 3c746af52 incl. E2E Aislado project y Security Audit); SOLVED NO VERIFIED — aplicación §11g en producción pendiente del canal gobernado (drift intencional documentado en ci-gate-allowlist.json, retiro + re-certificación del surface tras aplicar)"
+        "test estático r17-party-soft-delete-guard.test.ts 14/14; batería aislada scripts/r17/e2e-validate-r17.mjs 27/27 en CostproE2E re-ejecutada pre-aplicación (fail-closed probado EN VIVO con DROP transaccional del centinela; reset REAL con baja lógica auditada; e2e_hard_delete_store íntegro; higiene 0 residuos)",
+        "expediente docs/audits/R-17-PRO004-PARTY-SOFT-DELETE-20261216/README.md (§1-§5 fix + §6 aplicación productiva §11g)",
+        "PR #1862 FUSIONADO a main por el agente según §6 fila 2 (merge a847d26f7, CI 10/10 SUCCESS en head 3c746af52)",
+        "APLICACIÓN PRODUCTIVA §11g 2026-12-16 (misión ADNEGOCIO-R17-PRODUCTION-ROLLOUT-CLOSURE-001): aplicador versionado scripts/apply-migration.mjs --target prod --confirm-prod (HTTP 201, 19:17:55-19:17:59 UTC + reload pgrst 201), archivo COMPLETO en UNA llamada transaccional — ledger fila 117 (applied, sha256 d848e4be…, mecanismo owner_authorized_management_api §11g, applied_by owner_authorized:r17-rollout-20261216); respaldo 13.149.029 bytes (sha256 c324ab02…) con restauración REAL 18/18 + DOWN drill byte-exacto + probe de bloqueo EN VIVO; PRE fail-closed 17/17; POST 15/15: cuerpo guard y reset == migración byte-exacto, triggers canónicos, ACL certificada, RECHAZO EN VIVO ERR_PARTY_HARD_DELETE_BLOCKED (customers y suppliers, transaccional ROLLBACK), cero residuos (3/3 clientes · 11/11 proveedores · R-12 intacto 10 triggers); fidelidad FULL 7/7 RESTAURADA (688 idénticas + 5 declaradas; divergencias reset_store_data + prevent_hard_delete_party DESAPARECIDAS); ledger-sync-check MATCH 96→97 (SIN_APLICAR 55→54, 10 bloqueantes históricos SIN CAMBIO); surface re-certificado desde LIVE (238 funciones, sha256 b848e52a…; Capa C 0 divergencias) y excepción reset_store_data/3 RETIRADA de ci-gate-allowlist.json (patrón create_sale_v2/register_reception/void_transaction); check-writers OK (380); risk-scan sonda R-17 VERDE; gate SQL estático + en vivo TODO PASS; salud 200"
       ]
     },
     {
@@ -676,6 +677,12 @@
   ],
   "generated": "2026-12-16 (ADNEGOCIO-LEDGER-HASH-RECTIFICATION-PRODUCTION-ROADMAP-REBASELINE-001 — aplicación §11g del registro de rectificaciones del ledger; sin cambios de riesgos)",
   "movements": [
+    {
+      "fecha": "2026-12-16",
+      "version": "2.25",
+      "riesgo": "R-17 (PRO-004/DOC-004)",
+      "resumen": "R-17 → VERIFIED: aplicación productiva §11g de la migración 20261216120000_cp_pro004_party_soft_delete_guard.sql (guard prevent_hard_delete_party + triggers BEFORE DELETE en customers/suppliers con exención E2E por centinela + reset_store_data re-emitido con baja lógica) — ledger fila 117, sha256 d848e4be…. Misión ADNEGOCIO-R17-PRODUCTION-ROLLOUT-CLOSURE-001 (autorización del propietario por prompt de misión; canal gobernado: aplicador versionado, archivo COMPLETO en UNA llamada transaccional, HTTP 201 + reload pgrst). Respaldo con restauración REAL 18/18 + DOWN drill con retorno byte-exacto + probe de bloqueo en vivo en la restauración; PRE fail-closed 17/17; POST 15/15 con RECHAZO EN VIVO ERR_PARTY_HARD_DELETE_BLOCKED (customers y suppliers, probes transaccionales con ROLLBACK) y cero residuos (3/3 clientes · 11/11 proveedores · ledger 112 · R-12 intacto con 10 triggers). Reconciliación: fidelidad FULL 7/7 RESTAURADA (688 idénticas + 5 declaradas; las divergencias reset_store_data + prevent_hard_delete_party DESAPARECIERON — producción == stream); ledger-sync-check MATCH 96→97, SIN_APLICAR 55→54, 10 bloqueantes históricos SIN CAMBIO (filas 73/100/104 + 7 FICHERO_DESCONOCIDO); surface re-exportado desde LIVE (238 funciones, sha256 b848e52a…; Capa C 238/238, 0 divergencias) y excepción reset_store_data/3 BODY_DRIFT_FROM_MIGRATION RETIRADA de ci-gate-allowlist.json (patrón create_sale_v2/register_reception/void_transaction); check-writers OK (380); gate SQL estático + en vivo TODO PASS; salud 200. Última divergencia de fidelidad viva del roadmap ELIMINADA. Evidencia: audit-evidence/r17-rollout-20261216/. Detalle: worklog/16122026-r17-production-rollout.md."
+    },
     {
       "fecha": "2026-12-16",
       "version": "2.24",

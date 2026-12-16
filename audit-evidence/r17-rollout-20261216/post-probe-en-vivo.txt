@@ -1,0 +1,10 @@
+── probe customers (transaccional):
+BEGIN
+ERROR:  ERR_PARTY_HARD_DELETE_BLOCKED: el borrado físico de customers está prohibido (PRO-004/R-17, migración 20261216120000). Use baja lógica (UPDATE ... SET is_active = false); los resets ahora soft-deleten (reset_store_data). Las BD aisladas E2E mantienen la exención por el centinela e2e_is_isolated_db.
+CONTEXT:  PL/pgSQL function prevent_hard_delete_party() line 17 at RAISE
+ROLLBACK
+── probe suppliers (transaccional):
+BEGIN
+ERROR:  ERR_PARTY_HARD_DELETE_BLOCKED: el borrado físico de suppliers está prohibido (PRO-004/R-17, migración 20261216120000). Use baja lógica (UPDATE ... SET is_active = false); los resets ahora soft-deleten (reset_store_data). Las BD aisladas E2E mantienen la exención por el centinela e2e_is_isolated_db.
+CONTEXT:  PL/pgSQL function prevent_hard_delete_party() line 17 at RAISE
+ROLLBACK

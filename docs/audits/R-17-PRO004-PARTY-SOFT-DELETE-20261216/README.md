@@ -87,3 +87,65 @@ forma (borrado de tiendas es soft-delete según el encabezado del propio helper)
   antes de VERIFIED). La migración queda en el paquete SIN_APLICAR del ledger.
 - Sin decisiones HUMAN nuevas del día: R-12 (purchase_orders §6 fila 3), R-21 LOTE 2,
   R-33 opción A/B, R-13, R-28 y R-35 siguen a la espera del propietario.
+
+## 6. Aplicación productiva §11g — CIERRE (ADNEGOCIO-R17-PRODUCTION-ROLLOUT-CLOSURE-001, 2026-12-16)
+
+**Estado: `20261216120000` APLICADA Y VERIFICADA EN PRODUCCIÓN (ledger fila 117) — R-17 COMPLETAMENTE CERRADA: R-17 → VERIFIED; fidelidad FULL 7/7 con 0 divergencias.**
+
+- **Preflight real:** `origin/main` = `2d8eecd66` (merge R-12 PO, sin avance posterior); PR #1863
+  (registro v2.23, R-17→SOLVED) MERGED (`d8c8c02f6`, 2 archivos solo registro); PR #1862 (fix)
+  fusionado `a847d26f7`. Worktree propio `r17-main` desde main real; checkouts ajenos
+  (`fix/arch-r36-branch-protection`, `verify-main`) NO tocados.
+- **Estado pre-aplicación (MEDIDO, READ-ONLY):** ledger 111 filas y **0 de `20261216120000`**;
+  guard `prevent_hard_delete_party` AUSENTE (0 funciones / 0 triggers); `reset_store_data(3-arg)`
+  vivo con `DELETE FROM customers`/`DELETE FROM suppliers` (md5 `9265a899…`); centinela
+  `e2e_is_isolated_db` ausente (fail-closed); 3 clientes/11 proveedores activos, RLS en ambas
+  tablas; R-12 intacto (10 triggers del validador + fila 116).
+- **Aplicación §11g (canal gobernado, autorización del propietario por prompt de la misión):**
+  aplicador versionado `scripts/apply-migration.mjs --target prod --confirm-prod` con
+  `ALLOW_PROD=read-only ALLOW_PROD_WRITE=I_UNDERSTAND` (archivo COMPLETO en UNA llamada
+  transaccional): **HTTP 201, 2026-12-16 19:17:55-19:17:59 UTC** + reload pgrst 201.
+  Registro en el ledger: **fila 117** (`applied`, sha256 programático
+  `d848e4be22217d361574d55b5aab5f3e31bf6af18179da2dc3ab27c94367add7`, mecanismo
+  `owner_authorized_management_api (§11g)`, evidencia `audit-evidence/r17-rollout-20261216/`,
+  applied_by `owner_authorized:r17-rollout-20261216`).
+- **Respaldo y recuperación:** volcado lógico fresco 13.149.029 bytes (sha256 `c324ab02…`,
+  19:08:40-19:13:27 UTC) + TOC íntegro (3.940 entradas; 239 TABLE DATA; 7 tablas críticas
+  verificadas) + restauración REAL en PG 17.12 aislado: **18/18 conteos idénticos** + hash de
+  integridad del ledger idéntico + par FAC-0009 idéntico + rectificaciones 22/25 idénticas +
+  md5 del reset idéntico al productivo + **DOWN drill probado** (aplicar → probe de bloqueo
+  `ERR_PARTY_HARD_DELETE_BLOCKED` en la restauración → revertir → retorno byte-exacto al
+  estado base) + copia cifrada al propietario
+  (`download/costpro-prod-backup-20261216-pre-r17.zip`, sha256 `0c9bcdcf…`).
+- **PRE productivo fail-closed: 17/17 PASS** (identidad del destino; SHA-256 idéntico en
+  worktree == árbol de `origin/main`; ledger sin la versión; guard ausente; cuerpo productivo
+  == base pre-R-17; dependencias 1|1|0|2|0; firma/proacl certificada; ledger 111/2/3/116;
+  respaldo verificado; salud 200; 0 escrituras concurrentes; batería 27/27 sobre el MISMO
+  archivo; DOWN drill; fidelidad ANTES documentada).
+- **POST productivo (verificación independiente): 15/15 PASS** — fila 117 con SHA correcto ·
+  cuerpo del guard y del reset == migración **byte-exacto** · 2 triggers canónicos
+  (`prevent_hard_delete_customer@customers`, `prevent_hard_delete_supplier@suppliers`, BEFORE
+  DELETE FOR EACH ROW) · reset SIN hard delete de terceros (0|0) CON baja lógica ×2 · guards
+  fail-closed (ERR_UNAUTHORIZED/ERR_MANAGEMENT_ACCESS_REQUIRED/ERR_STORE_VALIDATION_UNAVAILABLE)
+  y ACL certificada intactas · centinela ausente · **RECHAZO EN VIVO** (probes transaccionales
+  con ROLLBACK: `ERR_PARTY_HARD_DELETE_BLOCKED` para DELETE de customers y suppliers) · cero
+  residuos (3/3 clientes · 11/11 proveedores · ledger 112 · R-12 intacto con 10 triggers) ·
+  salud 200.
+- **Reconciliación post-aplicación:** **fidelidad FULL 7/7 RESTAURADA** (688 idénticas + 5
+  declaradas `e2e_*`; las divergencias `reset_store_data` + `prevent_hard_delete_party`
+  DESAPARECIERON — producción == stream en todo el catálogo; última divergencia viva del
+  roadmap eliminada) · `ledger-sync-check` MATCH **96→97** (fila 117 hash correcto),
+  SIN_APLICAR 55→54, 10 bloqueantes SIN CAMBIO (filas 73/100/104 + 7 FICHERO_DESCONOCIDO,
+  deuda histórica preexistente) · `check-writers` OK (380) · `risk-scan --strict` sonda R-17
+  VERDE (VERIFIED) con las mismas 6 señales preexistentes de main
+  (R-23/R-30/R-32/R-34/R-35/R-36) · gate SQL estático + en vivo TODO PASS · **surface
+  re-exportado desde LIVE** (238 funciones, sha256 `b848e52a…`; Capa C 238/238 representadas,
+  0 divergencias) y **excepción `reset_store_data/3` BODY_DRIFT_FROM_MIGRATION RETIRADA** de
+  `ci-gate-allowlist.json` (patrón cierre create_sale_v2/register_reception/void_transaction).
+- **Estado del riesgo: R-17 → VERIFIED** (la sonda del escáner vigila la regresión del guard,
+  los triggers y el reset). Mantener separado de: R-21 LOTE 2, incidencia hash fila 104
+  (autorización RECTAUTH-20261215-104-1 sin usar), 7 FICHERO_DESCONOCIDO, decisiones HUMAN
+  (R-33 opción A/B, R-13, R-28, R-35), F6/F7/F8.
+- Evidencia completa: `audit-evidence/r17-rollout-20261216/` (preflight READ-ONLY, batería
+  27/27, fidelidad antes/después, backup/restore + DOWN drill + probe, PRE/POST, aplicación
+  §11g, ledger-sync antes/después, check-writers, risk-scan, gates SQL, drift report).

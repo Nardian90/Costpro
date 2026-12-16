@@ -1,0 +1,28 @@
+CREATE FUNCTION
+REVOKE
+psql:/home/z/my-project/r17-main/supabase/migrations/20261216120000_cp_pro004_party_soft_delete_guard.sql:75: NOTICE:  trigger "prevent_hard_delete_customer" for relation "public.customers" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+psql:/home/z/my-project/r17-main/supabase/migrations/20261216120000_cp_pro004_party_soft_delete_guard.sql:80: NOTICE:  trigger "prevent_hard_delete_supplier" for relation "public.suppliers" does not exist, skipping
+DROP TRIGGER
+CREATE TRIGGER
+CREATE FUNCTION
+REVOKE
+REVOKE
+REVOKE
+GRANT
+GRANT
+COMMENT
+BEGIN
+DELETE 0
+ROLLBACK
+DROP TRIGGER
+DROP TRIGGER
+DROP FUNCTION
+CREATE FUNCTION
+REVOKE
+REVOKE
+REVOKE
+GRANT
+GRANT
+COMMENT

@@ -1,7 +1,7 @@
 -- =====================================================================
 -- GENERATED FILE — DO NOT EDIT BY HAND
 -- Generator : scripts/export-contract-surface.cjs
--- Captured  : 2026-12-14T17:45:44.373Z
+-- Captured  : 2026-12-16T19:37:12.785Z
 -- Project   : wthkddeleylijmonclxg
 -- Functions : 238 (SECURITY DEFINER write functions, public schema)
 -- Source    : same census query as scripts/security-contract-test.cjs (LIVE)
@@ -18373,8 +18373,11 @@ BEGIN
   );
   DELETE FROM quotations WHERE store_id = target_store_id;
 
-  -- Clientes
-  DELETE FROM customers WHERE store_id = target_store_id;
+  -- Clientes (PRO-004/R-17 20261216: baja lógica — el hard delete queda
+  -- bloqueado por prevent_hard_delete_party; la trazabilidad de los
+  -- documentos que referencian al cliente se preserva con is_active=false)
+  UPDATE customers SET is_active = false
+    WHERE store_id = target_store_id AND COALESCE(is_active, true);
 
   -- Bancos
   DELETE FROM bank_statement_items WHERE bank_statement_id IN (
@@ -18441,7 +18444,11 @@ BEGIN
 
   -- V4-2 fix: NULLificar category_id antes de borrar categories
   UPDATE products SET category_id = NULL WHERE store_id = target_store_id;
-  DELETE FROM suppliers WHERE store_id = target_store_id;
+  -- Proveedores (PRO-004/R-17 20261216: baja lógica — igual que clientes;
+  -- los dedups R-15/R-16 solo consideran filas ACTIVAS, por lo que la
+  -- re-creación tras reset no queda bloqueada)
+  UPDATE suppliers SET is_active = false
+    WHERE store_id = target_store_id AND COALESCE(is_active, true);
   DELETE FROM categories WHERE store_id = target_store_id;
 
   -- Warehouse

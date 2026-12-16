@@ -1,0 +1,25 @@
+═══ POST PRODUCTIVO — R-17 20261216120000 ═══
+   fila 117: 117|20261216120000|applied|d848e4be22217d36|owner_authorized_management_api (§11g)
+PASS · 1. ledger fila 117: version+applied+SHA d848e4be…+mecanismo §11g
+PASS · 2. cuerpo guard VIVO == migración byte-exacto (fail-closed + mensaje ERR_PARTY_HARD_DELETE_BLOCKED)
+PASS · 2b. mensaje de error canónico presente en el cuerpo vivo
+   triggers: 2|prevent_hard_delete_customer@customers,prevent_hard_delete_supplier@suppliers
+PASS · 3. triggers canónicos: prevent_hard_delete_customer@customers + prevent_hard_delete_supplier@suppliers
+PASS · 3b. trigger customers: BEFORE DELETE FOR EACH ROW EXECUTE guard (pg_get_triggerdef sin prefijo public. en la función)
+PASS · 4. cuerpo reset_store_data(3-arg) VIVO == migración byte-exacto (baja lógica)
+   del_customers|del_suppliers|soft_delete_refs = 0|0|2 (esperado 0|0|2)
+PASS · 5. reset vivo SIN hard delete de terceros · CON baja lógica ×2
+PASS · 5b. guards fail-closed del reset intactos (ERR_UNAUTHORIZED · ERR_MANAGEMENT_ACCESS_REQUIRED · ERR_STORE_VALIDATION_UNAVAILABLE)
+   acl: guard_public_exec | proacl_reset | anon_auth_exec = 0|{postgres=X/postgres,service_role=X/postgres}|0
+PASS · 6. ACL: guard sin PUBLIC · reset proacl certificada {postgres,service_role} · anon/auth SIN EXECUTE
+PASS · 7. centinela e2e_is_isolated_db AUSENTE (fail-closed) · reset SECURITY DEFINER intacto
+   (detalle del probe en /tmp/post-probe.txt)
+PASS · 8a. RECHAZO EN VIVO verificado (DELETE customers → ERR_PARTY_HARD_DELETE_BLOCKED)
+PASS · 8b. RECHAZO EN VIVO verificado (DELETE suppliers → ERR_PARTY_HARD_DELETE_BLOCKED)
+PASS · 8c. probes transaccionales con ROLLBACK (cero residuo por construcción)
+   cust|cust_act|supp|supp_act|ledger|trg_validador = 3|3|11|11|112|10 (esperado 3|3|11|11|112|10)
+PASS · 9. cero residuos: terceros idénticos (3/3 · 11/11) · ledger 112 · R-12 intacto (10 triggers)
+PASS · 10. salud productiva HTTP 200 → 200
+
+═══ POST: 15 PASS · 0 FAIL ═══
+VERIFICACIÓN POST COMPLETA — efectos reales confirmados (no solo HTTP 201).

@@ -1,0 +1,33 @@
+=== 1) Dump lógico completo FRESCO de producción (pg_dump custom, vía pooler) ===
+inicio dump: 2026-12-16 19:08:40 UTC
+fin dump: 2026-12-16 19:13:27 UTC
+dump bytes: 13149029
+
+=== 2) SHA-256 del dump ===
+c324ab02924aeb7419efd91d552810b3a0d4282d6c0ead56412fd639733e5aa4  /home/z/my-project/backups/costpro-prod-full-20261216-pre-r17.dump
+
+=== 3) Verificación TOC del dump (pg_restore --list) ===
+entradas TOC: 3940
+objetos TABLE DATA: 239
+--- tablas críticas para R-17 (customers/suppliers/ledger) presentes en el TOC:
+FALLO: tablas críticas ausentes del TOC
+
+=== 4) Instancia aislada local PG 17.12 (initdb + arranque) ===
+
+server started
+127.0.0.1:55436 - accepting connections
+
+=== 5) Restauración del backup en la instancia aislada ===
+CREATE DATABASE
+-- total de líneas de advertencia de restauración: 2073 --
+-- clasificación rápida de avisos (roles exclusivos del entorno + supabase_vault esperados): --
+    357 role "authenticated" does not exist
+     15 role "service_role" does not exist
+      8 role "costpro_transaction_adjuster" does not exist
+      2 extension "supabase_vault"
+      1 role "costpro_snapshot_restorer" does not exist
+      1 relation "vault.secrets"
+
+=== 6) La restauración es utilizable (consulta de humo) ===
+ledger filas en restauración: 111
+OK-FASE-BACKUP-RESTORE

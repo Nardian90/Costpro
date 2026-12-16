@@ -1,0 +1,7 @@
+[scripts/apply-migration.mjs] AUTORIZADO (explícito): escritura contra producción https://wthkddeleylijmonclxg.supabase.co — ALLOW_PROD_WRITE=I_UNDERSTAND presente.
+Aplicando supabase/migrations/20261216120000_cp_pro004_party_soft_delete_guard.sql → prod (wthkddeleylijmonclxg) …
+HTTP 201
+resultado: []
+pgrst reload: HTTP 201
+HTTP 201
+[{"id":117,"version":"20261216120000","status":"applied","applied_at":"2026-12-16 19:18:01.804016+00"}]

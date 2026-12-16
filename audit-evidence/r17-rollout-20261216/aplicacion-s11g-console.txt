@@ -1,0 +1,15 @@
+=== 1) Aplicación por el canal gobernado §11g ===
+inicio: 2026-12-16 19:17:55 UTC
+[scripts/apply-migration.mjs] AUTORIZADO (explícito): escritura contra producción https://wthkddeleylijmonclxg.supabase.co — ALLOW_PROD_WRITE=I_UNDERSTAND presente.
+Aplicando supabase/migrations/20261216120000_cp_pro004_party_soft_delete_guard.sql → prod (wthkddeleylijmonclxg) …
+HTTP 201
+resultado: []
+pgrst reload: HTTP 201
+fin: 2026-12-16 19:17:59 UTC
+
+=== 2) Registro en el ledger (mecanismo oficial, solo-adición) ===
+sha256 computado: d848e4be22217d361574d55b5aab5f3e31bf6af18179da2dc3ab27c94367add7
+HTTP 201
+[{"id":117,"version":"20261216120000","status":"applied","applied_at":"2026-12-16 19:18:01.804016+00"}]
+
+OK-APLICACION-S11G

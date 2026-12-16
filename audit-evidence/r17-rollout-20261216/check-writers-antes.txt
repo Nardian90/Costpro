@@ -1,0 +1,6 @@
+Escritores Supabase en scripts/: 380 detectados de 608 archivos
+  · guard de producción (assert-not-production): 125
+  · guard de aislamiento E2E (assert-isolated-db): 87
+  · excepciones justificadas: 170
+
+CHECK-WRITERS OK: todos los escritores declarados y verificados.
