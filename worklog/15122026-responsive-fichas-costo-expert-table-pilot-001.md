@@ -137,3 +137,15 @@ Clasificación `.github/PULL_REQUEST_TEST_POLICY.md`: `src/components/**` + resp
 
 - Piloto POS: #1834 ✓ · Costeo Dinámico: #1841 ✓ · Estructura de Costo: #1846 ✓ · Fichas de Costo (nav principal): #1849 ✓ · Fichas de Costo (tabs internas): #1852 ✓ · **Fichas de Costo (tabla Experto): #1855 ✓**.
 - El módulo Fichas de Costo queda servido en navegación de primer y segundo nivel y en su herramienta principal de trabajo (tabla Experto). **Siguiente candidato recomendado: la tabla de la Vista Asistida** (`CostSheetInteractiveTable.tsx`, 679 líneas, patrón ya validado dos veces en este módulo), y después las pantallas pendientes del diagnóstico original.
+
+---
+
+## Addendum (2026-12-16) — Saneamiento de evidencias por PARITY-REMEDIATION-001
+
+`ADNEGOCIO-RESPONSIVE-FICHAS-COSTO-EXPERTO-TABLE-PARITY-REMEDIATION-001` audité y saneé este expediente (§3 de su misión):
+
+- **`state-file.json`**: eliminados UUID de admin/tenant/tienda y el correo sintético de la cuenta de prueba (la contraseña ya estaba redactada en el original). Conservada la trazabilidad técnica no personal: código de misión, `runId` (FCST-FCTAB-20261215-A1), `createdAt`, `projectRef` del entorno aislado, tipos de recurso provisionados, cantidades y estado del cleanup net-zero.
+- **`cleanup-report.json`**: eliminados los UUID de los tres pasos; conservados los nombres de paso (`hardDeleteTestStore`/`hardDeleteRunUser`/`deleteRunTenantIfEmpty`), su resultado `ok:true`, la fecha y el resultado net-zero verificado.
+- **Sin duplicados** en el resto del expediente (JSONL de barrido, capturas, indicadores): verificado por búsqueda de UUIDs, correos de prueba y patrones de secretos — cero coincidencias tras el saneamiento.
+- La afirmación de este worklog sobre el estado original («state-file.json commiteado con la contraseña redactada; IDs conservados para auditoría») queda así sustituida por el criterio posterior del propietario: los identificadores de recursos y cuentas NO se versionan.
+- Detalle completo y verificaciones: `worklog/16122026-responsive-fc-row-actions-parity-remediation-001.md` (§7).
