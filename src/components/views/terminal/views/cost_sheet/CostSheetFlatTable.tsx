@@ -26,6 +26,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -52,6 +58,7 @@ import {
   MousePointerClick,
   Keyboard,
   MoveHorizontal,
+  MoreVertical,
 } from 'lucide-react';
 import {
   AlertDialog,
@@ -145,6 +152,16 @@ type FlatItem = FlatRow | SectionDivider;
 interface CellSel { r: number; c: number }
 
 // ── Helpers ───────────────────────────────────────────────────────────
+
+// PARITY-REMEDIATION-001: al ejecutarse una acción del menú táctil, Radix
+// cierra el menú ANTES de que el navegador sintetice el click del tap; ese
+// click fantasma cae sobre la celda que quedó bajo el ítem y —si esa celda ya
+// estaba seleccionada— abre su edición (y si no, la selecciona), una celda
+// ajena a la acción elegida. Se suprime la selección por clic durante una
+// ventana corta tras cada acción del menú. No afecta teclado, doble clic ni
+// el overlay de escritorio (que no pasa por el menú).
+let suppressCellClickUntil = 0;
+const suppressGhostClickAfterMenuAction = () => { suppressCellClickUntil = Date.now() + 400; };
 
 /** Build flat list of rows with section dividers */
 function buildFlatList(sections: CostSheetSection[]): FlatItem[] {
@@ -497,6 +514,7 @@ const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes,
 
   // §3B: click = select; click on already-selected = edit; double-click = edit
   const clickCell = (colIdx: number, startEdit: () => void) => {
+    if (Date.now() < suppressCellClickUntil) return;
     if (activeCol === colIdx) { startEdit(); return; }
     onCellSelect?.(colIdx);
   };
@@ -588,11 +606,19 @@ const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes,
             {/* Row Health Indicator (ISA 540 §35) — inline with label */}
             <RowHealthIndicator health={mergedHealth} rowId={row.id} />
 
-            {/* Actions (hover reveal) — overlay flotante: no participan en el
-                ancho de la celda (antes ocupaban ~100px de flujo y elevaban el
-                piso de min-content de la columna). En táctil (<sm) no existen:
-                son hover-only y sin hover no eran alcanzables. */}
-            <div className="hidden sm:flex absolute right-0 top-1/2 -translate-y-1/2 items-center gap-0 opacity-0 group-hover:opacity-100 transition-opacity bg-card/95 border border-border/40 rounded-md px-0.5 shadow-sm z-10">
+            {/* Actions — DOS superficies con EXACTAMENTE los mismos handlers:
+                (1) Escritorio (hover disponible, ≥sm): overlay flotante por
+                hover — sin regresión respecto al piloto #1855. Se limita a
+                dispositivos CON hover para no solaparse con el menú táctil
+                (en táctil era invisible y swallowea taps: hazard preexistente).
+                (2) Táctil / sin hover / ventanas <sm: disparador ⋮ SIEMPRE
+                visible (sin dependencia de hover) que abre un menú compacto
+                accesible (Radix: teclado, foco, aria-haspopup/expanded) con
+                objetivo táctil ≥44×44 px (visual 28px + hit-area ::before).
+                PARITY-REMEDIATION-001: BEFORE medido — 0/5 acciones visibles
+                ni enfocables @360/390/430 (display:none <sm) y 0/5 visibles
+                con foco invisible @740×360 (hover-only); handlers intactos. */}
+            <div className="hidden sm:[@media(hover:hover)]:flex absolute right-0 top-1/2 -translate-y-1/2 items-center gap-0 opacity-0 group-hover:opacity-100 transition-opacity bg-card/95 border border-border/40 rounded-md px-0.5 shadow-sm z-10">
               <Button variant="ghost" size="icon" type="button" className="h-5 w-5 text-muted-foreground hover:bg-primary/10 hover:text-primary" onClick={() => reorderMainRow(path, 'up')} aria-label={`Subir ${row.label}`}>
                 <ChevronUp className="h-3 w-3" />
               </Button>
@@ -611,6 +637,48 @@ const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes,
                 <Trash2 className="h-3 w-3" />
               </Button>
             </div>
+
+            {/* Superficie táctil: menú de acciones de fila (PARITY-REMEDIATION-001).
+                Mismos handlers/operaciones que el overlay de escritorio — sin
+                duplicar lógica de negocio. Objetivo táctil: 28px visual +
+                hit-area ::before (−inset-[9px] sobre padding-box 26px) = 44×44 px. */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  type="button"
+                  className="absolute right-0 top-1/2 -translate-y-1/2 justify-center bg-card/95 border border-border/40 rounded-md shadow-sm z-10 text-muted-foreground hover:bg-primary/10 hover:text-primary focus-visible:ring-2 focus-visible:ring-primary/60 sm:[@media(hover:hover)]:hidden before:absolute before:-inset-[9px] before:content-['']"
+                  style={{ width: '28px', height: '28px' }}
+                  aria-label={`Acciones de fila: ${row.label}`}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <MoreVertical className="h-3.5 w-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52 text-xs">
+                <DropdownMenuItem className="min-h-[44px] gap-2.5 text-xs" onSelect={() => { suppressGhostClickAfterMenuAction(); reorderMainRow(path, 'up'); }} aria-label={`Subir ${row.label}`}>
+                  <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span>Subir</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem className="min-h-[44px] gap-2.5 text-xs" onSelect={() => { suppressGhostClickAfterMenuAction(); reorderMainRow(path, 'down'); }} aria-label={`Bajar ${row.label}`}>
+                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span>Bajar</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem className="min-h-[44px] gap-2.5 text-xs" onSelect={() => { suppressGhostClickAfterMenuAction(); applySuggested(row.id, path); }} aria-label={`Restablecer fórmula de ${row.label}`}>
+                  <Wand2 className="h-3.5 w-3.5 text-violet-500" />
+                  <span>Restablecer fórmula</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem className="min-h-[44px] gap-2.5 text-xs" onSelect={() => { suppressGhostClickAfterMenuAction(); addMainRow([...path, 'children']); }} aria-label={`Agregar fila a ${row.label}`}>
+                  <Plus className="h-3.5 w-3.5 text-primary" />
+                  <span>Agregar fila</span>
+                </DropdownMenuItem>
+                <DropdownMenuItem className="min-h-[44px] gap-2.5 text-xs text-destructive focus:text-destructive" onSelect={() => { suppressGhostClickAfterMenuAction(); setDeleteTarget(true); }} aria-label={`Eliminar ${row.label}`}>
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Eliminar</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </TableCell>
 

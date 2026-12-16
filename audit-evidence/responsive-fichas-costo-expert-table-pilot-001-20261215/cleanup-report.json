@@ -5,18 +5,19 @@
   "steps": [
     {
       "step": "hardDeleteTestStore",
-      "id": "92569a2b-9b52-446b-adf5-74caa50808f0",
       "ok": true
     },
     {
       "step": "hardDeleteRunUser",
-      "id": "f032c6d8-eb8f-4314-bb57-9e80cefd45a6",
       "ok": true
     },
     {
       "step": "deleteRunTenantIfEmpty",
-      "id": "17361634-ed2d-4702-b738-2f573e6c90d1",
       "ok": true
     }
-  ]
+  ],
+  "resultado": "net-zero verificado",
+  "verificacion": "data-hygiene-guard.cjs → PASS — net delta = 0 (stores=0, users=0) — registrado en el worklog del piloto #1855",
+  "produccion": "cero escrituras en producción — BD aislada CostproE2E únicamente",
+  "sanitizado": "2026-12-16 por ADNEGOCIO-RESPONSIVE-FICHAS-COSTO-EXPERTO-TABLE-PARITY-REMEDIATION-001 (§3): eliminados los UUID de tienda/usuario/tenant de los steps; se conservan paso, tipo implícito y resultado ok de cada paso."
 }

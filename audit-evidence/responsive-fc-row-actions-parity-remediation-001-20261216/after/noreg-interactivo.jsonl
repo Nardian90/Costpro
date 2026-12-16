@@ -1,0 +1,19 @@
+{"check":"360-tactil: clic selecciona CONCEPTO (ring)","ok":true,"active":"1:1"}
+{"check":"360-tactil: clic sobre seleccionada abre edición","ok":true}
+{"check":"360-tactil: edición de Concepto guarda (Enter)","ok":true}
+{"check":"360-tactil: ArrowRight mueve anillo a UM","ok":true,"active":"1:2"}
+{"check":"360-tactil: Ctrl+C copia (portapapeles con contenido)","ok":true,"clip":"=SUMA(hijos)"}
+{"check":"360-tactil: Ctrl+V pega valor en UM","ok":true,"um":"=SUMA(hijos)"}
+{"check":"360-tactil: tras usar menú, la selección por clic funciona","ok":true,"active":"1:2"}
+{"check":"360-tactil: anchos personalizados persisten tras reload (ratio VH 200/120)","ok":true,"before":120,"after":200,"ratio":1.667}
+{"check":"360-tactil: pageOverflowX=0","ok":true,"ovf":0}
+{"check":"360-tactil: sin errores de página","ok":true,"sample":[]}
+{"check":"1024-escritorio: clic selecciona CONCEPTO (ring)","ok":true,"active":"1:1"}
+{"check":"1024-escritorio: clic sobre seleccionada abre edición","ok":true}
+{"check":"1024-escritorio: edición de Concepto guarda (Enter)","ok":true}
+{"check":"1024-escritorio: ArrowRight mueve anillo a UM","ok":true,"active":"1:2"}
+{"check":"1024-escritorio: Ctrl+C copia (portapapeles con contenido)","ok":true,"clip":"=SUMA(hijos)"}
+{"check":"1024-escritorio: Ctrl+V pega valor en UM","ok":true,"um":"=SUMA(hijos)"}
+{"check":"1024-escritorio: anchos personalizados persisten tras reload (ratio VH 200/120)","ok":true,"before":120,"after":200,"ratio":1.667}
+{"check":"1024-escritorio: pageOverflowX=0","ok":true,"ovf":0}
+{"check":"1024-escritorio: sin errores de página","ok":true,"sample":[]}

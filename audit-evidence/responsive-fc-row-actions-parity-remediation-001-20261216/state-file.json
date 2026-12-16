@@ -1,0 +1,26 @@
+{
+  "mission": "ADNEGOCIO-RESPONSIVE-FICHAS-COSTO-EXPERTO-TABLE-PARITY-REMEDIATION-001",
+  "runId": "FCST-PARITY-20261216-A1",
+  "createdAt": "2026-12-16T15:30:46.658Z",
+  "projectRef": "lguovmvrozxgssupkwpf",
+  "entorno": "Proyecto Supabase aislado CostproE2E (guardas fail-closed; producción nunca conectada)",
+  "recursos_provisionados": {
+    "usuario_admin_de_run": {
+      "cantidad": 1,
+      "tipo": "admin efímero de pruebas (email sintético de dominio .test, credenciales solo en state-file LOCAL no versionado)",
+      "estado": "eliminado (hard delete) en cleanup net-zero"
+    },
+    "tenant_de_run": {
+      "cantidad": 1,
+      "tipo": "tenant efímero del run",
+      "estado": "eliminado si vacío en cleanup net-zero"
+    },
+    "tienda_de_run": {
+      "cantidad": 1,
+      "tipo": "tienda de prueba (patrón E2E80, creada vía API real)",
+      "estado": "hard delete en cleanup net-zero"
+    }
+  },
+  "datos_negocio": "sin fichas ni datos de negocio creados: la tabla Experto opera sobre reinicioTemplate LOCAL (Zustand) — cero escrituras en cost_sheets",
+  "nota_privacidad": "Saneado según §3 de la misión: sin UUID de usuarios/tenants/tiendas, sin correos de cuentas de prueba, sin contraseñas. La copia OPERATIVA con credenciales vive fuera del repositorio (/home/z/my-project/scripts/parity-state-20261216.json) y no se versiona."
+}

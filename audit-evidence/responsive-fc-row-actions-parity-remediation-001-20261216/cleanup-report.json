@@ -1,0 +1,27 @@
+{
+  "runId": "FCST-PARITY-20261216-A1",
+  "mission": "ADNEGOCIO-RESPONSIVE-FICHAS-COSTO-EXPERTO-TABLE-PARITY-REMEDIATION-001",
+  "cleanedAt": "2026-12-16T16:17:36.439Z",
+  "mecanismo": "e2e/fixtures/hard-cleanup.ts (hardDeleteTestStore + hardDeleteRunUser + deleteRunTenantIfEmpty) con guardas contra recursos protegidos",
+  "steps": [
+    {
+      "step": "hardDeleteTestStore",
+      "kind": "store",
+      "ok": true
+    },
+    {
+      "step": "hardDeleteRunUser",
+      "kind": "user",
+      "ok": true
+    },
+    {
+      "step": "deleteRunTenantIfEmpty",
+      "kind": "tenant",
+      "ok": true
+    }
+  ],
+  "resultado": "net-zero verificado",
+  "verificacion": "node e2e/scripts/data-hygiene-guard.cjs → PASS — net delta = 0 (stores=0, users=0; 5 tiendas protegidas intactas)",
+  "produccion": "cero escrituras en producción (wthkddeleylijmonclxg) — guardas fail-closed en provision, scripts de diagnóstico y cleanup",
+  "nota": "Sin UUIDs de recursos: la identificación exacta vive en el state-file LOCAL no versionado; aquí se conserva el tipo de recurso y el resultado."
+}
