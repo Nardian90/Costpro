@@ -1,0 +1,43 @@
+═══ R-17 PREFLIGHT PRODUCTIVO READ-ONLY (Management API) ═══
+── 1. identidad destino
+   {"db":"postgres","version":"17.6"}
+── 2a. ledger últimas filas (114-116)
+   {"id":114,"version":"20261215120000","status":"applied","sha12":"161cb0bd16cc","mechanism":"owner_authorized_management_api (§11g)"}
+   {"id":115,"version":"20261215150000","status":"applied","sha12":"6a50a90a8588","mechanism":"owner_authorized_management_api (§11g)"}
+   {"id":116,"version":"20261216160000","status":"applied","sha12":"7ae3fee9d320","mechanism":"owner_authorized_management_api (§11g)"}
+── 2b. ledger total y ausencia R-17
+   {"total":111,"filas_r17":0}
+── 3a. función guard prevent_hard_delete_party (esperado 0)
+   {"n":0}
+── 3b. triggers guard customers/suppliers (esperado 0)
+   {"n":0}
+── 4a. reset_store_data existe y firma
+   {"security_definer":true,"args":"p_store_id uuid, p_keep_catalog boolean DEFAULT false"}
+   {"security_definer":true,"args":"target_store_id uuid, p_keep_catalog boolean DEFAULT false, p_user_id uuid DEFAULT NULL::uuid"}
+── 4b. reset_store_data DELETEs de terceros (PRE: >0)
+   {"del_customers":0,"del_suppliers":0,"soft_delete_refs":0,"md5_body":"d44bd557c1786c60359bebfa36c3d338"}
+   {"del_customers":1,"del_suppliers":1,"soft_delete_refs":0,"md5_body":"9265a8997da17bc70c539559afcd2690"}
+── 4c. reset_store_data ACL
+   {"grantee":"postgres","privilege_type":"EXECUTE"}
+   {"grantee":"postgres","privilege_type":"EXECUTE"}
+   {"grantee":"service_role","privilege_type":"EXECUTE"}
+   {"grantee":"service_role","privilege_type":"EXECUTE"}
+── 5. centinela e2e_is_isolated_db en prod (esperado 0)
+   {"n":0}
+── 6a. is_active columnas
+   {"table_name":"customers","tiene_is_active":1}
+   {"table_name":"suppliers","tiene_is_active":1}
+── 6b. filas/activas terceros
+   {"customers_total":3,"customers_activos":3,"suppliers_total":11,"suppliers_activos":11}
+── 6c. RLS terceros
+   {"relname":"customers","relrowsecurity":true}
+   {"relname":"suppliers","relrowsecurity":true}
+── 6d. triggers actuales customers
+── 6e. triggers actuales suppliers
+   {"tgname":"trg_cp_infra_020_block_truncate"}
+   {"tgname":"trg_suppliers_updated_at"}
+── 6f. dependencias del reset
+   {"has_store_access_as":1,"has_management_access_as":1,"validate_store":1,"audit_logs":1}
+── 7. R-12 intacto (validador 10 triggers + fila 116)
+   {"triggers_validador":10,"fila116":1}
+═══ FIN PREFLIGHT ═══

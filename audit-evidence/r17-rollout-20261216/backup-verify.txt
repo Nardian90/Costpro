@@ -1,0 +1,81 @@
+=== 0) TOC crítico RE-verificado (formato sin punto) ===
+tablas críticas TABLE DATA presentes: 7 (esperado 7)
+
+=== 1) CONTEOS PRODUCCIÓN (READ-ONLY) ===
+customers|3
+customers_activos|3
+fin_entries|4606
+fin_movements|15457
+ledger_rect_auth|3
+ledger_rectifications|2
+payment_transactions|1264
+production_migration_ledger|111
+products|453
+purchase_orders|0
+r17_guard_fn|0
+r17_guard_triggers|0
+receipts|110
+received_services|85
+stores|15
+suppliers|11
+suppliers_activos|11
+transactions|1079
+
+=== 2) CONTEOS RESTAURACIÓN LOCAL ===
+customers|3
+customers_activos|3
+fin_entries|4606
+fin_movements|15457
+ledger_rect_auth|3
+ledger_rectifications|2
+payment_transactions|1264
+production_migration_ledger|111
+products|453
+purchase_orders|0
+r17_guard_fn|0
+r17_guard_triggers|0
+receipts|110
+received_services|85
+stores|15
+suppliers|11
+suppliers_activos|11
+transactions|1079
+
+=== 3) COMPARACIÓN ===
+PASS — conteos críticos IDÉNTICOS producción vs restauración (18 filas)
+
+=== 4) INTEGRIDAD COMPLETA DEL LEDGER (md5 de id:version:sha256:status) ===
+producción:   491553dd88bd6952f4fcbd83f03de947
+restauración: 491553dd88bd6952f4fcbd83f03de947
+PASS — hash de integridad del ledger IDÉNTICO
+
+=== 5) PAR FAC-0009 (md5 de fila completa) ===
+f71aa980bd24262fffd8cb0e9ba5f6da
+7387580fcf1639203d011a7894df2fc1
+PASS — par FAC-0009 byte a byte IDÉNTICO en producción y restauración
+
+=== 6) RECTIFICACIONES 22/25 (producción → restauración) ===
+-- producción:
+1|22|3d0b1e494740dd5b|2026-12-15
+2|25|7d4fb088e3a039d4|2026-12-15
+-- restauración:
+1|22|3d0b1e494740dd5b|2026-12-15
+2|25|7d4fb088e3a039d4|2026-12-15
+PASS — rectificaciones 22/25 idénticas en producción y restauración
+
+=== 7) R-17 PRE-ESTADO en restauración == producción (cuerpo reset md5) ===
+reset md5 producción:   9265a8997da17bc70c539559afcd2690
+reset md5 restauración: 9265a8997da17bc70c539559afcd2690
+PASS — cuerpo de reset_store_data IDÉNTICO pre-aplicación (base del DOWN)
+
+=== 8) DOWN drill sobre la restauración (no asumido) ===
+base: guard_triggers=0 (esperado 0) · ledger=111
+tras aplicar: guard_triggers=2 (esperado 2) · refs baja lógica=2 (esperado 2)
+REVISAR probe: BEGIN
+DELETE 0
+ROLLBACK
+tras DOWN: guard_triggers=0 (esperado 0) · guard_fn=0 (esperado 0) · ledger=111 (esperado 111)
+reset md5 tras DOWN: 9265a8997da17bc70c539559afcd2690 (base: 9265a8997da17bc70c539559afcd2690)
+PASS — DOWN drill VERIFICADO: retorno byte-exacto al estado base
+
+OK-FASE-BACKUP-VERIFY

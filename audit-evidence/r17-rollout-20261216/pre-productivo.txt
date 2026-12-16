@@ -1,0 +1,26 @@
+═══ PRE PRODUCTIVO FAIL-CLOSED — R-17 20261216120000 ═══
+SHA-256 esperado (worktree): d848e4be22217d361574d55b5aab5f3e31bf6af18179da2dc3ab27c94367add7
+PASS · 1. ref de destino == producción (wthkddeleylijmonclxg) → wthkddeleylijmonclxg
+PASS · 2. SHA-256 idéntico en el árbol git de origin/main (d848e4be22217d361574d55b5aab5f3e31bf6af18179da2dc3ab27c94367add7)
+PASS · 3a. ledger SIN fila de 20261216120000 (0 filas → 0)
+PASS · 3b. función guard ausente en producción (sin aplicación silenciosa)
+PASS · 3c. 0 triggers del guard en customers/suppliers
+PASS · 4. cuerpo productivo reset_store_data == base pre-R-17 (md5 9265a8997da17bc70c539559afcd2690, idéntico al respaldo)
+   dep: customers.is_active|suppliers.is_active|trg_customers|trg_suppliers|centinela = 1|1|0|2|0
+PASS · 5. terceros con is_active · 0 triggers customers (2 ajenos suppliers intactos) · centinela ausente
+   firma: definer | proacl(3-arg) | anon_auth_exec = true|{postgres=X/postgres,service_role=X/postgres}|0
+PASS · 6. reset(3-arg) SECURITY DEFINER · proacl certificada {postgres,service_role} · anon/authenticated SIN EXECUTE
+   ledger|rectificaciones|autorizaciones|fila116 = 111|2|3|1
+PASS · 7. ledger 111 · rect 2 (22/25) · auth 3 (104 sin usar) · fila 116 applied
+PASS · 8a. respaldo fresco presente (dump 13149029 bytes + zip cifrado 10200353 bytes)
+PASS · 8b. SHA-256 del dump == verificado en la restauración 18/18
+PASS · 8c. DOWN drill probado en la restauración (retorno byte-exacto al estado base)
+PASS · 8d. probe de bloqueo en VIVO verificado en la restauración
+PASS · 9. salud productiva HTTP 200 (costpro4.vercel.app) → 200
+   sesiones activas tocando terceros/reset (excluyendo esta): 0
+PASS · 10. 0 escrituras/consumidores activos sobre customers/suppliers/reset
+PASS · 11. batería R-17 27/27 sobre este archivo (BD aislada, evidencia)
+PASS · 12. fidelidad ANTES documentada (6/7; divergencia exacta = stream-ahead R-17)
+
+═══ PRE: 17 PASS · 0 FAIL ═══
+TODAS LAS CONDICIONES SATISFECHAS — autorizado a proceder por §11g (misión del propietario ADNEGOCIO-R17-PRODUCTION-ROLLOUT-CLOSURE-001).

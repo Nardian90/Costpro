@@ -1,0 +1,39 @@
+
+[Fase 1] PRE
+  OK   [PRE-sentinel] centinela E2E presente y true — true
+  OK   [PRE-triggers] triggers previos del guard (0 primera corrida · 2 re-run) — 2
+  OK   [PRE-actor] perfil real para FK audit_logs.user_id — 5b12c5d8-15f5-456e-879b-656e4b6e141e
+
+[Fase 2] Aplicación de la migración
+  OK   [APPLY] migración aplicada sin error — OK
+
+[Fase 3] POST estructural
+  OK   [POST-1-c] trigger BEFORE DELETE en customers (función correcta) — CREATE TRIGGER prevent_hard_delete_customer BEFORE DELETE ON public.customers FOR EACH ROW EXECUTE FUNCTION prevent_hard_delete_party()
+  OK   [POST-1-s] trigger BEFORE DELETE en suppliers (función correcta) — CREATE TRIGGER prevent_hard_delete_supplier BEFORE DELETE ON public.suppliers FOR EACH ROW EXECUTE FUNCTION prevent_hard_delete_party()
+  OK   [POST-2-guard] guard vivo: centinela + fail-closed + mensaje de error — OK
+  OK   [POST-2-reset-sindel] reset vivo SIN hard delete de terceros — OK
+  OK   [POST-2-reset-softdel] reset vivo con baja lógica (is_active=false ×2) — OK
+  OK   [POST-2-parity-head] cuerpo original preservado: auth + validación + borrados previos (byte-exacto) — seg=4408 chars
+  OK   [POST-2-parity-mid] cuerpo original preservado: tramo bancos/kardex (byte-exacto) — seg=2245 chars
+  OK   [POST-2-parity-tail] cuerpo original preservado: tramo hasta V4-2 (byte-exacto) — seg=155 chars
+  OK   [POST-2-parity-end] cuerpo original preservado: desde categories hasta audit (byte-exacto) — seg=2606 chars
+  OK   [POST-2-failclosed] guards fail-closed del reset intactos (auth/management/validación) — OK
+  OK   [POST-3-acl] ACL del reset intacta (anon/authenticated sin EXECUTE; service_role con) — anon=false auth=false sr=true
+
+[Fase 4] Batería de comportamiento
+  OK   [T01-allow-customers] centinela true ⇒ DELETE customers PERMITIDO en BD aislada — []
+  OK   [T02-allow-suppliers] centinela true ⇒ DELETE suppliers PERMITIDO en BD aislada — []
+  OK   [T03-block-customers] sin centinela (producción) ⇒ DELETE customers BLOQUEADO — ERR_PARTY_HARD_DELETE_BLOCKED
+  OK   [T04-block-suppliers] sin centinela (producción) ⇒ DELETE suppliers BLOQUEADO — ERR_PARTY_HARD_DELETE_BLOCKED
+  OK   [T05-sentinel-restored] centinela restaurado tras ROLLBACK (true) — true
+  OK   [T06-reset-run] reset_store_data ejecuta SIN error (auth service_role + membership efímera) — [{"cust_total":2,"cust_active":0,"supp_total":1,"supp_active":0,"audit_rows":1}]
+  OK   [T06-cust-soft] clientes tras reset: 2 filas, 0 activas (baja lógica) — total=2 activas=0
+  OK   [T06-supp-soft] proveedores tras reset: 1 fila, 0 activas (baja lógica) — total=1 activas=0
+  OK   [T06-audit] auditoría store_reset_completed registrada — 1
+  OK   [T06-recreate] re-creación con nombre idéntico tras baja lógica (sin UNIQUE duro) — filas=2 [{"n":2}]
+  OK   [T07-e2e-harddelete] e2e_hard_delete_store OK con triggers instalados (tienda+clientes borrados) — deleted=true store=0 cust=0 
+
+[Fase 5] Higiene
+  OK   [T08-hygiene] cero residuos de tiendas R17 (ROLLBACK por caso) y centinela vivo — stores=0 sentinel=true
+
+RESULTADO: 27 OK · 0 FAIL

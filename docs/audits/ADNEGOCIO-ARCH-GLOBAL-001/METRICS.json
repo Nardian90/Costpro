@@ -402,5 +402,40 @@
       "salud_productiva": "HTTP 200"
     },
     "trazabilidad_rectificacion_ledger": "cerrada documentalmente: mecanismo 20261215120000 (fila 114, 2026-12-15 14:00:22 UTC) → autorizaciones RECTAUTH-20261215-22-1/-25-1/-104-1 (14:00:40/49/56 UTC, frase literal del propietario) → rectificaciones 22 y 25 aplicadas (14:06:43/51 UTC, MATCH_RECONCILED ×2) → fila 104: INSERT rechazado por CHECK (hash real de 65 caracteres), autorización sin usar, fila intacta; clasificaciones 22/25/73/100/104 conservadas"
+  },
+  "estado_r17_produccion_2026_12_16": {
+    "mision": "ADNEGOCIO-R17-PRODUCTION-ROLLOUT-CLOSURE-001",
+    "fecha": "2026-12-16",
+    "fuente": "docs/quality/business-rules/RISK-REGISTER.md v2.25 + docs/audits/R-17-PRO004-PARTY-SOFT-DELETE-20261216/README.md §6 + audit-evidence/r17-rollout-20261216/",
+    "resultado": "R-17 → VERIFIED: migración 20261216120000_cp_pro004_party_soft_delete_guard.sql APLICADA Y VERIFICADA EN PRODUCCIÓN §11g (ledger fila 117)",
+    "migracion": {
+      "archivo": "supabase/migrations/20261216120000_cp_pro004_party_soft_delete_guard.sql",
+      "sha256": "d848e4be22217d361574d55b5aab5f3e31bf6af18179da2dc3ab27c94367add7",
+      "ledger_fila": 117,
+      "mecanismo": "owner_authorized_management_api (§11g)",
+      "applied_by": "owner_authorized:r17-rollout-20261216",
+      "aplicacion": "aplicador versionado scripts/apply-migration.mjs --target prod --confirm-prod · archivo COMPLETO en UNA llamada transaccional · HTTP 201 (19:17:55-19:17:59 UTC) + reload pgrst 201"
+    },
+    "autorizacion": "prompt de la misión del propietario ADNEGOCIO-R17-PRODUCTION-ROLLOUT-CLOSURE-001 (§3 ejecución gobernada) — el expediente §5 listaba la aplicación §11g como pendiente del propietario; la misión la ordena expresamente con sus controles",
+    "respaldo_y_recuperacion": {
+      "dump": "costpro-prod-full-20261216-pre-r17.dump — 13.149.029 bytes (sha256 c324ab02924aeb7419efd91d552810b3a0d4282d6c0ead56412fd639733e5aa4)",
+      "toc": "3.940 entradas · 239 TABLE DATA · 7 tablas críticas verificadas (customers/suppliers/ledger/receipts/transactions/stores/audit_logs)",
+      "restauracion_pg_17_12": "18/18 conteos idénticos + hash integridad ledger idéntico + par FAC-0009 idéntico + rectificaciones 22/25 idénticas + md5 reset_store_data idéntico al productivo",
+      "down_drill": "probado: aplicar → probe de bloqueo ERR_PARTY_HARD_DELETE_BLOCKED en la restauración → revertir (DROP triggers + función + re-emisión del bloque original 20261021120000) → retorno byte-exacto al estado base (0 triggers, 0 función, ledger y md5 intactos)",
+      "copia_cifrada_propietario": "download/costpro-prod-backup-20261216-pre-r17.zip (sha256 0c9bcdcf64d6966ab9412e0ae6f9493b99d87760ef9204ef50b3df9e5d834d4e)"
+    },
+    "validacion": {
+      "pre_fail_closed": "17/17 PASS (identidad destino · SHA árbol origin/main · ledger sin la versión · guard ausente · cuerpo productivo == base (md5 9265a899…) · dependencias · firma/ACL · ledger 111/2/3/116 · respaldo verificado · salud 200 · 0 escrituras concurrentes · batería 27/27 · DOWN drill · fidelidad ANTES documentada)",
+      "bateria_aislada": "scripts/r17/e2e-validate-r17.mjs 27/27 re-ejecutada pre-aplicación sobre el MISMO archivo (BD CostproE2E)",
+      "post_productivo": "15/15 PASS (fila 117 SHA correcto · cuerpo guard y reset == migración byte-exacto · 2 triggers canónicos · reset 0 DELETE terceros / 2 referencias baja lógica · guards fail-closed y ACL certificada intactos · centinela ausente · RECHAZO EN VIVO ERR_PARTY_HARD_DELETE_BLOCKED para customers y suppliers con probes transaccionales ROLLBACK · cero residuos 3/3 clientes 11/11 proveedores ledger 112 · R-12 intacto 10 triggers · salud 200)"
+    },
+    "reconciliacion_post_aplicacion": {
+      "fidelidad_full": "FULL 7/7 RESTAURADA — 688 idénticas + 5 declaradas e2e_*; 0 DIVERGENCIAS (reset_store_data y prevent_hard_delete_party DESAPARECIERON: producción == stream en todo el catálogo)",
+      "ledger_sync_check": "MATCH 96→97 · MATCH_RECONCILED 2 · HASH_MISMATCH 3 · SIN_APLICAR 55→54; bloqueantes 10 sin cambio (73/100/104 + 7 FICHERO_DESCONOCIDO, deuda histórica preexistente)",
+      "check_writers": "OK (380 escritores: 125 guard producción · 87 guard aislamiento · 170 excepciones justificadas)",
+      "risk_scan": "sonda R-17 VERDE (VERIFIED) con las mismas 6 señales preexistentes de main (R-23/R-30/R-32/R-34/R-35/R-36)",
+      "gate_sql": "estático PASS + en vivo TODO PASS (116 secdef en allowlist · 0 public grant · 0 tablas sin RLS)",
+      "surface_contrato": "re-exportado desde LIVE: 238 funciones, sha256 b848e52a90171dbe8f0bd25fe6c5b907ffb3aca12ed57c00dfa5ebf3d60f9a35 · Capa C 238/238 representadas, 0 divergencias · excepción reset_store_data/3 BODY_DRIFT_FROM_MIGRATION RETIRADA de ci-gate-allowlist.json (patrón create_sale_v2/register_reception/void_transaction)"
+    }
   }
 }

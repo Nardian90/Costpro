@@ -1,0 +1,18 @@
+✅ SQL checks generados: scripts/ci-gate-checks.sql
+
+Ejecución en CI (requiere DATABASE_URL):
+  psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/ci-gate-checks.sql -t -A -F "|" > results.txt
+  node scripts/ci-gate-evaluate.js results.txt
+
+Checks (cada uno espera 0 filas tras descontar la allowlist):
+  Check 1: SECURITY DEFINER sin auth check
+    check_id: secdef_no_auth — allowlist aplicada: 117 ítem(s)
+  Check 2: SECURITY DEFINER con grants anon/PUBLIC
+    check_id: secdef_public_grant — allowlist aplicada: 0 ítem(s)
+  Check 3: Tablas sin RLS
+    check_id: tables_no_rls — allowlist aplicada: 0 ítem(s)
+  Canary de ejecución completa: __canary__|checks_completed
+
+Allowlist:
+  Funciones SECURITY DEFINER sin auth aceptadas: adjust_total_amount, bulk_update_products, calculate_receipt_total_cup, calculate_service_distribution, can_admin_reverse_transaction, can_create_user_with_role, can_manage_payroll_as, can_manage_store_as, can_pos_undo_transaction, can_reverse_document, can_safely_delete_user, can_void_receipt, check_bulk_ops_hourly_limit, check_idempotency, check_tenant_store_quota, cleanup_expired_idempotency_keys, cleanup_old_aggregates, cp_catmaestro001_renumber_auto_masters, cp_fin004_normalize_enervida_payments, cp_recep001_backfill_confirm_notes, create_pre_restore_snapshot, create_purchase_order, detect_orphan_users, discover_backup_tables, ensure_fiscal_period, fin_apply_templates, fin_compute_metrics, fin_entry_reversal_residual, fin_eval_condition, fin_post_annulment_safe, fin_post_document, fin_post_document_annulment, fin_post_document_safe, fin_post_payment_annulment, fin_reclassify_sale_payment_currency, fin_rectification_apply, fin_rectify_sale_payment_method, fin_resolve_rule, fin_validate_rule_movements, fn_classify_reception_import_row, fn_log_system_health, fn_master_apply_identity_changes, fn_void_receipt, generate_confirmation_token, generate_internal_barcode, generate_inventory_snapshot, get_available_stock, get_backup_table_list, get_cash_currency_summary, get_current_user_store_id, get_daily_income_aggregated, get_global_max_operation_date, get_inventory_report, get_inventory_with_costs, get_new_academy_cards, get_or_create_product_cost_sheet, get_product_cost_analysis, get_product_stock_ledger, get_product_variants_counts, get_profit_report, get_purchases_book, get_sales_book, get_table_writable_columns, get_tax_report, get_usage_forecast, get_usage_summary, get_user_audit_history, has_management_access_as, has_role, has_store_access_as, has_store_role_as, increment_user_usage, is_admin_check, is_admin_with_access, is_catalog_governor, is_catalog_store_connected, is_role_not_changed, is_tenant_member, mark_expired_lots, next_document_number, process_inventory_adjustment, process_pick3_transaction, process_stock_adjustment, purge_old_reset_snapshots, rate_limit_take, receive_against_po, receive_production_output_deprecated_4arg, register_idempotency, register_stock_movement, register_supplier_payment, register_supplier_payment_batch, register_supplier_payment_multi, regularize_sale_payment, release_expired_reservations, restore_transaction_snapshot, save_product_cost_sheet, sync_inventory_from_products, transfer_requires_approval, update_transaction_taxes, upsert_manual_exchange_rate_with_audit, upsert_store_cost_template, upsert_usage_aggregate, validate_backup_registry_drift, validate_operation_date, validate_post_restore, validate_pre_restore_fk_integrity, validate_store_can_be_modified, validate_tenant_access, validate_transfer_operation_date, verify_audit_chain, void_reception_with_reversal, register_ot_payment_batch, is_superadmin_uid, can_create_reception, can_manage_reception, fin_record_skip, ensure_fin_initialization
+  Tablas sin RLS aceptadas: (none)
