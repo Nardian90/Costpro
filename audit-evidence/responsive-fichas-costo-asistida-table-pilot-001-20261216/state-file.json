@@ -1,0 +1,44 @@
+{
+ "mision": "ADNEGOCIO-RESPONSIVE-FICHAS-COSTO-ASISTIDA-TABLE-PILOT-001",
+ "run": "FCST-ASIST-20261216-A1",
+ "fecha": "2026-12-16",
+ "aislamiento": {
+  "proyecto": "CostproE2E (proyecto aislado, centinela e2e_is_isolated_db=true)",
+  "escrituras_produccion": 0,
+  "verificacion": "check-e2e-config.mjs --target project OK + verify-remote-e2e.mjs → Base aislada PREPARADA"
+ },
+ "recursos_planificados": [
+  {
+   "tipo": "usuario_admin_de_run",
+   "cantidad": 1
+  },
+  {
+   "tipo": "usuarios_demo_de_run",
+   "cantidad": 3
+  },
+  {
+   "tipo": "tenant_de_run",
+   "cantidad": 1
+  },
+  {
+   "tipo": "tienda_piloto",
+   "cantidad": 2
+  },
+  {
+   "tipo": "productos_sembrados",
+   "cantidad": 2
+  }
+ ],
+ "escrituras_fichas_costo_bd": 0,
+ "nota_fichas": "El editor usa el template LOCAL (Zustand) — cero escrituras en cost_sheets durante todo el ciclo",
+ "state_file_operativo": "local, no versionado (contiene credenciales del run por diseño)",
+ "cleanup": {
+  "estado": "DONE",
+  "metodo": "teardownRunEnv oficial (borrado duro por id exacto del context del run) + barrido del tenant del run + deleteRunTenantIfEmpty",
+  "net_zero": true,
+  "residuos_tras_cleanup": {
+   "stores": 0,
+   "users": 0
+  }
+ }
+}
