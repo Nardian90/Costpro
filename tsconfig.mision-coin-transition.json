@@ -1,0 +1,31 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "next-env.d.ts",
+    "src/__tests__/setup.ts",
+    "src/app/LandingPage.tsx",
+    "src/components/landing/HeroSection.tsx",
+    "src/components/landing/AdnCoin.tsx",
+    "src/components/landing/AdnPuff.tsx",
+    "src/components/landing/AdnHeroScene.tsx",
+    "src/components/landing/AdnHeroStage.tsx",
+    "src/components/landing/AdnSplash.tsx",
+    "src/components/landing/BrandWordmark.tsx",
+    "src/components/landing/ProblemSection.tsx",
+    "src/components/landing/PathsAccessSection.tsx",
+    "src/components/landing/LandingHeader.tsx",
+    "src/components/landing/LandingCta.tsx",
+    "src/components/landing/cinema/SceneContent.tsx",
+    "src/components/landing/cinema/sceneRegistry.tsx",
+    "src/components/landing/cinema/CinemaStage.tsx",
+    "src/components/landing/cinema/CinemaModeBoundary.tsx",
+    "src/__tests__/components/landing-first-view.test.tsx",
+    "src/__tests__/components/landing-pager-contract.test.tsx",
+    "src/__tests__/components/landing-brand-enhanced.test.tsx",
+    "src/__tests__/components/adn-hero-scene.test.tsx",
+    "src/__tests__/components/landing-cinematic-splash.test.tsx"
+  ]
+}

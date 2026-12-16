@@ -1,0 +1,169 @@
+{
+  "mision": "ADNEGOCIO-LANDING-COIN-TRANSITION-001",
+  "fecha": "2026-12-16T02:44:43.555Z",
+  "servidor": "http://localhost:3000",
+  "viewports": [
+    {
+      "viewport": "360x740",
+      "checks": [
+        {
+          "name": "moneda presente (adn-coin)",
+          "ok": true
+        },
+        {
+          "name": "contrato hero (scene/stage/fallback)",
+          "ok": true
+        },
+        {
+          "name": "CTAs visibles",
+          "ok": true
+        },
+        {
+          "name": "sin overflow horizontal",
+          "ok": true
+        },
+        {
+          "name": "recorrido: segunda presentación alcanzable",
+          "ok": true
+        },
+        {
+          "name": "CTA Iniciar interactivo tras el recorrido",
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    {
+      "viewport": "390x844",
+      "checks": [
+        {
+          "name": "moneda presente (adn-coin)",
+          "ok": true
+        },
+        {
+          "name": "contrato hero (scene/stage/fallback)",
+          "ok": true
+        },
+        {
+          "name": "CTAs visibles",
+          "ok": true
+        },
+        {
+          "name": "sin overflow horizontal",
+          "ok": true
+        },
+        {
+          "name": "recorrido: segunda presentación alcanzable",
+          "ok": true
+        },
+        {
+          "name": "CTA Iniciar interactivo tras el recorrido",
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    {
+      "viewport": "768x1024",
+      "checks": [
+        {
+          "name": "moneda presente (adn-coin)",
+          "ok": true
+        },
+        {
+          "name": "contrato hero (scene/stage/fallback)",
+          "ok": true
+        },
+        {
+          "name": "CTAs visibles",
+          "ok": true
+        },
+        {
+          "name": "sin overflow horizontal",
+          "ok": true
+        },
+        {
+          "name": "recorrido: segunda presentación alcanzable",
+          "ok": true
+        },
+        {
+          "name": "CTA Iniciar interactivo tras el recorrido",
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    {
+      "viewport": "1024x640",
+      "checks": [
+        {
+          "name": "moneda presente (adn-coin)",
+          "ok": true
+        },
+        {
+          "name": "contrato hero (scene/stage/fallback)",
+          "ok": true
+        },
+        {
+          "name": "CTAs visibles",
+          "ok": true
+        },
+        {
+          "name": "sin overflow horizontal",
+          "ok": true
+        },
+        {
+          "name": "recorrido: segunda presentación alcanzable",
+          "ok": true
+        },
+        {
+          "name": "CTA Iniciar interactivo tras el recorrido",
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    {
+      "viewport": "1440x900",
+      "checks": [
+        {
+          "name": "moneda presente (adn-coin)",
+          "ok": true
+        },
+        {
+          "name": "contrato hero (scene/stage/fallback)",
+          "ok": true
+        },
+        {
+          "name": "CTAs visibles",
+          "ok": true
+        },
+        {
+          "name": "sin overflow horizontal",
+          "ok": true
+        },
+        {
+          "name": "recorrido: segunda presentación alcanzable",
+          "ok": true
+        },
+        {
+          "name": "CTA Iniciar interactivo tras el recorrido",
+          "ok": true
+        }
+      ],
+      "ok": true
+    },
+    {
+      "viewport": "1440x900 reduced-motion",
+      "ok": true,
+      "detalle": "moneda estática presente con marca visible, sin sheen animado"
+    },
+    {
+      "viewport": "splash sesión",
+      "ok": true,
+      "detalle": "1ª visita sonó=true · recarga omitido=true · no bloquea=true"
+    }
+  ],
+  "erroresConsola": [],
+  "veredicto": "APROBADO"
+}

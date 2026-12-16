@@ -193,25 +193,30 @@ describe('ADN-LANDING-TRUE-FULLPAGE-EXPERIENCE-006 — contrato del escenario pe
 describe('ADN-LANDING-HERO-AND-PAGER-FIX-004 — contrato de identidad del hero', () => {
   const hero = read('src/components/landing/HeroSection.tsx');
 
-  it('el hero incluye la firma ADNegocio (HeroBrandSignOff) con BrandWordmark', () => {
-    expect(hero).toContain('function HeroBrandSignOff');
-    expect(hero).toContain('<HeroBrandSignOff');
-    // Identidad única: el mismo wordmark del sidebar autenticado
-    const sign = hero.slice(hero.indexOf('function HeroBrandSignOff'), hero.indexOf('function HeroHeadline'));
-    expect(sign).toContain('<BrandWordmark');
-    expect(sign).toContain('font-[family-name:var(--font-space-grotesk)]');
-    expect(sign).toContain('clamp('); // tamaño fluido de la pieza protagónica
+  it('el hero lleva la marca EN LA CARA de la moneda (BrandWordmark como slot — COIN-TRANSITION-001)', () => {
+    // COIN-TRANSITION-001 §3: la jerarquía es moneda → identidad → CTAs. La
+    // firma flotante (HeroBrandSignOff) se RETIRA: competía con el logotipo
+    // grabado en la cara (misión: «nada compite con el logotipo»). El lockup
+    // canónico vive como slot de AdnHeroScene — el ÚNICO tratamiento de marca.
+    expect(hero).not.toContain('function HeroBrandSignOff');
+    expect(hero).toContain('<BrandWordmark');
+    expect(hero).toContain('font-[family-name:var(--font-space-grotesk)]');
+    expect(hero).toContain('clamp('); // tamaño fluido ligado a la pieza (svh)
+    expect(hero).toContain('</AdnHeroScene>'); // la marca vive DENTRO de la moneda
   });
 
-  it('MISIÓN MOTION-REFINEMENT-003 — la firma es PRESENCIA CONTINUA: sin segunda animación de la marca', () => {
+  it('MISIÓN MOTION-REFINEMENT-003 → COIN-TRANSITION-001 — la marca en reposo: sin animación propia', () => {
     // La revelación del nombre vive UNA sola vez por carga, en el splash de
-    // entrada (CostProLoader: línea → logo → fundido). El hero contiene el
-    // wordmark EN REPOSO — ni rise, ni re-reveal por hidratación/remontaje.
-    const sign = hero.slice(hero.indexOf('function HeroBrandSignOff'), hero.indexOf('export interface HeroSectionProps'));
-    expect(sign).toContain('<BrandWordmark');
-    expect(sign).toMatch(/pb-\[0\.3em\]/); // ritmo vertical de la firma intacto
-    expect(sign).not.toMatch(/y: '148%'/); // la re-revelación lenta está PROHIBIDA
-    expect(sign).not.toContain('motion.span'); // sin animación de entrada en el hero
+    // entrada (CostProLoader). El wordmark de la cara no tiene animación
+    // PROPIA (ni rise ni re-reveal): el movimiento que lo escala es el dolly
+    // de cámara de la escena (f(scroll), en AdnCoin) — la marca nunca se
+    // anima a sí misma ni aparece por hidratación/remontaje.
+    const slot = hero.slice(hero.indexOf('<AdnHeroScene'), hero.indexOf('</AdnHeroScene>'));
+    expect(slot).toContain('<BrandWordmark');
+    expect(slot).not.toContain('initial=');
+    expect(slot).not.toContain('animate=');
+    expect(hero).not.toMatch(/y: '148%'/); // la re-revelación lenta está PROHIBIDA
+    expect(slot).not.toContain('motion.span'); // sin animación de entrada de la marca
   });
 
   it('ADN-LANDING-LOCK-002 — el eslogan abre la SEGUNDA presentación y el hero es minimalista', () => {
@@ -227,20 +232,27 @@ describe('ADN-LANDING-HERO-AND-PAGER-FIX-004 — contrato de identidad del hero'
     expect(problem).toContain('segunda-presentacion'); // destino exacto de «Conocer»
   });
 
-  it('reduced-motion: la firma es visible sin animación — estática por construcción', () => {
-    const sign = hero.slice(hero.indexOf('function HeroBrandSignOff'), hero.indexOf('export default function HeroSection'));
-    // La firma ya no se anima NUNCA (presencia continua): reduced-motion se
-    // satisface por diseño — no hay nada que reducir, y nunca está oculta.
-    expect(sign).toContain('<BrandWordmark');
-    expect(sign).not.toContain('motion.span');
-    expect(sign).not.toContain('initial=');
+  it('reduced-motion: la marca de la cara es visible sin animación — estática por construcción', () => {
+    const slot = hero.slice(hero.indexOf('<AdnHeroScene'), hero.indexOf('</AdnHeroScene>'));
+    // La marca ya no se anima NUNCA (presencia continua): reduced-motion se
+    // satisface por diseño — no hay nada que reducir, y nunca está oculta
+    // (AdnCoin en reduced-motion compone la pieza completa, estática).
+    expect(slot).toContain('<BrandWordmark');
+    expect(slot).not.toContain('motion.span');
+    expect(slot).not.toContain('initial=');
   });
 
-  it('ADN-006/ENHANCED-AMBIENT — la recesión del hero sigue conectada al escenario; la pieza editorial es de la segunda presentación', () => {
+  it('ADN-006/ENHANCED-AMBIENT → COIN-TRANSITION-001 — la escena sigue conectada al escenario; la pieza editorial es de la segunda presentación', () => {
     // ADN-ENHANCED-AMBIENT-001 (PARTE 1): el hero conserva el puente del
-    // progreso de salida (Alimenta AdnHeroScene — recesión 3D al scroll).
+    // progreso de salida (Alimenta AdnHeroScene — aproximación/dolly de la
+    // moneda al scroll; COIN-TRANSITION-001 sustituye la recesión 3D).
     expect(hero).toContain('exitProgress');
-    expect(hero).toContain('<AdnHeroScene exitProgress={exitProgress} />');
+    expect(hero).toContain('<AdnHeroScene exitProgress={exitProgress}>');
+    // COIN-TRANSITION-001: el PUSH/PUFF del cruce también recorre el puente
+    // (variante flujo dentro del hero; la de cine vive en LandingPage).
+    expect(hero).toContain('<AdnPuff variant="flow"');
+    const landing = read('src/app/LandingPage.tsx');
+    expect(landing).toContain('<AdnPuff variant="cine" progress={heroExitMv} />');
     // La coreografía DriftFragment desapareció al reubicar la pieza
     // N.01–N.04 en ProblemSection (escena 01 de la segunda presentación —
     // FINAL-POLISH-004; el hilo converge con el scroll en flujo).
