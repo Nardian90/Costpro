@@ -2,7 +2,7 @@
 
 **Misión:** cierre de paridad móvil de las acciones de fila de la tabla Experto (`CostSheetFlatTable.tsx`) y saneamiento de evidencias del expediente del piloto #1855. Ciclo completo: preflight → diagnóstico táctil reproducible (BEFORE) → corrección → AFTER → pruebas → PR → CI → merge commit → verificación de main → limpieza net-zero.
 
-**Resultado: CERRADA** — PR único enfocado **#1863** fusionado por merge commit tras CI verde; `main` verificada tras el merge; run propio `FCST-PARITY-20261216-A1` con cleanup net-zero verificado (`data-hygiene-guard.cjs → PASS — net delta = 0`).
+**Resultado: CERRADA** — PR único enfocado **#1864** fusionado por merge commit tras CI verde; `main` verificada tras el merge; run propio `FCST-PARITY-20261216-A1` con cleanup net-zero verificado (`data-hygiene-guard.cjs → PASS — net delta = 0`).
 
 ---
 
@@ -105,7 +105,7 @@ Clasificación de la política: **MEDIUM** (`src/components/**` + responsive; el
 
 ## 10. Integración
 
-- PR único enfocado: **#1863** — «ADNEGOCIO-RESPONSIVE-FICHAS-COSTO-EXPERTO-TABLE-PARITY-REMEDIATION-001 — Paridad táctil de acciones de fila + saneamiento de evidencias» — rama `fix/responsive-fc-row-actions-parity-20261216` desde `origin/main` `ef32be4c3`. Contiene: corrección funcional + pruebas + evidencia BEFORE/AFTER + saneamiento del expediente del piloto + este worklog. Sin mezcla con arquitectura, landing u otros pilotos.
+- PR único enfocado: **#1864** — https://github.com/Nardian90/Costpro/pull/1864 — «ADNEGOCIO-RESPONSIVE-FICHAS-COSTO-EXPERTO-TABLE-PARITY-REMEDIATION-001 — Paridad táctil de acciones de fila + saneamiento de evidencias» — rama `fix/responsive-fc-row-actions-parity-20261216` desde `origin/main` `ef32be4c3`. Contiene: corrección funcional + pruebas + evidencia BEFORE/AFTER + saneamiento del expediente del piloto + este worklog (2 commits: funcional/evidencia `33ca5dfa8` y cierre documental). Sin mezcla con arquitectura, landing u otros pilotos.
 - Plantilla vigente con sección `## Reglas de negocio afectadas (CP-BRA-001)`: **NINGUNA** — el diff es exclusivamente de presentación/accesibilidad en un componente (handlers reutilizados, sin cambios en stores, servicios, cálculos ni contratos; justificado con el diff).
 - Declaración de cero escrituras en producción + net-zero del run propio.
 - **Merge commit** tras CI verde sobre el head final (verificado por API antes del merge: checks SUCCESS + mergeable clean); sin squash/rebase/force-push/bypass.
@@ -120,6 +120,6 @@ Clasificación de la política: **MEDIUM** (`src/components/**` + responsive; el
 ## 12. SHAs y trazabilidad
 
 - Base (origin/main al preflight): `ef32be4c3ba409439bdc24030433f5f2a0297a00`
-- Head funcional del PR: (ver §10 / API del PR)
-- Merge commit: (ver API del PR tras el merge)
+- Head del PR (final): `33ca5dfa8f8b189c7f16f094356198288d791bfe` (commit funcional/evidencia) + cierre documental de este mismo PR
+- Merge commit: registrado en el informe final de la misión (API `PUT /pulls/1864/merge`, método `merge`)
 - `main` tras el merge: verificada por fetch + `git branch -r --contains`.
