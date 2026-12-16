@@ -299,9 +299,9 @@ Método de construcción (resumen; detalle en STANDARD-CP-BRA-001.md §1):
 
 ### DOC-004 · Trazabilidad histórica inmutable
 - **Estado:** CONFIRMADA · **Severidad:** CRÍTICA · **Cumplimiento:** PARCIAL
-- **Descripción:** `receipt_items` económicamente inmutables tras confirmación (20261114160000); `protect_transactions_total_amount`; SKU inmutable si hay movimientos (`ERR_SKU_LOCKED_BY_MOVEMENTS`); production_migration_ledger append-only; bloqueo global de TRUNCATE (`trg_cp_infra_020_block_truncate`).
-- **Brecha:** referencias suaves `parent_deleted_at` tras abuso histórico de `session_replication_role` (DATA-INTEGRITY-REMEDIATION-001).
-- **Evidencia:** `20261114160000`; `20261111120000`; `20261112120000`; `20261108140000`.
+- **Descripción:** `receipt_items` económicamente inmutables tras confirmación (20261114160000); `protect_transactions_total_amount`; SKU inmutable si hay movimientos (`ERR_SKU_LOCKED_BY_MOVEMENTS`); production_migration_ledger append-only; bloqueo global de TRUNCATE (`trg_cp_infra_020_block_truncate`); trazabilidad de terceros restaurada en resets desde `20261216120000` (baja lógica `is_active=false` + guard anti hard delete — PRO-004/R-17, fila 117).
+- **Brecha:** referencias suaves `parent_deleted_at` tras abuso histórico de `session_replication_role` (DATA-INTEGRITY-REMEDIATION-001) — pendiente, ajeno al cierre R-17.
+- **Evidencia:** `20261114160000`; `20261111120000`; `20261112120000`; `20261108140000`; `20261216120000` (terceros).
 
 ### DOC-005 · Auditoría central obligatoria en escrituras sensibles
 - **Estado:** CONFIRMADA · **Severidad:** ALTA · **Cumplimiento:** PARCIAL
@@ -331,9 +331,10 @@ Método de construcción (resumen; detalle en STANDARD-CP-BRA-001.md §1):
 - **Evidencia:** `20261124120400`; expediente SR-CREATE-BLOCK-20261125 (aplicación en producción).
 
 ### PRO-004 · Soft delete asimétrico en terceros
-- **Estado:** CONTRADICTORIA · **Severidad:** ALTA · **Cumplimiento:** PARCIAL
-- **Descripción:** profiles/master_* protegidos con soft delete (managed_soft_delete_user, prevent_hard_delete_profile); `suppliers`/`customers` se BORRAN físicamente en resets (20260817000002:155) — pérdida de trazabilidad con documentos que referencian proveedor como TEXT snapshot.
-- **Evidencia:** `20260805000002`; `20260805000011`; `20260817000002:155`; R-17.
+- **Estado:** CONFIRMADA · **Severidad:** ALTA · **Cumplimiento:** CUMPLE (desde 2026-12-16: baja lógica simétrica de terceros aplicada y verificada en producción §11g — migración `20261216120000`, ledger fila 117)
+- **Descripción:** profiles/master_* protegidos con soft delete (managed_soft_delete_user, prevent_hard_delete_profile); `suppliers`/`customers` se BORRABAN físicamente en resets (20260817000002:155) — pérdida de trazabilidad de documentos que referencian proveedor como TEXT snapshot.
+- **Cierre (2026-12-16):** guard `prevent_hard_delete_party` (triggers BEFORE DELETE en customers/suppliers, exención E2E por centinela `e2e_is_isolated_db`, fail-closed en producción) + `reset_store_data` re-emitido con baja lógica (`UPDATE … SET is_active=false`; dedups R-15/R-16 solo consideran filas ACTIVAS, re-creación intacta); rechazo en vivo en producción `ERR_PARTY_HARD_DELETE_BLOCKED` (misión ADNEGOCIO-R17-PRODUCTION-ROLLOUT-CLOSURE-001; batería aislada 27/27; PRE 17/17 · POST 15/15).
+- **Evidencia:** `20260805000002`; `20260805000011`; `20260817000002:155`; `20261216120000` (fila 117); R-17 VERIFIED.
 
 ---
 
