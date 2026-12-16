@@ -1,0 +1,655 @@
+{
+ "mision": "ADNEGOCIO-RESPONSIVE-FICHAS-COSTO-EXPERTO-TABLE-PARITY-REMEDIATION-001",
+ "run": "FCST-PARITY-20261216-A1 (proyecto aislado CostproE2E, cero escrituras en producción)",
+ "instrumento": "Playwright chromium headless; contextos táctiles reales (hasTouch+isMobile) y control de escritorio; login real por UI; reinicioTemplate LOCAL (Zustand) — cero escrituras en cost_sheets",
+ "protocolo": "BEFORE y AFTER con el mismo instrumento y escenarios; JSONL raw por fase; capturas por fase",
+ "before": {
+  "360-tactil": {
+   "overlay_hover_sin_interaccion": {
+    "Subir": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Bajar": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Restablecer fórmula": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Agregar fila": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Eliminar": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    }
+   },
+   "overlay_enfocable_teclado": 0,
+   "overlay_revelado_por_tap": false,
+   "console_errors": 0,
+   "pageOverflowX": 0,
+   "grid_ok": true
+  },
+  "390-tactil": {
+   "overlay_hover_sin_interaccion": {
+    "Subir": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Bajar": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Restablecer fórmula": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Agregar fila": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Eliminar": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    }
+   },
+   "overlay_enfocable_teclado": 0,
+   "overlay_revelado_por_tap": false,
+   "console_errors": 0,
+   "pageOverflowX": 0,
+   "grid_ok": true
+  },
+  "430-tactil": {
+   "overlay_hover_sin_interaccion": {
+    "Subir": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Bajar": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Restablecer fórmula": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Agregar fila": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Eliminar": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    }
+   },
+   "overlay_enfocable_teclado": 0,
+   "overlay_revelado_por_tap": false,
+   "console_errors": 0,
+   "pageOverflowX": 0,
+   "grid_ok": true
+  },
+  "740x360-paisaje": {
+   "overlay_hover_sin_interaccion": {
+    "Subir": {
+     "visible": false,
+     "con_caja": true,
+     "hit_px": 20
+    },
+    "Bajar": {
+     "visible": false,
+     "con_caja": true,
+     "hit_px": 20
+    },
+    "Restablecer fórmula": {
+     "visible": false,
+     "con_caja": true,
+     "hit_px": 20
+    },
+    "Agregar fila": {
+     "visible": false,
+     "con_caja": true,
+     "hit_px": 20
+    },
+    "Eliminar": {
+     "visible": false,
+     "con_caja": true,
+     "hit_px": 20
+    }
+   },
+   "overlay_enfocable_teclado": 5,
+   "overlay_revelado_por_tap": false,
+   "console_errors": 0,
+   "pageOverflowX": 0,
+   "grid_ok": true
+  },
+  "1024-escritorio": {
+   "overlay_hover_sin_interaccion": {
+    "Subir": {
+     "visible": false,
+     "con_caja": true,
+     "hit_px": 20
+    },
+    "Bajar": {
+     "visible": false,
+     "con_caja": true,
+     "hit_px": 20
+    },
+    "Restablecer fórmula": {
+     "visible": false,
+     "con_caja": true,
+     "hit_px": 20
+    },
+    "Agregar fila": {
+     "visible": false,
+     "con_caja": true,
+     "hit_px": 20
+    },
+    "Eliminar": {
+     "visible": false,
+     "con_caja": true,
+     "hit_px": 20
+    }
+   },
+   "overlay_enfocable_teclado": 5,
+   "overlay_revelado_por_hover": true,
+   "console_errors": 0,
+   "pageOverflowX": 0,
+   "grid_ok": true
+  }
+ },
+ "after": {
+  "360-tactil": {
+   "overlay_hover_sin_interaccion": {
+    "Subir": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Bajar": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Restablecer fórmula": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Agregar fila": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Eliminar": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    }
+   },
+   "trigger_menu_tactil": {
+    "rectW": 28,
+    "rectH": 28,
+    "beforeW": "44px",
+    "beforeH": "44px",
+    "hitW": 44,
+    "hitH": 44,
+    "ariaLabel": "Acciones de fila: GASTO MATERIAL",
+    "ariaExpanded": "false"
+   },
+   "menu_items": [
+    {
+     "text": "Subir",
+     "h": 44,
+     "w": 198
+    },
+    {
+     "text": "Bajar",
+     "h": 44,
+     "w": 198
+    },
+    {
+     "text": "Restablecer fórmula",
+     "h": 44,
+     "w": 198
+    },
+    {
+     "text": "Agregar fila",
+     "h": 44,
+     "w": 198
+    },
+    {
+     "text": "Eliminar",
+     "h": 44,
+     "w": 198
+    }
+   ],
+   "overlay_enfocable_teclado": 0,
+   "overlay_revelado_por_tap": false,
+   "bajar": {
+    "numberingAntes": "1.1.1",
+    "numberingDespues": "1.1.2",
+    "cambio": true
+   },
+   "subir": {
+    "numberingAntes": "1.1.2",
+    "numberingDespues": "1.1.1",
+    "cambio": true,
+    "restaurado": true
+   },
+   "agregar": {
+    "rowsAntes": 245,
+    "rowsDespues": 250,
+    "delta": 5
+   },
+   "restablecer": {
+    "toast": "Fórmulas sugeridas aplicadas"
+   },
+   "dialogo_eliminar": {
+    "dialog": {
+     "title": "¿Eliminar este concepto?",
+     "visible": true
+    }
+   },
+   "eliminar": {
+    "rowsAntes": 250,
+    "rowsDespues": 220,
+    "delta": -30,
+    "toast": "Concepto eliminado"
+   },
+   "teclado_menu": {
+    "expClosed": "false",
+    "expOpen": "true",
+    "focusAlAbrir": {
+     "text": "Subir"
+    },
+    "expTrasEscape": "false"
+   },
+   "console_errors": 0,
+   "pageOverflowX": 0,
+   "grid_ok": true
+  },
+  "390-tactil": {
+   "overlay_hover_sin_interaccion": {
+    "Subir": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Bajar": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Restablecer fórmula": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Agregar fila": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Eliminar": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    }
+   },
+   "trigger_menu_tactil": {
+    "rectW": 28,
+    "rectH": 28,
+    "beforeW": "44px",
+    "beforeH": "44px",
+    "hitW": 44,
+    "hitH": 44,
+    "ariaLabel": "Acciones de fila: GASTO MATERIAL",
+    "ariaExpanded": "false"
+   },
+   "menu_items": [
+    {
+     "text": "Subir",
+     "h": 44,
+     "w": 198
+    },
+    {
+     "text": "Bajar",
+     "h": 44,
+     "w": 198
+    },
+    {
+     "text": "Restablecer fórmula",
+     "h": 44,
+     "w": 198
+    },
+    {
+     "text": "Agregar fila",
+     "h": 44,
+     "w": 198
+    },
+    {
+     "text": "Eliminar",
+     "h": 44,
+     "w": 198
+    }
+   ],
+   "overlay_enfocable_teclado": 0,
+   "overlay_revelado_por_tap": false,
+   "bajar": {
+    "numberingAntes": "1.1.1",
+    "numberingDespues": "1.1.2",
+    "cambio": true
+   },
+   "subir": {
+    "numberingAntes": "1.1.2",
+    "numberingDespues": "1.1.1",
+    "cambio": true,
+    "restaurado": true
+   },
+   "agregar": {
+    "rowsAntes": 245,
+    "rowsDespues": 250,
+    "delta": 5
+   },
+   "restablecer": {
+    "toast": "Fórmulas sugeridas aplicadas"
+   },
+   "dialogo_eliminar": {
+    "dialog": {
+     "title": "¿Eliminar este concepto?",
+     "visible": true
+    }
+   },
+   "eliminar": {
+    "rowsAntes": 250,
+    "rowsDespues": 220,
+    "delta": -30,
+    "toast": "Concepto eliminado"
+   },
+   "teclado_menu": {
+    "expClosed": "false",
+    "expOpen": "true",
+    "focusAlAbrir": {
+     "text": "Subir"
+    },
+    "expTrasEscape": "false"
+   },
+   "console_errors": 0,
+   "pageOverflowX": 0,
+   "grid_ok": true
+  },
+  "430-tactil": {
+   "overlay_hover_sin_interaccion": {
+    "Subir": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Bajar": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Restablecer fórmula": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Agregar fila": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Eliminar": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    }
+   },
+   "trigger_menu_tactil": {
+    "rectW": 28,
+    "rectH": 28,
+    "beforeW": "44px",
+    "beforeH": "44px",
+    "hitW": 44,
+    "hitH": 44,
+    "ariaLabel": "Acciones de fila: GASTO MATERIAL",
+    "ariaExpanded": "false"
+   },
+   "menu_items": [
+    {
+     "text": "Subir",
+     "h": 44,
+     "w": 198
+    },
+    {
+     "text": "Bajar",
+     "h": 44,
+     "w": 198
+    },
+    {
+     "text": "Restablecer fórmula",
+     "h": 44,
+     "w": 198
+    },
+    {
+     "text": "Agregar fila",
+     "h": 44,
+     "w": 198
+    },
+    {
+     "text": "Eliminar",
+     "h": 44,
+     "w": 198
+    }
+   ],
+   "overlay_enfocable_teclado": 0,
+   "overlay_revelado_por_tap": false,
+   "bajar": {
+    "numberingAntes": "1.1.1",
+    "numberingDespues": "1.1.2",
+    "cambio": true
+   },
+   "subir": {
+    "numberingAntes": "1.1.2",
+    "numberingDespues": "1.1.1",
+    "cambio": true,
+    "restaurado": true
+   },
+   "agregar": {
+    "rowsAntes": 245,
+    "rowsDespues": 250,
+    "delta": 5
+   },
+   "restablecer": {
+    "toast": "Fórmulas sugeridas aplicadas"
+   },
+   "dialogo_eliminar": {
+    "dialog": {
+     "title": "¿Eliminar este concepto?",
+     "visible": true
+    }
+   },
+   "eliminar": {
+    "rowsAntes": 250,
+    "rowsDespues": 220,
+    "delta": -30,
+    "toast": "Concepto eliminado"
+   },
+   "teclado_menu": {
+    "expClosed": "false",
+    "expOpen": "true",
+    "focusAlAbrir": {
+     "text": "Subir"
+    },
+    "expTrasEscape": "false"
+   },
+   "console_errors": 0,
+   "pageOverflowX": 0,
+   "grid_ok": true
+  },
+  "740x360-paisaje": {
+   "overlay_hover_sin_interaccion": {
+    "Subir": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Bajar": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Restablecer fórmula": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Agregar fila": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    },
+    "Eliminar": {
+     "visible": false,
+     "con_caja": false,
+     "hit_px": 0
+    }
+   },
+   "trigger_menu_tactil": {
+    "rectW": 28,
+    "rectH": 28,
+    "beforeW": "44px",
+    "beforeH": "44px",
+    "hitW": 44,
+    "hitH": 44,
+    "ariaLabel": "Acciones de fila: GASTO MATERIAL",
+    "ariaExpanded": "false"
+   },
+   "menu_items": [
+    {
+     "text": "Subir",
+     "h": 44,
+     "w": 198
+    },
+    {
+     "text": "Bajar",
+     "h": 44,
+     "w": 198
+    },
+    {
+     "text": "Restablecer fórmula",
+     "h": 44,
+     "w": 198
+    },
+    {
+     "text": "Agregar fila",
+     "h": 44,
+     "w": 198
+    },
+    {
+     "text": "Eliminar",
+     "h": 44,
+     "w": 198
+    }
+   ],
+   "overlay_enfocable_teclado": 0,
+   "overlay_revelado_por_tap": false,
+   "bajar": {
+    "numberingAntes": "1.1.1",
+    "numberingDespues": "1.1.2",
+    "cambio": true
+   },
+   "subir": {
+    "numberingAntes": "1.1.2",
+    "numberingDespues": "1.1.1",
+    "cambio": true,
+    "restaurado": true
+   },
+   "agregar": {
+    "rowsAntes": 245,
+    "rowsDespues": 250,
+    "delta": 5
+   },
+   "restablecer": {
+    "toast": "Fórmulas sugeridas aplicadas"
+   },
+   "dialogo_eliminar": {
+    "dialog": {
+     "title": "¿Eliminar este concepto?",
+     "visible": true
+    }
+   },
+   "eliminar": {
+    "rowsAntes": 250,
+    "rowsDespues": 220,
+    "delta": -30,
+    "toast": "Concepto eliminado"
+   },
+   "teclado_menu": {
+    "expClosed": "false",
+    "expOpen": "true",
+    "focusAlAbrir": {
+     "text": "Subir"
+    },
+    "expTrasEscape": "false"
+   },
+   "console_errors": 0,
+   "pageOverflowX": 0,
+   "grid_ok": true
+  },
+  "1024-escritorio": {
+   "overlay_hover_sin_interaccion": {
+    "Subir": {
+     "visible": false,
+     "con_caja": true,
+     "hit_px": 20
+    },
+    "Bajar": {
+     "visible": false,
+     "con_caja": true,
+     "hit_px": 20
+    },
+    "Restablecer fórmula": {
+     "visible": false,
+     "con_caja": true,
+     "hit_px": 20
+    },
+    "Agregar fila": {
+     "visible": false,
+     "con_caja": true,
+     "hit_px": 20
+    },
+    "Eliminar": {
+     "visible": false,
+     "con_caja": true,
+     "hit_px": 20
+    }
+   },
+   "overlay_enfocable_teclado": 5,
+   "overlay_revelado_por_hover": true,
+   "console_errors": 0,
+   "pageOverflowX": 0,
+   "grid_ok": true
+  }
+ },
+ "verificacion_noregresion": "after/noreg-interactivo.jsonl (19/19 PASS @360 táctil y @1024 escritorio)"
+}

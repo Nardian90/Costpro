@@ -3,14 +3,24 @@
   "runId": "FCST-FCTAB-20261215-A1",
   "createdAt": "2026-12-15T16:49:07.309Z",
   "projectRef": "lguovmvrozxgssupkwpf",
-  "admin": {
-    "id": "f032c6d8-eb8f-4314-bb57-9e80cefd45a6",
-    "email": "e2e-fcst-fctab-20261215-a1-adm@costpro.test",
-    "password": "[REDACTADO — usuario eliminado en cleanup net-zero]"
+  "entorno": "Proyecto Supabase aislado CostproE2E",
+  "recursos_provisionados": {
+    "usuario_admin_de_run": {
+      "cantidad": 1,
+      "tipo": "admin efímero de pruebas (email sintético de dominio .test; contraseña redactada ya en el original)",
+      "estado": "eliminado (hard delete) en cleanup net-zero"
+    },
+    "tenant_de_run": {
+      "cantidad": 1,
+      "tipo": "tenant efímero del run",
+      "estado": "eliminado si vacío en cleanup net-zero"
+    },
+    "tienda_de_run": {
+      "cantidad": 1,
+      "tipo": "tienda de prueba (patrón E2E80)",
+      "estado": "hard delete en cleanup net-zero"
+    }
   },
-  "tenantId": "17361634-ed2d-4702-b738-2f573e6c90d1",
-  "store": {
-    "id": "92569a2b-9b52-446b-adf5-74caa50808f0",
-    "name": "E2E80 FCST-FCTAB-20261215-A1 TABS 215-A1"
-  }
+  "datos_negocio": "sin fichas ni datos de negocio: reinicioTemplate LOCAL — cero escrituras en cost_sheets",
+  "sanitizado": "2026-12-16 por ADNEGOCIO-RESPONSIVE-FICHAS-COSTO-EXPERTO-TABLE-PARITY-REMEDIATION-001 (§3): eliminados UUID de admin/tenant/tienda y correo de cuenta de prueba; se conserva la trazabilidad técnica no personal (código de misión, runId, fecha, proyecto, tipos, cantidades y estados)."
 }
