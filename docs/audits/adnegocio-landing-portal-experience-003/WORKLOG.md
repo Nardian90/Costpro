@@ -2,7 +2,7 @@
 
 **Misión:** ADNEGOCIO-LANDING-PORTAL-EXPERIENCE-003 («THE PORTAL»)
 **Fecha:** 2026-12-16 · **Rama:** `feature/adnegocio-landing-portal-experience-003`
-**Base:** main `7e9a8e23` (= merge #1857, que contiene #1858) · **PR:** abierto sin merge, a espera de revisión del propietario.
+**Base:** main `7e9a8e23` (= merge #1857, que contiene #1858) · **PR:** [#1860](https://github.com/Nardian90/Costpro/pull/1860) — abierto SIN merge, a espera de revisión del propietario.
 
 ---
 
@@ -93,7 +93,7 @@ núcleo, barrido, partículas y líneas de velocidad.
 
 ## 8. Estado de la entrega
 
-- PR independiente abierto: **sin merge**, sin despliegues productivos, sin
+- PR independiente abierto: [#1860](https://github.com/Nardian90/Costpro/pull/1860) — **sin merge**, sin despliegues productivos, sin
   cambios en reglas de negocio/BD/auth/permisos (CP-BRA-001: sin reglas
   afectadas).
 - Rama propia desde main actualizado; cero mezcla con la Parte A.
