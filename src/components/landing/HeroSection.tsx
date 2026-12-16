@@ -349,8 +349,10 @@ export default function HeroSection({
         {/* ── Layer 2.7: PUSH/PUFF del cruce — variante FLUJO (solo flujo: en
              cine el overlay vive a nivel de LandingPage, fuera del panel y
              alimentado por heroExitMv — nunca dos puffs activos a la vez).
-             Recibe el MISMO MotionValue del hero (fuente única de progreso). ── */}
-        {!cine && <AdnPuff variant="flow" progress={progress} />}
+             Recibe el MISMO MotionValue del hero (fuente única de progreso).
+             PORTAL-003: no se monta en reduced-motion (la composición estática
+             ya cuenta el relato — contrato documentado de AdnPuff). ── */}
+        {!cine && !reduceMotion && <AdnPuff variant="flow" progress={progress} />}
 
         {/* ── Content layer: KICKER + DOS acciones BAJO la moneda (misión §3:
              botones equilibrados que NO atraviesan la moneda). El bloque se

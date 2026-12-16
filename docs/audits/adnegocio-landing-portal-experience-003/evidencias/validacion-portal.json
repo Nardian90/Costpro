@@ -1,0 +1,201 @@
+{
+  "mision": "ADNEGOCIO-LANDING-PORTAL-EXPERIENCE-003",
+  "fecha": "2026-12-16T14:07:03.367Z",
+  "veredicto": "APROBADO",
+  "viewports": [
+    {
+      "viewport": "360x740",
+      "mode": "flujo",
+      "verdict": true,
+      "checks": [
+        {
+          "name": "medallón presente (adn-coin)",
+          "ok": true
+        },
+        {
+          "name": "iris del portal montado (adn-coin-iris)",
+          "ok": true
+        },
+        {
+          "name": "contrato hero (scene/stage/fallback)",
+          "ok": true
+        },
+        {
+          "name": "CTAs visibles",
+          "ok": true
+        },
+        {
+          "name": "sin overflow horizontal",
+          "ok": true
+        },
+        {
+          "name": "recorrido (aprox→cruce→siguiente→inverso)",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "viewport": "390x844",
+      "mode": "flujo",
+      "verdict": true,
+      "checks": [
+        {
+          "name": "medallón presente (adn-coin)",
+          "ok": true
+        },
+        {
+          "name": "iris del portal montado (adn-coin-iris)",
+          "ok": true
+        },
+        {
+          "name": "contrato hero (scene/stage/fallback)",
+          "ok": true
+        },
+        {
+          "name": "CTAs visibles",
+          "ok": true
+        },
+        {
+          "name": "sin overflow horizontal",
+          "ok": true
+        },
+        {
+          "name": "recorrido (aprox→cruce→siguiente→inverso)",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "viewport": "768x1024",
+      "mode": "flujo",
+      "verdict": true,
+      "checks": [
+        {
+          "name": "medallón presente (adn-coin)",
+          "ok": true
+        },
+        {
+          "name": "iris del portal montado (adn-coin-iris)",
+          "ok": true
+        },
+        {
+          "name": "contrato hero (scene/stage/fallback)",
+          "ok": true
+        },
+        {
+          "name": "CTAs visibles",
+          "ok": true
+        },
+        {
+          "name": "sin overflow horizontal",
+          "ok": true
+        },
+        {
+          "name": "recorrido (aprox→cruce→siguiente→inverso)",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "viewport": "1024x640",
+      "mode": "flujo",
+      "verdict": true,
+      "checks": [
+        {
+          "name": "medallón presente (adn-coin)",
+          "ok": true
+        },
+        {
+          "name": "iris del portal montado (adn-coin-iris)",
+          "ok": true
+        },
+        {
+          "name": "contrato hero (scene/stage/fallback)",
+          "ok": true
+        },
+        {
+          "name": "CTAs visibles",
+          "ok": true
+        },
+        {
+          "name": "sin overflow horizontal",
+          "ok": true
+        },
+        {
+          "name": "recorrido (aprox→cruce→siguiente→inverso)",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "viewport": "1440x900",
+      "mode": "cine",
+      "verdict": true,
+      "checks": [
+        {
+          "name": "medallón presente (adn-coin)",
+          "ok": true
+        },
+        {
+          "name": "iris del portal montado (adn-coin-iris)",
+          "ok": true
+        },
+        {
+          "name": "contrato hero (scene/stage/fallback)",
+          "ok": true
+        },
+        {
+          "name": "CTAs visibles",
+          "ok": true
+        },
+        {
+          "name": "sin overflow horizontal",
+          "ok": true
+        },
+        {
+          "name": "recorrido (aprox→cruce→siguiente→inverso)",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "viewport": "1440x900 reduced",
+      "mode": "estático",
+      "verdict": true,
+      "checks": [
+        {
+          "name": "medallón estático presente",
+          "ok": true
+        },
+        {
+          "name": "sin Puff montado (contrato reduced)",
+          "ok": true
+        },
+        {
+          "name": "sin sheen animado",
+          "ok": true
+        },
+        {
+          "name": "CTAs visibles y navegación intacta",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "viewport": "1440x900 splash",
+      "mode": "sesión",
+      "verdict": true,
+      "checks": [
+        {
+          "name": "1ª visita muestra splash",
+          "ok": true
+        },
+        {
+          "name": "recarga lo omite (1 vez por sesión)",
+          "ok": true
+        }
+      ]
+    }
+  ],
+  "erroresConsola": []
+}

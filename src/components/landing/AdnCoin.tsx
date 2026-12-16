@@ -1,12 +1,19 @@
 'use client';
 
 /**
- * AdnCoin — LA MONEDA DE IDENTIDAD (ADNEGOCIO-LANDING-COIN-TRANSITION-001)
+ * AdnCoin — LA MONEDA DE IDENTIDAD (ADNEGOCIO-LANDING-COIN-TRANSITION-001 →
+ * ADNEGOCIO-LANDING-PORTAL-EXPERIENCE-003)
  * ============================================================================
  * Concepto: la identidad de ADNegocio como OBJETO físico. Una moneda ERGUIDA,
- * monumental, metálica, con la marca grabada en su cara — sustituye a la firma
- * horizontal previa (plataforma + aros en el suelo) que leía como un disco
- * apoyado sobre una mesa.
+ * monumental — el MEDALLÓN del portal (metal negro y cromo, marca grabada en
+ * la cara). PORTAL-EXPERIENCE-003 refina la pieza: metal negro y cromo con
+ * reflejos esmeralda #00FF66 en bordes, relieves grabados (anillos
+ * concéntricos + muescas de acuño), hélice ADN protagonista y el IRIS — el
+ * anillo interior que despierta con la aproximación y se abre como un portal
+ * en el cruce (f(progreso), reversible).
+ *
+ * Sustituye a la firma horizontal previa (plataforma + aros en el suelo) que
+ * leía como un disco apoyado sobre una mesa.
  *
  * GEOMETRÍA (CSS 3D puro — sin WebGL, sin chunk, sin dependencias nuevas):
  *   · `perspective` fija en el contenedor; la moneda vive en un tilt estático
@@ -54,14 +61,16 @@ export interface AdnCoinProps {
 const EDGE_LAYERS = 7;
 const EDGE_STEP = 6;
 
-/** Gradiente del canto por capa: el más profundo, más oscuro (oclusión). */
+/** Gradiente del canto por capa: el más profundo, más oscuro (oclusión).
+    PORTAL: canto de CROMO negro — grafito frío con reflejo esmeralda solo
+    en el borde de luz (la identidad verde vive en los bordes, no en la masa). */
 function edgeStyle(i: number): React.CSSProperties {
   const depth = i / EDGE_LAYERS; // 0 = más cercano a la cara
-  const light = Math.round(24 - depth * 14);
+  const light = Math.round(22 - depth * 13);
   return {
     transform: `translateZ(${-(i + 1) * EDGE_STEP}px)`,
-    background: `radial-gradient(circle at 38% 30%, rgb(${light + 12} ${light + 34} ${light + 22}) 0%, rgb(${Math.max(5, light - 4)} ${Math.max(10, light + 8)} ${Math.max(8, light + 12)}) 62%, #04070a 100%)`,
-    boxShadow: 'inset 0 0 0 1px rgba(150, 235, 180, 0.09)',
+    background: `radial-gradient(circle at 38% 30%, rgb(${light + 16} ${light + 20} ${light + 19}) 0%, rgb(${Math.max(4, light - 3)} ${Math.max(7, light + 3)} ${Math.max(6, light + 3)}) 60%, #030604 100%)`,
+    boxShadow: 'inset 0 0 0 1px rgba(120, 235, 170, 0.08)',
   };
 }
 
@@ -100,6 +109,32 @@ export default function AdnCoin({
   const haloScale = useTransform(mv, cine ? [0, 0.3] : [0, 0.5], [1, 1.45]);
   const haloOpacity = useTransform(mv, cine ? [0, 0.3] : [0, 0.5], [0.85, 1]);
 
+  /* ── THE PORTAL (ADNEGOCIO-LANDING-PORTAL-EXPERIENCE-003) ──
+     Tres capas nuevas, todas f(progreso) y solo transform/opacity/filter:
+     · IRIS — el anillo interior del medallón DESPIERTA durante la
+       aproximación (el «portal» se abre) y se EXPANDE hacia el visitante en
+       la última fase, fundiéndose con el destello del cruce.
+     · BLUR DIRECCIONAL — motion blur contenido durante la aceleración de la
+       inmersión (0→2.4px→0 en la banda pre-cruce): la cámara «gana
+       velocidad», no un zoom de imagen.
+     · CHROME — la cara pasa a metal NEGRO y CROMO (el verde queda como
+       reflejo esmeralda de los bordes, no como tinte del metal). */
+  const irisOpacity = useTransform(
+    mv,
+    cine ? [0.1, 0.26, 0.38, 0.48] : [0.18, 0.4, 0.56, 0.66],
+    [0.22, 0.8, 0.95, 0],
+  );
+  const irisScale = useTransform(
+    mv,
+    cine ? [0.1, 0.38, 0.48] : [0.18, 0.56, 0.66],
+    [0.985, 1.08, 1.6],
+  );
+  const motionBlur = useTransform(
+    mv,
+    cine ? [0.24, 0.34, 0.46] : [0.4, 0.52, 0.64],
+    ['blur(0px)', 'blur(2.4px)', 'blur(0px)'],
+  );
+
   const animated = !!mv && !reduceMotion;
 
   return (
@@ -131,7 +166,7 @@ export default function AdnCoin({
 
         <motion.div
           className="h-full w-full"
-          style={animated ? { scale, y, opacity: dissolve } : undefined}
+          style={animated ? { scale, y, opacity: dissolve, filter: motionBlur } : undefined}
         >
           {/* Flotación idle (el metal respira — sin giros) */}
           <div className={reduceMotion ? 'h-full w-full' : 'adn-coin-float h-full w-full'}>
@@ -152,22 +187,45 @@ export default function AdnCoin({
                     <div key={k} className="absolute inset-0 rounded-full" style={edgeStyle(k)} aria-hidden="true" />
                   ))}
 
-                  {/* ── CARA FRONTAL ── */}
+                  {/* ── CARA FRONTAL ── metal NEGRO y CROMO: grafito frío con
+                       capturas especulares cromadas; el esmeralda vive en los
+                       bordes y reflejos (misión §B2.1). ── */}
                   <div
                     className="absolute inset-0 overflow-hidden rounded-full"
                     style={{
-                      background: 'conic-gradient(from 208deg, #101815 0deg, #2a5c3e 32deg, #14231b 72deg, #3f9a63 112deg, #101815 152deg, #56c07f 192deg, #0f1713 232deg, #1f4630 272deg, #35825a 312deg, #101815 360deg)',
+                      background: 'conic-gradient(from 208deg, #0a0f0c 0deg, #2e3a33 32deg, #0d1310 72deg, #4a5c51 112deg, #0a0f0c 152deg, #63756a 192deg, #0a0e0b 232deg, #22302a 272deg, #3d4f45 312deg, #0a0f0c 360deg)',
                       boxShadow:
-                        'inset 0 2px 6px rgba(255,255,255,0.18), inset 0 -4px 10px rgba(0,0,0,0.72), 0 0 52px rgba(0,255,102,0.2), 0 30px 70px rgba(0,0,0,0.62)',
+                        'inset 0 2px 6px rgba(255,255,255,0.16), inset 0 -4px 10px rgba(0,0,0,0.78), 0 0 52px rgba(0,255,102,0.16), 0 30px 70px rgba(0,0,0,0.66)',
                     }}
                   >
                     {/* Bisel interior (el escalón del aro) */}
                     <div
                       className="absolute inset-[4.5%] rounded-full"
                       style={{
-                        background: 'conic-gradient(from 30deg, #14201a 0deg, #275540 55deg, #0e1712 128deg, #2a6b47 200deg, #111a14 268deg, #14201a 360deg)',
-                        boxShadow: 'inset 0 1px 4px rgba(255,255,255,0.14), inset 0 -2px 6px rgba(0,0,0,0.6), 0 0 0 1px rgba(0,255,102,0.12)',
+                        background: 'conic-gradient(from 30deg, #0d1410 0deg, #2b3a31 55deg, #0a100c 128deg, #31453a 200deg, #0c110e 268deg, #0d1410 360deg)',
+                        boxShadow: 'inset 0 1px 4px rgba(255,255,255,0.13), inset 0 -2px 6px rgba(0,0,0,0.65), 0 0 0 1px rgba(0,255,102,0.14)',
                       }}
+                      aria-hidden="true"
+                    />
+                    {/* ── IRIS DEL PORTAL (PORTAL-EXPERIENCE-003) — el anillo
+                         interior DESPIERTA con la aproximación y se EXPANDE
+                         hacia el visitante al final: el medallón se abre como
+                         un portal antes del cruce. f(progreso), reversible. ── */}
+                    <motion.div
+                      data-testid="adn-coin-iris"
+                      className="absolute inset-[4.5%] rounded-full"
+                      style={
+                        animated
+                          ? {
+                              scale: irisScale,
+                              opacity: irisOpacity,
+                              background:
+                                'radial-gradient(circle, transparent 52%, rgba(0,255,102,0.34) 62%, rgba(140,255,190,0.55) 68%, rgba(0,255,102,0.30) 74%, transparent 82%)',
+                              filter: 'blur(1px)',
+                              mixBlendMode: 'screen',
+                            }
+                          : undefined
+                      }
                       aria-hidden="true"
                     />
                     {/* Placa de la cara: metal oscuro cepillado */}
@@ -175,8 +233,8 @@ export default function AdnCoin({
                       className="absolute inset-[8.5%] rounded-full"
                       style={{
                         background:
-                          'radial-gradient(130% 110% at 30% 20%, #14231a 0%, #0c1510 36%, #060b08 68%, #030705 100%)',
-                        boxShadow: 'inset 0 10px 30px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(0,255,102,0.12)',
+                          'radial-gradient(130% 110% at 30% 20%, #121a15 0%, #0a100c 36%, #050806 68%, #020503 100%)',
+                        boxShadow: 'inset 0 10px 30px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(0,255,102,0.13)',
                       }}
                       aria-hidden="true"
                     >
@@ -189,17 +247,18 @@ export default function AdnCoin({
                         }}
                         aria-hidden="true"
                       />
-                      {/* Captura especular superior-izquierda */}
+                      {/* Captura especular superior-izquierda (cromo) */}
                       <div
                         className="absolute inset-0 rounded-full"
                         style={{
                           background:
-                            'radial-gradient(46% 34% at 30% 16%, rgba(150,255,190,0.13) 0%, transparent 70%)',
+                            'radial-gradient(46% 34% at 30% 16%, rgba(210,232,220,0.14) 0%, transparent 70%)',
                         }}
                         aria-hidden="true"
                       />
 
-                      {/* Arcos orbitales grabados + hélice ADN (identidad) */}
+                      {/* Relieves grabados — anillos concéntricos + muescas de
+                          acuño (PORTAL: relieve sofisticado, estático). */}
                       <svg
                         viewBox="0 0 400 400"
                         className="absolute inset-0 h-full w-full"
@@ -207,24 +266,74 @@ export default function AdnCoin({
                       >
                         <defs>
                           <linearGradient id="adn-coin-arc" x1="0" y1="0" x2="1" y2="1">
-                            <stop offset="0%" stopColor="#00ff66" stopOpacity="0.05" />
-                            <stop offset="50%" stopColor="#00ff66" stopOpacity="0.5" />
-                            <stop offset="100%" stopColor="#00ff66" stopOpacity="0.06" />
+                            <stop offset="0%" stopColor="#00ff66" stopOpacity="0.06" />
+                            <stop offset="50%" stopColor="#00ff66" stopOpacity="0.55" />
+                            <stop offset="100%" stopColor="#00ff66" stopOpacity="0.07" />
                           </linearGradient>
                         </defs>
+                        {/* Anillos concéntricos de relieve (sombra + luz) */}
+                        <circle cx="200" cy="200" r="178" fill="none" stroke="rgba(0,0,0,0.55)" strokeWidth="2.4" />
+                        <circle cx="200" cy="200" r="177" fill="none" stroke="rgba(212,235,222,0.10)" strokeWidth="0.8" />
+                        <circle cx="200" cy="200" r="163" fill="none" stroke="rgba(0,0,0,0.4)" strokeWidth="1.6" />
+                        <circle cx="200" cy="200" r="162.2" fill="none" stroke="rgba(212,235,222,0.07)" strokeWidth="0.7" />
+                        <circle cx="200" cy="200" r="96" fill="none" stroke="rgba(0,0,0,0.35)" strokeWidth="1.4" />
+                        <circle cx="200" cy="200" r="95.4" fill="none" stroke="rgba(0,255,102,0.10)" strokeWidth="0.7" />
+                        {/* Muescas de acuño (12 marcas radiales contenidas) */}
+                        <g opacity="0.5">
+                          {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => {
+                            const rad = (deg * Math.PI) / 180;
+                            const x1 = 200 + Math.cos(rad) * 168;
+                            const y1 = 200 + Math.sin(rad) * 168;
+                            const x2 = 200 + Math.cos(rad) * 174;
+                            const y2 = 200 + Math.sin(rad) * 174;
+                            return (
+                              <line
+                                key={deg}
+                                x1={x1.toFixed(1)}
+                                y1={y1.toFixed(1)}
+                                x2={x2.toFixed(1)}
+                                y2={y2.toFixed(1)}
+                                stroke="rgba(220,240,230,0.14)"
+                                strokeWidth="1.6"
+                              />
+                            );
+                          })}
+                        </g>
+
+                        {/* Arcos orbitales grabados */}
                         <g transform="rotate(-18 200 200)">
                           <ellipse cx="200" cy="200" rx="168" ry="56" fill="none" stroke="url(#adn-coin-arc)" strokeWidth="1.8" />
-                          <circle cx="362" cy="164" r="2.6" fill="#00ff66" opacity="0.75" />
+                          <circle cx="362" cy="164" r="2.6" fill="#00ff66" opacity="0.8" />
                         </g>
                         <g transform="rotate(24 200 200)">
-                          <ellipse cx="200" cy="200" rx="146" ry="40" fill="none" stroke="#00ff66" strokeWidth="1" opacity="0.2" />
-                          <circle cx="52" cy="246" r="2" fill="#8affc1" opacity="0.5" />
+                          <ellipse cx="200" cy="200" rx="146" ry="40" fill="none" stroke="#00ff66" strokeWidth="1" opacity="0.24" />
+                          <circle cx="52" cy="246" r="2" fill="#8affc1" opacity="0.55" />
                         </g>
-                        {/* Hélice ADN — el concepto que da nombre a la marca */}
-                        <g opacity="0.2">
-                          <path d="M200 74 C 244 122, 156 156, 200 204 C 244 252, 156 286, 200 334" fill="none" stroke="#00ff66" strokeWidth="1.4" />
-                          <path d="M200 74 C 156 122, 244 156, 200 204 C 156 252, 244 286, 200 334" fill="none" stroke="#8affc1" strokeWidth="1" opacity="0.6" />
-                          <g stroke="#00ff66" strokeWidth="1" opacity="0.5">
+                      </svg>
+
+                      {/* Resplandor radial tras la marca — el núcleo ADN lee como
+                          FUENTE de luz del medallón (protagonismo del ADN). */}
+                      <div
+                        className="absolute inset-0 rounded-full"
+                        style={{
+                          background:
+                            'radial-gradient(38% 30% at 50% 47%, rgba(0,255,102,0.12) 0%, rgba(0,255,102,0.045) 52%, transparent 74%)',
+                        }}
+                        aria-hidden="true"
+                      />
+
+                      {/* Hélice ADN — el concepto que da nombre a la marca.
+                          PORTAL: protagonista (doble hélice con brillo y
+                          travesaños legibles; bajo la marca, sin competir). */}
+                      <svg
+                        viewBox="0 0 400 400"
+                        className="absolute inset-0 h-full w-full"
+                        aria-hidden="true"
+                      >
+                        <g opacity="0.4">
+                          <path d="M200 74 C 244 122, 156 156, 200 204 C 244 252, 156 286, 200 334" fill="none" stroke="#00ff66" strokeWidth="1.6" />
+                          <path d="M200 74 C 156 122, 244 156, 200 204 C 156 252, 244 286, 200 334" fill="none" stroke="#8affc1" strokeWidth="1.1" opacity="0.7" />
+                          <g stroke="#00ff66" strokeWidth="1.1" opacity="0.65">
                             <line x1="216" y1="98" x2="184" y2="98" />
                             <line x1="188" y1="136" x2="212" y2="136" />
                             <line x1="212" y1="178" x2="188" y2="178" />

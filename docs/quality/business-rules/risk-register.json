@@ -1,5 +1,5 @@
 {
-  "version": 2.21,
+  "version": 2.23,
   "updated": "2026-12-16",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
@@ -354,12 +354,16 @@
       "rule": "PRO-004/DOC-004",
       "severity": "ALTO",
       "klass": "AUTO",
-      "status": "OPEN",
+      "status": "SOLVED",
       "priority": "P3",
       "owner": "agente-diario",
-      "last_action": "2026-11-30",
+      "last_action": "2026-12-16",
       "evidence": [
-        "20260817000002:155"
+        "20260817000002:155",
+        "migración 20261216120000_cp_pro004_party_soft_delete_guard.sql (guard prevent_hard_delete_party + triggers BEFORE DELETE en customers/suppliers con exención E2E por centinela; reset_store_data re-emitido byte-exacto salvo 2 sentencias a baja lógica; paridad por subcadena 10.485 chars)",
+        "test estático r17-party-soft-delete-guard.test.ts 14/14; batería aislada scripts/r17/e2e-validate-r17.mjs 27/27 en CostproE2E (fail-closed probado EN VIVO con DROP transaccional del centinela; reset REAL con baja lógica auditada; e2e_hard_delete_store íntegro; higiene 0 residuos)",
+        "expediente docs/audits/R-17-PRO004-PARTY-SOFT-DELETE-20261216/README.md",
+        "PR #1862 FUSIONADO a main por el agente según §6 fila 2 (merge a847d26f7, CI 10/10 SUCCESS en head 3c746af52 incl. E2E Aislado project y Security Audit); SOLVED NO VERIFIED — aplicación §11g en producción pendiente del canal gobernado (drift intencional documentado en ci-gate-allowlist.json, retiro + re-certificación del surface tras aplicar)"
       ]
     },
     {
