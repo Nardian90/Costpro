@@ -209,7 +209,16 @@ const ContextualPanel: React.FC<ContextualPanelProps> = ({
           animate={prefersReducedMotion ? { opacity: 1 } : { width: panelWidth, opacity: 1 }}
           exit={prefersReducedMotion ? {} : { width: 0, opacity: 0 }}
           transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-          className="h-full border-l border-border/60 bg-card flex flex-col overflow-hidden shrink-0 relative"
+          /* ASISTIDA-PILOT-001: shrink-0 → shrink. Con width fijo (420px) y
+             sidebar abierto (288px), el panel superaba el espacio disponible
+             en ≤768px y el contenedor padre (overflow-hidden) recortaba hasta
+             222px de la tabla — columnas UM/VH/Total/Acciones inalcanzables
+             aunque el scroll interno llegara a su máximo (medido en BEFORE).
+             Con shrink, flexbox ajusta el panel al espacio real (min-width
+             efectivo 0 por overflow-hidden) y el clamp del resize manual por
+             arrastre resulta gratis; el ancho preferido del usuario sigue
+             siendo panelWidth y en desktop el layout queda idéntico. */
+          className="h-full border-l border-border/60 bg-card flex flex-col overflow-hidden shrink relative"
         >
           {/* Resize handle — positioned on the LEFT edge of THIS panel */}
           <div

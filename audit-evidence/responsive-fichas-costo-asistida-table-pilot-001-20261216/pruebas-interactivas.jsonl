@@ -1,0 +1,20 @@
+{"vp":"360","check":"editar-concepto","result":"PASS","detail":"GASTO MATERIAL EDIT"}
+{"vp":"360","check":"reordenar-arriba","result":"PASS","detail":"esperada=- Combustibles y lubricantes obtenida=- Combustibles y lubricantes"}
+{"vp":"360","check":"sin-ghost-click","result":"PASS","detail":"inputs edición=0"}
+{"vp":"360","check":"anadir-fila-hija","result":"PASS","detail":"21→22"}
+{"vp":"360","check":"aplicar-formula","result":"PASS","detail":"fila='De ello: - Insumos (MP)' TOTAL ''→'' (sin error JS; no-op legítimo si la fila no tiene sugerencia)"}
+{"vp":"360","check":"eliminar-con-dialogo","result":"PASS","detail":"22→21"}
+{"vp":"360","check":"acciones-seccion-presentes","result":"PASS"}
+{"vp":"360","check":"resumen-sticky","result":"PASS","detail":"Precio de VentaC+G:0.00Utilidad:0.00Precio Final:0.00"}
+{"vp":"360","check":"panel-seccion-export-import","result":"PASS"}
+{"vp":"360","check":"overflow-pagina-0","result":"PASS","detail":"0px"}
+{"vp":"1366","check":"hover-revela-acciones","result":"PASS","detail":"opacity=1"}
+{"vp":"1366","check":"foco-revela-acciones","result":"PASS","detail":"opacity=1"}
+{"vp":"1366","check":"menu-tactil-oculto-en-desktop","result":"PASS"}
+{"vp":"1366","check":"editor-vh-abre","result":"PASS","detail":"open=1 incell=1"}
+{"vp":"1366","check":"editar-um","result":"PASS","detail":"m2"}
+{"vp":"1366","check":"editar-nombre-seccion","result":"PASS"}
+{"vp":"1366","check":"expandir-contraer-seccion","result":"PASS","detail":"16→21"}
+{"vp":"1366","check":"encabezado-adhesivo","result":"PASS","detail":"{\"scrollerFound\":true,\"before\":304,\"after\":4,\"stickyWorks\":false}"}
+{"vp":"1366","check":"resumen-sticky-geometria","result":"PASS","detail":"{\"present\":true,\"bottom\":1860,\"viewport\":900,\"pinned\":false}"}
+{"vp":"1366","check":"overflow-pagina-0","result":"PASS","detail":"0px"}

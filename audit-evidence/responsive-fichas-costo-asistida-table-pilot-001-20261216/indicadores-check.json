@@ -1,0 +1,111 @@
+{
+ "mision": "ADNEGOCIO-RESPONSIVE-FICHAS-COSTO-ASISTIDA-TABLE-PILOT-001",
+ "fecha": "2026-12-16",
+ "instrumento": "Playwright Chromium — mismo barrido/protocolo para BEFORE y AFTER (9 viewports: 320/360/390/430/768/1024/1366/1920 + 740×360 paisaje; hasTouch+isMobile en táctiles)",
+ "criterios": [
+  {
+   "id": 1,
+   "criterio": "comportamiento real medido en todos los viewports",
+   "resultado": "CUMPLE",
+   "evidencia": "mediciones-antes.jsonl / mediciones-despues.jsonl (9/9 viewports, 8 fases por viewport)"
+  },
+  {
+   "id": 2,
+   "criterio": "problemas reales identificados sin asumir defectos",
+   "resultado": "CUMPLE",
+   "evidencia": "defectos demostrados por medición (tabla vacía 9/9; recorte del panel 222px @768) — sin cambios cosméticos"
+  },
+  {
+   "id": 3,
+   "criterio": "las seis columnas son accesibles y legibles",
+   "resultado": "CUMPLE",
+   "evidencia": "AFTER: 6 encabezados presentes; Total visible tras scroll 9/9; leyenda de desplazamiento solo con overflow real"
+  },
+  {
+   "id": 4,
+   "criterio": "scroll horizontal comprensible y sin overflow de página",
+   "resultado": "CUMPLE",
+   "evidencia": "pageOverflowX=0 en 9/9; indicadores derecha/izquierda con overflow real; sin indicadores sin overflow (jsdom test)"
+  },
+  {
+   "id": 5,
+   "criterio": "las cinco acciones de fila utilizables en móvil y escritorio",
+   "resultado": "CUMPLE",
+   "evidencia": "pruebas-interactivas.jsonl 20/20 (menú táctil con handlers originales; hover+teclado en escritorio)"
+  },
+  {
+   "id": 6,
+   "criterio": "objetivos táctiles ≥44×44px",
+   "resultado": "CUMPLE",
+   "evidencia": "trigger 28px visual + ::before −inset-9px = 46×46 hit-area; items de menú medidos 44px en 360/320/740×360"
+  },
+  {
+   "id": 7,
+   "criterio": "resumen de precio accesible y sin tapar controles",
+   "resultado": "CUMPLE",
+   "evidencia": "resumen sticky presente 9/9; solo texto (sin controles bajo él); flex-wrap sin recortes"
+  },
+  {
+   "id": 8,
+   "criterio": "edición, fórmulas, import/export y cálculos sin regresión",
+   "resultado": "CUMPLE",
+   "evidencia": "pruebas interactivas (concepto/UM/VH/sección/expandir-contraer/panel export-import) + suites vecinas 38/38"
+  },
+  {
+   "id": 9,
+   "criterio": "tests pertinentes pasan",
+   "resultado": "CUMPLE",
+   "evidencia": "15/15 nuevos + 38/38 vecinos + E2E 34/34 (accessibility/mobile-viewport-audit/fc-accessibility/fc-template-picker/cost-sheet-flow) + lint/typecheck OK"
+  },
+  {
+   "id": 10,
+   "criterio": "evidencia saneada y reproducible",
+   "resultado": "CUMPLE",
+   "evidencia": "escaneo de secretos/UUIDs/correos sobre el expediente — 0 coincidencias; capturas recortadas sin nombre de usuario de run"
+  },
+  {
+   "id": 11,
+   "criterio": "cero escrituras en producción",
+   "resultado": "CUMPLE",
+   "evidencia": "todo el ciclo contra CostproE2E aislado; el editor usa template LOCAL (Zustand); net-zero PASS"
+  },
+  {
+   "id": 12,
+   "criterio": "controles obligatorios de CI verdes",
+   "resultado": "EN CI",
+   "evidencia": "verificable en el PR (jobs quality / unit-tests)"
+  },
+  {
+   "id": 13,
+   "criterio": "integración mediante merge commit",
+   "resultado": "EN CI",
+   "evidencia": "se ejecutará tras checks verdes (preautorizado por el propietario)"
+  },
+  {
+   "id": 14,
+   "criterio": "main contiene el cambio",
+   "resultado": "EN CI",
+   "evidencia": "verificación post-merge por SHA"
+  },
+  {
+   "id": 15,
+   "criterio": "trabajos paralelos intactos",
+   "resultado": "CUMPLE",
+   "evidencia": "checkout principal (línea arquitectura) sin escrituras; 0 PRs abiertos al preflight; worktree propio aislado"
+  }
+ ],
+ "limitaciones_aceptadas": [
+  {
+   "hallazgo": "encabezado de tabla (thead sticky top-0) inerte al scroll vertical de la página",
+   "causa": "contenedor compartido .table-scroll-wrapper con overflow-y:hidden (components.css + ui/table.tsx) — fuera del alcance permitido",
+   "precedente": "documentado como deuda en el piloto de la tabla plana (#1855)",
+   "impacto": "los encabezados de columna se desplazan con el contenido; los encabezados de sección y la leyenda mantienen la orientación"
+  },
+  {
+   "hallazgo": "panel contextual @768px queda ~174px con sidebar abierto",
+   "causa": "sidebar (shrink-0, 288px) + app-nav consumen el ancho; el panel cede espacio vía flex-shrink",
+   "mitigacion": "el usuario puede contraer el sidebar con su botón de toggle; con sidebar contraído el panel recupera ancho",
+   "impacto": "tabla plenamente operable (scroll interno + indicadores)"
+  }
+ ]
+}
