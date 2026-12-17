@@ -1,0 +1,143 @@
+{
+ "mision": "ADNEGOCIO-RESPONSIVE-UX-TRANSVERSAL-FORMS-DIALOGS-PILOT-001",
+ "componente": "InventoryAdjustmentModal.tsx",
+ "herramienta": "scripts/e2e/run/sweep-inv-adjust.mjs (Playwright, contextos táctiles reales)",
+ "viewports": {
+  "320": {
+   "antes": {
+    "variante": "drawer-movil",
+    "recorte_sin_scroll_px": 875,
+    "scroller_activo_scMax": null,
+    "rueda_mueve_a": null,
+    "campos_alcanzables": "0/6"
+   },
+   "despues": {
+    "variante": "drawer-movil",
+    "recorte_sin_scroll_px": null,
+    "scroller_activo_scMax": 897,
+    "rueda_mueve_a": 875,
+    "campos_alcanzables": "6/6"
+   }
+  },
+  "360": {
+   "antes": {
+    "variante": "drawer-movil",
+    "recorte_sin_scroll_px": 782,
+    "scroller_activo_scMax": null,
+    "rueda_mueve_a": null,
+    "campos_alcanzables": "0/6"
+   },
+   "despues": {
+    "variante": "drawer-movil",
+    "recorte_sin_scroll_px": null,
+    "scroller_activo_scMax": 782,
+    "rueda_mueve_a": 782,
+    "campos_alcanzables": "6/6"
+   }
+  },
+  "390": {
+   "antes": {
+    "variante": "drawer-movil",
+    "recorte_sin_scroll_px": 716,
+    "scroller_activo_scMax": null,
+    "rueda_mueve_a": null,
+    "campos_alcanzables": "1/6"
+   },
+   "despues": {
+    "variante": "drawer-movil",
+    "recorte_sin_scroll_px": null,
+    "scroller_activo_scMax": 716,
+    "rueda_mueve_a": 716,
+    "campos_alcanzables": "6/6"
+   }
+  },
+  "430": {
+   "antes": {
+    "variante": "drawer-movil",
+    "recorte_sin_scroll_px": 650,
+    "scroller_activo_scMax": null,
+    "rueda_mueve_a": null,
+    "campos_alcanzables": "2/6"
+   },
+   "despues": {
+    "variante": "drawer-movil",
+    "recorte_sin_scroll_px": null,
+    "scroller_activo_scMax": 650,
+    "rueda_mueve_a": 650,
+    "campos_alcanzables": "6/6"
+   }
+  },
+  "768": {
+   "antes": {
+    "estado": "trigger-no-encontrado (preexistente: tabla con min-w cortada, hallazgo #2 del diagnóstico 001)"
+   },
+   "despues": {
+    "estado": "trigger-no-encontrado (preexistente: tabla con min-w cortada, hallazgo #2 del diagnóstico 001)"
+   }
+  },
+  "1024": {
+   "antes": {
+    "variante": "overlay-desktop",
+    "recorte_sin_scroll_px": null,
+    "scroller_activo_scMax": null,
+    "rueda_mueve_a": 78,
+    "campos_alcanzables": "6/6"
+   },
+   "despues": {
+    "variante": "overlay-desktop",
+    "recorte_sin_scroll_px": null,
+    "scroller_activo_scMax": null,
+    "rueda_mueve_a": 78,
+    "campos_alcanzables": "6/6"
+   }
+  },
+  "1366": {
+   "antes": {
+    "variante": "overlay-desktop",
+    "recorte_sin_scroll_px": null,
+    "scroller_activo_scMax": null,
+    "rueda_mueve_a": 133,
+    "campos_alcanzables": "6/6"
+   },
+   "despues": {
+    "variante": "overlay-desktop",
+    "recorte_sin_scroll_px": null,
+    "scroller_activo_scMax": null,
+    "rueda_mueve_a": 78,
+    "campos_alcanzables": "6/6"
+   }
+  },
+  "1920": {
+   "antes": {
+    "variante": "overlay-desktop",
+    "recorte_sin_scroll_px": null,
+    "scroller_activo_scMax": null,
+    "rueda_mueve_a": null,
+    "campos_alcanzables": "6/6"
+   },
+   "despues": {
+    "variante": "overlay-desktop",
+    "recorte_sin_scroll_px": null,
+    "scroller_activo_scMax": null,
+    "rueda_mueve_a": null,
+    "campos_alcanzables": "6/6"
+   }
+  },
+  "740x360": {
+   "antes": {
+    "variante": "drawer-movil",
+    "recorte_sin_scroll_px": 724,
+    "scroller_activo_scMax": null,
+    "rueda_mueve_a": null,
+    "campos_alcanzables": "0/6"
+   },
+   "despues": {
+    "variante": "drawer-movil",
+    "recorte_sin_scroll_px": null,
+    "scroller_activo_scMax": 702,
+    "rueda_mueve_a": 702,
+    "campos_alcanzables": "6/6"
+   }
+  }
+ }
+}

@@ -156,10 +156,14 @@ export default function InventoryAdjustmentModal({
         )}
       </div>
 
-      {/* Content */}
+      {/* Content — móvil: el drawer (vaul, max-h-80vh) recorta este bloque si su
+          altura no está restringida; flex-1 + min-h-0 activan el overflow-y-auto
+          y hacen alcanzable por scroll de usuario todo el formulario (motivo,
+          fecha, vista previa). En escritorio el alto del modal no está
+          restringido y el overflow lo resuelve el overlay exterior: intacto. */}
       <div className={cn(
         "space-y-8 overflow-y-auto no-scrollbar",
-        isMobile ? "p-6 pb-32" : "p-8"
+        isMobile ? "p-6 pb-32 flex-1 min-h-0" : "p-8"
       )}>
         {/* Current Status Row */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -385,8 +389,16 @@ export default function InventoryAdjustmentModal({
   if (isMobile) {
     return (
       <Drawer open={isOpen} onOpenChange={(open) => !open && onClose()}>
+        {/* FIX FORMS-DIALOGS-PILOT-001: el drawer (vaul, max-h-80vh) recorta
+            este wrapper si su altura no se deja desplazar. `h-full` del hijo no
+            resuelve contra un flex-item encogido (altura tratada como auto),
+            así que el wrapper es el área de scroll REAL del formulario:
+            overflow-y-auto + no-scrollbar mantienen la estética ADNegocio.
+            (Medición BEFORE: 650–875px recortados sin camino de scroll; rueda
+            y táctil no movían nada — campos de motivo, fecha y vista previa
+            inalcanzables.) */}
         <DrawerContent className="max-h-[92dvh] border-none bg-background">
-          <div className="overflow-hidden h-full">
+          <div className="overflow-y-auto no-scrollbar h-full">
             {ModalContent}
           </div>
         </DrawerContent>

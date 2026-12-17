@@ -1,0 +1,12 @@
+{
+ "run": "FORMS-DLG-20261217-A1",
+ "fecha": "2026-12-17",
+ "contexto_existente_al_cerrar": true,
+ "teardown_ejecutada": true,
+ "herramienta": "teardownRunEnv oficial (e2e/fixtures/run-env.ts) — borrado por id exacto del context, sin barridos globales",
+ "residuos": {
+  "stores": 0,
+  "users": 0
+ },
+ "nota": "Los runs efímeros de las suites E2E (inventory-display-mode baseline) fueron limpiados por su propia global-teardown oficial con guardrail PASS (net delta = 0)."
+}
