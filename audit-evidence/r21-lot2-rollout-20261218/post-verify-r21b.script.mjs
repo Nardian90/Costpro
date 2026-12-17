@@ -9,7 +9,7 @@ const FILE = 'supabase/migrations/20261218120000_cp_sec002_auth_primitive_lot2.s
 let pass = 0, fail = 0;
 function check(id, desc, ok, detail) {
   console.log(`  ${ok ? 'OK  ' : 'FAIL'} [${id}] ${desc}${detail !== undefined ? ' — ' + String(detail).slice(0, 200) : ''}`);
-  ok ? pass++ : fail++;
+  if (ok) pass++; else fail++;
 }
 async function q(sql) {
   const res = await fetch(`https://api.supabase.com/v1/projects/${PROD}/database/query`, {
