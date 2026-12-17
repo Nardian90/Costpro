@@ -1,6 +1,6 @@
 {
   "_doc": "Manifiesto de scripts ESCRITORES Supabase en scripts/ (CP-INFRA-019-FOLLOWUP fix D). Lo verifica scripts/lib/check-writers.mjs en CI: todo archivo con señal de endpoint Supabase + operación de escritura (SQL/RPC/método POST-PATCH-PUT-DELETE) DEBE estar aquí. guardProtected = invoca assert-not-production con el destino real; isolationProtected = protegido por assert-isolated-db (CP-INFRA-011); exceptions = no protegido, justificación obligatoria. Un script NUEVO con señal de escritor y sin entrada aquí rompe CI.",
-  "_updated": "2026-12-16 (R-17: batería aislada declarada isolationProtected; risk-scan.mjs declarado excepción justificada — escáner de solo lectura con literales de inspección estática en la sonda R-17)",
+  "_updated": "2026-12-17",
   "guardProtected": [
     "scripts/apply-migration-mgmt.ts",
     "scripts/apply-migration.cjs",
@@ -211,6 +211,7 @@
     "scripts/r17/e2e-validate-r17.mjs",
     "scripts/r19/e2e-validate-r19.mjs",
     "scripts/r21/e2e-validate-r21-lot1.mjs",
+    "scripts/r23/e2e-validate-r23.mjs",
     "scripts/rate-limit-concurrency-proof.mjs",
     "scripts/sc006-e2e-verification.mjs",
     "scripts/sc006-real-reception-evidence.mjs",
