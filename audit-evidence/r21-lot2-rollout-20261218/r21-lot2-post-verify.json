@@ -1,0 +1,13 @@
+{
+ "ts": "2026-12-17T19:20:35.575Z",
+ "ref": "wthkddeleylijmonclxg",
+ "pass": 20,
+ "fail": 0,
+ "ledgers": {
+  "id": 118,
+  "version": "20261218120000",
+  "sha256": "ebeb0b844070b430139cd8ca495d0f6397817ffd5c9eef452ea7455f084dd3fa",
+  "status": "applied",
+  "applied_by": "owner_authorized:r21-batch2-rollout"
+ }
+}

@@ -142,3 +142,84 @@ expediente se actualiza con el resultado del rollout). Residual tras este lote:
 propietario), ~8 predicados con actor explícito (razón documentada), 3 lecturas
 baseline-only (tras R-28), 2 backup service-only. R-21 NO se marca VERIFIED
 mientras quede algún criterio de la lista §1 sin demostrar en producción.
+
+## 7. Aplicación productiva §11g — continuación de la misión (2026-12-18)
+
+**Estado: APLICADA Y VERIFICADA EN VIVO.** La migración `20261218120000` fue
+aplicada a producción (`wthkddeleylijmonclxg`) por el canal gobernado §11g:
+aplicador versionado `scripts/s11g-apply-step.mjs` (paso `r21b`), archivo
+completo en UNA llamada transaccional a la Management API.
+
+- **Integración:** PR #1872 fusionado a main (merge `e4bac7407`; CI 10/10 sobre
+  el head definitivo `825500b4c` tras integrar main con merge normal — el primer
+  run falló SOLO el gate de declaración CP-BRA-001 por encabezado sin marcador
+  canónico; corregido con `## Reglas de negocio afectadas (CP-BRA-001)` + ID
+  `SEC-002`. E2E Aislado del run intermedio: 2 fallos 250/252 NO reproducidos en
+  re-run manual del mismo commit — clasificados como incidencia de
+  infraestructura/flaky del E2E compartido, documentados en el worklog).
+- **Respaldo previo con restauración REAL:** pg_dump -Fc vía pooler IPv4
+  (13.694.400 bytes, sha256 `166f0eeb…`, 239 TABLE DATA) restaurado en PG 17.12
+  local (initdb, puerto 55432): conteos IDÉNTICOS a producción (receipts 111 ·
+  transactions 1.080 · payment_transactions 1.266 · fin_entries 4.610 ·
+  fin_movements 15.467 · stores 15 · products 455 · ledger 112, max_id 117) +
+  par FAC-0009 byte a byte. Errores de restauración solo de roles/ACL de
+  plataforma (sin efecto en datos).
+- **DOWN drill** sobre la instancia restaurada: aplicar → barrera viva →
+  re-emisión del cuerpo previo (DOWN de la cabecera) → retorno byte-exacto al
+  estado base (barrera=0, `LANGUAGE sql`, cálculo presente). Recuperación
+  segura, cero datos.
+- **PRE fail-closed 7/7 ×2** (doble check read-only contra producción, antes
+  del merge y justo antes de aplicar: barrera ausente, ledger sin la versión,
+  firma canónica, cuerpo PRE byte-exacto, dependencias+vista vivas, ACL
+  esperada).
+- **Aplicación:** HTTP 201 en 3.400 ms + reload pgrst 201.
+- **POST 8/8** (tras corrección de la sonda de lenguaje: el comparador
+  `prolang::regproc::text='plpgsql'` nunca matchea — regproc resuelve funciones,
+  no lenguajes; el check correcto usa `pg_language.lanname`. Bug del VERIFICADOR,
+  no de la migración: la aplicación quedó verificada con `pg_language.lanname`
+  = plpgsql en vivo; el aplicador marcó POST_FALLIDO y NO registró el ledger en
+  ese run — recuperación documentada: la fila se registró con el INSERT canónico
+  del propio aplicador, idempotente, con sha256 computado programáticamente).
+- **POST ampliado 20/20** (`r21-lot2-post-verify.json`): cuerpo vivo ==
+  migración (35/35 líneas de contenido; el terminador `$function$;` no lo
+  renderiza `pg_get_functiondef` por convención) · firma con DEFAULTs · ACL
+  espejo · **autorización EN VIVO en producción** (BEGIN…ROLLBACK, cero
+  residuos): anon→42501 ×2 · autenticado sin membresía→42501 ×2 · miembro
+  activo→OK en su tienda + **42501 en tienda ajena** (lectura cruzada cerrada)
+  + 42501 en NULL · admin→OK global y por tienda · service_role→OK ×2 · canal
+  interno sin JWT→OK ×2 · ledger fila 118 íntegra · vista viva.
+- **Ledger: fila 118** (`applied`, mechanism `owner_authorized_management_api
+  (§11g)`, applied_by `owner_authorized:r21-batch2-rollout`, sha256
+  `ebeb0b844070b430139cd8ca495d0f6397817ffd5c9eef452ea7455f084dd3fa`
+  computado programáticamente y verificado en la fila).
+- **Fidelidad FULL 7/7** (antes y después: 688 idénticas + 5 declaradas
+  `e2e_*`) — la función deja de ser hallazgo del gate y desaparece de la
+  ventana de drift.
+- **Allowlist 117 → 116** (retiro en el PR de cierre; patrón LOT1). Gate SQL
+  en vivo contra producción: TODO PASS con **115 hallazgos**, todos en
+  allowlist.
+- **ledger-sync-check:** MATCH 98 (fila 118 registrada; 0 migraciones aplicadas
+  sin registrar) · SIN_APLICAR 55 · FICHERO_DESCONOCIDO 7 · bloqueantes 10 —
+  SIN CAMBIO (deuda histórica protegida §6: filas 73/100/104 + 7 FILE_UNKNOWN).
+- **check-writers OK · sonda R-21 verde (LOTE 1 + LOTE 2) · salud productiva
+  200.**
+- **Evidencia:** `audit-evidence/r21-lot2-rollout-20261218/` (backup + sha +
+  TOC, drill de restauración y DOWN, pre-snapshot, PRE/POST del aplicador —
+  incluida la corrida POST_FALLIDO con su diagnóstico—, post-verify, fidelidad
+  antes/después, gates en vivo, ledger-sync, risk-scan).
+
+## 8. Estado final del riesgo tras BATCH 2
+
+**R-21 permanece OPEN (progreso parcial ampliado) — BATCH 2 completado,
+integrado y demostrado.** Implementación integrada (PR #1872 fusionado) ≠
+rollout productivo (§11g fila 118) ≠ verificación final (POST 20/20 en vivo +
+fidelidad 7/7 + gates) — los tres escalones demostrados por separado. Residual
+real restante (FUERA del alcance exacto de BATCH 2): 6 escritores en superficies
+certificadas FIN/INV/PUR/POS (§6 fila 3 del modelo operativo — misión
+independiente con autorización del propietario), ~8 predicados con actor
+explícito (permanecen en allowlist con razón documentada), 3 lecturas
+baseline-only (`get_daily_income_aggregated`, `get_new_academy_cards`,
+`get_profit_report` — tras el snapshot canónico de R-28, decisión HUMAN
+pendiente del propietario), 2 backup service-only (sin p_store_id, canal de
+servicio). R-21 NO se marca VERIFIED mientras exista ese residual real de
+SEC-002.

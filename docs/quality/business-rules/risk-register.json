@@ -1,5 +1,5 @@
 {
-  "version": "2.28",
+  "version": "2.29",
   "updated": "2026-12-18",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
@@ -434,6 +434,7 @@
       "owner": "agente-diario",
       "last_action": "2026-12-18",
       "evidence": [
+        "LOTE 2 (BATCH 2) APLICADO EN PRODUCCIÓN §11g Y VERIFICADO EN VIVO (2026-12-18, ADNEGOCIO-R21-BATCH2-REMEDIATION-CLOSURE-001): PR #1872 fusionado (merge e4bac7407, CI 10/10); migración 20261218120000 aplicada por canal gobernado §11g (paso r21b, UNA llamada transaccional, HTTP 201); PRE 7/7 con cuerpo PRE byte-exacto (×2: doble check); POST 8/8 tras corrección de la sonda de lenguaje (bug del comparador regproc vs pg_language — no de la migración); POST ampliado 20/20 con autorización EN VIVO (BEGIN…ROLLBACK: anon/no-miembro→42501 store y NULL; miembro→OK en su tienda y 42501 en tienda ajena (lectura cruzada cerrada) y en NULL; admin→OK global y por tienda; service_role→OK; canal interno→OK); ledger fila 118 (applied, sha256 ebeb0b84… computado y verificado); respaldo previo con restauración REAL en PG 17.12 local (13.694.400 bytes, sha256 166f0eeb…, conteos idénticos, FAC-0009 intacto) + DOWN drill byte-exacto; fidelidad FULL 7/7 (688 idénticas + 5 declaradas); allowlist 117→116 (retiro en PR de cierre); gate SQL en vivo TODO PASS 115/115; ledger-sync-check MATCH 98 (bloqueantes 10 sin cambio); check-writers OK; sonda R-21 verde con LOTE 2. Residual: 6 escritores §6 fila 3, ~8 predicados actor explícito, 3 lecturas baseline-only tras R-28, 2 backup service-only — R-21 permanece OPEN",
         "LOTE 2 (BATCH 2) MIGRADO Y VALIDADO (2026-12-18, ADNEGOCIO-R21-BATCH2-REMEDIATION-CLOSURE-001): migración 20261218120000 con la barrera canónica REM-R2-READ en get_global_max_operation_date y la semántica del camino global NULL decidida por doctrinas ratificadas (service_role exento; store→has_store_access estricta; NULL→is_admin — REM-R2-READ-PREP FASE 4 A + HSAA-20261027, NO es decisión de negocio nueva); LANGUAGE sql→plpgsql solo para alojar la barrera, cálculo byte-exacto preservado, firma/volatilidad/owner intactos, espejo ACL + guard DO fail-closed, DOWN documentado; vías internas verificadas (create_transfer/confirm_transfer exigen has_store_access_as en ambas tiendas; escritores con guard propio previo); batería dedicada aislada 23/23 (miembro→OK en su tienda y 42501 en tienda ajena — lectura cruzada cerrada— y en NULL; admin→OK global; anon/no-miembro→42501); batería LOT1 19/19 re-ejecutada; replay 272 MATCH; check-writers OK; gate SQL en vivo producción TODO PASS 116/116 (entrada con razón de duración controlada hasta §11g, patrón LOT1); PRE §11g 7/7 contra producción con cuerpo PRE byte-exacto (sha256 ebeb0b84…); aplicación §11g y verificación en vivo en curso en la misma misión",
         "LOTE 1 APLICADO EN PRODUCCIÓN §11g (2026-12-14, ADNEGOCIO-R21-LOT1-PRODUCTION-ROLLOUT-001): migración 20261213140000 aplicada por canal gobernado (s11g-apply-step.mjs paso r21, una llamada transaccional); PRE 5/5 + cuerpos PRE byte-exactos; POST 8/8 + ampliado 17/17 (barrera en ambas, ACL espejo, autorización en vivo: anon/no-miembro→42501, miembro/service_role→OK, NULL→rechazos previstos); ledger fila 113 con sha256 computado (07565d60…)",
         "batería dedicada 19/19 en BD aislada re-ejecutada post-aplicación (scripts/r21/e2e-validate-r21-lot1.mjs)",
@@ -685,6 +686,12 @@
   ],
   "generated": "2026-12-17 (ciclo diario de riesgos — R-23 guard versionado de conversion_factor>0; PR en vuelo)",
   "movements": [
+    {
+      "date": "2026-12-18",
+      "version_change": "2.28 -> 2.29",
+      "risk": "R-21",
+      "change": "LOTE 2 (BATCH 2) APLICADO EN PRODUCCIÓN §11g Y VERIFICADO EN VIVO (ledger fila 118, sha256 ebeb0b84…; POST ampliado 20/20; fidelidad FULL 7/7; allowlist 117→116; respaldo con restauración real + DOWN drill); R-21 permanece OPEN con progreso parcial ampliado (residual: 6 escritores §6 fila 3, ~8 predicados, 3 baseline-only tras R-28, 2 backup service-only)."
+    },
     {
       "date": "2026-12-18",
       "version_change": "2.27 -> 2.28",
