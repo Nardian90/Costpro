@@ -33,7 +33,7 @@
 
 **Merged a mitad de ventana:** el PR #1848 (landing cinematográfica, misión independiente) se fusionó a `main` (`9831b5311`, 2026-12-15 17:10 UTC, 6/6 checks SUCCESS sobre el merge, 0 migraciones) mientras corrían los checks del PR documental de esta misión — integrado sin conflictos y reclasificado en el panel.
 
-**Parciales:** R-21 (LOTE 2 + 6 escritores §6 fila 3 + predicados con actor explícito), R-33 (mapa canónico de «pagado»: decisión A/B).
+**Parciales:** R-21 (LOTE 2/BATCH 2 migrado y validado 2026-12-18 — barrera en `get_global_max_operation_date` con semántica NULL→is_admin por doctrinas ratificadas, §11g en curso en la misma misión ADNEGOCIO-R21-BATCH2-REMEDIATION-CLOSURE-001; + 6 escritores §6 fila 3 + predicados con actor explícito), R-33 (mapa canónico de «pagado»: decisión A/B).
 
 **Deuda histórica aceptada:** filas 73/100 del ledger (variantes productivas legítimas), 7 FICHERO_DESCONOCIDO, y el resto de riesgos OPEN del registro (15: 12 AUTO · 2 HUMAN · 1 HYBRID) gobernados por el ciclo diario.
 
@@ -49,7 +49,7 @@
 | Seguridad P1 | ARCH-SEC-D14 — rutas alternativas D1-D4 (Servicios Recibidos) | **COMPLETADA Y VERIFICADA EN PRODUCCIÓN** | Migración `20261211120000`, fila 103; PR #1817 `4d58e55e97`; 11 superficies certificadas en vivo | — | — |
 | Fidelidad E2E | ARCH-E2E-F4 — fidelidad BD aislada (H-04) | **COMPLETADA Y VERIFICADA EN PRODUCCIÓN** | PR #1821 `d73a8efb4`; FULL 7/7 en su cierre (682 idénticas) | — | — |
 | Finanzas | ARCH-FIN-F5 — 8 operaciones §11g (vales/CxC/receipts/R-08/R-09/R-16/R-19) | **COMPLETADA Y VERIFICADA EN PRODUCCIÓN** | §11g 2026-12-14; ledger filas 104, 106-112; backfill CxC 1.072/1.072; R-07/08/09/16/19 VERIFIED; FAC-0009 intacto | — | — |
-| Seguridad | R-21 (SEC-002) LOTE 1 — primitiva de autoría en 2 RPC | **COMPLETADA Y VERIFICADA EN PRODUCCIÓN** (LOTE 1) | §11g 2026-12-14; fila 113; POST 17/17 con autorización en vivo; allowlist 119→117 | LOTE 2; 6 escritores §6 fila 3; ~8 predicados actor explícito (R-21 sigue OPEN) | P2 |
+| Seguridad | R-21 (SEC-002) LOTE 1 — primitiva de autoría en 2 RPC | **COMPLETADA Y VERIFICADA EN PRODUCCIÓN** (LOTE 1) | §11g 2026-12-14; fila 113; POST 17/17 con autorización en vivo; allowlist 119→117 | LOTE 2 migrado y validado 2026-12-18 (23/23 aislada; PRE §11g 7/7; §11g en curso); 6 escritores §6 fila 3; ~8 predicados actor explícito (R-21 sigue OPEN) | P2 |
 | Documentos | R-12 (DOC-001) — validador cubre received_services / issue_slips / cash_flow_documents / **purchase_orders** (M1 + cierre residual) | **CERRADA COMPLETA — VERIFICADA EN PRODUCCIÓN (R-12 → VERIFIED)** | M1: §11g 2026-12-16 13:02 UTC, fila 115 (POST 19/19). Cierre: §11g 2026-12-16 16:47 UTC, **fila 116** (sha256 `7ae3fee9…`; PRE 15/15 · POST 12/12 con rechazo en vivo `sent→draft`; batería 49/49 + M1 32/32; DOC-001 CUMPLE 10/10; expediente §8 + `audit-evidence/r12-po-rollout-20261216/`) | — (sonda R-12 verde 10/10) | — |
 | Reportes | R-33 — mapa canónico de las 3 definiciones de «pagado» | **PARCIAL** | Expediente 2026-12-14 (censo medido); sonda R-33 con 5 señales validadas ± | Decisión del propietario A (consolidar) / B (batería de paridad) | P2 |
 | Ledger | Mecanismo de rectificación append-only (`20261215120000`) | **COMPLETADA Y VERIFICADA EN PRODUCCIÓN** | §11g 2026-12-15, fila 114 (sha256 `161cb0bd…` == archivo de main); verificación de catálogo 15/15 (2 tablas RLS deny-all, 4 triggers, 5 índices, 4 CHECKs) — 2026-12-16 | — | — |

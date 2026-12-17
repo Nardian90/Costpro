@@ -354,11 +354,12 @@ const probes = {
     return { open: clientMutations || !rpc, note: `mutaciones cliente directas de variantes=${clientMutations} (se espera false); RPC bulk_update_product_prices=${rpc}; mutaciones server-side en service.ts=${/from\(['"]product_variants['"]\)/.test(svc)}` };
   },
   "R-21": () => {
-    // OPEN con progreso parcial por lotes (LOTE 1, 2026-12-13). SEC-002:
-    // barrido incremental de primitivas de auth en funciones SECURITY DEFINER.
-    // Regresión = el allowlist vuelve a crecer (>=120 entradas), el gate
-    // pierde el marcador ERR_UNAUTHORIZED_STORE (falsos positivos de vuelta),
-    // o la migración del LOTE 1 desaparece de main / pierde la barrera.
+    // OPEN con progreso parcial por lotes (LOTE 1 2026-12-13 · LOTE 2/BATCH 2
+    // 2026-12-18). SEC-002: barrido incremental de primitivas de auth en
+    // funciones SECURITY DEFINER. Regresión = el allowlist vuelve a crecer
+    // (>=120 entradas), el gate pierde el marcador ERR_UNAUTHORIZED_STORE
+    // (falsos positivos de vuelta), o una migración de lote desaparece de
+    // main / pierde la barrera o una rama de la semántica decidida.
     let allowSize = -1;
     try {
       const a = JSON.parse(read(path.join(REPO, "ci-gate-allowlist.json")) ?? "{}");
@@ -368,18 +369,28 @@ const probes = {
     const marker = /'%ERR_UNAUTHORIZED_STORE%'/.test(gate);
     const dir = path.join(REPO, "supabase/migrations");
     let mig = null, barrier = false, fns = 0;
+    let mig2 = null, barrier2 = false, semantics2 = false;
     try {
       for (const f of readdirSync(dir)) {
         if (!f.endsWith(".sql")) continue;
         const c = read(path.join(dir, f));
-        if (!c || !/20261213140000_cp_sec002_auth_primitive_lot1/.test(f)) continue;
-        mig = f;
-        fns = (c.match(/CREATE\s+OR\s+REPLACE\s+FUNCTION\s+(public\.)?(get_cash_shift_expected|get_worker_commission_summary)\s*\(/gi) || []).length;
-        barrier = (c.match(/ERR_UNAUTHORIZED_STORE/g) || []).length >= 4; // barrera ×3 + guard DO
+        if (c && /20261213140000_cp_sec002_auth_primitive_lot1/.test(f)) {
+          mig = f;
+          fns = (c.match(/CREATE\s+OR\s+REPLACE\s+FUNCTION\s+(public\.)?(get_cash_shift_expected|get_worker_commission_summary)\s*\(/gi) || []).length;
+          barrier = (c.match(/ERR_UNAUTHORIZED_STORE/g) || []).length >= 4; // barrera ×3 + guard DO
+        }
+        if (c && /20261218120000_cp_sec002_auth_primitive_lot2/.test(f)) {
+          mig2 = f;
+          barrier2 = (c.match(/ERR_UNAUTHORIZED_STORE/g) || []).length >= 3; // barrera ×2 (NULL/store) + guard DO
+          semantics2 = /is_admin/.test(c) && /has_store_access/.test(c)
+            && /v_global_operation_dates/.test(c) // cálculo original preservado
+            && /LANGUAGE\s+plpgsql/i.test(c);     // conversión para alojar la barrera
+        }
       }
     } catch { /* ignore */ }
-    const ok = allowSize > 0 && allowSize <= 119 && marker && fns === 2 && barrier;
-    return { open: !ok, note: `SEC-002 barrido por lotes (LOTE 1): allowlist=${allowSize} (esperado <=119); marcador ERR_UNAUTHORIZED_STORE en el gate=${marker}; migración LOTE 1=${mig ?? "ausente"}; funciones endurecidas=${fns}/2; barrera completa=${barrier}` };
+    const ok = allowSize > 0 && allowSize <= 119 && marker && fns === 2 && barrier
+      && !!mig2 && barrier2 && semantics2;
+    return { open: !ok, note: `SEC-002 barrido por lotes (LOTE 1 + LOTE 2): allowlist=${allowSize} (esperado <=119); marcador ERR_UNAUTHORIZED_STORE en el gate=${marker}; LOTE 1=${mig ?? "ausente"} (${fns}/2 funciones, barrera=${barrier}); LOTE 2=${mig2 ?? "ausente"} (barrera=${barrier2}, semántica NULL/store+plpgsql=${semantics2})` };
   },
   "R-33": () => {
     // REP-001/FIN-002 — tres definiciones de «pagado» (columna desnormalizada
