@@ -1,0 +1,47 @@
+{
+ "mision": "ADNEGOCIO-R21-BATCH2-REMEDIATION-CLOSURE-001",
+ "paso": "r21b",
+ "ts_inicio": "2026-12-17T17:43:09.886Z",
+ "ref": "wthkddeleylijmonclxg",
+ "solo_lectura": true,
+ "pre": [
+  {
+   "name": "barrera_ausente",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  },
+  {
+   "name": "ledger_pendiente",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  },
+  {
+   "name": "firma_viva_1_overload",
+   "ok": true,
+   "detalle": "[{\"n\":1,\"args\":\"p_store_id uuid DEFAULT NULL::uuid\"}]"
+  },
+  {
+   "name": "cuerpo_vivo_byte_exacto",
+   "ok": true,
+   "detalle": "[{\"d\":\"CREATE OR REPLACE FUNCTION public.get_global_max_operation_date(p_store_id uuid DEFAULT NULL::uuid)\\n RETURNS timestamp with time zone\\n LANGUAGE sql\\n SECURITY DEFINER\\n SET search_path TO 'public'\\nAS $function$\\n  SELECT MAX(operation_date)\\n  FROM v_global_operation_dates\\n  WHERE p_store_id IS NULL OR store_id = p_store_id;\\n$function$\\n\"}]"
+  },
+  {
+   "name": "dependencias_vivas",
+   "ok": true,
+   "detalle": "[{\"n\":2}]"
+  },
+  {
+   "name": "vista_viva",
+   "ok": true,
+   "detalle": "[{\"n\":1}]"
+  },
+  {
+   "name": "acl_pre_sin_anon",
+   "ok": true,
+   "detalle": "[{\"a\":false,\"u\":true,\"s\":true}]"
+  }
+ ],
+ "post": [],
+ "ledger": null,
+ "resultado": "CHECK_OK"
+}
