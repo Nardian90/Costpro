@@ -1,0 +1,62 @@
+{
+ "fn_global_max": {
+  "status": 201,
+  "body": [
+   {
+    "def": "CREATE OR REPLACE FUNCTION public.get_global_max_operation_date(p_store_id uuid DEFAULT NULL::uuid)\n RETURNS timestamp with time zone\n LANGUAGE sql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\n  SELECT MAX(operation_date)\n  FROM v_global_operation_dates\n  WHERE p_store_id IS NULL OR store_id = p_store_id;\n$function$\n",
+    "args": "p_store_id uuid DEFAULT NULL::uuid",
+    "vol": "v",
+    "lang": "14"
+   }
+  ]
+ },
+ "ledger_rows": {
+  "status": 201,
+  "body": [
+   {
+    "n": 112,
+    "max_id": 117
+   }
+  ]
+ },
+ "ledger_20261218120000": {
+  "status": 201,
+  "body": [
+   {
+    "n": 0
+   }
+  ]
+ },
+ "counts": {
+  "status": 201,
+  "body": [
+   {
+    "receipts": 111,
+    "transactions": 1080,
+    "payment_transactions": 1266,
+    "fin_entries": 4610,
+    "fin_movements": 15467,
+    "stores": 15,
+    "products": 455
+   }
+  ]
+ },
+ "fac0009": {
+  "status": 201,
+  "body": [
+   {
+    "n": 2,
+    "d": "Tienda Pueblo:FAC-0009:active,Juan Carlos:Fac-0009:active"
+   }
+  ]
+ },
+ "cash_expected_probe": {
+  "status": 201,
+  "body": [
+   {
+    "a": 1894,
+    "b": 1156
+   }
+  ]
+ }
+}

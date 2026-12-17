@@ -1,0 +1,95 @@
+{
+ "mision": "ADNEGOCIO-R21-BATCH2-REMEDIATION-CLOSURE-001",
+ "paso": "r21b",
+ "ts_inicio": "2026-12-17T19:16:28.785Z",
+ "ref": "wthkddeleylijmonclxg",
+ "solo_lectura": false,
+ "pre": [
+  {
+   "name": "barrera_ausente",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  },
+  {
+   "name": "ledger_pendiente",
+   "ok": true,
+   "detalle": "[{\"n\":0}]"
+  },
+  {
+   "name": "firma_viva_1_overload",
+   "ok": true,
+   "detalle": "[{\"n\":1,\"args\":\"p_store_id uuid DEFAULT NULL::uuid\"}]"
+  },
+  {
+   "name": "cuerpo_vivo_byte_exacto",
+   "ok": true,
+   "detalle": "[{\"d\":\"CREATE OR REPLACE FUNCTION public.get_global_max_operation_date(p_store_id uuid DEFAULT NULL::uuid)\\n RETURNS timestamp with time zone\\n LANGUAGE sql\\n SECURITY DEFINER\\n SET search_path TO 'public'\\nAS $function$\\n  SELECT MAX(operation_date)\\n  FROM v_global_operation_dates\\n  WHERE p_store_id IS NULL OR store_id = p_store_id;\\n$function$\\n\"}]"
+  },
+  {
+   "name": "dependencias_vivas",
+   "ok": true,
+   "detalle": "[{\"n\":2}]"
+  },
+  {
+   "name": "vista_viva",
+   "ok": true,
+   "detalle": "[{\"n\":1}]"
+  },
+  {
+   "name": "acl_pre_sin_anon",
+   "ok": true,
+   "detalle": "[{\"a\":false,\"u\":true,\"s\":true}]"
+  }
+ ],
+ "post": [
+  {
+   "name": "barrera_presente",
+   "ok": true,
+   "detalle": "[{\"n\":1}]"
+  },
+  {
+   "name": "semantica_null_is_admin",
+   "ok": true,
+   "detalle": "[{\"a\":935,\"b\":652}]"
+  },
+  {
+   "name": "semantica_store",
+   "ok": true,
+   "detalle": "[{\"a\":1033}]"
+  },
+  {
+   "name": "calculo_preservado",
+   "ok": true,
+   "detalle": "[{\"a\":1370}]"
+  },
+  {
+   "name": "lenguaje_plpgsql_exento_sql",
+   "ok": false,
+   "detalle": "[{\"n\":0}]"
+  },
+  {
+   "name": "firma_inalterada",
+   "ok": true,
+   "detalle": "[{\"n\":1,\"args\":\"p_store_id uuid DEFAULT NULL::uuid\"}]"
+  },
+  {
+   "name": "acl_espejo",
+   "ok": true,
+   "detalle": "[{\"a\":false,\"u\":true,\"s\":true}]"
+  },
+  {
+   "name": "lectura_sana_service",
+   "ok": true,
+   "detalle": "[{\"ok\":true}]"
+  }
+ ],
+ "ledger": null,
+ "aplicacion": {
+  "http": 201,
+  "ms": 3400,
+  "respuesta": "[]"
+ },
+ "pgrst_reload": 201,
+ "resultado": "POST_FALLIDO",
+ "ts_fin": "2026-12-17T19:17:04.285Z"
+}

@@ -1,0 +1,36 @@
+{
+ "mision": "ADNEGOCIO-R21-BATCH2-REMEDIATION-CLOSURE-001",
+ "fecha": "2026-12-18",
+ "archivo": "costpro-prod-backup-20261218-pre-r21b.dump",
+ "tamano_bytes": 13694400,
+ "sha256": "166f0eeb9d23bf843edd1c7f8c1dfd435caa79885402125fcdd32b3c73c7f8e7",
+ "metodo": "pg_dump -Fc vía pooler IPv4 de sesión (aws-1-us-east-1.pooler.supabase.com:5432), canal read-only",
+ "toc": {
+  "table_data": 239,
+  "esquemas": [
+   "public",
+   "auth",
+   "storage",
+   "supabase_migrations"
+  ]
+ },
+ "restauracion_real": {
+  "entorno": "PG 17.12 local aislada (initdb, puerto 55432; binarios debs extraídos sin root)",
+  "errores": "solo roles/ACL de plataforma (authenticated/service_role/costpro_*/vault) — sin efecto en datos",
+  "conteos_identicos_a_produccion": {
+   "receipts": 111,
+   "transactions": 1080,
+   "payment_transactions": 1266,
+   "fin_entries": 4610,
+   "fin_movements": 15467,
+   "stores": 15,
+   "products": 455,
+   "ledger": 112,
+   "ledger_max_id": 117
+  },
+  "fac0009": "Tienda Pueblo:FAC-0009:active,Juan Carlos:Fac-0009:active (byte a byte)"
+ },
+ "down_drill": "aplicar LOTE 2 → barrera viva → re-emisión del cuerpo previo (DOWN en cabecera) → retorno byte-exacto (barrera=0, LANGUAGE sql, cálculo presente)",
+ "entrega_propietario": "download/costpro-prod-backup-20261218-pre-r21b.zip (cifrado con passphrase del propietario, convención SOP §4)",
+ "nota": "el dump crudo NO se commitea (datos de producción); solo metadatos — convención LOT1"
+}
