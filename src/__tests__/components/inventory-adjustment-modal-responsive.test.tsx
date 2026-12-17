@@ -87,16 +87,19 @@ const product = {
   price_currency: 'CUP', store_id: 's1', unit_of_measure: 'unidad',
 } as any;
 
-type ConfirmFn = (adjustmentData: {
+type ConfirmPayload = {
   quantityDelta: number;
   unitCostAdjustment: number | null;
   reason: string;
   operationDate?: string;
-}) => Promise<void>;
+};
+type ConfirmFn = (adjustmentData: ConfirmPayload) => Promise<void>;
+/** Mock con firma exacta del modal y acceso tipado a .mock (vitest 4) */
+type ConfirmMock = ConfirmFn & { mock: { calls: ConfirmPayload[][] } };
 
-function openModal(overrides: Partial<{ onConfirm: ConfirmFn; onClose: () => void }> = {}) {
-  const onConfirm: ConfirmFn = overrides.onConfirm
-    ?? (vi.fn().mockResolvedValue(undefined) as unknown as ConfirmFn);
+function openModal(overrides: Partial<{ onConfirm: ConfirmMock; onClose: () => void }> = {}) {
+  const onConfirm: ConfirmMock = overrides.onConfirm
+    ?? (vi.fn(async () => undefined) as unknown as ConfirmMock);
   const onClose: () => void = overrides.onClose ?? (vi.fn() as unknown as () => void);
   render(
     <InventoryAdjustmentModal product={product} isOpen onClose={onClose} onConfirm={onConfirm} />,
