@@ -1,0 +1,22 @@
+{
+  "mision": "ADNEGOCIO-RESPONSIVE-UX-TRANSVERSAL-FORMS-DIALOGS-PILOT-001",
+  "run": "FORMS-DLG-20261217-A1",
+  "fecha": "2026-12-17",
+  "aislamiento": {
+    "proyecto": "CostproE2E (proyecto aislado lguovmvrozxgssupkwpf, centinela e2e_is_isolated_db=true)",
+    "escrituras_produccion": 0,
+    "verificacion": "check-e2e-config.mjs --target project OK + verify-remote-e2e.mjs -> Base aislada PREPARADA"
+  },
+  "recursos_planificados": [
+    { "tipo": "usuario_admin_de_run", "cantidad": 1 },
+    { "tipo": "usuarios_demo_de_run", "cantidad": 3 },
+    { "tipo": "tenant_de_run", "cantidad": 1 },
+    { "tipo": "tienda_piloto", "cantidad": 2 },
+    { "tipo": "productos_sembrados", "cantidad": "por inventario de seed del run" }
+  ],
+  "notas": [
+    "State-file creado ANTES de provisionar (convencion de la mision).",
+    "Copia local sin credenciales; el context operativo con credenciales vive en test-results/ y NO se versiona.",
+    "El provisionamiento se hara con provisionRunEnv oficial (maquinaria global-setup de Playwright)."
+  ]
+}
