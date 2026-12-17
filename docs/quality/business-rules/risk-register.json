@@ -1,5 +1,5 @@
 {
- "version": 2.26,
+ "version": 2.27,
  "updated": "2026-12-17",
  "managed_by": "CICLO-DIARIO-RISK-LOOP",
  "docs": {
@@ -463,7 +463,7 @@
    "rule": "INV-007",
    "severity": "ALTO",
    "klass": "AUTO",
-   "status": "IN_REVIEW",
+   "status": "SOLVED",
    "priority": "P3",
    "owner": "agente-diario",
    "last_action": "2026-12-17",
@@ -474,7 +474,9 @@
     "migración 20261217120000_cp_inv007_conversion_factor_positive_guard.sql (DO block idempotente: normalización NULL/<=0→1 + SET NOT NULL + SET DEFAULT 1 + ADD CONSTRAINT product_variants_conversion_factor_check CHECK (conversion_factor > 0), mismo nombre/def del snapshot ⇒ NO-OP byte-consistente en producción)",
     "test estático r23-conversion-factor-positive-guard.test.ts 8/8",
     "batería aislada scripts/r23/e2e-validate-r23.mjs 27/27 (BD CostproE2E; md5 de las 3 funciones certificadas antes==después; enforcement 23514/23502; ramas activa+normalización; idempotencia ×2; higiene 0 residuos)",
-    "manifiesto replay 271 migraciones MATCH; check-writers OK (88); sonda R-23 → risk_still_open=false"
+    "manifiesto replay 271 migraciones MATCH; check-writers OK (88); sonda R-23 → risk_still_open=false",
+    "PR #1869 fusionado a main (§6 fila 2: AUTO P3 — validación local verde + CI 10/10 SUCCESS + diff sin secretos + SIN reglas CRÍTICAS certificadas; merge 7a22dcf6b)",
+    "SOLVED, NO VERIFIED: aplicación §11g pendiente del canal gobernado (paquete SIN_APLICAR +1); el guard YA opera en producción fuera de banda (snapshot:2502) — la aplicación §11g versiona/audita el invariante, NO cambia comportamiento"
    ]
   },
   {
@@ -699,6 +701,12 @@
    "version": "2.26",
    "riesgo": "R-23 (INV-007)",
    "resumen": "R-23 → IN_REVIEW: guard VERSIONADO de conversion_factor>0. Diagnóstico medido (BD aislada + snapshot 20260828:997,2502): el guard EXISTE en vivo desde ≤2026-08-28 pero fuera de banda (clase R-28/SYS-006; 0 migraciones lo crean — sonda guard=0 desde 2026-11-30) ⇒ invariante del kardex no reproducible de la cadena versionada; sin él, un writer directo almacenaría 0/negativo y create_sale_v2/register_reception/void_transaction (superficies CERTIFICADAS, NO re-emitidas §6 fila 3) deducirían/invertirían stock. Migración 20261217120000 idempotente (normalización NULL/<=0→1 con semántica exacta de todos los lectores + NOT NULL + DEFAULT 1 + CHECK con el MISMO nombre del snapshot ⇒ NO-OP byte-consistente en producción). Test estático 8/8 · batería aislada 27/27 · replay 271 MATCH · check-writers 88 · sonda risk_still_open=false · 0 secretos en el diff. Ciclo diario (agente), PR (rama `fix/risk-23-20261217`)."
+  },
+  {
+   "fecha": "2026-12-17",
+   "version": "2.27",
+   "riesgo": "R-23 (INV-007)",
+   "resumen": "R-23 → SOLVED: cierre post-merge del ciclo diario — PR #1869 (rama fix/risk-23-20261217) fusionado a main según §6 fila 2 (AUTO P3: validación local verde — test 8/8, batería aislada 27/27 con md5 de las 3 funciones certificadas antes==después, replay 271 MATCH, check-writers 88 — CI 10/10 SUCCESS, diff sin secretos, SIN reglas CRÍTICAS certificadas tocadas; merge 7a22dcf6b, protección R-36 aplicada por GitHub). SOLVED, NO VERIFIED: la aplicación §11g en producción queda pendiente del canal gobernado (paquete SIN_APLICAR +1 — patrón R-07/R-08/R-09/R-16/R-19/R-12-M1/R-17); el guard ya opera en producción fuera de banda desde ≤2026-08-28 (snapshot:997,2502), la aplicación §11g versiona y audita el invariante sin cambiar comportamiento."
   }
  ]
 }
