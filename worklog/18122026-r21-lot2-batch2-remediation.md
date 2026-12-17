@@ -54,3 +54,9 @@
 
 - PR único de alcance preciso (migración + batería + sondas + registros + allowlist con razón de duración controlada). Sin commits directos a main, sin squash, sin rebase, sin force push.
 - La aplicación §11g en producción se ejecuta en esta misma misión DESPUÉS de fusionar el PR (ventana quieta, backup + drill previos), con PR de cierre posterior para el retiro del allowlist (117→116) y la certificación final de fidelidad.
+
+## Fase 5b — Integración: PR #1872 y gate CP-BRA-001 (adenda 2026-12-18)
+
+- **PR abierto:** #1872 (`fix/r21-batch2-remediation-20261218` → `main`).
+- Suite local completa terminada: **8109 passed | 95 skipped (8204) — 0 fallos** (los PDFs de `docs/audits/NOMINAS-PDF-CONF-20261121/` que aparecen como modificados son artefacto determinista de `src/__tests__/lib/payrolls-pdf-evidence.test.ts`; restaurados a su estado pristine, no forman parte del cambio).
+- **1er run de CI: 9/10 SUCCESS; fallo = paso «Business Rules gate (CP-BRA-001) — declaración del PR»**: el cuerpo inicial usaba el encabezado `## Reglas de negocio afectadas` SIN el marcador del gate. Corregido el cuerpo del PR con el marcador canónico `## Reglas de negocio afectadas (CP-BRA-001)` y la declaración del ID del catálogo `SEC-002` (regla crítica directamente afectada — dominios del diff: migraciones-bd + seguridad-contratos). Verificación LOCAL del gate con el cuerpo corregido: **PASS** («Declaración OK — dominios críticos afectados: seguridad-contratos, migraciones-bd; reglas declaradas: SEC-002»). El re-run completo de CI llega con el commit de adenda (synchronize).
