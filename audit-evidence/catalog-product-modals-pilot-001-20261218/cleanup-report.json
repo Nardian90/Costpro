@@ -1,0 +1,35 @@
+{
+  "mision": "ADNEGOCIO-RESPONSIVE-UX-CATALOG-PRODUCT-MODALS-PILOT-001",
+  "fecha": "2026-12-18",
+  "runs": [
+    {
+      "run": "CATALOG-MODALS-20261218-A1",
+      "provision": "provisionRunEnv oficial tras state-file",
+      "teardown": "teardownRunEnv oficial (teardown-catalog-modals.mts)",
+      "resultado": "stores del run HARD-deleted, usuarios de Auth eliminados"
+    },
+    {
+      "run": "CATALOG-MODALS-20261218-E1",
+      "provision": "global-setup Playwright",
+      "teardown": "global-teardown oficial de la corrida",
+      "resultado": "net zero"
+    },
+    {
+      "run": "CATALOG-MODALS-20261218-E2",
+      "provision": "global-setup Playwright",
+      "teardown": "global-teardown oficial de la corrida",
+      "resultado": "net zero"
+    }
+  ],
+  "guard_final": {
+    "herramienta": "e2e/scripts/data-hygiene-guard.cjs (oficial)",
+    "resultado": "PASS — net delta = 0 (residuos E2E: stores=0 users=0)",
+    "protegidos": "5 tiendas por config intactas"
+  },
+  "escrituras_produccion": 0,
+  "recursos_locales": {
+    "servidor_pm2": "costpro-catalogmodals (eliminado al cierre)",
+    "worktree": "/home/z/my-project/worktrees/catalog-modals-pilot-001 (eliminado al cierre)",
+    "rama_local": "fix/responsive-catalog-product-modals-20261218 (integrada en main por merge commit 0721eaf46b94c367507540f852cd6ac1be141593)"
+  }
+}
