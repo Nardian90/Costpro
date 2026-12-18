@@ -682,7 +682,10 @@ export const CreateProductModal = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          {/* CATALOG-MODALS-PILOT-001: Costo y Precio apilados en móvil estrecho
+              (grid-cols-2 dejaba columnas de ~111px a 320px e imposibilitaba la
+              fila precio+moneda); lado a lado desde sm (≥640px) como antes. */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label htmlFor="product-cost" className="text-xs font-black uppercase tracking-widest ml-1 flex justify-between">
                  <span>Costo</span>
@@ -703,19 +706,22 @@ export const CreateProductModal = () => {
                 Precio <span className="text-xs opacity-50 lowercase font-normal">(venta unidad)</span>
               </label>
               <div className="flex gap-2">
+                {/* CATALOG-MODALS-PILOT-001: min-w-0 permite que el input (min-width
+                    intrínseco ~252px en flex) se adapte al ancho disponible; shrink-0
+                    conserva el selector de moneda táctil (80px) sin recortes. */}
                 <input
                   id="product-price"
                   type="number"
                   aria-label="Precio de venta por unidad base"
                   value={form.price || ''}
                   onChange={(e) => setForm({ ...form, price: parseFloat(e.target.value) || 0 })}
-                  className="neu-input flex-1 font-bold"
+                  className="neu-input min-w-0 flex-1 font-bold"
                   placeholder="0.00"
                 />
                 <select
                   value={form.price_currency}
                   onChange={(e) => setForm({ ...form, price_currency: e.target.value })}
-                  className="neu-input w-20 font-bold"
+                  className="neu-input w-20 shrink-0 font-bold"
                   aria-label="Moneda del precio de venta"
                 >
                   <option value="CUP">CUP</option>

@@ -1,0 +1,477 @@
+{
+  "fase": "BEFORE vs AFTER",
+  "fecha": "2026-12-18",
+  "base_sha": "653b61ed029856129fe6d9edae9d8ac796d16f16",
+  "criterio_aceptacion": "clip=0, selectUsable=true, inputUsable=true en TODOS los viewports para ambos modales; escritorio sin regresión",
+  "mediciones": [
+    {
+      "viewport": "320x640",
+      "modal": "create",
+      "antes": {
+        "dialogW": 288,
+        "contentClipPx": 205,
+        "inputClipPx": 117,
+        "selectClipPx": 205,
+        "selectFullyOutsideDialog": true,
+        "inputUsable": false,
+        "selectUsable": false,
+        "inputW": 252,
+        "filasMedidas": 1
+      },
+      "despues": {
+        "dialogW": 288,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 150,
+        "filasMedidas": 1
+      }
+    },
+    {
+      "viewport": "320x640",
+      "modal": "edit",
+      "antes": {
+        "dialogW": 288,
+        "contentClipPx": 87,
+        "inputClipPx": 0,
+        "selectClipPx": 87,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": false,
+        "inputW": 252,
+        "filasMedidas": 2
+      },
+      "despues": {
+        "dialogW": 288,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 134,
+        "filasMedidas": 2
+      }
+    },
+    {
+      "viewport": "360x800",
+      "modal": "create",
+      "antes": {
+        "dialogW": 328,
+        "contentClipPx": 185,
+        "inputClipPx": 97,
+        "selectClipPx": 185,
+        "selectFullyOutsideDialog": true,
+        "inputUsable": false,
+        "selectUsable": false,
+        "inputW": 252,
+        "filasMedidas": 1
+      },
+      "despues": {
+        "dialogW": 328,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 190,
+        "filasMedidas": 1
+      }
+    },
+    {
+      "viewport": "360x800",
+      "modal": "edit",
+      "antes": {
+        "dialogW": 328,
+        "contentClipPx": 47,
+        "inputClipPx": 0,
+        "selectClipPx": 47,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": false,
+        "inputW": 252,
+        "filasMedidas": 2
+      },
+      "despues": {
+        "dialogW": 328,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 174,
+        "filasMedidas": 2
+      }
+    },
+    {
+      "viewport": "390x844",
+      "modal": "create",
+      "antes": {
+        "dialogW": 358,
+        "contentClipPx": 170,
+        "inputClipPx": 82,
+        "selectClipPx": 170,
+        "selectFullyOutsideDialog": true,
+        "inputUsable": false,
+        "selectUsable": false,
+        "inputW": 252,
+        "filasMedidas": 1
+      },
+      "despues": {
+        "dialogW": 358,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 220,
+        "filasMedidas": 1
+      }
+    },
+    {
+      "viewport": "390x844",
+      "modal": "edit",
+      "antes": {
+        "dialogW": 358,
+        "contentClipPx": 17,
+        "inputClipPx": 0,
+        "selectClipPx": 17,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": false,
+        "inputW": 252,
+        "filasMedidas": 2
+      },
+      "despues": {
+        "dialogW": 358,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 204,
+        "filasMedidas": 2
+      }
+    },
+    {
+      "viewport": "430x932",
+      "modal": "create",
+      "antes": {
+        "dialogW": 398,
+        "contentClipPx": 150,
+        "inputClipPx": 62,
+        "selectClipPx": 150,
+        "selectFullyOutsideDialog": true,
+        "inputUsable": false,
+        "selectUsable": false,
+        "inputW": 252,
+        "filasMedidas": 1
+      },
+      "despues": {
+        "dialogW": 398,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 260,
+        "filasMedidas": 1
+      }
+    },
+    {
+      "viewport": "430x932",
+      "modal": "edit",
+      "antes": {
+        "dialogW": 398,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 252,
+        "filasMedidas": 2
+      },
+      "despues": {
+        "dialogW": 398,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 244,
+        "filasMedidas": 2
+      }
+    },
+    {
+      "viewport": "768x1024",
+      "modal": "create",
+      "antes": {
+        "dialogW": 512,
+        "contentClipPx": 93,
+        "inputClipPx": 5,
+        "selectClipPx": 93,
+        "selectFullyOutsideDialog": true,
+        "inputUsable": false,
+        "selectUsable": false,
+        "inputW": 252,
+        "filasMedidas": 1
+      },
+      "despues": {
+        "dialogW": 512,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 135,
+        "filasMedidas": 1
+      }
+    },
+    {
+      "viewport": "768x1024",
+      "modal": "edit",
+      "antes": {
+        "dialogW": 672,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 518,
+        "filasMedidas": 2
+      },
+      "despues": {
+        "dialogW": 672,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 518,
+        "filasMedidas": 2
+      }
+    },
+    {
+      "viewport": "1024x768",
+      "modal": "create",
+      "antes": {
+        "dialogW": 512,
+        "contentClipPx": 93,
+        "inputClipPx": 5,
+        "selectClipPx": 93,
+        "selectFullyOutsideDialog": true,
+        "inputUsable": false,
+        "selectUsable": false,
+        "inputW": 252,
+        "filasMedidas": 1
+      },
+      "despues": {
+        "dialogW": 512,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 135,
+        "filasMedidas": 1
+      }
+    },
+    {
+      "viewport": "1024x768",
+      "modal": "edit",
+      "antes": {
+        "dialogW": 672,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 518,
+        "filasMedidas": 2
+      },
+      "despues": {
+        "dialogW": 672,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 518,
+        "filasMedidas": 2
+      }
+    },
+    {
+      "viewport": "1366x768",
+      "modal": "create",
+      "antes": {
+        "dialogW": 512,
+        "contentClipPx": 93,
+        "inputClipPx": 5,
+        "selectClipPx": 93,
+        "selectFullyOutsideDialog": true,
+        "inputUsable": false,
+        "selectUsable": false,
+        "inputW": 252,
+        "filasMedidas": 1
+      },
+      "despues": {
+        "dialogW": 512,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 135,
+        "filasMedidas": 1
+      }
+    },
+    {
+      "viewport": "1366x768",
+      "modal": "edit",
+      "antes": {
+        "dialogW": 672,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 518,
+        "filasMedidas": 2
+      },
+      "despues": {
+        "dialogW": 672,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 518,
+        "filasMedidas": 2
+      }
+    },
+    {
+      "viewport": "1920x1080",
+      "modal": "create",
+      "antes": {
+        "dialogW": 512,
+        "contentClipPx": 93,
+        "inputClipPx": 5,
+        "selectClipPx": 93,
+        "selectFullyOutsideDialog": true,
+        "inputUsable": false,
+        "selectUsable": false,
+        "inputW": 252,
+        "filasMedidas": 1
+      },
+      "despues": {
+        "dialogW": 512,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 135,
+        "filasMedidas": 1
+      }
+    },
+    {
+      "viewport": "1920x1080",
+      "modal": "edit",
+      "antes": {
+        "dialogW": 672,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 518,
+        "filasMedidas": 2
+      },
+      "despues": {
+        "dialogW": 672,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 518,
+        "filasMedidas": 2
+      }
+    },
+    {
+      "viewport": "740x360-landscape",
+      "modal": "create",
+      "antes": {
+        "dialogW": 512,
+        "contentClipPx": 93,
+        "inputClipPx": 5,
+        "selectClipPx": 93,
+        "selectFullyOutsideDialog": true,
+        "inputUsable": false,
+        "selectUsable": false,
+        "inputW": 252,
+        "filasMedidas": 1
+      },
+      "despues": {
+        "dialogW": 512,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 135,
+        "filasMedidas": 1
+      }
+    },
+    {
+      "viewport": "740x360-landscape",
+      "modal": "edit",
+      "antes": {
+        "dialogW": 672,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 518,
+        "filasMedidas": 2
+      },
+      "despues": {
+        "dialogW": 672,
+        "contentClipPx": 0,
+        "inputClipPx": 0,
+        "selectClipPx": 0,
+        "selectFullyOutsideDialog": false,
+        "inputUsable": true,
+        "selectUsable": true,
+        "inputW": 518,
+        "filasMedidas": 2
+      }
+    }
+  ],
+  "resultado": "DEFECTO ELIMINADO EN 18/18 REGISTROS (9 viewports x 2 modales); desktop/tablet sin cambios visibles donde ya estaba correcto (Edit ≥430 y 740x360)"
+}

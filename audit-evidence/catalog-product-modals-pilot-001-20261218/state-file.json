@@ -1,0 +1,23 @@
+{
+  "mision": "ADNEGOCIO-RESPONSIVE-UX-CATALOG-PRODUCT-MODALS-PILOT-001",
+  "run": "CATALOG-MODALS-20261218-A1",
+  "fecha": "2026-12-18",
+  "aislamiento": {
+    "proyecto": "CostproE2E (proyecto aislado lguovmvrozxgssupkwpf, centinela e2e_is_isolated_db=true)",
+    "escrituras_produccion": 0,
+    "verificacion": "check-e2e-config.mjs --target project OK + verify-remote-e2e.mjs -> Base aislada PREPARADA"
+  },
+  "recursos_planificados": [
+    { "tipo": "usuario_admin_de_run", "cantidad": 1 },
+    { "tipo": "usuarios_demo_de_run", "cantidad": 3 },
+    { "tipo": "tenant_de_run", "cantidad": 1 },
+    { "tipo": "tienda_piloto", "cantidad": 2 },
+    { "tipo": "productos_sembrados", "cantidad": "por inventario de seed del run" }
+  ],
+  "notas": [
+    "State-file creado ANTES de provisionar (convencion de la mision).",
+    "Copia local sin credenciales; el context operativo con credenciales vive en .e2e-run-contexts/ y NO se versiona.",
+    "El provisionamiento se hara con provisionRunEnv oficial (maquinaria global-setup de Playwright).",
+    "Los barridos de diagnostico abren formularios (sin persistencia); las escrituras de datos solo ocurriran en pruebas funcionales contra la base aislada, con teardown oficial al cierre."
+  ]
+}
