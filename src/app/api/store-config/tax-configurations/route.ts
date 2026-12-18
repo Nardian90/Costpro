@@ -24,6 +24,7 @@ import {
   listTaxConfigurations,
   toggleTaxConfiguration,
 } from '@/server/store-config/service';
+import { toggleTaxConfigurationSchema } from '@/server/store-config/contracts';
 import { storeConfigErrorResponse } from '@/server/store-config/http';
 
 async function getHandler(req: NextRequest, session: AuthenticatedSession) {
@@ -40,7 +41,18 @@ async function getHandler(req: NextRequest, session: AuthenticatedSession) {
 async function patchHandler(request: NextRequest, session: AuthenticatedSession) {
   try {
     const body = await request.json().catch(() => null);
-    const result = await toggleTaxConfiguration(storeConfigCtx(session), body as { id: string });
+    const parsed = toggleTaxConfigurationSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error: 'Parámetros inválidos',
+          code: 'ERR_VALIDATION',
+          details: parsed.error.issues.slice(0, 5).map((i) => `${i.path.join('.')}: ${i.message}`),
+        },
+        { status: 400 },
+      );
+    }
+    const result = await toggleTaxConfiguration(storeConfigCtx(session), parsed.data);
     return NextResponse.json(result);
   } catch (e) {
     return storeConfigErrorResponse(e);

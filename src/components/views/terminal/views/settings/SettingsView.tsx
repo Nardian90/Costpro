@@ -391,7 +391,7 @@ export default function SettingsView() {
                     {editingKeyId === key.id ? (
                       <input
                         type="text"
-                        defaultValue={key.label}
+                        defaultValue={key.label ?? ''}
                         onBlur={(e) => { handleUpdateKey(key.id, { label: e.target.value }); setEditingKeyId(null); }}
                         onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
                         autoFocus

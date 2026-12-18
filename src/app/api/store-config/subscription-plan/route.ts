@@ -18,6 +18,7 @@ import { withAuth, AuthenticatedSession } from '@/lib/auth-middleware';
 import { withSecurity } from '@/lib/with-security';
 import { withTracing } from '@/lib/observability';
 import { storeConfigCtx, getSubscriptionPlan, changeOwnPlan } from '@/server/store-config/service';
+import { changeOwnPlanSchema } from '@/server/store-config/contracts';
 import { storeConfigErrorResponse } from '@/server/store-config/http';
 
 async function getHandler(_req: NextRequest, session: AuthenticatedSession) {
@@ -32,7 +33,18 @@ async function getHandler(_req: NextRequest, session: AuthenticatedSession) {
 async function putHandler(request: NextRequest, session: AuthenticatedSession) {
   try {
     const body = await request.json().catch(() => null);
-    const result = await changeOwnPlan(storeConfigCtx(session), body as { plan: string });
+    const parsed = changeOwnPlanSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error: 'Parámetros inválidos',
+          code: 'ERR_VALIDATION',
+          details: parsed.error.issues.slice(0, 5).map((i) => `${i.path.join('.')}: ${i.message}`),
+        },
+        { status: 400 },
+      );
+    }
+    const result = await changeOwnPlan(storeConfigCtx(session), parsed.data);
     return NextResponse.json(result);
   } catch (e) {
     return storeConfigErrorResponse(e);

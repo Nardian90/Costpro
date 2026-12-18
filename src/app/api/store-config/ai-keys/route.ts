@@ -34,7 +34,15 @@ import {
   updateAiKey,
   deleteAiKey,
 } from '@/server/store-config/service';
+import { createAiKeySchema, deleteAiKeySchema, updateAiKeySchema } from '@/server/store-config/contracts';
 import { storeConfigErrorResponse } from '@/server/store-config/http';
+
+function invalidBody(details: string[]): NextResponse {
+  return NextResponse.json(
+    { error: 'Parámetros inválidos', code: 'ERR_VALIDATION', details },
+    { status: 400 },
+  );
+}
 
 async function getHandler(_req: NextRequest, session: AuthenticatedSession) {
   try {
@@ -48,7 +56,11 @@ async function getHandler(_req: NextRequest, session: AuthenticatedSession) {
 async function postHandler(request: NextRequest, session: AuthenticatedSession) {
   try {
     const body = await request.json().catch(() => null);
-    const result = await createAiKey(storeConfigCtx(session), body as { provider: string });
+    const parsed = createAiKeySchema.safeParse(body);
+    if (!parsed.success) {
+      return invalidBody(parsed.error.issues.slice(0, 5).map((i) => `${i.path.join('.')}: ${i.message}`));
+    }
+    const result = await createAiKey(storeConfigCtx(session), parsed.data);
     return NextResponse.json(result, { status: 201 });
   } catch (e) {
     return storeConfigErrorResponse(e);
@@ -58,7 +70,11 @@ async function postHandler(request: NextRequest, session: AuthenticatedSession) 
 async function patchHandler(request: NextRequest, session: AuthenticatedSession) {
   try {
     const body = await request.json().catch(() => null);
-    const result = await updateAiKey(storeConfigCtx(session), body as { id: string });
+    const parsed = updateAiKeySchema.safeParse(body);
+    if (!parsed.success) {
+      return invalidBody(parsed.error.issues.slice(0, 5).map((i) => `${i.path.join('.')}: ${i.message}`));
+    }
+    const result = await updateAiKey(storeConfigCtx(session), parsed.data);
     return NextResponse.json(result);
   } catch (e) {
     return storeConfigErrorResponse(e);
@@ -68,7 +84,11 @@ async function patchHandler(request: NextRequest, session: AuthenticatedSession)
 async function deleteHandler(request: NextRequest, session: AuthenticatedSession) {
   try {
     const body = await request.json().catch(() => null);
-    const result = await deleteAiKey(storeConfigCtx(session), body as { id: string });
+    const parsed = deleteAiKeySchema.safeParse(body);
+    if (!parsed.success) {
+      return invalidBody(parsed.error.issues.slice(0, 5).map((i) => `${i.path.join('.')}: ${i.message}`));
+    }
+    const result = await deleteAiKey(storeConfigCtx(session), parsed.data);
     return NextResponse.json(result);
   } catch (e) {
     return storeConfigErrorResponse(e);

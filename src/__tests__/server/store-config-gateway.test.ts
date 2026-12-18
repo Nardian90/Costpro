@@ -19,7 +19,7 @@ const h = vi.hoisted(() => ({
   fromMock: vi.fn(),
   rpcMock: vi.fn(),
   adminFromMock: vi.fn(),
-  session: null as {
+  session: null as unknown as {
     user: {
       id: string;
       role: string;
