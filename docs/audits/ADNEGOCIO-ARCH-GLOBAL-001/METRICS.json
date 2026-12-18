@@ -437,5 +437,26 @@
       "gate_sql": "estático PASS + en vivo TODO PASS (116 secdef en allowlist · 0 public grant · 0 tablas sin RLS)",
       "surface_contrato": "re-exportado desde LIVE: 238 funciones, sha256 b848e52a90171dbe8f0bd25fe6c5b907ffb3aca12ed57c00dfa5ebf3d60f9a35 · Capa C 238/238 representadas, 0 divergencias · excepción reset_store_data/3 BODY_DRIFT_FROM_MIGRATION RETIRADA de ci-gate-allowlist.json (patrón create_sale_v2/register_reception/void_transaction)"
     }
+  },
+  "estado_gw_f6a_2026_12_18": {
+    "mision": "ADNEGOCIO-GW-F6A-001 (M5 del ROADMAP — F6a, apertura de OLA 3)",
+    "fecha": "2026-12-18",
+    "fuente": "node scripts/ci-gate-ui-supabase.js --prune --write (AST detector v1.1.0, mismo método que la línea base y los pilotos 007-010) + vitest 24/24 + E2E aislada 24/24 + smoke 88; worklog/18122026-gw-f6a-store-config-001.md",
+    "resultado": "SettingsView.tsx sale COMPLETO del perímetro UI-Supabase: 293 → 283 puntos autorizados (10 retirados: 9 calls + 1 import). Puerta /api/store-config/* (plan · impuestos · claves IA) con Zod + autorización server-side + auditoría; 0 migraciones, 0 §11g, 0 cambios de superficie certificada.",
+    "detalle_puntos_retirados": {
+      "call:ai_api_keys": 4,
+      "call:profiles": 2,
+      "call:tax_configurations": 2,
+      "call:user_store_memberships": 1,
+      "import-static:supabase": 1
+    },
+    "hallazgos_esquema_vivo": [
+      "profiles.plan = enum plan_t {free, pro, enterprise} — la UI histórica enviaba basico/profesional (rotura)",
+      "ai_api_keys real: user_id + api_key_encrypted (sin store_id/api_key) — CRUD IA de la UI ROTO",
+      "user_store_memberships sin is_active (columna viva: status) — conteo histórico siempre 0",
+      "RLS-UPDATE tax_configurations/store_exchange_rates roto para authenticated (has_store_role_as sin EXECUTE desde W9-F06) — toggle histórico NUNCA funcionó",
+      "save_ai_api_key/3 ininvocable (ACL W9-F06) y pgp_sym_encrypt no llamable vía PostgREST — alta de claves → 503 estable (decisión §4.3.9)"
+    ],
+    "estado": "COMPLETADA EN CÓDIGO — productivo con el deploy normal (sin §11g: no toca BD)"
   }
 }

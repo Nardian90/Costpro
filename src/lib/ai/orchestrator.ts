@@ -27,6 +27,31 @@ const getSupabaseServer = () => {
   return createClient(url, key);
 };
 
+// ADNEGOCIO-GW-F6A-001: lectura de claves vía RPC certificado `get_ai_api_key/2`
+// (descifra con vault server-side, permitido a service_role). Reemplaza la
+// lectura histórica de la columna `api_key`, INEXISTENTE en el esquema vivo
+// (la columna real es `api_key_encrypted` bytea): la vía anterior fallaba
+// siempre (PGRST204 → data null) y degradaba en silencio a las claves de
+// entorno, dejando inútiles las claves guardadas por los usuarios.
+async function getAiApiKey(
+  supabase: ReturnType<typeof getSupabaseServer>,
+  userId: string | null,
+  provider: string,
+): Promise<string | null> {
+  if (!supabase) return null;
+  try {
+    const { data, error } = await supabase.rpc('get_ai_api_key', {
+      p_user_id: userId,
+      p_provider: provider,
+    });
+    if (error) return null;
+    const key = typeof data === 'string' ? data.trim() : '';
+    return key || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getLLMProviderWithUserKey(userId: string, type?: string, forcedApiKey?: string): Promise<LLMProvider> {
   const providerType = (type || process.env.LLM_PROVIDER || 'gemini').toLowerCase();
   const providers: LLMProvider[] = [];
@@ -35,19 +60,9 @@ export async function getLLMProviderWithUserKey(userId: string, type?: string, f
   let initialKey = normalizeApiKey(forcedApiKey);
   if (!initialKey && userId) {
     const supabase = getSupabaseServer();
-    if (supabase) {
-      const { data } = await supabase
-        .from('ai_api_keys')
-        .select('api_key')
-        .eq('user_id', userId)
-        .eq('provider', providerType)
-        .eq('is_active', true)
-        .limit(1)
-        .maybeSingle();
-
-      if (data?.api_key) {
-        initialKey = normalizeApiKey(data.api_key);
-      }
+    const dbKey = await getAiApiKey(supabase, userId, providerType);
+    if (dbKey) {
+      initialKey = normalizeApiKey(dbKey);
     }
   }
 
@@ -60,17 +75,19 @@ export async function getLLMProviderWithUserKey(userId: string, type?: string, f
   if (userId) {
     const supabase = getSupabaseServer();
     if (supabase) {
+      // GW-F6A-001: solo los proveedores (metadatos); la clave via RPC certificado.
       const { data } = await supabase
         .from('ai_api_keys')
-        .select('provider, api_key')
+        .select('provider')
         .eq('user_id', userId)
         .eq('is_active', true)
         .neq('provider', providerType); // Avoid duplicates
 
       if (data) {
-        data.forEach(k => {
-          providers.push(getLLMProvider(k.provider, normalizeApiKey(k.api_key)));
-        });
+        for (const k of data) {
+          const key = await getAiApiKey(supabase, userId, k.provider);
+          if (key) providers.push(getLLMProvider(k.provider, normalizeApiKey(key)));
+        }
       }
     }
   }
@@ -80,17 +97,19 @@ export async function getLLMProviderWithUserKey(userId: string, type?: string, f
     // A. System Fallback: Global system key in DB
     const supabase = getSupabaseServer();
     if (supabase) {
+      // GW-F6A-001: solo los proveedores (metadatos); la clave via RPC certificado.
       const { data } = await supabase
         .from('ai_api_keys')
-        .select('provider, api_key')
+        .select('provider')
         .is('user_id', null)
         .eq('is_active', true)
         .limit(2); // Try to get at least 2 if available
 
       if (data) {
-        data.forEach(d => {
-           providers.push(getLLMProvider(d.provider, normalizeApiKey(d.api_key)));
-        });
+        for (const d of data) {
+          const key = await getAiApiKey(supabase, null, d.provider);
+          if (key) providers.push(getLLMProvider(d.provider, normalizeApiKey(key)));
+        }
       }
     }
 
