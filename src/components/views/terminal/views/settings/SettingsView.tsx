@@ -10,15 +10,16 @@ import {
 import { cn, formatCurrency } from '@/lib/utils';
 import { useUIStore, useAuthStore } from '@/store';
 import { isAdminLevel } from '@/lib/roles';
-import { supabase } from '@/lib/supabaseClient';
+// ADNEGOCIO-GW-F6A-001: la vista consume EXCLUSIVAMENTE la puerta del dominio
+// (/api/store-config/*). Sin accesos directos a Supabase en la UI (F6a).
+import { apiFetch } from '@/lib/api-fetch';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 interface AIKey {
   id: string;
   provider: string;
-  label: string;
-  api_key: string;
+  label: string | null;
   is_active: boolean;
 }
 
@@ -77,17 +78,13 @@ export default function SettingsView() {
   }, []);
 
   const fetchAIKeys = async () => {
-    if (!user?.activeStoreId) { setIsLoadingKeys(false); return; }
+    if (!user?.id) { setIsLoadingKeys(false); return; }
     try {
-      const { data, error } = await supabase
-        .from('ai_api_keys')
-        .select('*')
-        .eq('store_id', user.activeStoreId)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      setAiKeys(data || []);
+      // GW-F6A-001: listado por la puerta del dominio (metadatos, sin material de clave).
+      const data = await apiFetch<{ keys: AIKey[] }>('/api/store-config/ai-keys');
+      setAiKeys(data.keys || []);
     } catch {
-      // tabla podría no existir
+      // la puerta responde con contrato estable; error aquí = sin servicio
     } finally {
       setIsLoadingKeys(false);
     }
@@ -96,39 +93,36 @@ export default function SettingsView() {
   const fetchTaxes = async () => {
     if (!user?.activeStoreId) { setIsLoadingTaxes(false); return; }
     try {
-      const { data, error } = await supabase
-        .from('tax_configurations')
-        .select('*')
-        .eq('store_id', user.activeStoreId)
-        .order('name');
-      if (error) throw error;
-      setTaxes(data || []);
+      // GW-F6A-001: listado por la puerta del dominio (membresía verificada server-side).
+      const data = await apiFetch<{ taxes: TaxConfig[] }>(
+        `/api/store-config/tax-configurations?store_id=${encodeURIComponent(user.activeStoreId)}`,
+      );
+      setTaxes(data.taxes || []);
     } catch {
-      // tabla podría no existir
+      // la puerta responde con contrato estable; error aquí = sin servicio
     } finally {
       setIsLoadingTaxes(false);
     }
   };
 
   const handleAddKey = async () => {
-    if (!newKey.api_key.trim() || !user?.activeStoreId) {
+    if (!newKey.api_key.trim() || !user?.id) {
       toast.error('Completa todos los campos');
       return;
     }
     try {
-      const { data, error } = await supabase
-        .from('ai_api_keys')
-        .insert({
-          store_id: user.activeStoreId,
+      // GW-F6A-001: alta por la puerta (cifrado server-side vía RPC canónico;
+      // si la superficie certificada aún no la habilita, la puerta responde
+      // con el código estable ERR_SAVE_UNAVAILABLE y aquí se muestra honesto).
+      const data = await apiFetch<{ key: AIKey }>('/api/store-config/ai-keys', {
+        method: 'POST',
+        body: JSON.stringify({
           provider: newKey.provider,
           label: newKey.label || PROVIDER_LABELS[newKey.provider] || 'API Key',
           api_key: newKey.api_key.trim(),
-          is_active: true,
-        })
-        .select()
-        .single();
-      if (error) throw error;
-      setAiKeys([data, ...aiKeys]);
+        }),
+      });
+      setAiKeys([data.key, ...aiKeys]);
       setNewKey({ provider: 'glm', label: '', api_key: '' });
       setIsAddingKey(false);
       toast.success('API Key agregada');
@@ -139,12 +133,12 @@ export default function SettingsView() {
 
   const handleUpdateKey = async (id: string, updates: Partial<AIKey>) => {
     try {
-      const { error } = await supabase
-        .from('ai_api_keys')
-        .update(updates)
-        .eq('id', id);
-      if (error) throw error;
-      setAiKeys(aiKeys.map(k => k.id === id ? { ...k, ...updates } : k));
+      // GW-F6A-001: actualización por la puerta (scoping de propiedad server-side).
+      const data = await apiFetch<{ key: AIKey }>('/api/store-config/ai-keys', {
+        method: 'PATCH',
+        body: JSON.stringify({ id, ...updates }),
+      });
+      setAiKeys(aiKeys.map(k => k.id === id ? { ...k, ...data.key } : k));
       toast.success('Actualizado');
     } catch (e: any) {
       toast.error('Error: ' + e.message);
@@ -153,11 +147,11 @@ export default function SettingsView() {
 
   const handleDeleteKey = async (id: string) => {
     try {
-      const { error } = await supabase
-        .from('ai_api_keys')
-        .delete()
-        .eq('id', id);
-      if (error) throw error;
+      // GW-F6A-001: borrado por la puerta (404 si la clave no es de la sesión).
+      await apiFetch('/api/store-config/ai-keys', {
+        method: 'DELETE',
+        body: JSON.stringify({ id }),
+      });
       setAiKeys(aiKeys.filter(k => k.id !== id));
       toast.success('API Key eliminada');
     } catch (e: any) {
@@ -474,14 +468,22 @@ export default function SettingsView() {
                 </div>
                 <button type="button"
                   onClick={async () => {
-                    const { error } = await supabase
-                      .from('tax_configurations')
-                      .update({ is_active: !tax.is_active })
-                      .eq('id', tax.id)
-                      .eq('store_id', user?.activeStoreId);
-                    if (error) { toast.error('Error: ' + error.message); return; }
-                    toast.success('Impuesto actualizado');
-                    queryClient.invalidateQueries({ queryKey: ['tax-configurations'] });
+                    // GW-F6A-001: toggle por la puerta del dominio (política de
+                    // tienda verificada server-side; RLS como barrera final).
+                    try {
+                      await apiFetch('/api/store-config/tax-configurations', {
+                        method: 'PATCH',
+                        body: JSON.stringify({
+                          id: tax.id,
+                          storeId: user?.activeStoreId,
+                          is_active: !tax.is_active,
+                        }),
+                      });
+                      toast.success('Impuesto actualizado');
+                      queryClient.invalidateQueries({ queryKey: ['tax-configurations'] });
+                    } catch (e: any) {
+                      toast.error('Error: ' + e.message);
+                    }
                   }}
                   className={cn(
                     "px-2.5 py-1.5 min-h-[36px] rounded-lg text-[9px] font-black uppercase tracking-widest transition-all",
@@ -536,17 +538,23 @@ export default function SettingsView() {
 // ════════════════════════════════════════════════════════════════════
 // SECCIÓN: Plan y Límites — muestra el plan actual, límite de tiendas,
 // y botones para cambiar el plan o contactar soporte.
+// GW-F6A-001: TODO el acceso a datos pasa por /api/store-config/*
+// (perfiles, membresías y plan ya NO se tocan directo desde la UI).
 // ════════════════════════════════════════════════════════════════════
 function PlanAndLimitsSection({ user }: { user: any }) {
-  const [plan, setPlan] = useState<string>(user?.plan || 'basico');
+  const [plan, setPlan] = useState<string>(user?.plan || 'free');
   const [storeCount, setStoreCount] = useState<number>(0);
+  const [maxStoresLimit, setMaxStoresLimit] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const isAdmin = isAdminLevel(user?.role);
 
+  // Enum vivo plan_t (sonda 2026-12-18): free · pro · enterprise. La UI
+  // histórica usaba basico/profesional y el cambio fallaba contra el enum
+  // real — el contrato de la puerta es la fuente de la verdad.
   const PLAN_INFO: Record<string, { label: string; limit: number; color: string; icon: any }> = {
-    basico: { label: 'Básico', limit: 1, color: 'text-muted-foreground', icon: ShieldCheck },
-    profesional: { label: 'Profesional', limit: 3, color: 'text-primary', icon: Zap },
+    free: { label: 'Free', limit: 1, color: 'text-muted-foreground', icon: ShieldCheck },
+    pro: { label: 'Pro', limit: 3, color: 'text-primary', icon: Zap },
     enterprise: { label: 'Enterprise', limit: 10, color: 'text-amber-500', icon: Crown },
   };
 
@@ -557,23 +565,16 @@ function PlanAndLimitsSection({ user }: { user: any }) {
   const fetchData = async () => {
     setLoading(true);
     try {
-      // Obtener plan actual del perfil
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('plan')
-        .eq('id', user?.id)
-        .single();
-      if (profile?.plan) setPlan(profile.plan);
-
-      // Contar tiendas activas del usuario
-      const { count } = await supabase
-        .from('user_store_memberships')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', user?.id)
-        .eq('is_active', true);
-      setStoreCount(count || 0);
-    } catch (e) {
-      // fallback
+      // GW-F6A-001: estado de suscripción por la puerta del dominio
+      // (plan + membresías activas + límite del perfil, todo server-side).
+      const info = await apiFetch<{ plan: string | null; store_count: number; max_stores_limit: number | null }>(
+        '/api/store-config/subscription-plan',
+      );
+      if (info.plan) setPlan(info.plan);
+      setStoreCount(info.store_count || 0);
+      setMaxStoresLimit(info.max_stores_limit);
+    } catch {
+      // fallback: se mantiene el estado local
     } finally {
       setLoading(false);
     }
@@ -582,14 +583,15 @@ function PlanAndLimitsSection({ user }: { user: any }) {
   const handleChangePlan = async (newPlan: string) => {
     setSaving(true);
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({ plan: newPlan })
-        .eq('id', user?.id);
-      if (error) throw error;
-      setPlan(newPlan);
-      toast.success(`Plan cambiado a ${PLAN_INFO[newPlan]?.label || newPlan}`, {
-        description: `Ahora puedes tener hasta ${PLAN_INFO[newPlan]?.limit || 1} tiendas activas.`,
+      // GW-F6A-001: cambio de plan por la puerta (política SEC-005 replicada
+      // server-side: solo administradores; trigger como barrera final).
+      const result = await apiFetch<{ plan: string; updated: boolean }>('/api/store-config/subscription-plan', {
+        method: 'PUT',
+        body: JSON.stringify({ plan: newPlan }),
+      });
+      setPlan(result.plan);
+      toast.success(`Plan cambiado a ${PLAN_INFO[result.plan]?.label || result.plan}`, {
+        description: `Ahora puedes tener hasta ${maxStoresLimit ?? PLAN_INFO[result.plan]?.limit ?? 1} tiendas activas.`,
       });
     } catch (e: any) {
       toast.error('Error al cambiar el plan', { description: e.message });
@@ -598,9 +600,10 @@ function PlanAndLimitsSection({ user }: { user: any }) {
     }
   };
 
-  const currentPlanInfo = PLAN_INFO[plan] || PLAN_INFO.basico;
+  const currentPlanInfo = PLAN_INFO[plan] || PLAN_INFO.free;
   const CurrentIcon = currentPlanInfo.icon;
-  const atLimit = storeCount >= currentPlanInfo.limit;
+  const currentLimit = maxStoresLimit ?? currentPlanInfo.limit;
+  const atLimit = storeCount >= currentLimit;
 
   return (
     <div className="p-4 sm:p-6 rounded-3xl border border-border bg-card shadow-sm">
@@ -621,7 +624,7 @@ function PlanAndLimitsSection({ user }: { user: any }) {
         <div className="p-4 rounded-2xl border-2 border-border bg-muted/30">
           <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Tiendas activas</p>
           <p className="text-lg font-black font-mono text-foreground">
-            {loading ? '...' : storeCount} / {currentPlanInfo.limit}
+            {loading ? '...' : storeCount} / {currentLimit}
           </p>
         </div>
         <div className={cn(
@@ -644,8 +647,8 @@ function PlanAndLimitsSection({ user }: { user: any }) {
           <Info className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
           <div className="flex-1">
             <p className="text-sm font-black text-destructive uppercase tracking-widest mb-1">Límite de tiendas alcanzado</p>
-            <p className="text-xs text-foreground leading-relaxed mb-3">
-              Tu plan <strong>{currentPlanInfo.label}</strong> permite hasta {currentPlanInfo.limit} tienda(s).
+            <p className="text-xs text-foreground leading-relaxed">
+              Tu plan <strong>{currentPlanInfo.label}</strong> permite hasta {currentLimit} tienda(s).
               Para crear más tiendas, cambia a un plan superior abajo o contacta a soporte por WhatsApp.
             </p>
             <button
@@ -713,7 +716,7 @@ function PlanAndLimitsSection({ user }: { user: any }) {
           <p className="text-xs font-black uppercase tracking-widest text-muted-foreground mb-2">Mejorar plan</p>
           <div className="p-4 rounded-xl bg-muted/30 border border-border">
             <p className="text-sm text-foreground leading-relaxed mb-3">
-              Para cambiar a un plan superior (Profesional: 3 tiendas, Enterprise: 10 tiendas), contacta a soporte por WhatsApp. Te ayudarán con el proceso de actualización.
+              Para cambiar a un plan superior (Pro: 3 tiendas, Enterprise: 10 tiendas), contacta a soporte por WhatsApp. Te ayudarán con el proceso de actualización.
             </p>
             <button
               onClick={() => {
