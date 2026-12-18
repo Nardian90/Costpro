@@ -5,6 +5,7 @@
 **Ciclo completo:** preflight → diagnóstico BEFORE reproducible → implementación mínima → matriz AFTER de 9 viewports × 2 modales → pruebas funcionales + E2E focalizada → CI → merge commit → verificación post-merge.
 
 **SHA base:** `653b61ed029856129fe6d9edae9d8ac796d16f16` (origin/main verificado por fetch + GitHub API al inicio; PRs abiertos: 0).
+**PR:** #1874 — **integrado por merge commit `0721eaf46b94c367507540f852cd6ac1be141593`** tras 8/8 checks SUCCESS del PR (sincronizado con main en vuelo mediante merge commits `c6ce31c8` y `503f1469`, patrón establecido del repositorio). CI post-merge en main (CI + Test Coverage + Security CI Gate): **3/3 SUCCESS**. Limpieza: servidor PM2 de misión y worktree eliminados; la BD aislada queda en net-zero.
 
 ## Defecto reproducido (BEFORE, medido en los 9 viewports)
 
@@ -44,6 +45,7 @@ En Create el input de precio también quedaba recortado (117/97/82/62/5 px) y el
 | Archivo | Qué es |
 |---|---|
 | `state-file.json` | Recursos planificados del run (creado ANTES de provisionar) |
+| `cleanup-report.json` | Teardowns oficiales de los 3 runs del ciclo + guard net-zero final: **PASS — net delta = 0** (stores=0, users=0) |
 | `diagnostico/mediciones-antes.jsonl` / `mediciones-despues.jsonl` | Barrido 9 viewports × 2 modales (Playwright, contextos táctiles reales `hasTouch`/`isMobile`, login real por UI, banner de cookies descartado) |
 | `resumen-antes.json` / `resumen-por-viewport.json` | Consolidados BEFORE y BEFORE↔AFTER |
 | `capturas/antes-*` / `capturas/despues-*` | Capturas por modal y viewport; `*-precio-320.png` (fila precio con scroll, en ambos estados) |

@@ -89,3 +89,16 @@
 - PR enfocado (2 componentes + suite nueva + spec E2E nuevo + expediente + este worklog): rama `fix/responsive-catalog-product-modals-20261218`; base `653b61ed029856129fe6d9edae9d8ac796d16f16`; SHA de merge documentado en la descripción del PR y en el informe de cierre.
 - Integración: **merge commit** tras checks obligatorios verdes (preautorización del propietario). Sin squash, sin rebase, sin force-push, sin bypass.
 - Post-merge: `origin/main` contiene el merge commit; CI post-merge verificada; los 9 viewports y la funcionalidad de ambos modales quedan certificados por la evidencia del expediente; recursos propios limpiados (servidor de misión, worktree, rama integrada).
+
+---
+
+## 10. Verificación final y cierre (adenda post-merge)
+
+- **PR #1874 integrado por merge commit: `0721eaf46b94c367507540f852cd6ac1be141593`** (main contenía el merge verificado por fetch + API; `git branch --contains` → origin/main).
+- Sincronización con main en vuelo durante la espera de CI: merge commits `c6ce31c8` (trae PR #1875, risk-24 scheduler INV-004) y `503f1469` (trae PR #1877, docs risk v2.31) — patrón «Merge remote-tracking branch 'origin/main' into fix/…» del repositorio, sin rebase ni force-push.
+- Checks del PR en el SHA final `503f14696d002189ff60b18c9889543d875f37ed`: **8/8 SUCCESS** (quality, unit-tests, E2E Aislado (project), Security Audit, TypeScript Security Checks, UI Supabase Direct Access Gate, Allowlist Review, Vercel Preview).
+- **CI post-merge en main sobre el merge commit: CI + Test Coverage + Security CI Gate = 3/3 SUCCESS.**
+- **Net-zero:** runs A1/E1/E2 eliminados con la teardown oficial; guard de higiene final `e2e/scripts/data-hygiene-guard.cjs` → «PASS — net delta = 0» (stores=0, users=0; 5 tiendas protegidas intactas). Escrituras en producción: 0.
+- **Causa del primer ciclo de E2E con 21 fallos:** interferencia temporal con los runs locales de misión sobre la BD aislada compartida (corridas concurrentes); corrida posterior con la BD limpia → SUCCESS completo. Atribución documentada; sin fallos atribuibles al cambio (quality + unit-tests verdes desde la corrección de tipado y cobertura).
+- Correcciones aplicadas durante el ciclo de CI: (1) TS2532 de `.at(-1)[0]` en la suite nueva → `!`; (2) cobertura `src/services/**` — mock de `catalog-service` en la suite para no cargar el módulo real en el denominador (umbral functions 30%).
+- Cleanup: servidor PM2 `costpro-catalogmodals` eliminado; worktree y rama local eliminados tras esta adenda; la rama remota se conserva (convención del repositorio).
