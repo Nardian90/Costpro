@@ -1,0 +1,62 @@
+{
+  "mision": "ADNEGOCIO-RESPONSIVE-UX: PURCHASE-ORDER-CREATE-MODAL-MOBILE-LEGIBILITY-PILOT-001",
+  "fecha_cierre": "2026-12-18",
+  "base_main_sha": "913bf6ce75188e23f1e2ab8b321c58d8dabffb83",
+  "escrituras_produccion": 0,
+  "entorno": "Todo el ciclo (servidor de mision, barridos, sondas, E2E) contra el proyecto aislado CostproE2E (lguovmvrozxgssupkwpf) con guard fail-closed assertIsolatedDb",
+  "runs": [
+    {
+      "id": "PO-MODAL-20261218-A1",
+      "proposito": "barrido BEFORE/AFTER (9 viewports) + sonda de contrato de API",
+      "recursos_creados": [
+        {"tipo": "usuario_admin_de_run", "cantidad": 1},
+        {"tipo": "usuarios_demo_de_run", "cantidad": 3},
+        {"tipo": "tenant_de_run", "cantidad": 1},
+        {"tipo": "tienda_piloto", "cantidad": 2},
+        {"tipo": "productos_sembrados", "cantidad": "seed del run"},
+        {"tipo": "ordenes_de_compra_de_sonda", "cantidad": 1, "nota": "creada en el contraste con product_id, eliminada por id exacto dentro de la propia sonda (verificacion de ausencia OK)"}
+      ],
+      "teardown": "teardownRunEnv oficial (id exacto del context file) — stores del run HARD-deleted, usuarios del run eliminados de Auth",
+      "estado": "COMPLETADO — net-zero"
+    },
+    {
+      "id": "PO-MODAL-20261218-E1",
+      "proposito": "E2E focalizada (primera corrida: expuso el defecto preexistente de creacion de OC)",
+      "teardown": "global-teardown oficial de Playwright",
+      "estado": "COMPLETADO — net-zero"
+    },
+    {
+      "id": "PO-MODAL-20261218-E2",
+      "proposito": "E2E focalizada (segunda corrida)",
+      "teardown": "global-teardown oficial de Playwright",
+      "estado": "COMPLETADO — net-zero"
+    },
+    {
+      "id": "PO-MODAL-20261218-E3",
+      "proposito": "E2E focalizada (tercera corrida — 4/4 PASS)",
+      "teardown": "global-teardown oficial de Playwright",
+      "estado": "COMPLETADO — net-zero"
+    },
+    {
+      "id": "PO-MODAL-20261218-E4",
+      "proposito": "e2e/accessibility.spec.ts (requisito de la politica para src/components/**)",
+      "teardown": "global-teardown oficial de Playwright",
+      "estado": "COMPLETADO — net-zero"
+    }
+  ],
+  "guard_higiene_final": {
+    "comando": "node e2e/scripts/data-hygiene-guard.cjs",
+    "resultado": "PASS — net delta = 0 (stores=0, users=0; 5 tiendas protegidas intactas)",
+    "fecha": "2026-12-18"
+  },
+  "recursos_locales_limpio_al_cierre": [
+    "servidor PM2 de mision (worktree propio) eliminado",
+    "worktree y rama local eliminados tras el cierre (la rama remota se conserva por convencion)",
+    "contextos de run con credenciales permanecen locales (.e2e-run-contexts/, no versionados)"
+  ],
+  "notas": [
+    "Ninguna escritura en produccion (proyecto wthkddeleylijmonclxg nunca conectado).",
+    "Cleanup solo por identificador exacto; sin limpiezas globales ni recursos ajenos.",
+    "La OC de la sonda y las OC de contraste del spec E2E se eliminaron por id exacto dentro de cada prueba (verificado por ausencia)."
+  ]
+}

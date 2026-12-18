@@ -1,0 +1,1095 @@
+{
+ "mision": "ADNEGOCIO-RESPONSIVE-UX: PURCHASE-ORDER-CREATE-MODAL-MOBILE-LEGIBILITY-PILOT-001",
+ "herramienta": "Playwright (barrido propio no versionado, scripts/e2e/run/sweep-po-modal.mts) — misma herramienta en ambas fases",
+ "sesion": "Autenticada por UI/REST contra BD aislada CostproE2E, run PO-MODAL-20261218-A1; contextos táctiles reales (hasTouch/isMobile) y de escritorio",
+ "causa_raiz": "Grupo acción de la tarjeta Sugerir (píldora presupuesto w-32 + botón Sugerir, ~300px, shrink-0) dentro de línea flexible de ~206px a 320px; el desborde (56px @320 / 16px @360) sube al contenedor de contenido del BaseModal (overflow-x-hidden) que recorta sin scroll",
+ "fix": "Compra de PurchaseOrdersView.tsx solo clases: grupo flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:shrink-0; píldora w-full sm:w-auto; input presupuesto w-full min-w-0 text-base lg:text-sm sm:w-32; 5 campos de item text-base lg:text-sm; Agregar Item min-h-[40px] local",
+ "criterio_breakpoint": ">=16 CSS px por debajo de 1024px (todos los contextos móviles/táctiles de la matriz de 9 viewports: teléfonos, tablet 768, paisaje 740x360); diseño de escritorio >=1024 intacto (text-sm restaurado en lg)",
+ "por_viewport": [
+  {
+   "viewport": "320x640",
+   "condiciones": {
+    "width": 320,
+    "height": 640,
+    "hasTouch": true,
+    "isMobile": true,
+    "dpr": 2,
+    "browser": "chromium",
+    "server": "http://localhost:3000",
+    "run": "PO-MODAL-20261218-A1"
+   },
+   "antes": {
+    "overflowXpx_1item": 56,
+    "overflowXpx_3items": 56,
+    "campos_font_menor_16px": "6/10",
+    "grupo_presupuesto_sugerir_w": 300,
+    "sobresalen_derecha_px": [
+     56,
+     56
+    ],
+    "agregar_item_wxh": [
+     101,
+     34
+    ],
+    "sugerir_wxh": [
+     118,
+     44
+    ],
+    "cancelar_wxh": [
+     55,
+     52
+    ],
+    "crear_oc_wxh": [
+     95,
+     52
+    ],
+    "close_x_wxh": [
+     40,
+     40
+    ],
+    "campos_alcanzables_scroll": "10/10",
+    "rueda_real_delta_px": 400,
+    "footer_sticky_visible": true,
+    "carga_sostenida_detectada": false,
+    "cancelar_cierra": true
+   },
+   "despues": {
+    "overflowXpx_1item": 0,
+    "overflowXpx_3items": 0,
+    "campos_font_menor_16px": "0/10",
+    "grupo_presupuesto_sugerir_w": 202,
+    "sobresalen_derecha_px": [],
+    "agregar_item_wxh": [
+     101,
+     40
+    ],
+    "sugerir_wxh": [
+     202,
+     44
+    ],
+    "cancelar_wxh": [
+     55,
+     52
+    ],
+    "crear_oc_wxh": [
+     95,
+     52
+    ],
+    "close_x_wxh": [
+     40,
+     40
+    ],
+    "campos_alcanzables_scroll": "10/10",
+    "rueda_real_delta_px": 400,
+    "footer_sticky_visible": true,
+    "carga_sostenida_detectada": false,
+    "cancelar_cierra": true
+   },
+   "font_size_por_campo_px": {
+    "Proveedor": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "N° OC": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Fecha esperada": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Notas": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Presupuesto": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·Nombre": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·SKU": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·Cantidad": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·Costo": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·UM": {
+     "antes": "14px",
+     "despues": "16px"
+    }
+   }
+  },
+  {
+   "viewport": "360x800",
+   "condiciones": {
+    "width": 360,
+    "height": 800,
+    "hasTouch": true,
+    "isMobile": true,
+    "dpr": 2,
+    "browser": "chromium",
+    "server": "http://localhost:3000",
+    "run": "PO-MODAL-20261218-A1"
+   },
+   "antes": {
+    "overflowXpx_1item": 16,
+    "overflowXpx_3items": 16,
+    "campos_font_menor_16px": "6/10",
+    "grupo_presupuesto_sugerir_w": 300,
+    "sobresalen_derecha_px": [
+     16,
+     16
+    ],
+    "agregar_item_wxh": [
+     101,
+     34
+    ],
+    "sugerir_wxh": [
+     118,
+     44
+    ],
+    "cancelar_wxh": [
+     55,
+     36
+    ],
+    "crear_oc_wxh": [
+     121,
+     36
+    ],
+    "close_x_wxh": [
+     40,
+     40
+    ],
+    "campos_alcanzables_scroll": "10/10",
+    "rueda_real_delta_px": 400,
+    "footer_sticky_visible": true,
+    "carga_sostenida_detectada": false,
+    "cancelar_cierra": true
+   },
+   "despues": {
+    "overflowXpx_1item": 0,
+    "overflowXpx_3items": 0,
+    "campos_font_menor_16px": "0/10",
+    "grupo_presupuesto_sugerir_w": 242,
+    "sobresalen_derecha_px": [],
+    "agregar_item_wxh": [
+     101,
+     40
+    ],
+    "sugerir_wxh": [
+     242,
+     44
+    ],
+    "cancelar_wxh": [
+     55,
+     36
+    ],
+    "crear_oc_wxh": [
+     121,
+     36
+    ],
+    "close_x_wxh": [
+     40,
+     40
+    ],
+    "campos_alcanzables_scroll": "10/10",
+    "rueda_real_delta_px": 400,
+    "footer_sticky_visible": true,
+    "carga_sostenida_detectada": false,
+    "cancelar_cierra": true
+   },
+   "font_size_por_campo_px": {
+    "Proveedor": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "N° OC": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Fecha esperada": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Notas": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Presupuesto": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·Nombre": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·SKU": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·Cantidad": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·Costo": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·UM": {
+     "antes": "14px",
+     "despues": "16px"
+    }
+   }
+  },
+  {
+   "viewport": "390x844",
+   "condiciones": {
+    "width": 390,
+    "height": 844,
+    "hasTouch": true,
+    "isMobile": true,
+    "dpr": 3,
+    "browser": "chromium",
+    "server": "http://localhost:3000",
+    "run": "PO-MODAL-20261218-A1"
+   },
+   "antes": {
+    "overflowXpx_1item": 0,
+    "overflowXpx_3items": 0,
+    "campos_font_menor_16px": "6/10",
+    "grupo_presupuesto_sugerir_w": 300,
+    "sobresalen_derecha_px": [],
+    "agregar_item_wxh": [
+     101,
+     34
+    ],
+    "sugerir_wxh": [
+     118,
+     44
+    ],
+    "cancelar_wxh": [
+     55,
+     36
+    ],
+    "crear_oc_wxh": [
+     121,
+     36
+    ],
+    "close_x_wxh": [
+     40,
+     40
+    ],
+    "campos_alcanzables_scroll": "10/10",
+    "rueda_real_delta_px": 400,
+    "footer_sticky_visible": true,
+    "carga_sostenida_detectada": false,
+    "cancelar_cierra": true
+   },
+   "despues": {
+    "overflowXpx_1item": 0,
+    "overflowXpx_3items": 0,
+    "campos_font_menor_16px": "0/10",
+    "grupo_presupuesto_sugerir_w": 264,
+    "sobresalen_derecha_px": [],
+    "agregar_item_wxh": [
+     101,
+     40
+    ],
+    "sugerir_wxh": [
+     264,
+     44
+    ],
+    "cancelar_wxh": [
+     55,
+     36
+    ],
+    "crear_oc_wxh": [
+     121,
+     36
+    ],
+    "close_x_wxh": [
+     40,
+     40
+    ],
+    "campos_alcanzables_scroll": "10/10",
+    "rueda_real_delta_px": 400,
+    "footer_sticky_visible": true,
+    "carga_sostenida_detectada": false,
+    "cancelar_cierra": true
+   },
+   "font_size_por_campo_px": {
+    "Proveedor": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "N° OC": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Fecha esperada": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Notas": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Presupuesto": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·Nombre": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·SKU": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·Cantidad": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·Costo": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·UM": {
+     "antes": "14px",
+     "despues": "16px"
+    }
+   }
+  },
+  {
+   "viewport": "430x932",
+   "condiciones": {
+    "width": 430,
+    "height": 932,
+    "hasTouch": true,
+    "isMobile": true,
+    "dpr": 3,
+    "browser": "chromium",
+    "server": "http://localhost:3000",
+    "run": "PO-MODAL-20261218-A1"
+   },
+   "antes": {
+    "overflowXpx_1item": 0,
+    "overflowXpx_3items": 0,
+    "campos_font_menor_16px": "6/10",
+    "grupo_presupuesto_sugerir_w": 300,
+    "sobresalen_derecha_px": [],
+    "agregar_item_wxh": [
+     101,
+     34
+    ],
+    "sugerir_wxh": [
+     118,
+     44
+    ],
+    "cancelar_wxh": [
+     55,
+     36
+    ],
+    "crear_oc_wxh": [
+     121,
+     36
+    ],
+    "close_x_wxh": [
+     40,
+     40
+    ],
+    "campos_alcanzables_scroll": "10/10",
+    "rueda_real_delta_px": 397,
+    "footer_sticky_visible": true,
+    "carga_sostenida_detectada": false,
+    "cancelar_cierra": true
+   },
+   "despues": {
+    "overflowXpx_1item": 0,
+    "overflowXpx_3items": 0,
+    "campos_font_menor_16px": "0/10",
+    "grupo_presupuesto_sugerir_w": 264,
+    "sobresalen_derecha_px": [],
+    "agregar_item_wxh": [
+     101,
+     40
+    ],
+    "sugerir_wxh": [
+     264,
+     44
+    ],
+    "cancelar_wxh": [
+     55,
+     36
+    ],
+    "crear_oc_wxh": [
+     121,
+     36
+    ],
+    "close_x_wxh": [
+     40,
+     40
+    ],
+    "campos_alcanzables_scroll": "10/10",
+    "rueda_real_delta_px": 400,
+    "footer_sticky_visible": true,
+    "carga_sostenida_detectada": false,
+    "cancelar_cierra": true
+   },
+   "font_size_por_campo_px": {
+    "Proveedor": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "N° OC": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Fecha esperada": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Notas": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Presupuesto": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·Nombre": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·SKU": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·Cantidad": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·Costo": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·UM": {
+     "antes": "14px",
+     "despues": "16px"
+    }
+   }
+  },
+  {
+   "viewport": "768x1024",
+   "condiciones": {
+    "width": 768,
+    "height": 1024,
+    "hasTouch": true,
+    "isMobile": true,
+    "dpr": 2,
+    "browser": "chromium",
+    "server": "http://localhost:3000",
+    "run": "PO-MODAL-20261218-A1"
+   },
+   "antes": {
+    "overflowXpx_1item": 0,
+    "overflowXpx_3items": 0,
+    "campos_font_menor_16px": "6/10",
+    "grupo_presupuesto_sugerir_w": 300,
+    "sobresalen_derecha_px": [],
+    "agregar_item_wxh": [
+     101,
+     34
+    ],
+    "sugerir_wxh": [
+     118,
+     44
+    ],
+    "cancelar_wxh": [
+     55,
+     36
+    ],
+    "crear_oc_wxh": [
+     121,
+     36
+    ],
+    "close_x_wxh": [
+     40,
+     40
+    ],
+    "campos_alcanzables_scroll": "10/10",
+    "rueda_real_delta_px": 0,
+    "footer_sticky_visible": true,
+    "carga_sostenida_detectada": false,
+    "cancelar_cierra": true
+   },
+   "despues": {
+    "overflowXpx_1item": 0,
+    "overflowXpx_3items": 0,
+    "campos_font_menor_16px": "0/10",
+    "grupo_presupuesto_sugerir_w": 300,
+    "sobresalen_derecha_px": [],
+    "agregar_item_wxh": [
+     101,
+     40
+    ],
+    "sugerir_wxh": [
+     118,
+     44
+    ],
+    "cancelar_wxh": [
+     55,
+     36
+    ],
+    "crear_oc_wxh": [
+     121,
+     36
+    ],
+    "close_x_wxh": [
+     40,
+     40
+    ],
+    "campos_alcanzables_scroll": "10/10",
+    "rueda_real_delta_px": 0,
+    "footer_sticky_visible": true,
+    "carga_sostenida_detectada": false,
+    "cancelar_cierra": true
+   },
+   "font_size_por_campo_px": {
+    "Proveedor": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "N° OC": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Fecha esperada": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Notas": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Presupuesto": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·Nombre": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·SKU": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·Cantidad": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·Costo": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·UM": {
+     "antes": "14px",
+     "despues": "16px"
+    }
+   }
+  },
+  {
+   "viewport": "1024x768",
+   "condiciones": {
+    "width": 1024,
+    "height": 768,
+    "hasTouch": false,
+    "isMobile": false,
+    "dpr": 1,
+    "browser": "chromium",
+    "server": "http://localhost:3000",
+    "run": "PO-MODAL-20261218-A1"
+   },
+   "antes": {
+    "overflowXpx_1item": 0,
+    "overflowXpx_3items": 0,
+    "campos_font_menor_16px": "6/10",
+    "grupo_presupuesto_sugerir_w": 300,
+    "sobresalen_derecha_px": [],
+    "agregar_item_wxh": [
+     101,
+     34
+    ],
+    "sugerir_wxh": [
+     118,
+     44
+    ],
+    "cancelar_wxh": [
+     55,
+     36
+    ],
+    "crear_oc_wxh": [
+     121,
+     36
+    ],
+    "close_x_wxh": [
+     40,
+     40
+    ],
+    "campos_alcanzables_scroll": "10/10",
+    "rueda_real_delta_px": 0,
+    "footer_sticky_visible": true,
+    "carga_sostenida_detectada": false,
+    "cancelar_cierra": true
+   },
+   "despues": {
+    "overflowXpx_1item": 0,
+    "overflowXpx_3items": 0,
+    "campos_font_menor_16px": "6/10",
+    "grupo_presupuesto_sugerir_w": 300,
+    "sobresalen_derecha_px": [],
+    "agregar_item_wxh": [
+     101,
+     40
+    ],
+    "sugerir_wxh": [
+     118,
+     44
+    ],
+    "cancelar_wxh": [
+     55,
+     36
+    ],
+    "crear_oc_wxh": [
+     121,
+     36
+    ],
+    "close_x_wxh": [
+     40,
+     40
+    ],
+    "campos_alcanzables_scroll": "10/10",
+    "rueda_real_delta_px": 0,
+    "footer_sticky_visible": true,
+    "carga_sostenida_detectada": false,
+    "cancelar_cierra": true
+   },
+   "font_size_por_campo_px": {
+    "Proveedor": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "N° OC": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Fecha esperada": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Notas": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Presupuesto": {
+     "antes": "14px",
+     "despues": "14px"
+    },
+    "Item·Nombre": {
+     "antes": "14px",
+     "despues": "14px"
+    },
+    "Item·SKU": {
+     "antes": "14px",
+     "despues": "14px"
+    },
+    "Item·Cantidad": {
+     "antes": "14px",
+     "despues": "14px"
+    },
+    "Item·Costo": {
+     "antes": "14px",
+     "despues": "14px"
+    },
+    "Item·UM": {
+     "antes": "14px",
+     "despues": "14px"
+    }
+   }
+  },
+  {
+   "viewport": "1366x768",
+   "condiciones": {
+    "width": 1366,
+    "height": 768,
+    "hasTouch": false,
+    "isMobile": false,
+    "dpr": 1,
+    "browser": "chromium",
+    "server": "http://localhost:3000",
+    "run": "PO-MODAL-20261218-A1"
+   },
+   "antes": {
+    "overflowXpx_1item": 0,
+    "overflowXpx_3items": 0,
+    "campos_font_menor_16px": "6/10",
+    "grupo_presupuesto_sugerir_w": 300,
+    "sobresalen_derecha_px": [],
+    "agregar_item_wxh": [
+     101,
+     34
+    ],
+    "sugerir_wxh": [
+     118,
+     44
+    ],
+    "cancelar_wxh": [
+     55,
+     36
+    ],
+    "crear_oc_wxh": [
+     121,
+     36
+    ],
+    "close_x_wxh": [
+     40,
+     40
+    ],
+    "campos_alcanzables_scroll": "10/10",
+    "rueda_real_delta_px": 0,
+    "footer_sticky_visible": true,
+    "carga_sostenida_detectada": false,
+    "cancelar_cierra": true
+   },
+   "despues": {
+    "overflowXpx_1item": 0,
+    "overflowXpx_3items": 0,
+    "campos_font_menor_16px": "6/10",
+    "grupo_presupuesto_sugerir_w": 300,
+    "sobresalen_derecha_px": [],
+    "agregar_item_wxh": [
+     101,
+     40
+    ],
+    "sugerir_wxh": [
+     118,
+     44
+    ],
+    "cancelar_wxh": [
+     55,
+     36
+    ],
+    "crear_oc_wxh": [
+     121,
+     36
+    ],
+    "close_x_wxh": [
+     40,
+     40
+    ],
+    "campos_alcanzables_scroll": "10/10",
+    "rueda_real_delta_px": 0,
+    "footer_sticky_visible": true,
+    "carga_sostenida_detectada": false,
+    "cancelar_cierra": true
+   },
+   "font_size_por_campo_px": {
+    "Proveedor": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "N° OC": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Fecha esperada": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Notas": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Presupuesto": {
+     "antes": "14px",
+     "despues": "14px"
+    },
+    "Item·Nombre": {
+     "antes": "14px",
+     "despues": "14px"
+    },
+    "Item·SKU": {
+     "antes": "14px",
+     "despues": "14px"
+    },
+    "Item·Cantidad": {
+     "antes": "14px",
+     "despues": "14px"
+    },
+    "Item·Costo": {
+     "antes": "14px",
+     "despues": "14px"
+    },
+    "Item·UM": {
+     "antes": "14px",
+     "despues": "14px"
+    }
+   }
+  },
+  {
+   "viewport": "1920x1080",
+   "condiciones": {
+    "width": 1920,
+    "height": 1080,
+    "hasTouch": false,
+    "isMobile": false,
+    "dpr": 1,
+    "browser": "chromium",
+    "server": "http://localhost:3000",
+    "run": "PO-MODAL-20261218-A1"
+   },
+   "antes": {
+    "overflowXpx_1item": 0,
+    "overflowXpx_3items": 0,
+    "campos_font_menor_16px": "6/10",
+    "grupo_presupuesto_sugerir_w": 300,
+    "sobresalen_derecha_px": [],
+    "agregar_item_wxh": [
+     101,
+     34
+    ],
+    "sugerir_wxh": [
+     118,
+     44
+    ],
+    "cancelar_wxh": [
+     55,
+     36
+    ],
+    "crear_oc_wxh": [
+     121,
+     36
+    ],
+    "close_x_wxh": [
+     40,
+     40
+    ],
+    "campos_alcanzables_scroll": "10/10",
+    "rueda_real_delta_px": 0,
+    "footer_sticky_visible": true,
+    "carga_sostenida_detectada": false,
+    "cancelar_cierra": true
+   },
+   "despues": {
+    "overflowXpx_1item": 0,
+    "overflowXpx_3items": 0,
+    "campos_font_menor_16px": "6/10",
+    "grupo_presupuesto_sugerir_w": 300,
+    "sobresalen_derecha_px": [],
+    "agregar_item_wxh": [
+     101,
+     40
+    ],
+    "sugerir_wxh": [
+     118,
+     44
+    ],
+    "cancelar_wxh": [
+     55,
+     36
+    ],
+    "crear_oc_wxh": [
+     121,
+     36
+    ],
+    "close_x_wxh": [
+     40,
+     40
+    ],
+    "campos_alcanzables_scroll": "10/10",
+    "rueda_real_delta_px": 0,
+    "footer_sticky_visible": true,
+    "carga_sostenida_detectada": false,
+    "cancelar_cierra": true
+   },
+   "font_size_por_campo_px": {
+    "Proveedor": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "N° OC": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Fecha esperada": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Notas": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Presupuesto": {
+     "antes": "14px",
+     "despues": "14px"
+    },
+    "Item·Nombre": {
+     "antes": "14px",
+     "despues": "14px"
+    },
+    "Item·SKU": {
+     "antes": "14px",
+     "despues": "14px"
+    },
+    "Item·Cantidad": {
+     "antes": "14px",
+     "despues": "14px"
+    },
+    "Item·Costo": {
+     "antes": "14px",
+     "despues": "14px"
+    },
+    "Item·UM": {
+     "antes": "14px",
+     "despues": "14px"
+    }
+   }
+  },
+  {
+   "viewport": "740x360",
+   "condiciones": {
+    "width": 740,
+    "height": 360,
+    "hasTouch": true,
+    "isMobile": true,
+    "dpr": 2,
+    "browser": "chromium",
+    "server": "http://localhost:3000",
+    "run": "PO-MODAL-20261218-A1"
+   },
+   "antes": {
+    "overflowXpx_1item": 0,
+    "overflowXpx_3items": 0,
+    "campos_font_menor_16px": "6/10",
+    "grupo_presupuesto_sugerir_w": 300,
+    "sobresalen_derecha_px": [],
+    "agregar_item_wxh": [
+     101,
+     34
+    ],
+    "sugerir_wxh": [
+     118,
+     44
+    ],
+    "cancelar_wxh": [
+     55,
+     36
+    ],
+    "crear_oc_wxh": [
+     121,
+     36
+    ],
+    "close_x_wxh": [
+     40,
+     40
+    ],
+    "campos_alcanzables_scroll": "10/10",
+    "rueda_real_delta_px": 344,
+    "footer_sticky_visible": true,
+    "carga_sostenida_detectada": false,
+    "cancelar_cierra": true
+   },
+   "despues": {
+    "overflowXpx_1item": 0,
+    "overflowXpx_3items": 0,
+    "campos_font_menor_16px": "0/10",
+    "grupo_presupuesto_sugerir_w": 300,
+    "sobresalen_derecha_px": [],
+    "agregar_item_wxh": [
+     101,
+     40
+    ],
+    "sugerir_wxh": [
+     118,
+     44
+    ],
+    "cancelar_wxh": [
+     55,
+     36
+    ],
+    "crear_oc_wxh": [
+     121,
+     36
+    ],
+    "close_x_wxh": [
+     40,
+     40
+    ],
+    "campos_alcanzables_scroll": "10/10",
+    "rueda_real_delta_px": 354,
+    "footer_sticky_visible": true,
+    "carga_sostenida_detectada": false,
+    "cancelar_cierra": true
+   },
+   "font_size_por_campo_px": {
+    "Proveedor": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "N° OC": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Fecha esperada": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Notas": {
+     "antes": "16px",
+     "despues": "16px"
+    },
+    "Presupuesto": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·Nombre": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·SKU": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·Cantidad": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·Costo": {
+     "antes": "14px",
+     "despues": "16px"
+    },
+    "Item·UM": {
+     "antes": "14px",
+     "despues": "16px"
+    }
+   }
+  }
+ ],
+ "aceptacion": {
+  "desborde_0px_9_viewports": true,
+  "campos_16px_movil_tactil": true,
+  "escritorio_sin_cambio": true,
+  "todos_alcanzables": true,
+  "footer_alcanzable": true,
+  "agregar_item_40px": true
+ }
+}

@@ -1,0 +1,26 @@
+{
+  "mision": "ADNEGOCIO-RESPONSIVE-UX: PURCHASE-ORDER-CREATE-MODAL-MOBILE-LEGIBILITY-PILOT-001",
+  "run": "PO-MODAL-20261218-A1",
+  "fecha": "2026-12-18",
+  "base_main_sha": "913bf6ce75188e23f1e2ab8b321c58d8dabffb83",
+  "rama": "fix/responsive-po-create-modal-20261218",
+  "aislamiento": {
+    "proyecto": "CostproE2E (proyecto aislado lguovmvrozxgssupkwpf, centinela e2e_is_isolated_db=true)",
+    "escrituras_produccion": 0,
+    "verificacion": "check-e2e-config.mjs --target project OK + verify-remote-e2e.mjs -> Base aislada PREPARADA"
+  },
+  "recursos_planificados": [
+    { "tipo": "usuario_admin_de_run", "cantidad": 1 },
+    { "tipo": "usuarios_demo_de_run", "cantidad": 3 },
+    { "tipo": "tenant_de_run", "cantidad": 1 },
+    { "tipo": "tienda_piloto", "cantidad": 2 },
+    { "tipo": "productos_sembrados", "cantidad": "por inventario de seed del run" },
+    { "tipo": "ordenes_de_compra_de_prueba_E2E", "cantidad": "las creadas por el spec E2E focalizado (borrador), eliminadas por teardown/net-zero al cierre" }
+  ],
+  "notas": [
+    "State-file creado ANTES de provisionar (convencion de la mision).",
+    "Copia versionada sin credenciales; el context operativo con credenciales vive en .e2e-run-contexts/ (local, no versionado).",
+    "El provisionamiento se hace con provisionRunEnv oficial (maquinaria global-setup de Playwright).",
+    "Runs efimeros E1/E2 de la E2E focalizada se provisionan por global-setup con E2E_RUN_ID propio y se eliminan por la teardown oficial."
+  ]
+}

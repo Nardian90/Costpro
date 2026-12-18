@@ -1,0 +1,25 @@
+{
+  "proposito": "Evidencia del contrato real de POST /api/purchase-orders contra la BD aislada (run PO-MODAL-20261218-A1) — reproduce el payload exacto del modal (cleanItems en PurchaseOrdersView.tsx, sin product_id) y el mismo payload con product_id",
+  "fecha": "2026-12-18",
+  "herramienta": "scripts/e2e/run/probe-po-api.mts (no versionada, convencion de mision)",
+  "resultado_1_payload_del_modal": {
+    "status": 400,
+    "respuesta": {"error": "Item inválido: product_id requerido (item \"Item Sonda 1\")"},
+    "items_enviados": [
+      {"product_name": "Item Sonda 1", "sku": "SONDA-…-1", "quantity_ordered": 2, "unit_cost": 10.5, "unit_of_measure": "kg"},
+      {"product_name": "Item Sonda 2", "sku": "SONDA-…-2", "quantity_ordered": 3, "unit_cost": 4, "unit_of_measure": "unidad"}
+    ]
+  },
+  "resultado_2_mismo_payload_con_product_id": {
+    "status": 201,
+    "respuesta": {"order_id": "(omitido)", "po_number": "SONDA-…-P", "total_amount": 33},
+    "persistencia": [{"status": "draft", "po_number": "SONDA-…-P", "total_amount": 33}],
+    "cleanup": "purchase_order_items + purchase_orders eliminados por id exacto; verificacion de ausencia OK (net-zero)"
+  },
+  "conclusion": "La capa de persistencia (RPC transaccional create_purchase_order) funciona; el defecto esta en el borde payload-del-modal ↔ validacion-de-ruta: la ruta exige product_id por item (endurecimiento v2.24.0 fffdfd952 / contratos Zod a4682b20b) y el modal nunca lo envia (su formulario de items no tiene selector de producto). Defecto funcional PREEXISTENTE en origin/main, no atribuible a este piloto (su diff es solo de clases CSS) y su correccion esta excluida del alcance (payload/validaciones/contrato de datos)",
+  "trazabilidad_codigo": {
+    "validacion_ruta": "src/app/api/purchase-orders/route.ts — if (!item.product_id) → 400",
+    "payload_modal": "src/components/views/terminal/views/purchase_orders/PurchaseOrdersView.tsx — cleanItems mapea product_name/sku/quantity_ordered/unit_cost/unit_of_measure (sin product_id); interface FormItem tampoco lo tiene",
+    "introducido_en": "fffdfd952 (2026-08-08, feat(purchase-orders): v2.24.0 G1-G7)"
+  }
+}
