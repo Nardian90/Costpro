@@ -72,6 +72,13 @@ vi.mock('@/lib/barcode-utils', () => ({
   generateEAN13FromSKU: (sku: string) => `EAN-${sku}`,
 }));
 
+// El Create importa catalogService (uploadProductImage). Sin imagen en el flujo
+// de estos tests no se llama; el mock evita cargar el módulo real (y su grafo)
+// en el denominador de cobertura de src/services/** (umbral CI).
+vi.mock('@/services/catalog-service', () => ({
+  catalogService: { uploadProductImage: vi.fn().mockResolvedValue({ url: 'test-url' }) },
+}));
+
 vi.mock('sonner', () => ({
   toast: { error: vi.fn(), success: vi.fn(), warning: vi.fn(), info: vi.fn() },
 }));
