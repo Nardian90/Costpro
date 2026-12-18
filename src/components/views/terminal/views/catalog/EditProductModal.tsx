@@ -560,13 +560,13 @@ export default function EditProductModal({
                 aria-label="Precio de venta minorista"
                 value={editForm.price || ''}
                 onChange={(e) => onFormChange({ ...editForm, price: parseFloat(e.target.value) || 0 })}
-                className="neu-input flex-1 font-bold"
+                className="neu-input min-w-0 flex-1 font-bold"
                 placeholder="0.00"
               />
               <select
                 value={editForm.price_currency || 'CUP'}
                 onChange={(e) => onFormChange({ ...editForm, price_currency: e.target.value })}
-                className="neu-input w-24 font-bold"
+                className="neu-input w-24 shrink-0 font-bold"
                 aria-label="Moneda del precio minorista"
               >
                 <option value="CUP">CUP</option>
@@ -618,13 +618,13 @@ export default function EditProductModal({
                   // anterior). El usuario puede cambiarla después con el select.
                   precio_empresa_currency: editForm.precio_empresa_currency || editForm.price_currency || 'CUP',
                 })}
-                className="neu-input flex-1 font-bold"
+                className="neu-input min-w-0 flex-1 font-bold"
                 placeholder="0.00"
               />
               <select
                 value={editForm.precio_empresa_currency || editForm.price_currency || 'CUP'}
                 onChange={(e) => onFormChange({ ...editForm, precio_empresa_currency: e.target.value })}
-                className="neu-input w-24 font-bold"
+                className="neu-input w-24 shrink-0 font-bold"
                 aria-label="Moneda del precio empresa (independiente del precio minorista)"
               >
                 <option value="CUP">CUP</option>
