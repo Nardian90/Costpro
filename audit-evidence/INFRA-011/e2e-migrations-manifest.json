@@ -162,10 +162,10 @@
   },
   "src_dir": "supabase/migrations",
   "out_dir": ".e2e-migrations",
-  "total_considerados": 687,
-  "total_incluidos": 272,
+  "total_considerados": 688,
+  "total_incluidos": 273,
   "total_excluidos": 415,
-  "digest": "22bdde1bba5c5ee6bfb93a998edf35ca761552c1b40456d099fd6bdb06e5f61c",
+  "digest": "947ec32212cc6fa109dfb8c8f2457fb5fb6156843a7492d65532e1890fb2903a",
   "archivos": [
     {
       "nombre": "202401230001_add_get_users_for_encargado.sql",
@@ -6882,6 +6882,19 @@
       "observaciones": [],
       "posicion": 272,
       "sha256_generado": "ebeb0b844070b430139cd8ca495d0f6397817ffd5c9eef452ea7455f084dd3fa"
+    },
+    {
+      "nombre": "20261218130000_cp_inv004_reservation_expiry_scheduler.sql",
+      "bytes": 5276,
+      "sha256_original": "6e10ecf20bdf5ff8acf3c9abf846a2733e43253be5b29b48f165ecd79dddc9e9",
+      "estado": "incluido",
+      "razon": null,
+      "timestamp": "20261218",
+      "observaciones": [
+        "cron_schedule"
+      ],
+      "posicion": 273,
+      "sha256_generado": "6e10ecf20bdf5ff8acf3c9abf846a2733e43253be5b29b48f165ecd79dddc9e9"
     },
     {
       "nombre": "AUDIT_FIXES.md",
