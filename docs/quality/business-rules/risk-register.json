@@ -1,5 +1,5 @@
 {
- "version": "2.30",
+ "version": "2.31",
  "updated": "2026-12-18",
  "managed_by": "CICLO-DIARIO-RISK-LOOP",
  "docs": {
@@ -487,7 +487,7 @@
    "rule": "INV-004/INV-006",
    "severity": "ALTO",
    "klass": "AUTO",
-   "status": "IN_REVIEW",
+   "status": "SOLVED",
    "priority": "P3",
    "owner": "agente-diario",
    "last_action": "2026-12-18",
@@ -500,7 +500,10 @@
     "migración 20261218130000_cp_inv004_reservation_expiry_scheduler.sql (DO block idempotente: cron.unschedule por jobid + cron.schedule jobname release_expired_reservations, 0 * * * *, comando EXACTO documentado en 20260803000006; guard fail-safe si pg_cron no está instalado; SIN re-emisión de funciones)",
     "test estático r24-reservation-expiry-scheduler.test.ts 7/7",
     "batería aislada scripts/r24/e2e-validate-r24.mjs 25/25 (md5 release_expired_reservations antes==después; job EXACTO 0 * * * * como postgres; T1 expirada→RELEASED+released_at+audit RESERVATION_EXPIRED; T2 vigente→ACTIVE; T3 idempotencia ×2 = 1 job; T4 stock_available==stock_current tras liberar; higiene 0 residuos)",
-    "manifiesto replay 273 migraciones MATCH; check-writers OK (90 isolationProtected); sonda R-24 → risk_still_open=false"
+    "manifiesto replay 273 migraciones MATCH; check-writers OK (90 isolationProtected); sonda R-24 → risk_still_open=false",
+    "CI 10/10 SUCCESS sobre el head `83bb96a2f` (incl. Security Audit, SQL gates, E2E Aislado project)",
+    "PR #1875 fusionado a main por el agente según §6 fila 2 (AUTO P3: validación local verde + CI verde + diff sin secretos + SIN reglas CRÍTICAS certificadas tocadas); merge commit `019e0f4ea`",
+    "SOLVED, NO VERIFIED: aplicación §11g en producción pendiente del canal gobernado (paquete SIN_APLICAR +1: R-24 `20261218130000`); primera ejecución del cron liberará reservas vencidas — comportamiento DISEÑADO INV-004"
    ]
   },
   {
@@ -692,7 +695,7 @@
    "note": "AUTO: la sonda remota verifica diariamente que la proteccion siga activa (regresion = HTTP 404). HUMAN (deuda documentada): revision externa de PRs (repo de mantenedor unico, 0 aprobaciones requeridas); rotacion de credenciales de larga vida en R-35. 2026-12-12: proteccion aplicada y verificada; sin bypass (enforce_admins activo, restrictions null); el escape unico es administrativo (editar o desactivar la proteccion, accion registrada en el audit log de GitHub)."
   }
  ],
- "generated": "2026-12-18 (ciclo diario de riesgos — R-24 scheduler de expiración de reservas INV-004; PR en vuelo)",
+ "generated": "2026-12-18 (cierre post-merge del ciclo diario — R-24 scheduler de expiración de reservas SOLVED; aplicación §11g pendiente)",
  "movements": [
   {
    "date": "2026-12-18",
@@ -735,6 +738,12 @@
    "version": "2.30",
    "riesgo": "R-24 (INV-004/INV-006)",
    "resumen": "R-24 → IN_REVIEW: scheduler de expiración de reservas. Diagnóstico medido: la regla INV-004 «Reservas con expiración 24h» está MUERTA — la función release_expired_reservations() existe desde 20260803000006 (cast 20260804000001; superficie REM-INV-6 20260916000001) pero NADIE la ejecuta: pg_cron jamás agendado en el stream (cron.job vacío en aislada) y daily-audit.yml sin referencias ⇒ reservas ACTIVE eternas de transferencias PENDIENTE (stock bloqueado por stock_avail - SUM(ACTIVE); confirm fail-closed ERR_RESERVATION_NOT_FOUND / ERR_INSUFFICIENT_STOCK_AT_CONFIRM ⇒ atasco con cancelación manual del catálogo; el cron además sana huérfanas del overload antiguo cancel_transfer/1 que no libera). Migración 20261218130000 idempotente: DO block con guard pg_extension + cron.unschedule por jobid + cron.schedule del job EXACTO documentado (release_expired_reservations / 0 * * * * / SELECT public.release_expired_reservations()); fail-safe sin pg_cron; SIN re-emisión de funciones (superficies certificadas intactas §6 fila 3). Test estático 7/7 · batería aislada 25/25 · replay 273 MATCH · check-writers 90 · sonda risk_still_open=false · 0 secretos en el diff. Ciclo diario (agente), PR (rama `fix/risk-24-20261218`)."
+  },
+  {
+   "fecha": "2026-12-18",
+   "version": "2.31",
+   "riesgo": "R-24 (INV-004/INV-006)",
+   "resumen": "R-24 → SOLVED (NO VERIFIED): cierre post-merge del ciclo diario — PR #1875 (rama fix/risk-24-20261218) fusionado a main por el agente según §6 fila 2 (código/migración de riesgo AUTO P3: validación local verde — test 7/7 + batería aislada 25/25 + replay 273 MATCH + check-writers 90 — CI 10/10 SUCCESS sobre 83bb96a2f, diff sin secretos, SIN reglas CRÍTICAS certificadas tocadas: ninguna función re-emitida, confirm_transfer/cancel_transfer/create_transfer y REM-INV-6 intactas con md5 antes==después). Merge commit 019e0f4ea. La regla INV-004 «Reservas con expiración 24h» pasa a efectiva: el job pg_cron EXACTO (release_expired_reservations / 0 * * * *) opera el mecanismo diseñado desde 2026-08-03. VERIFIED pendiente de la aplicación §11g por el canal gobernado (paquete SIN_APLICAR +1); nota para §11g: el primer tick horario liberará reservas ACTIVE vencidas — comportamiento DISEÑADO; remedio del doc atascado = cancelación manual (catálogo). Ciclo diario (agente), bookkeeping PR (rama `docs/risk-reconcile-20261218`)."
   }
  ]
 }
