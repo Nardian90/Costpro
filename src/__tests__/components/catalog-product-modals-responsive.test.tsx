@@ -316,7 +316,7 @@ describe('CATALOG-MODALS-PILOT-001 — EditProductModal responsive + funcional',
     const user = userEvent.setup();
     const input = screen.getByLabelText('Precio de venta minorista');
     fireEvent.change(input, { target: { value: '150' } });
-    const last = onFormChange.mock.calls.at(-1)[0] as EditFormState;
+    const last = onFormChange.mock.calls.at(-1)![0] as EditFormState;
     expect(last.price).toBe(150);
     expect(last.name).toBe('Detergente Multiusos 1L');
     expect(last.sku).toBe('DET-001');
@@ -329,7 +329,7 @@ describe('CATALOG-MODALS-PILOT-001 — EditProductModal responsive + funcional',
     renderEdit(baseEditForm({}), onFormChange);
     const user = userEvent.setup();
     await user.selectOptions(screen.getByLabelText('Moneda del precio minorista'), 'USD');
-    const last = onFormChange.mock.calls.at(-1)[0] as EditFormState;
+    const last = onFormChange.mock.calls.at(-1)![0] as EditFormState;
     expect(last.price_currency).toBe('USD');
     expect(last.price).toBe(120);
   });
