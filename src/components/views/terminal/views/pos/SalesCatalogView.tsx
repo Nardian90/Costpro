@@ -8,8 +8,8 @@ import {
   TableProperties, ChevronUp, ChevronDown, X, ChevronRight, FileSpreadsheet,
   RotateCcw,
 } from 'lucide-react';
-import { supabase } from '@/lib/supabaseClient';
 import { useQueryClient } from '@tanstack/react-query';
+import { apiFetch } from '@/lib/api-fetch';
 import { toast } from 'sonner';
 import { StateRenderer } from '@/components/ui/StateRenderer';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -51,30 +51,43 @@ const STOCK_FILTERS: { value: StockFilter; label: string; group?: 'stock' | 'qua
 export default function SalesCatalogView() {
   const isMobile = useIsMobile();
   const queryClient = useQueryClient();
+  const { user } = useAuthStore();
   const [togglingVisibleId, setTogglingVisibleId] = useState<string | null>(null);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [showWarningsExpanded, setShowWarningsExpanded] = useState(true);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
 
   const handleToggleVisible = useCallback(async (productId: string, visible: boolean) => {
+    if (!user?.activeStoreId) {
+      toast.error('No hay una tienda activa — no se puede cambiar la visibilidad');
+      return;
+    }
     setTogglingVisibleId(productId);
     try {
-      const { error } = await supabase
-        .from('products')
-        .update({ visible_en_tienda: visible })
-        .eq('id', productId);
-      if (error) throw error;
+      // ADNEGOCIO-GW-F6B-001: el update directo de products.visible_en_tienda
+      // migra a la puerta de visibilidad del dominio (PILOT-002) — misma
+      // operación que ya usan InventoryView y CatalogView: autorización y
+      // scoping id+tienda server-side, auditoría con actor de la sesión y
+      // 404 ERR_NOT_FOUND para productos ajenos (antes el update directo
+      // dependía solo de RLS y no distinguía «ajeno» de «inexistente»).
+      await apiFetch('/api/inventory/stock/products/visibility', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          productId,
+          storeId: user.activeStoreId,
+          flags: { visible_en_tienda: visible },
+        }),
+      });
       toast.success(visible ? 'Producto visible en la tienda' : 'Producto oculto de la tienda');
       queryClient.invalidateQueries({ queryKey: ['products'] });
-    } catch {
-      toast.error('Error al cambiar visibilidad');
+    } catch (err) {
+      toast.error('Error al cambiar visibilidad: ' + (err instanceof Error ? err.message : 'error desconocido'));
     } finally {
       setTogglingVisibleId(null);
     }
-  }, [queryClient]);
+  }, [queryClient, user?.activeStoreId]);
 
   const catalog = useSalesCatalog();
-  const { user } = useAuthStore();
   const [showCatalogExport, setShowCatalogExport] = useState(false);
   const importRef = React.useRef<HTMLInputElement>(null);
 

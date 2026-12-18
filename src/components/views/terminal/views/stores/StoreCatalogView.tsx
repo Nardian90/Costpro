@@ -17,17 +17,22 @@
  *   - Mismos campos que Inventario → misma verdad; se comparten claves de
  *     invalidación (['products'], ['inventory']) para reflejar el cambio en
  *     ambas vistas sin estados visuales falsos.
- *   - Actualización confirmada por la DB (.select()): el estado se pinta solo
- *     cuando la persistencia real ocurrió; en error se revierte y se avisa.
+ *   - Escrituras SOLO por la puerta del dominio (F6b, PATCH/POST
+ *     /api/inventory/stock/products/visibility* — la misma que usan
+ *     InventoryView y CatalogView): Zod server-side, scoping id+tienda,
+ *     autorización y auditoría en servidor. El estado se pinta solo cuando
+ *     la puerta confirma la persistencia (200/updatedCount); en error se
+ *     revierte y se avisa.
  *   - Nunca se muestra "Guardado" si no se persistió.
  *
  * Incluye: búsqueda, filtros-chip con contadores, selección múltiple con
- * acciones masivas confirmadas (por fila, aisladas con allSettled), vista
+ * acciones masivas confirmadas (lote server-side con conteo exacto), vista
  * previa con las reglas EXACTAS de StorefrontPage y acceso a la tienda pública.
  */
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { supabase } from '@/lib/supabaseClient';
+import { apiFetch } from '@/lib/api-fetch';
 import { useAuthStore } from '@/store';
 import { useQueryClient } from '@tanstack/react-query';
 import { cn, formatCurrency, resolveProductImage } from '@/lib/utils';
@@ -276,7 +281,13 @@ export default function StoreCatalogView() {
     }, [activeStoreId, reloadTick]);
 
     /* Mutación de un campo sobre UN producto (misma fuente de verdad §20).
-       Optimistic + confirmación por .select() + revertir en error (§21). */
+       Optimistic + confirmación por la puerta del dominio (F6b) + revertir en
+       error (§21). ADNEGOCIO-GW-F6B-001: el update directo de products migra a
+       PATCH /api/inventory/stock/products/visibility (PILOT-002) — la MISMA
+       puerta que ya usan InventoryView y CatalogView para estos 4 flags: Zod
+       server-side, scoping id+tienda en el origen, autorización por membresía
+       y auditoría de visible_en_tienda con actor de la sesión (antes el update
+       directo no auditaba desde esta vista). */
     const updateField = useCallback(async (product: CatalogProduct, field: CatalogField, value: boolean) => {
         if (!activeStoreId) return;
         const key = `${product.id}:${field}`;
@@ -285,15 +296,12 @@ export default function StoreCatalogView() {
         // Optimistic: reflejar de inmediato…
         setProducts(prev => prev.map(p => (p.id === product.id ? { ...p, [field]: value } : p)));
         try {
-            const { data, error } = await supabase
-                .from('products')
-                .update({ [field]: value })
-                .eq('id', product.id)
-                .select(PRODUCT_COLUMNS)
-                .single();
-            if (error) throw error;
-            // …y confirmar con la fila REAL devuelta por la DB (sin estados falsos).
-            setProducts(prev => prev.map(p => (p.id === product.id ? (data as CatalogProduct) : p)));
+            await apiFetch('/api/inventory/stock/products/visibility', {
+                method: 'PATCH',
+                body: JSON.stringify({ productId: product.id, storeId: activeStoreId, flags: { [field]: value } }),
+            });
+            // …confirmado por la puerta (200 + updatedCount=1 = fila REAL
+            // persistida; 404 = producto ajeno/inexistente en la tienda).
             // Coherencia con las demás vistas (Inventario, POS, export de catálogo):
             // mismas claves que usan los toggles de InventoryView → única verdad §20.
             queryClient.invalidateQueries({ queryKey: ['products'] });
@@ -314,35 +322,45 @@ export default function StoreCatalogView() {
         }
     }, [activeStoreId, products]);
 
-    /* Acción masiva: por fila con allSettled → integridad por fila (§17). */
+    /* Acción masiva por la puerta del dominio (F6b) — un único update masivo
+       server-side con filtro de tienda en el origen (POST .../visibility/bulk,
+       tope 500 ids por lote; la UI trocea si excede). La puerta devuelve el
+       conteo exacto de filas actualizadas → integridad por fila reportada sin
+       estados falsos (§17): solo se pintan como aplicadas las confirmadas por
+       el conteo REAL; si el lote queda incompleto se recarga la verdad del
+       servidor en lugar de adivinar qué filas fallaron. */
     const runBulk = useCallback(async (op: typeof BULK_OPS[number]) => {
         if (!activeStoreId || selected.size === 0) return;
         setIsBulkRunning(true);
         const ids = Array.from(selected);
-        let ok = 0, failed = 0;
+        const chunks: string[][] = [];
+        for (let i = 0; i < ids.length; i += 500) chunks.push(ids.slice(i, i + 500));
+        let ok = 0;
+        let anyChunkFailed = false;
         const results = await Promise.allSettled(
-            ids.map(id =>
-                supabase
-                    .from('products')
-                    .update({ [op.field]: op.value })
-                    .eq('id', id)
-                    .select('id')
-                    .single()
+            chunks.map(chunk =>
+                apiFetch<{ updatedCount: number }>('/api/inventory/stock/products/visibility/bulk', {
+                    method: 'POST',
+                    body: JSON.stringify({ storeId: activeStoreId, productIds: chunk, flags: { [op.field]: op.value } }),
+                })
             )
         );
-        const failedIds = new Set<string>();
-        results.forEach((r, i) => {
-            if (r.status === 'fulfilled' && !r.value.error) { ok++; }
-            else { failed++; failedIds.add(ids[i]); }
+        results.forEach(r => {
+            if (r.status === 'fulfilled') { ok += r.value.updatedCount ?? 0; }
+            else { anyChunkFailed = true; }
         });
-        // Reflejar el resultado REAL (solo las filas confirmadas) + coherencia
-        // con las demás vistas que leen los mismos campos (única verdad §20).
+        const failed = ids.length - ok;
+        // Reflejar el resultado REAL (solo el conteo confirmado por la puerta) +
+        // coherencia con las demás vistas que leen los mismos campos (§20).
         if (ok > 0) {
-            setProducts(prev => prev.map(p => (!failedIds.has(p.id) && selected.has(p.id) ? { ...p, [op.field]: op.value } : p)));
+            setProducts(prev => prev.map(p => (selected.has(p.id) ? { ...p, [op.field]: op.value } : p)));
             queryClient.invalidateQueries({ queryKey: ['products'] });
             queryClient.invalidateQueries({ queryKey: ['inventory'] });
         }
-        if (failed > 0) {
+        if (failed > 0 || anyChunkFailed) {
+            // Lote incompleto: recargar la verdad del servidor (no adivinar
+            // qué filas quedaron atrás) y avisar sin estados falsos.
+            setReloadTick(t => t + 1);
             toast.error(`Acción masiva incompleta: ${ok} aplicados, ${failed} fallaron. Los fallados conservan su estado anterior.`);
         } else {
             toast.success(`${op.label}: ${ok} producto${ok === 1 ? '' : 's'} actualizado${ok === 1 ? '' : 's'} correctamente.`);

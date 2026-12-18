@@ -458,5 +458,37 @@
       "save_ai_api_key/3 ininvocable (ACL W9-F06) y pgp_sym_encrypt no llamable vía PostgREST — alta de claves → 503 estable (decisión §4.3.9)"
     ],
     "estado": "COMPLETADA EN CÓDIGO — productivo con el deploy normal (sin §11g: no toca BD)"
+  },
+  "estado_gw_f6b_2026_12_19": {
+    "mision": "ADNEGOCIO-GW-F6B-001 (M6 del ROADMAP — F6b, paquete Catálogo de F6, OLA 3 Gateways)",
+    "fecha": "2026-12-19",
+    "fuente": "node scripts/ci-gate-ui-supabase.js --prune --write (mismo método que F6a y pilotos 007-010) + vitest afectadas 335 OK (batería nueva catalog-f6b-decoupling 12) + E2E aislada smoke 91/91 y catalog-write-gateway 16/16 (net delta 0) + lint 0 errores; worklog/19122026-gw-f6b-catalog-001.md; PR #1879 (base origin/main 913bf6ce7, head 98f0779ee)",
+    "resultado": "Retiro de las 3 últimas escrituras directas UI→tabla products del paquete Catálogo: SalesCatalogView sale COMPLETO del perímetro UI-Supabase (allowlist 352→348 puntos: −2 archivo completo, −2 escrituras de StoreCatalogView que conserva solo sus 2 lecturas declaradas). Migración a las puertas de visibilidad PILOT-002 existentes (PATCH single + POST bulk, tope 500, troceo en UI) — la MISMA puerta que InventoryView y CatalogView: sin rutas nuevas ni canales paralelos. Auditoría visible_en_tienda ahora server-side también desde POS y vitrina; producto ajeno → 404 ERR_NOT_FOUND. 0 migraciones, 0 §11g, 0 cambios de superficie certificada, producción intacta.",
+    "detalle_puntos_retirados": {
+      "archivo_completo:SalesCatalogView": 2,
+      "call:products:StoreCatalogView": 2
+    },
+    "escrituras_f6_restantes": 31,
+    "escrituras_f6_por_paquete": {
+      "F6c Mensajería (siguiente)": "read_receipt ×2 + whatsapp_configs upsert + rss_feeds/rss_settings CRUD (mapa §2 medias)",
+      "F6d Caja": "cash-service.ts:24/40 (cash_closures insert/update)",
+      "F6e pick3 (bloqueada por decisión de producto)": "19 escrituras",
+      "F6a-2": "user-service.ts:92/125 (profiles update)"
+    },
+    "ganancias_de_control": [
+      "Autorización con membresía (withStoreAccess) + Zod fail-fast + scoping id+store_id en el origen (antes: update directo con RLS de sesión sin contrato)",
+      "Auditoría product_visibility_on/off server-side con actor de sesión desde las 3 vistas migradas (el update directo no auditaba)",
+      "404 ERR_NOT_FOUND para producto ajeno a la tienda (fin del éxito silencioso)",
+      "Masivo con conteo exacto de la puerta + recarga de la verdad del servidor en lote incompleto (antes: fallos por fila sin re-verificación)"
+    ],
+    "validacion": {
+      "vitest_afectadas": "335 OK (catalog-f6b-decoupling 12 · inventario-gateway 107 · componentes catálogo 87 · POS 52 · useSalesCatalog/iter-11-1/pos-checkout-rate 61 · org-stores 16)",
+      "e2e_aislada_smoke_ci": "91/91 (batería Inventory Visibility Gateway PILOT-002 completa: 401×2 · 400 uuid/flags · 400 lote>500 · 403 storeId manipulado · 404 producto ajeno · round-trips con restauración · pos-checkout · inventory-integrity)",
+      "e2e_catalog_write_gateway": "16/16 (401/400/403/404 BOLA-IDOR + round-trip net-zero)",
+      "guardrail": "data-hygiene-guard PASS — net delta = 0 (0 residuos)",
+      "gate_ui_supabase": "PASSED local + SUCCESS en CI del PR; allowlist 352→348 (--prune --write)",
+      "lint": "0 errores (36 warnings <button> crudo preexistentes del JSX no tocado, idéntico al baseline)",
+      "tsc_build": "OOM del sandbox (limitación documentada ROADMAP §4.1; CI del PR autoritativo)"
+    }
   }
 }
