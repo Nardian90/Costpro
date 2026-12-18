@@ -694,9 +694,9 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
                 <p className="text-xs text-muted-foreground">Analiza rotación + stock y sugiere qué comprar para 30 días</p>
               </div>
             </div>
-            {/* Presupuesto opcional */}
-            <div className="flex items-center gap-2 shrink-0">
-              <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-background">
+            {/* Presupuesto opcional — en móvil apila píldora y botón (evita desbordamiento del grupo shrink-0 medido a 320/360) */}
+            <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:shrink-0">
+              <div className="flex w-full items-center gap-1.5 px-3 py-2 rounded-xl border border-border bg-background sm:w-auto">
                 <Wallet className="w-3.5 h-3.5 text-muted-foreground" />
                 <input
                   type="number"
@@ -706,7 +706,7 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
                   value={budget}
                   onChange={(e) => setBudget(e.target.value)}
                   placeholder="Presupuesto (opcional)"
-                  className="w-32 text-sm font-bold bg-transparent outline-none placeholder:text-muted-foreground/50"
+                  className="w-full min-w-0 text-base lg:text-sm font-bold bg-transparent outline-none placeholder:text-muted-foreground/50 sm:w-32"
                   aria-label="Presupuesto máximo de compra"
                 />
               </div>
@@ -737,7 +737,7 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
             <h3 className="text-sm font-black uppercase tracking-widest text-muted-foreground">
               Items ({items.length})
             </h3>
-            <SecondaryButton label="Agregar Item" icon={Plus} onClick={addItem} />
+            <SecondaryButton label="Agregar Item" icon={Plus} onClick={addItem} className="min-h-[40px]" />
           </div>
 
           {items.map((it, idx) => (
@@ -752,7 +752,7 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
                   value={it.product_name}
                   onChange={(e) => updateItem(idx, { product_name: e.target.value })}
                   placeholder="Nombre del producto"
-                  className="neu-input w-full text-sm"
+                  className="neu-input w-full text-base lg:text-sm"
                   aria-label={`Nombre del item ${idx + 1}`}
                 />
               </div>
@@ -763,7 +763,7 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
                   value={it.sku}
                   onChange={(e) => updateItem(idx, { sku: e.target.value })}
                   placeholder="SKU"
-                  className="neu-input w-full text-sm"
+                  className="neu-input w-full text-base lg:text-sm"
                   aria-label={`SKU del item ${idx + 1}`}
                 />
               </div>
@@ -776,7 +776,7 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
                   step="0.01"
                   value={it.quantity_ordered}
                   onChange={(e) => updateItem(idx, { quantity_ordered: parseFloat(e.target.value) || 0 })}
-                  className="neu-input w-full text-sm"
+                  className="neu-input w-full text-base lg:text-sm"
                   aria-label={`Cantidad del item ${idx + 1}`}
                 />
               </div>
@@ -789,7 +789,7 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
                   step="0.01"
                   value={it.unit_cost}
                   onChange={(e) => updateItem(idx, { unit_cost: parseFloat(e.target.value) || 0 })}
-                  className="neu-input w-full text-sm"
+                  className="neu-input w-full text-base lg:text-sm"
                   aria-label={`Costo unitario del item ${idx + 1}`}
                 />
               </div>
@@ -799,7 +799,7 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
                   <select
                     value={it.unit_of_measure}
                     onChange={(e) => updateItem(idx, { unit_of_measure: e.target.value })}
-                    className="neu-input w-full text-sm"
+                    className="neu-input w-full text-base lg:text-sm"
                     aria-label={`Unidad de medida del item ${idx + 1}`}
                   >
                     {UNIT_OF_MEASURE_OPTIONS.map((um) => (
