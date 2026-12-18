@@ -169,6 +169,42 @@ const probes = {
     } catch { /* sin migraciones */ }
     return { open: guard === 0, note: `migraciones revisadas=${files}; guard preciso de conversion_factor=${guard} (0 = riesgo abierto)` };
   },
+  "R-24": () => {
+    // OPEN 2026-11-30 → ciclo diario 2026-12-18: INV-004 «Reservas con
+    // expiración 24h» estaba MUERTA — release_expired_reservations() existe
+    // desde 20260803000006 (cast 20260804000001; superficie REM-INV-6
+    // 20260916000001) pero NADIE la ejecuta (pg_cron jamás agendado en el
+    // stream; daily-audit.yml sin referencias) ⇒ reservas ACTIVE eternas de
+    // transferencias PENDIENTE (stock bloqueado / confirmación atascada).
+    // El fix (20261218130000) agenda el job pg_cron EXACTO documentado por
+    // 20260803000006. Regresiones que encienden: la migración del scheduler
+    // desaparece de main, el job deja de ser el EXACTO documentado, el guard
+    // fail-safe de pg_cron se pierde, o una re-emisión FUTURA de la función
+    // pierde la semántica de liberación (RELEASED/ACTIVE/expires_at<now()).
+    const dir = path.join(REPO, "supabase/migrations");
+    let fnSemantics = false, fnLatest = null, sched = false, schedGuard = false;
+    try {
+      const files = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
+      for (const f of files) {
+        const c = read(path.join(dir, f));
+        if (!c) continue;
+        // ÚLTIMA re-emisión de la función: debe conservar la semántica exacta
+        if (/CREATE\s+OR\s+REPLACE\s+FUNCTION\s+(public\.)?release_expired_reservations\b/i.test(c)) {
+          fnLatest = f;
+          fnSemantics = /status\s*=\s*'RELEASED'/.test(c)
+            && /status\s*=\s*'ACTIVE'/.test(c)
+            && /expires_at\s*<\s*now\(\)/.test(c);
+        }
+        // scheduler: job EXACTO documentado en 20260803000006 + guard fail-safe
+        if (/20261218130000_cp_inv004_reservation_expiry_scheduler\.sql/.test(f)) {
+          sched = /cron\.schedule\(\s*'release_expired_reservations'\s*,\s*'0\s*\*\s*\*\s*\*\s*\*'\s*,\s*'SELECT public\.release_expired_reservations\(\)'\s*\)/.test(c);
+          schedGuard = /pg_extension[\s\S]{0,120}extname\s*=\s*'pg_cron'/.test(c);
+        }
+      }
+    } catch { /* sin migraciones */ }
+    const ok = fnSemantics && sched && schedGuard;
+    return { open: !ok, note: `INV-004 expiración 24h: semántica de liberación en la última re-emisión de la función=${fnSemantics} (${fnLatest ?? "ninguna"}); job pg_cron EXACTO agendado=${sched}; guard fail-safe pg_cron=${schedGuard} (todas true = riesgo cerrado)` };
+  },
   "R-19": () => {
     const dir = path.join(REPO, "supabase/migrations");
     let restricted = false;
