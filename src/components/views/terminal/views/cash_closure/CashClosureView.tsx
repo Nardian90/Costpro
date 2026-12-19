@@ -13,7 +13,7 @@ import { motion } from 'framer-motion';
 // CAMBIO 2026-10: el botón "Reporte Entrega" navega a la vista dedicada cash_report;
 // el modal CashReportModal fue eliminado (fuente única = CashReportView).
 
-import { useCashClosures, useCreateCashClosure, useUpdateCashClosure, useSalesSinceLastClosure, useCashShiftExpected, useOpenCashShift } from '@/hooks/api/useCashClosures';
+import { useCashClosures, useUpdateCashClosure, useSalesSinceLastClosure, useCashShiftExpected, useOpenCashShift } from '@/hooks/api/useCashClosures';
 import { computeArqueo, type CashShiftBreakdown } from '@/lib/cash-arqueo';
 // COSTPRO-FINAL-CYCLE-CLOSE-001 (T4): guarda de cierre con ventas pendientes.
 import { useCashPendingSales } from '@/hooks/useCashPendingSales';
@@ -76,7 +76,9 @@ export default function CashClosureView() {
     error: expectedError,
   } = useCashShiftExpected(user?.activeStoreId);
 
-  const createClosure = useCreateCashClosure();
+  // F6d (ADNEGOCIO-GW-F6D-001): el hook huérfano de creación fue retirado —
+  // la apertura es useOpenCashShift (fallback legado también en la puerta)
+  // y ningún consumidor lo llamaba.
   const updateClosure = useUpdateCashClosure();
   // MISIÓN CP-CASH-OPENING-001: apertura por la vía autoritativa (RPC
   // open_cash_shift vía /api/cash-closures/open) con degradación legada.
@@ -344,9 +346,6 @@ export default function CashClosureView() {
       // declarado es la base del arqueo al cierre (se contabiliza UNA vez).
       const r2v24 = (n: number) => Math.round(n * 100) / 100;
       const motivo = hayDiferenciaApertura ? motivoDiferencia : null;
-      const diffNote = hayDiferenciaApertura
-        ? `[APERTURA CON DIFERENCIA DOCUMENTADA] libro CUP ${r2v24(baseAperturaCup)} / USD ${r2v24(baseAperturaUsd)}; contado CUP ${r2v24(declaredCash)} / USD ${r2v24(declaredCashUsd)}. Causa: ${motivo}`
-        : null;
       // Clave de idempotencia estable por apertura LÓGICA: se reutiliza en
       // reintentos con los mismos valores (el índice único de turno pendiente
       // y el idempotency_registry del RPC evitan duplicados) y se regenera al
@@ -362,29 +361,12 @@ export default function CashClosureView() {
         opening_note: notes.trim() || null,
         difference_note: motivo,
         idempotency_key: idempotenciaRef.current.key,
-        // Fallback legado (501 fallback:true — RPC ausente en el esquema):
-        // INSERT directo bajo RLS con los MISMOS valores confirmados en el
-        // formulario. «Otros Fondos Iniciales» ELIMINADO de la apertura
+        // F6d (ADNEGOCIO-GW-F6D-001): la fila legada del fallback (RPC
+        // ausente) la construye AHORA la ruta open server-side con el actor
+        // de sesión — el payload de degradación fue retirado del contrato
+        // del cliente. «Otros Fondos Iniciales» ELIMINADO de la apertura
         // (dictamen Fase D): declared_vouchers queda en 0 — el campo solo
         // tiene sentido en el cierre como «Transferencias Contadas».
-        legacy_insert: {
-          store_id: user.activeStoreId,
-          user_id: user.id,
-          declared_cash: r2v24(declaredCash), // fondo inicial (se sobreescribe al cerrar)
-          opening_balance: r2v24(declaredCash), // FIX F3-01: preservar fondo inicial
-          opening_balance_cup: r2v24(declaredCash),
-          opening_balance_usd: r2v24(declaredCashUsd),
-          opening_difference_cup: Math.abs(openingDiffCup) > 0.01 ? openingDiffCup : null,
-          opening_difference_usd: Math.abs(openingDiffUsd) > 0.01 ? openingDiffUsd : null,
-          opening_difference_note: motivo,
-          declared_cash_usd: r2v24(declaredCashUsd),
-          declared_vouchers: 0,
-          declared_total: r2v24(declaredCash),
-          system_expected_total: 0,
-          difference: 0,
-          notes: [notes.trim(), diffNote].filter(Boolean).join(' ') || null,
-          status: 'pendiente',
-        },
       });
     }
   };
@@ -429,7 +411,7 @@ export default function CashClosureView() {
     executeProcessClosure();
   };
 
-  const isProcessing = createClosure.isPending || updateClosure.isPending || openShift.isPending;
+  const isProcessing = updateClosure.isPending || openShift.isPending;
   const isRefreshing = isRefetchingClosures || isRefetchingSales || isRefetchingExpected;
   const isLoading = isLoadingClosures || isLoadingSales || isLoadingExpected;
   // F3-B1: error de carga solo bloquea si además no hay datos que mostrar;

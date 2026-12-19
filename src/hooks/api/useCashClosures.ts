@@ -56,20 +56,11 @@ function invalidateCajaState(queryClient: { invalidateQueries: (q: { queryKey: u
   queryClient.invalidateQueries({ queryKey: ['cash-currency-summary'] });
 }
 
-export function useCreateCashClosure() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (closure: Partial<CashClosure>) => cashService.createClosure(closure),
-    onSuccess: () => {
-      invalidateCajaState(queryClient);
-      toast.success('Declaración de fondos registrada correctamente');
-    },
-    onError: (error: unknown) => {
-      const message = error instanceof Error ? error.message : String(error);
-      toast.error(`Error al registrar declaración: ${message}`);
-    },
-  });
-}
+// F6d (ADNEGOCIO-GW-F6D-001): las ESCRITURAS del dominio Caja viven TODAS en
+// la puerta /api/cash-closures/* — el servicio de cliente quedó de SOLO
+// LECTURA. El hook huérfano de creación fue retirado: la apertura es
+// useOpenCashShift (su fallback legado también vive en la puerta) y ningún
+// consumidor llamaba a ese hook (solo se leía isPending).
 
 export function useUpdateCashClosure() {
   const queryClient = useQueryClient();
@@ -99,8 +90,30 @@ export function useUpdateCashClosure() {
         }
         return response.json();
       }
-      // Para updates no-cierre (declarar fondos en turno pendiente), usar path viejo
-      return cashService.updateClosure(id, closure);
+      // F6d (ADNEGOCIO-GW-F6D-001): la declaración de fondos en turno
+      // PENDIENTE (el camino del cajero/clerk) pasó del UPDATE directo
+      // UI→tabla a la acción declare de la puerta. Viajan SOLO los valores
+      // DECLARADOS por el humano — declared_total, system_expected_total y
+      // difference los calcula el servidor con la MISMA fórmula que usaba
+      // el cliente (computeArqueo sobre get_cash_shift_expected, espejo
+      // EXACTO del RPC close_cash_shift). El payload del cliente ya no
+      // decide importes derivados.
+      const response = await fetch('/api/cash-closures/declare', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          closure_id: id,
+          declared_cash: Number(closure.declared_cash) || 0,
+          declared_cash_usd: Number(closure.declared_cash_usd) || 0,
+          declared_vouchers: Number(closure.declared_vouchers) || 0,
+          notes: typeof closure.notes === 'string' ? closure.notes : null,
+        }),
+      });
+      if (!response.ok) {
+        const err = await response.json().catch(() => ({ error: response.statusText }));
+        throw new Error(err.error || `HTTP ${response.status}`);
+      }
+      return response.json();
     },
     onSuccess: () => {
       // Iteración 11.4: audit ahora atómico en RPC — no llamar logCashClosureFinalized
@@ -126,12 +139,6 @@ export interface OpenCashShiftPayload {
   difference_note?: string | null;
   /** Clave de idempotencia estable por apertura lógica (patrón v2.26). */
   idempotency_key?: string | null;
-  /**
-   * Fila del INSERT LEGADO (bajo RLS) que se usa SOLO si la ruta responde
-   * 501 fallback:true — entorno sin el RPC open_cash_shift aplicado. La
-   * construye la UI con los mismos valores confirmados en el formulario.
-   */
-  legacy_insert?: Partial<CashClosure>;
 }
 
 /**
@@ -141,10 +148,11 @@ export interface OpenCashShiftPayload {
  * esperado sale del LIBRO FÍSICO por moneda (nunca del esperado canónico), la
  * diferencia de apertura exige nota de causa, la apertura canónica CUP valora
  * los billetes USD a la tasa del servidor, y todo queda en auditoría con
- * idempotencia. Degradación explícita: si el RPC no existe en el esquema, la
- * ruta responde 501 {fallback:true} y se ejecuta el INSERT legado bajo RLS
- * (comportamiento previo a esta misión) con los valores ya corregidos por la
- * UI — abrir caja JAMÁS queda bloqueado por una migración pendiente.
+ * idempotencia. F6d (ADNEGOCIO-GW-F6D-001): la degradación legada (RPC
+ * ausente del esquema) también vive AHORA en la puerta — la respuesta trae
+ * via:'legacy' y el cliente NUNCA inserta directo (antes la respuesta de
+ * degradación provocaba que el navegador insertara bajo RLS). Abrir caja
+ * JAMÁS queda bloqueado por una migración pendiente.
  */
 export function useOpenCashShift() {
   const queryClient = useQueryClient();
@@ -152,32 +160,17 @@ export function useOpenCashShift() {
     mutationFn: async (
       payload: OpenCashShiftPayload,
     ): Promise<{ via: 'rpc' | 'legacy'; data: unknown }> => {
-      const { legacy_insert: legacyInsert, ...body } = payload;
       const response = await fetch('/api/cash-closures/open', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify(payload),
       });
-      if (response.status === 501) {
-        const err = await response.json().catch(() => ({}) as { fallback?: boolean });
-        if (err?.fallback) {
-          // Degradación: RPC ausente → INSERT legado (RLS aplica como siempre).
-          const row = await cashService.createClosure(
-            legacyInsert ?? {
-              store_id: body.store_id,
-              declared_cash: body.counted_cup,
-              opening_balance: body.counted_cup,
-              status: 'pendiente',
-            },
-          );
-          return { via: 'legacy', data: row };
-        }
-      }
       if (!response.ok) {
         const err = await response.json().catch(() => ({ error: response.statusText }));
         throw new Error(err.error || `HTTP ${response.status}`);
       }
-      return { via: 'rpc', data: await response.json() };
+      const body = await response.json();
+      return { via: body.via === 'legacy' ? 'legacy' : 'rpc', data: body };
     },
     onSuccess: (result) => {
       invalidateCajaState(queryClient);

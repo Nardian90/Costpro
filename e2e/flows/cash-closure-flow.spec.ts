@@ -8,7 +8,7 @@
  *   E2E-CASH-004 (P1) cierre sin sesión → 401
  *
  * Setup: turno pendiente sembrado (equivalente al "abrir turno" de la UI,
- * cashService.createClosure) + venta real para tener movimiento.
+ * hoy la puerta /api/cash-closures/open) + venta real para tener movimiento.
  * ============================================================================
  */
 import { test, expect, type APIRequestContext } from '@playwright/test';
@@ -29,7 +29,8 @@ test.beforeAll(async ({ playwright }) => {
   store = await createTestStore(api, adminToken, 'CASH');
   product = await seedProduct(store, { name: 'Producto E2E Caja', price: 100, cost: 60, quantity: 20 });
 
-  // Turno pendiente PRIMERO (setup — la UI lo crea vía cashService.createClosure)
+  // Turno pendiente PRIMERO (setup — la UI lo crea hoy vía la puerta
+  // /api/cash-closures/open; aquí se siembra directo para aislar el cierre)
   const [closure] = await sb.insert<{ id: string }>('cash_closures', [{
     user_id: adminId, store_id: store.id, status: 'pendiente',
     opening_balance: 0, declared_cash: 0, declared_vouchers: 0,

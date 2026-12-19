@@ -1,27 +1,25 @@
 /**
- * MISIÓN CP-CASH-OPENING-001 — useOpenCashShift (apertura autoritativa + fallback).
+ * MISIÓN CP-CASH-OPENING-001 + F6d (ADNEGOCIO-GW-F6D-001) — useOpenCashShift
+ * (apertura autoritativa; el fallback legado vive AHORA en la puerta).
  *
- * Contrato:
- *   1. 200 del RPC → via='rpc'; el INSERT legado NUNCA se ejecuta.
- *   2. 501 {fallback:true} (RPC ausente del esquema) → INSERT legado bajo RLS
- *      con el payload corregido (vouchers 0, diferencias vs libro documentadas)
- *      → via='legacy'. Abrir caja no queda bloqueado por una migración pendiente.
- *   3. 501 sin fallback → error propagado (no degradación silenciosa).
- *   4. 409 de negocio (ERR_SHIFT_ALREADY_OPEN) → Error con mensaje accionable.
- *   5. Fallback sin legacy_insert → INSERT mínimo correcto (store + fondo + pendiente).
+ * Contrato F6d:
+ *   1. 200 del RPC → via='rpc'; ningún acceso Supabase desde el cliente.
+ *   2. 200 con via:'legacy' (la ruta ejecutó el INSERT legado SERVER-SIDE
+ *      porque el RPC no existe en el esquema) → via='legacy'. El cliente
+ *      NUNCA inserta directo: cashService ya no expone createClosure.
+ *   3. Error de negocio (409 ERR_SHIFT_ALREADY_OPEN) → Error con mensaje
+ *      accionable.
+ *   4. Respuesta no-ok → error propagado (sin degradación silenciosa).
+ *   5. El payload viaja SIN legacy_insert (retirado del contrato) — solo
+ *      los valores declarados + idempotencia.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor, cleanup } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const createClosureMock = vi.fn();
-
 vi.mock('@/lib/supabaseClient', () => ({
   supabase: { from: vi.fn(), rpc: vi.fn() },
-}));
-vi.mock('@/services/cash-service', () => ({
-  cashService: { createClosure: (...args: unknown[]) => createClosureMock(...args) },
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
@@ -48,32 +46,13 @@ const PAYLOAD = {
   store_id: '11111111-1111-1111-1111-111111111111',
   counted_cup: 3000,
   counted_usd: 0,
-  opening_note: null,
+  opening_note: 'Turno de la mañana',
   difference_note: 'Faltan billetes por entrega no registrada',
   idempotency_key: 'open-x',
-  legacy_insert: {
-    store_id: '11111111-1111-1111-1111-111111111111',
-    user_id: 'u-1',
-    declared_cash: 3000,
-    opening_balance: 3000,
-    opening_balance_cup: 3000,
-    opening_balance_usd: 0,
-    opening_difference_cup: -3000,
-    opening_difference_usd: null,
-    opening_difference_note: 'Faltan billetes por entrega no registrada',
-    declared_cash_usd: 0,
-    declared_vouchers: 0,
-    declared_total: 3000,
-    system_expected_total: 0,
-    difference: 0,
-    notes: null,
-    status: 'pendiente',
-  },
-} as unknown as Parameters<ReturnType<typeof useOpenCashShift>['mutate']>[0];
+};
 
 beforeEach(() => {
   cleanup();
-  createClosureMock.mockReset();
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
 });
@@ -82,47 +61,34 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('CP-CASH-OPENING-001 · useOpenCashShift — vía RPC y fallback legado', () => {
-  it('200 del RPC → via=rpc y el INSERT legado NO se ejecuta', async () => {
+describe('CP-CASH-OPENING-001 + F6d · useOpenCashShift — apertura 100% por la puerta', () => {
+  it('200 del RPC → via=rpc', async () => {
     fetchMock.mockResolvedValueOnce(jsonRes(200, { status: 'success', closure_id: 'c-1' }));
     const { result } = renderHookOpen();
     result.current.mutate(PAYLOAD);
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toMatchObject({ via: 'rpc', data: { status: 'success' } });
-    expect(createClosureMock).not.toHaveBeenCalled();
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(JSON.parse(String(init.body))).toMatchObject({
       store_id: PAYLOAD.store_id,
       counted_cup: 3000,
       idempotency_key: 'open-x',
     });
-    // legacy_insert NUNCA viaja al servidor (solo es para la degradación local)
-    expect(JSON.parse(String(init.body)).legacy_insert).toBeUndefined();
   });
 
-  it('501 {fallback:true} → INSERT legado con el payload corregido → via=legacy', async () => {
-    fetchMock.mockResolvedValueOnce(jsonRes(501, { error: 'RPC no disponible', fallback: true }));
-    createClosureMock.mockResolvedValueOnce({ id: 'c-legacy' });
+  it('200 con via:legacy (fallback server-side) → via=legacy, SIN acceso Supabase del cliente', async () => {
+    fetchMock.mockResolvedValueOnce(jsonRes(200, { success: true, via: 'legacy', data: { id: 'c-legacy' } }));
     const { result } = renderHookOpen();
     result.current.mutate(PAYLOAD);
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toMatchObject({ via: 'legacy', data: { id: 'c-legacy' } });
-    expect(createClosureMock).toHaveBeenCalledTimes(1);
-    expect(createClosureMock.mock.calls[0][0]).toMatchObject({
-      declared_vouchers: 0,
-      opening_difference_cup: -3000,
-      opening_balance_cup: 3000,
-      status: 'pendiente',
+    // data = cuerpo íntegro de la puerta (contrato del camino rpc, igual que antes).
+    expect(result.current.data).toMatchObject({
+      via: 'legacy',
+      data: { success: true, via: 'legacy', data: { id: 'c-legacy' } },
     });
-  });
-
-  it('501 sin fallback → error propagado, sin degradación silenciosa', async () => {
-    fetchMock.mockResolvedValueOnce(jsonRes(501, { error: 'otro problema del gateway' }));
-    const { result } = renderHookOpen();
-    result.current.mutate(PAYLOAD);
-    await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(createClosureMock).not.toHaveBeenCalled();
-    expect((result.current.error as Error).message).toContain('otro problema del gateway');
+    // F6d: el cliente no degrada — una sola llamada a la puerta, y jamás
+    // al cliente Supabase (el mock de supabaseClient explotaría si se usara).
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('409 ERR_SHIFT_ALREADY_OPEN → Error con el mensaje de negocio', async () => {
@@ -131,23 +97,28 @@ describe('CP-CASH-OPENING-001 · useOpenCashShift — vía RPC y fallback legado
     result.current.mutate(PAYLOAD);
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect((result.current.error as Error).message).toContain('Ya existe un turno pendiente');
-    expect(createClosureMock).not.toHaveBeenCalled();
   });
 
-  it('fallback sin legacy_insert → INSERT mínimo correcto (store + fondo + pendiente)', async () => {
-    fetchMock.mockResolvedValueOnce(jsonRes(501, { fallback: true }));
-    createClosureMock.mockResolvedValueOnce({ id: 'c-min' });
+  it('500 de la puerta → error propagado, sin degradación silenciosa', async () => {
+    fetchMock.mockResolvedValueOnce(jsonRes(500, { error: 'Server config error' }));
     const { result } = renderHookOpen();
-    // Sin legacy_insert: el hook construye el INSERT mínimo en la degradación
-    const { legacy_insert: _omit, ...minimal } = PAYLOAD;
-    result.current.mutate(minimal);
+    result.current.mutate(PAYLOAD);
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect((result.current.error as Error).message).toContain('Server config error');
+    // Ningún reintento oculto ni escritura paralela: solo la llamada única.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('el payload viaja SIN legacy_insert (contrato retirado en F6d)', async () => {
+    fetchMock.mockResolvedValueOnce(jsonRes(200, { status: 'success' }));
+    const { result } = renderHookOpen();
+    result.current.mutate(PAYLOAD);
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toMatchObject({ via: 'legacy' });
-    expect(createClosureMock.mock.calls[0][0]).toMatchObject({
-      store_id: PAYLOAD.store_id,
-      declared_cash: 3000,
-      opening_balance: 3000,
-      status: 'pendiente',
-    });
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    const body = JSON.parse(String(init.body));
+    expect(body.legacy_insert).toBeUndefined();
+    expect(Object.keys(body).sort()).toEqual(
+      ['counted_cup', 'counted_usd', 'difference_note', 'idempotency_key', 'opening_note', 'store_id'],
+    );
   });
 });

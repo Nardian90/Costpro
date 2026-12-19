@@ -137,8 +137,11 @@ describe('PT-11.4.11 — useCashClosures refactor', () => {
     const activeCode = activeLines.join('\n');
     expect(activeCode).not.toContain('logCashClosureFinalized(');
   });
-  it('mantiene path viejo para updates no-cierre', () => {
-    expect(src).toContain('cashService.updateClosure');
+  it('updates no-cierre (declaración en turno pendiente) → puerta declare (F6d)', () => {
+    // F6d (ADNEGOCIO-GW-F6D-001): el UPDATE directo UI→tabla fue retirado;
+    // la declaración de fondos viaja por la acción declare de la puerta.
+    expect(src).toContain("fetch('/api/cash-closures/declare'");
+    expect(src).not.toContain('cashService.updateClosure');
   });
 });
 
