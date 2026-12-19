@@ -14,7 +14,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
-const mockRateLimit = vi.fn(async () => ({ allowed: true, remaining: 99, resetAt: new Date() }));
+const mockRateLimit = vi.fn(async (..._args: unknown[]) => ({
+  allowed: true,
+  remaining: 99,
+  resetAt: new Date(),
+}));
 
 vi.mock('@/lib/rate-limit', () => ({
   rateLimit: (...args: unknown[]) => mockRateLimit(...args),

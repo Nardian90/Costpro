@@ -14,7 +14,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
 
-const mockRateLimit = vi.fn();
+const mockRateLimit = vi.fn(async (..._args: unknown[]) => ({
+  allowed: true,
+  remaining: 99,
+  resetAt: new Date(),
+}));
 
 vi.mock('@/lib/rate-limit', () => ({
   rateLimit: (...args: unknown[]) => mockRateLimit(...args),
@@ -25,7 +29,20 @@ import { withSecurity } from '@/lib/with-security';
 import type { AuthenticatedSession } from '@/lib/auth-middleware';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
-const ORIG_ENV = { ...process.env };
+// Copia de seguridad por claves (process.env es de solo-escritura por asignación
+// directa en los types del proyecto — restaurar con Object.assign por clave).
+const ORIG_ENV: Record<string, string | undefined> = {
+  NEXTAUTH_URL: process.env.NEXTAUTH_URL,
+  NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+  CSRF_ALLOWED_DOMAINS: process.env.CSRF_ALLOWED_DOMAINS,
+  NODE_ENV: process.env.NODE_ENV,
+};
+function restoreEnv() {
+  for (const [k, v] of Object.entries(ORIG_ENV)) {
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+}
 
 function reqWithHeaders(headers: Record<string, string>): NextRequest {
   return new NextRequest('http://localhost:3000/api/test', {
@@ -45,10 +62,10 @@ describe('validateOrigin (CSRF — F10)', () => {
     process.env.NEXT_PUBLIC_APP_URL = 'http://localhost:3000';
     process.env.CSRF_ALLOWED_DOMAINS = '.space-z.ai,localhost';
     delete process.env.VITEST; // ejercitar el camino real de producción
-    process.env.NODE_ENV = 'production';
+    Object.assign(process.env, { NODE_ENV: 'production' });
   });
   afterEach(() => {
-    process.env = { ...ORIG_ENV };
+    restoreEnv();
   });
 
   it('acepta el mismo origen que la app', () => {
@@ -103,13 +120,15 @@ describe('withSecurity (F10)', () => {
     vi.clearAllMocks();
     process.env.NEXTAUTH_URL = 'http://localhost:3000';
     delete process.env.VITEST;
-    process.env.NODE_ENV = 'production';
+    Object.assign(process.env, { NODE_ENV: 'production' });
   });
   afterEach(() => {
-    process.env = { ...ORIG_ENV };
+    restoreEnv();
   });
 
-  const handler = vi.fn(async () => NextResponse.json({ ok: true }));
+  const handler = vi.fn(async (_req: NextRequest, _session: AuthenticatedSession) =>
+    NextResponse.json({ ok: true }),
+  );
 
   it('CSRF se evalúa ANTES del rate limit — un rechazo CSRF NO consume cuota', async () => {
     mockRateLimit.mockResolvedValue({ allowed: true, remaining: 9, resetAt: new Date() });
