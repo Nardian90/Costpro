@@ -1,554 +1,592 @@
 {
-  "mision": "ADNEGOCIO-ARCH-GLOBAL-001",
-  "generado": "2026-12-09",
-  "metodologia": "Toda cifra se mide con script reproducible (citado en 'metodo' y 'script') o por conteo estático con patrón grep exacto citado. Fuentes: repositorio @ main e11b5257e (sin cambios funcionales en la rama de auditoría), BD producción wthkddeleylijmonclxg (read-only vía Supabase Management API), BD aislada lguovmvrozxgssupkwpf (read-only), informes de subagentes con método incluido (evidence/informes-subagentes/).",
-  "indicadores": {
-    "dominios_inventariados": {
-      "valor": 14,
-      "lista": [
-        "POS y ventas",
-        "Inventario y movimientos",
-        "Recepciones y compras",
-        "Finanzas y contabilidad",
-        "Cuentas por cobrar y pagar",
-        "Transferencias y devoluciones",
-        "Producción y órdenes de trabajo",
-        "Catálogo maestro y productos",
-        "Costos y hojas de cálculo",
-        "Reportes y analítica",
-        "Documentos y PDFs",
-        "Usuarios, preferencias y permisos",
-        "Sincronización offline",
-        "Configuración y administración"
-      ],
-      "metodo": "Mapeo de rutas API + servicios src/server + RPC + escrituras UI por dominio funcional",
-      "script": "informe B-3 (evidence/informes-subagentes/B-3-dominios.md)"
-    },
-    "operaciones_escritura_detectadas_frontend": {
-      "valor": 259,
-      "detalle": "216 escrituras HTTP (apiFetch 79 + fetch crudo 137; 211 con URL literal /api/* + 5 dinámicas resueltas y verificadas como /api/*: useDuplicateDocumentV2 → {/api/transfers,/api/devolutions,/api/production-orders,/api/inventory/adjustments/duplicate}; store-api-client ×4 → /api/stores) + 39 escrituras directas .from().insert/update/upsert/delete + 2 RPC de escritura directas + 2 uploads Storage directos",
-      "metodo": "Reconteo v2: ventana por llamada acotada por el inicio de la SIGUIENTE llamada apiFetch/fetch (máx 700 chars), lo que elimina el sangrado de ventana del método B-1 §3 (que contabilizaba el method de la llamada siguiente — p. ej. declaraba 133 escrituras apiFetch de 134 llamadas totales). Escrituras directas por regex .from(...).{insert|update|upsert|delete} verificadas manualmente; RPC por literal o variable resuelta; Storage upload por regex multi-línea",
-      "script": "evidence/reconteo-escrituras-v2.mjs (salida: evidence/reconteo-escrituras-v2.json; re-ejecutado en el ajuste final con salida idéntica)"
-    },
-    "escrituras_detras_de_gateways": {
-      "valor": 216,
-      "porcentaje_sobre_via_api": "100% de las 216 escrituras HTTP apuntan a gateways /api/* (211 literales + 5 dinámicas resueltas a /api/*); no se detectaron escrituras de negocio a endpoints externos",
-      "detalle": "apiFetch 79 (78 literales /api/* + 1 dinámica verificada) + fetch crudo 137 (133 literales /api/* + 4 dinámicas store-api-client → /api/stores). El objetivo arquitectónico se cumple en el 100% del canal HTTP; las desviaciones están en las 39 escrituras directas .from() (H-05), no en el canal HTTP"
-    },
-    "escrituras_directas_justificadas": {
-      "valor": 8,
-      "detalle": "Auth Supabase desde UI (LoginForm, RegisterForm, ScreensaverOverlay — signIn/signUp/resetPassword: canal diseñado por Supabase) + 6 de 8 clientes con import dinámico solo para auth.getSession()",
-      "metodo": "Verificación manual de cada sitio del informe B-1 §2.4"
-    },
-    "escrituras_directas_no_justificadas": {
-      "valor": 39,
-      "detalle": "39 sitios en 14 archivos = 11 componentes + 28 servicios (pick3 19 + servicios de negocio 9). Reclasificadas en 6 categorías con evidencia RLS/grants por tabla (DIAGNOSTICO §3 H-05): (a) suscripción profiles.plan ×1 — verificada el 2026-12-10 como NO explotable (trigger SEC-005, dictamen Caso A); (b) credenciales ai_api_keys ×3; (c) financieras cash_closures/tax_configurations/products ×6; (d) config y mensajería ×10 (telegram 1, whatsapp 2, rss 4, user-service profiles 2, bot-service audit_logs 1); (e) módulo huérfano pick3 ×19; (f) aparte del conteo de 39: 2 RPC de escritura (manage_user_memberships con guard interno, increment_user_usage sin caller-check) + 2 uploads Storage. Nota: el conteo inicial del informe B-1 decía \"18 pick3\"; el reconteo v2 definitivo cuenta 19 (storage 5 + referral 5 + subscription 8 + Feedback 1) y 9 servicios de negocio (bot 1 + cash 2 + user 2 + rss 4)",
-      "critico": "SettingsView.tsx:586-587 actualiza profiles.plan (suscripción) directamente desde el cliente — VERIFICADO 2026-12-10: el trigger SEC-005 bloquea la elevación para no-admins (42501 COSTPRO_GUARD, dictamen Caso A); queda como deuda arquitectónica, no como vulnerabilidad explotable",
-      "metodo": "Regex + verificación manual archivo:línea (informe B-1 §2) + reconteo v2 (evidence/reconteo-escrituras-v2.mjs) + evidencia RLS/grants por tabla (evidence/h05-rls-grants-probe.json, h05-simulacion-rls.json — read-only)"
-    },
-    "endpoints_api_inventariados": {
-      "valor": 326,
-      "detalle": "326 route.ts bajo src/app/api + 1 redirect estático (src/app/fc/route.ts); 74 dominios de primer nivel; 415 handlers exportados (GET 168, POST 187, PUT 8, PATCH 29, DELETE 23)",
-      "metodo": "find src/app/api -name route.ts + conteo exports",
-      "script": "informe B-2"
-    },
-    "rpc_vivas_inventariadas": {
-      "valor": 677,
-      "detalle": "Funciones en esquema public de producción (wthkddeleylijmonclxg); 413 SECURITY DEFINER; surface certificado = 236 (SD write functions); 3 deprecated vivas (withdraw_production_item_deprecated_6arg/9arg, receive_production_output_deprecated_4arg); familia pick3 (lotería, módulo UI retirado) presente",
-      "metodo": "pg_proc/pg_get_functiondef vía Management API (read-only)",
-      "script": "scripts/arch-global-001-bd-metricas.mjs (evidence/bd-prod-metricas-wthkddeleylijmonclxg.json)"
-    },
-    "funciones_security_definer": {
-      "valor": 413,
-      "detalle": "de 677 funciones public (61%)"
-    },
-    "funciones_con_search_path_configurado": {
-      "valor": 413,
-      "detalle": "413/413 SD tienen search_path configurado: 225 sin pg_temp (patrón estricto) + 188 con pg_temp incluido (p. ej. 'public, pg_temp'); 0 sin configurar",
-      "metodo": "pg_proc.proconfig desglosado",
-      "script": "evidence/sd-searchpath-desglose.json"
-    },
-    "politicas_rls_inventariadas": {
-      "valor": 452,
-      "detalle": "en 170 tablas; 187/187 tablas user con RLS habilitado (0 sin RLS); 45 políticas con USING/CHECK true (todas con rol objetivo específico: service_role 17, authenticated 16, costpro_transaction_adjuster 8, costpro_snapshot_restorer 1, PUBLIC 3 de las cuales 2 son la tabla muerta audit_events)",
-      "script": "evidence/bd-prod-metricas-wthkddeleylijmonclxg.json"
-    },
-    "grants_escritura_anon": {
-      "valor": 60,
-      "detalle": "INSERT/UPDATE/DELETE/TRUNCATE a anon en tablas public; PROTEGIDOS por RLS en la práctica (sonda: 16/16 tablas probadas devuelven 0 filas a anon) — los grants residuales son superficie innecesaria; tablas afectadas incluyen cash_closures, commission_*, catalog_*, categories, bank_statements*, backup_table_registry, bulk_*",
-      "script": "evidence/sonda-anon-lectura.json"
-    },
-    "tests_por_dominio": {
-      "valor": "~90 specs e2e (70 en e2e/ + 20 en e2e/flows/) + ~584 archivos de test unitarios/integración en src/__tests__",
-      "detalle_por_dominio": {
-        "POS/ventas": "8 e2e / ~59 unit",
-        "Inventario": "5 / ~24",
-        "Recepciones": "5 / ~23",
-        "Finanzas": "11 / ~90",
-        "CxC-CxP": "2 / ~18",
-        "Transferencias y devoluciones": "2 / ~15",
-        "Producción": "1 / ~6",
-        "Catálogo": "9 / ~54",
-        "Costos": "4 / ~19",
-        "Reportes": "2 / ~61",
-        "PDFs": "3 / ~30(pdf)",
-        "Usuarios/permisos": "8 / ~50",
-        "Sync offline": "2 / ~16",
-        "Config/admin": "18 / ~90"
-      },
-      "nota": "Conteos por archivo con solapamiento entre dominios (aproximados como conjunto)"
-    },
-    "deuda_seguridad_confirmada": {
-      "P0": 0,
-      "P1": 3,
-      "detalle_P1": [
-        "H-01 BOLA cross-store lectura en /api/inventory/estructura-costo y /api/received-services/analysis (service-role + storeId del cliente sin check) — probado por inspección de código de primera mano; sin reproducción con sesión real de producción (read-only); la remediación ARCH-SEC-F1 exige E2E reproducible de denegación cross-store; P1 mantenido",
-        "H-02 idempotency_registry legible cross-store por authenticated (1637/1637 filas — confirmado empíricamente)",
-        "H-04 BD E2E infiel en 9 funciones de autorización payroll (guards más laxos que producción)"
-      ],
-      "nota_h05": "H-05 (39 escrituras directas UI→tabla) reclasificado P1→P2 el 2026-12-10 (ADNEGOCIO-ARCH-SEC-F1+F2-001, dictamen Caso A): el trigger SEC-005 (trg_profiles_privileged_cols_guard, vigente en producción con hash idéntico al certificado 421bd3645353d93f518331bbd7b2033a) bloquea EFECTIVAMENTE la elevación de profiles.plan para no-admins (42501 COSTPRO_GUARD demostrado con UPDATE real en CostproE2E; la UI además solo renderiza el cambio de plan para isAdminLevel — evidence en docs/audits/ADNEGOCIO-ARCH-SEC-F1-F2-001/H05-SEC005-VERIFICATION.md). El dictamen de la simulación RLS anterior (1 fila propia modificable) evaluaba el predicado RLS sin ejecutar UPDATE ni activar triggers; la prueba efectiva corrige esa carencia: RLS permite la autoupdate de la fila propia pero el trigger BEFORE la rechaza.",
-      "P2": 13,
-      "P3": 9,
-      "P4": 3,
-      "metodo": "Clasificación según criterios §6 del encargo; cada hallazgo en DIAGNOSTICO.md con evidencia",
-      "nota_h01_h02": "REMEDIADOS Y FUSIONADOS 2026-12-11 (ciclo ADNEGOCIO-SECURITY-CYCLE-CLOSURE-001): H-01 cerrado con canViewStore+UUID en ambas rutas (403 cross-store reproducible E2E, BOLA gate 12/12) — PR #1816 MERGED cfe4e3db5; H-02 cerrado con la migración 20261210120000 aplicada a producción bajo CP-INFRA-019 (ledger §11g fila 102, sha256 89306baa…): anon REST → 42501, service_role conserva acceso, anti-replay intacto, 1642 filas preservadas — re-verificado en vivo en el cierre; H-03 cerrado con la migración 20261210130000 (ledger fila 101, sha256 0f20bf82…) — PR #1813 MERGED b778170d6: RLS on, 0 políticas, grants solo postgres+service_role, anon REST → 42501, 0 filas — re-verificado en vivo; derivados D1-D4 del dominio Servicios Recibidos cerrados por ADNEGOCIO-ARCH-SEC-D1-D4-001 — PR #1817 MERGED 4d58e55e97, migración 20261211120000 aplicada (ledger fila 103, sha256 c9e34b75…), batería E2E 20/20 net-zero, 11 superficies certificadas en producción (D1/D2 bilaterales, D4 acotada, D3 RPC acotado en el propio join de scd, contrato íntegro). Evidencia: docs/audits/ADNEGOCIO-ARCH-SEC-F1-F2-001/, docs/audits/ADNEGOCIO-ARCH-SEC-F3-001/, docs/audits/ADNEGOCIO-ARCH-SEC-D1-D4-001/ y worklogs 10122026-arch-sec-f1-f2.md, 10122026-arch-sec-f3.md, 11122026-arch-sec-d1-d4.md. El conteo P1:3 de esta tabla refleja el estado al cierre de la auditoría (2026-12-10); con el ciclo fusionado y aplicado, el P1 activo restante es H-04."
-    },
-    "drift_base_datos": {
-      "valor": 23,
-      "detalle": "Comparación prod↔E2E por firma (drift-prod-e2e-funciones.json): 19 funciones con cuerpo distinto (10 por migraciones §11g pendientes: fin f2/f5, CxC, receipts, vales — H-13; 9 por E2E con versión ANTERIOR de guards: familia payroll 20261114180000 + activate_master_product 20261116140000 + is_party_store_connected 20261105130000 — H-04) + 3 funciones solo-E2E (normalize_invoice_key, register_sale_receivable_payment, update_vale_salida_pending — §11g) + 1 divergencia de firma (create_sale_v2 /36 en producción vs /37 en E2E — espejo del LIVE-vs-stream declarado). EXCLUIDOS del conteo por diseño: 5 helpers E2E-only (e2e_is_isolated_db, e2e_hard_delete_store, e2e_hard_delete_user, e2e_probe5, e2e_probe_looponly). Dimensión adicional y DISTINTA (prod vs stream del repo, no prod↔E2E): 3 declaradas en Capa C (cancel_transfer/2, create_received_service_v2/15, reset_store_data/2) + create_sale_v2 /36↔/37 declarada en baseline",
-      "script": "evidence/drift-prod-e2e-funciones.json + evidence/drift-causa-raiz.json"
-    },
-    "migraciones_pendientes_aplicacion_productiva": {
-      "valor": 5,
-      "detalle": "Migraciones del stream incluidas en replay E2E pero NO en ledger §11g de producción: 20261128153100 (fin f2 rpc management gate), 20261128153400 (fin f5 reversal fixes), 20261201120000 (vales salida editar), 20261201130000 (cuentas por cobrar), 20261208120000 (receipts invoice normalized identity). NOTA: 20261128153100/153400 podrían estar cubiertas por la fila 85 del ledger (lote 20261128153000..153600) — el cuerpo vivo de prod difiere del stream en esas funciones, lo que indica que NO quedaron aplicadas efectivamente; requiere verificación por misión dedicada",
-      "nota": "El resto del stream (577 archivos) fue aplicado históricamente antes de la gobernanza §11g o está excluido del replay por diseño (671-256=415 archivos absorbidos por baseline/exclusiones documentadas)",
-      "lectura_actualizada_2026_12_12": "CORRECCIÓN (misión ADNEGOCIO-ARCH-ROADMAP-F5-REBASELINE-001): el valor 5 y este detalle son la lectura histórica del 2026-12-09 (fuente: drift-prod-e2e-funciones.json + drift-causa-raiz.json) y se conservan como línea base. F4 (docs/audits/ADNEGOCIO-ARCH-E2E-F4-001/MIGRATION-RECONCILIATION.md) refutó la lectura: 20261128153100 y 20261128153400 están APLICADAS en producción y cubiertas por la fila 85 del ledger (7/7 SHA verificados, efectos verificados en vivo 2026-12-12) → 3 pendientes reales en ese momento. Tras las fusiones posteriores de R-08/R-09/R-16/R-19 el conjunto de candidatas §11g asciende a 7 — ver bloque 'estado_post_f4_cierres' (clave de este archivo) y docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/PRODUCTION-PREFLIGHT.md."
-    },
-    "dependencias_arquitectonicas_criticas": {
-      "lista": [
-        "create_sale_v2 (única puerta de venta — 39 códigos ERR_*, firma /36 prod vs /37 stream)",
-        "Motor contable PostgreSQL fin_* (posting disparado por RPC de negocio, 18 migraciones lo referencian)",
-        "idempotency_registry (garantía anti-replay de sync batch y checkout)",
-        "auth-middleware.ts withAuth/withRole/withStoreAccess (canal de autorización de las 326 rutas)",
-        "sync-engine + /api/sync/batch (canal único offline)",
-        "store_exchange_rates + exchange_rates (autoridad de conversión USD/CUP)",
-        "autoridad temporal: validate_active_store + get_global_max_operation_date",
-        "e2e_migrations_replay_state (fidelidad de la BD aislada)"
-      ]
-    },
-    "riesgos_integridad_financiera": {
-      "lista": [
-        "R-IF-1: H-04 — E2E valida autorización de nómina con guard laxo (has_store_access_as) mientras producción exige can_manage_payroll_as → falso verde posible en permisos de nómina",
-        "R-IF-2: drift fin f2/f5 + CxC entre stream/E2E y producción: 10 funciones contables de cuerpo + 3 solo-E2E → E2E prueba reglas contables que producción aún no tiene (y viceversa al aplicar)",
-        "R-IF-3: D1 heredado (PT001 código muerto — invariante de sobrepago muerto en INSERT por columna generada NULL en trigger BEFORE)",
-        "R-IF-4: 51 rutas escriben directo con service-role (autorización solo en la ruta) — una sola ruta olvidada = escritura sin control",
-        "R-IF-5: idempotency_registry legible cross-store (H-02) expone claves/record_ids/resultados de operaciones financieras — REMEDIADO (H-02, PR #1816 + ledger 102; anon REST 42501 re-verificado en el cierre 2026-12-11)"
-      ]
-    },
-    "riesgos_aislamiento_multitienda": {
-      "lista": [
-        "R-AM-1: H-01 estructura-costo y received-services/analysis (BOLA lectura cross-store confirmado por inspección de código) — REMEDIADO (H-01, PR #1816; denegación E2E reproducible 26/26)",
-        "R-AM-2: H-02 idempotency_registry (confirmado empíricamente 1637/1637) — REMEDIADO (H-02 + derivados D1-D4, PR #1816/#1817, ledgers 102/103; verificado en el cierre 2026-12-11)",
-        "R-AM-3: familia whatsapp (5 rutas) usa cliente anon sin identidad del usuario tras withAuth — la autorización de tienda depende solo de la lógica de la ruta",
-        "R-AM-4: rutas fiscales dependen de auth.uid() dentro de RPC invocado con service-role (fail-closed dudoso: disponibilidad, no fuga)",
-        "R-AM-5: rol costpro_transaction_adjuster con grants UPDATE cross-store directos (latente — solo postgres es miembro hoy)",
-        "R-AM-6: 3 rutas fiscales + 12 rutas admin-client sin verificación documentada en ruta (delegan al RPC con p_user_id — patrón válido pero no uniforme)"
-      ]
-    },
-    "linea_base_acceso_ui_supabase": {
-      "baseline_2026_12_02": {
-        "archivos": 143,
-        "puntos": 438,
-        "ocurrencias": 613,
-        "fuente": "ci-gate-allowlist-ui-supabase.json"
-      },
-      "actual_2026_12_09": {
-        "archivos": 108,
-        "puntos": 293,
-        "detalle": "población 223 en 88 + UI-alcanzable 70 en 20",
-        "fuente": "node scripts/ci-gate-ui-supabase.js (PASS)"
-      },
-      "tendencia": "-145 puntos / -35 archivos (-33%) — reducción real por PILOT-010 (puertas reports/preferences/cost-sheet-templates)"
-    },
-    "gates_ejecutados": {
-      "risk-scan": "PASS — 37 riesgos: 13 VERIFIED, 1 SOLVED, 22 OPEN, 1 ACCEPTED",
-      "audit-route-auth (SEC-003)": "PASS — cobertura completa (wrapper canónico o público documentado ×5)",
-      "bola-contract-test": "PASS 5/5 — todos los endpoints muestreados con BOLA guard explícito (nota: batería de muestra, no las 326 rutas)",
-      "check-writers": "PASS — 358 escritores en scripts: 119 guard producción, 72 guard E2E, 169 excepciones justificadas",
-      "ci-gate-ts-checks": "PASS — mutaciones con Zod y auth middleware",
-      "ci-gate-ui-supabase": "PASS — deuda ≤ línea base",
-      "ci-gate-sql-checks (estático)": "PASS — allowlist 117 SD sin auth-check aceptadas + 0 tablas sin RLS",
-      "ci-gate-business-rules (CP-BRA-001 estático)": "PASS — 36 reglas críticas, 36 seguimiento, 7 dominios",
-      "security-contract-test-static": "PASS — 236 funciones, 235/236 representadas, 0 divergencias bloqueantes, 3 warnings Capa C (drift LIVE-vs-stream)",
-      "ci_github_merge_sha_450eb1017": "8/8 checks success (PR #1811)",
-      "ci_github_main_head_e11b5257e": "3/3 checks success",
-      "no_ejecutados": [
-        "suite E2E completa contra CostproE2E (manual, ~148 tests — no requerida para una auditoría read-only; la última corrida certificada 148/148 fue en la sesión 3 de PTXXX-001)",
-        "SQL DB Security Checks en vivo (requiere credenciales CI)",
-        "build Next.js local (flake conocido Turbopack/PostCSS)"
-      ]
-    }
+ "mision": "ADNEGOCIO-ARCH-GLOBAL-001",
+ "generado": "2026-12-09",
+ "metodologia": "Toda cifra se mide con script reproducible (citado en 'metodo' y 'script') o por conteo estático con patrón grep exacto citado. Fuentes: repositorio @ main e11b5257e (sin cambios funcionales en la rama de auditoría), BD producción wthkddeleylijmonclxg (read-only vía Supabase Management API), BD aislada lguovmvrozxgssupkwpf (read-only), informes de subagentes con método incluido (evidence/informes-subagentes/).",
+ "indicadores": {
+  "dominios_inventariados": {
+   "valor": 14,
+   "lista": [
+    "POS y ventas",
+    "Inventario y movimientos",
+    "Recepciones y compras",
+    "Finanzas y contabilidad",
+    "Cuentas por cobrar y pagar",
+    "Transferencias y devoluciones",
+    "Producción y órdenes de trabajo",
+    "Catálogo maestro y productos",
+    "Costos y hojas de cálculo",
+    "Reportes y analítica",
+    "Documentos y PDFs",
+    "Usuarios, preferencias y permisos",
+    "Sincronización offline",
+    "Configuración y administración"
+   ],
+   "metodo": "Mapeo de rutas API + servicios src/server + RPC + escrituras UI por dominio funcional",
+   "script": "informe B-3 (evidence/informes-subagentes/B-3-dominios.md)"
   },
-  "areas_no_verificadas": [
-    "Ejecución de la suite E2E completa contra la BD aislada (auditoría sin cambios funcionales; no se re-certificó runtime)",
-    "Profiling real de rendimiento en cliente (los hallazgos de rendimiento son estáticos: fetch sin abort, tablas sin virtualizar, bundles — requieren medición con datos vivos)",
-    "Cobertura BOLA de las 326 rutas una a una (bola-contract-test muestrea 5; la cobertura exhaustiva es trabajo de misión dedicada)",
-    "Causa raíz operativa exacta del H-04 (por qué el cuerpo vivo E2E de la familia payroll no corresponde a la migración registrada como aplicada el 2026-11-14 — los logs del apilador de entonces ya no existen)",
-    "Vercel: estado de deploy registrado como información (commit e11b5257e re-disparó deploy; build CI PASS del mismo SHA) — fuera de criterio de bloqueo según encargo §8"
-  ],
-  "estado_post_f4_cierres": {
-    "mision": "ADNEGOCIO-ARCH-ROADMAP-F5-REBASELINE-001",
-    "fecha": "2026-12-12",
-    "fuente": "Preflight READ-ONLY en vivo (Management API, SELECT exclusivamente) contra producción wthkddeleylijmonclxg y CostproE2E lguovmvrozxgssupkwpf; expediente docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/PRODUCTION-PREFLIGHT.md con evidencia evidence/f5-preflight-20261212.json; GitHub API (main 98f745aa, PRs fusionados)",
-    "nota_metodologica": "Este bloque NO re-mide los indicadores de la auditoría del 2026-12-09: aquellas cifras siguen siendo la línea base histórica con su fecha y fuente originales. Solo se registran estados nuevos, verificados en vivo y fechados.",
-    "fidelidad_e2e_h04": {
-      "estado": "CERRADO por ADNEGOCIO-ARCH-E2E-F4-001 (PR #1821 MERGED 2026-12-11, merge commit d73a8efb4)",
-      "evidencia_fecha": "2026-12-12",
-      "cuerpos_identicos_prod_e2e": 674,
-      "divergencias_declaradas": 12,
-      "drift_no_declarado": 0,
-      "gate_fidelidad_full": "7/7 PASS",
-      "gate_fidelidad_ci": "3/3 PASS",
-      "verificador_nomina": "36/36 PASS (antes 16/36)",
-      "suite_e2e_final": "252/252 PASS (0 failed/flaky/skipped)",
-      "guardrail_higiene": "net delta = 0",
-      "nota_posterior": "La certificación «cero drift no declarado» quedó desfasada tras las aplicaciones de validación R-08/R-16/R-19 en la aislada sin registro de replay (hallazgo §4 del preflight F5: create_sale_v2 vivo en E2E = post-R-08 SIN §13.8b de R-09; 4 migraciones recientes sin fila en e2e_infra.e2e_migrations_replay_state). F5 re-sincroniza y re-certifica."
-    },
-    "riesgos_cerrados_despues_de_f4": {
-      "fuente": "RISK-REGISTER.md v2.11 / risk-register.json (2026-12-12) — no modificados por la misión de rebaseline",
-      "R_08": "SOLVED — VERIFIED pendiente de aplicación gobernada §11g (migración 20261209120000; PR #1814, merge 689d54f5c; requiere CxC 20261201130000 primero)",
-      "R_09": "SOLVED — VERIFIED pendiente de aplicación gobernada §11g (migración 20261211130000; PR #1818, merge 600946c5)",
-      "R_16": "SOLVED — VERIFIED pendiente de aplicación gobernada §11g (migración 20261212130000; PR #1824, merge cdc32748c)",
-      "R_19": "SOLVED — VERIFIED pendiente de aplicación gobernada §11g (migración 20261212200000; PR #1828, merge 1d1aed35d)",
-      "conteo_solucionados": "5 (R-07, R-08, R-09, R-16, R-19) — todos con VERIFIED pendiente §11g"
-    },
-    "migraciones_pendientes_aplicacion_productiva_estado_2026_12_12": {
-      "valor": 7,
-      "detalle": "7 candidatas §11g verificadas individualmente en vivo (2026-12-12), ninguna aplicada en producción ni registrada en el ledger (última fila = 103, D1-D4): 20261201120000 vales, 20261201130000 CxC (firma /36→/37), 20261208120000 receipts (1 conflicto de datos FAC-0009 a resolver antes), 20261209120000 R-08, 20261211130000 R-09, 20261212130000 R-16, 20261212200000 R-19. 20261128153100/20261128153400 NO están pendientes (aplicadas, cubiertas por fila 85).",
-      "dependencia_estructural": "CxC 20261201130000 es dependencia previa de R-08/R-09 (re-emisión /37 sobre /36 crearía overload)",
-      "en_costproe2e": "vales/CxC/receipts aplicadas con fila de replay; R-08/R-16/R-19 con efectos vivos sin fila de replay; R-09 NO aplicada de forma persistente"
-    },
-    "deuda_original_vs_resuelta_vs_pendiente": {
-      "deuda_original_auditoria_2026_12_09": {
-        "hallazgos_p0_p1_p2_p3_p4": "0 / 3 / 13 / 9 / 3 (línea base histórica, fuente DIAGNOSTICO §6)",
-        "drift_base_datos": "23 funciones (línea base histórica; fuente drift-prod-e2e-funciones.json)",
-        "migraciones_pendientes_lectura_inicial": "5 (lectura histórica corregida: 3 reales + 2 ya aplicadas)",
-        "escrituras_directas_ui_tabla": "39 (línea base histórica H-05, reclasificado P1→P2 el 2026-12-10)"
-      },
-      "deuda_resuelta_posterior": {
-        "H_01_H_02_H_03_D1_D4": "REMEDIADOS, aplicados y verificados en producción (PR #1816/#1813/#1817; ledger filas 101/102/103) — 2026-12-11",
-        "H_04_fidelidad_e2e": "RESUELTO por F4 (PR #1821) — 2026-12-12, con la salvedad post-validaciones documentada arriba",
-        "riesgos_resueltos_funcionales": "R-08, R-09, R-16, R-19 SOLVED (PRs #1814/#1818/#1824/#1828 fusionados con autorización expresa) — pendiente su aplicación §11g",
-        "r_36_branch_protection": "VERIFIED (2026-12-11, PR #1820; re-protección efectiva de main)"
-      },
-      "deuda_pendiente_produccion": {
-        "migraciones_11g": "7 candidatas (ver detalle arriba) — objetivo de ARCH-FIN-F5",
-        "conflicto_de_datos_bloqueante": "1 grupo de receipts colisiona bajo clave normalizada (FAC-0009, 2 recibos) — resolver antes de la tanda de receipts",
-        "desincronizacion_e2e_stream": "create_sale_v2 en E2E sin R-09 + 4 migraciones sin fila de replay — re-sincronizar dentro de F5 antes de re-certificar",
-        "ola_3_globals": "F6 (39 escrituras directas), F7 (servicio finanzas), F8 (67 rutas service-role) — sin iniciar, empaquetados por dominio",
-        "ola_4_ola_5": "F9-F16 sin cambios de estado desde la auditoría (sin evidencia posterior que obligue a ajustar su descripción)"
-      }
-    },
-    "mediciones_no_repetidas": "Los demás indicadores de la línea base (rpc_vivas=677, politicas_rls=452, grants_escritura_anon=60, endpoints=326, etc.) NO se re-midieron: mantienen su fecha y fuente originales (auditoría 2026-12-09, repositorio @ e11b5257e + BD read-only). No se declaran porcentajes globales de avance: no existe medición comparable."
+  "operaciones_escritura_detectadas_frontend": {
+   "valor": 259,
+   "detalle": "216 escrituras HTTP (apiFetch 79 + fetch crudo 137; 211 con URL literal /api/* + 5 dinámicas resueltas y verificadas como /api/*: useDuplicateDocumentV2 → {/api/transfers,/api/devolutions,/api/production-orders,/api/inventory/adjustments/duplicate}; store-api-client ×4 → /api/stores) + 39 escrituras directas .from().insert/update/upsert/delete + 2 RPC de escritura directas + 2 uploads Storage directos",
+   "metodo": "Reconteo v2: ventana por llamada acotada por el inicio de la SIGUIENTE llamada apiFetch/fetch (máx 700 chars), lo que elimina el sangrado de ventana del método B-1 §3 (que contabilizaba el method de la llamada siguiente — p. ej. declaraba 133 escrituras apiFetch de 134 llamadas totales). Escrituras directas por regex .from(...).{insert|update|upsert|delete} verificadas manualmente; RPC por literal o variable resuelta; Storage upload por regex multi-línea",
+   "script": "evidence/reconteo-escrituras-v2.mjs (salida: evidence/reconteo-escrituras-v2.json; re-ejecutado en el ajuste final con salida idéntica)"
   },
-  "estado_r07_correctiva_2026_12_13": {
-    "mision": "ADNEGOCIO-R07-SUPPLIER-INVOICE-IDENTITY-CORRECTION-001",
-    "fecha": "2026-12-13",
-    "decisión_del_propietario": "la identidad única de una factura es TIENDA + PROVEEDOR + NÚMERO DE FACTURA NORMALIZADO; la regla aplica a todos los caminos de creación de recepciones; las dos recepciones históricas FAC-0009 no se tocan",
-    "diagnostico_fase_1_produccion_read_only": {
-      "receipts_con_factura": 109,
-      "cobertura_supplier_nombre": "109/109 (100%)",
-      "cobertura_supplier_code": "15/109 (14%; incluye placeholders «—»)",
-      "cobertura_supplier_tax_id": "10/109 (9%)",
-      "supplier_id_fk": "NO existe (vínculo con suppliers por nombre, selector UI)",
-      "conflictos_bajo_clave_final": 0,
-      "filas_con_identidad_indeterminada": 0
-    },
-    "implementacion": {
-      "migracion_correctiva": "20261213120000_receipts_supplier_invoice_identity_correction.sql (posición 264 del manifiesto replay)",
-      "supersede_productiva_de": "20261208120000 (R-07; conservada VERBATIM en el stream/replay E2E; su guard sin proveedor abortaría sobre FAC-0009)",
-      "índice_final": "idx_receipts_store_supplier_invoice_normalized UNIQUE (store_id, normalize_supplier_key(supplier), normalize_invoice_key(reference_doc)) parcial por identidad determinable",
-      "precheck_rpc": "register_reception re-emitida BYTE A BYTE del cuerpo 20261209000000 salvo el bloque ERR_INVOICE_DUPLICATE (ahora consciente del proveedor y de grafías; HTTP 409 conservado)"
-    },
-    "validacion": {
-      "bateria_e2e_aislada": "31/31 PASS (scripts/e2e/r07-supplier-invoice-battery-e2e.mjs; matriz de aceptación del encargo + par FAC-0009 intacto + atomicidad + concurrencia + idempotencia + rollback + net-zero)",
-      "test_contrato_migracion": "11/11 (src/__tests__/migrations/r07-supplier-invoice-identity-correction-migration.test.ts)",
-      "suites_adyacentes": "966/966 migrations+sync + 871/871 recepciones/API",
-      "gate_fidelidad_full": "7/7 PASS (17 divergencias declaradas — incluye las 5 nuevas: correctiva R-07 + R-16/R-19 hallazgo §4)",
-      "higiene_e2e": "net delta = 0",
-      "manifiesto_replay": "264 --check MATCH"
-    },
-    "riesgos": "R-07 → SOLVED con la fusión del PR #1832 (merge commit b3c43392a, 2026-12-13; registro v2.13 MD+JSON mismo commit); NO VERIFIED — la aplicación §11g de la correctiva queda pendiente del canal gobernado (paso A2 del plan F5; FAC-0009 resuelto por diseño, sin resolución de datos previa)",
-    "nota_f5": "docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/PRODUCTION-PREFLIGHT.md actualizado: paso A2 = correctiva 20261213120000; conflicto FAC-0009 resuelto por diseño; mecanismo de supersede §11g documentado (fila del ledger con nota; ledger-sync-check sin sonda para 20261208120000)"
+  "escrituras_detras_de_gateways": {
+   "valor": 216,
+   "porcentaje_sobre_via_api": "100% de las 216 escrituras HTTP apuntan a gateways /api/* (211 literales + 5 dinámicas resueltas a /api/*); no se detectaron escrituras de negocio a endpoints externos",
+   "detalle": "apiFetch 79 (78 literales /api/* + 1 dinámica verificada) + fetch crudo 137 (133 literales /api/* + 4 dinámicas store-api-client → /api/stores). El objetivo arquitectónico se cumple en el 100% del canal HTTP; las desviaciones están en las 39 escrituras directas .from() (H-05), no en el canal HTTP"
   },
-  "estado_rectificacion_ledger_2026_12_16": {
-    "mision": "ADNEGOCIO-LEDGER-HASH-RECTIFICATION-PRODUCTION-ROADMAP-REBASELINE-001",
-    "fecha": "2026-12-16",
-    "fuente": "Producción wthkddeleylijmonclxg consultada READ-ONLY (Management API §11g) + ledger-sync-check ejecutado sobre main a7b13d04c + verify-e2e-fidelity --mode=full; evidencia audit-evidence/ledger-rect-prod-20261216/",
-    "nota_metodologica": "No se re-miden los indicadores de la auditoría 2026-12-09. Bloque nuevo fechado con mediciones comparables y su método.",
-    "control_de_hashes_ledger": {
-      "estados": {
-        "MATCH": 94,
-        "MATCH_RECONCILED": 2,
-        "HASH_MISMATCH": 3,
-        "RECONCILIATION_INVALID": 0
-      },
-      "detalle": "MATCH_RECONCILED = filas 22 y 25 (rectificadas §11g 2026-12-15, autorización por fila con frase literal del propietario). HASH_MISMATCH = filas 73/100 (divergencias legítimas NO rectificables por diseño) y 104 (bloqueada: hash almacenado real de 65 caracteres vs CHECK ^[0-9a-f]{64}$ del registro — INSERT rechazado transaccionalmente con rollback limpio).",
-      "bloqueantes_totales": 10,
-      "evolucion_bloqueantes": "12 (2026-12-15, control nuevo) → 10 (tras rectificar 22/25)",
-      "metodo": "scripts/ops/ledger-sync-check.mjs (canal Management API, read-only; archivo canónico = bytes crudos de supabase/migrations en main)"
-    },
-    "mecanismo_rectificacion_en_produccion": {
-      "fila_ledger": 114,
-      "version": "20261215120000",
-      "aplicada": "2026-12-15 14:00:22 UTC (UNA llamada transaccional §11g)",
-      "verificacion_catalogo": "15/15 (2 tablas RLS deny-all, 4 triggers, 5 índices, 4 CHECKs) — 2026-12-16",
-      "autorizaciones_insertadas": 3,
-      "rectificaciones_insertadas": 2
-    },
-    "fidelidad_e2e_full": {
-      "resultado": "6/7",
-      "identicas_prod_e2e": 686,
-      "declaradas": 5,
-      "divergencia_restante": "fn_validate_document_transition (stream-ahead de R-12 20261215150000, PR #1851, pendiente de su propia aplicación §11g)",
-      "nota": "Las 3 funciones trigger del mecanismo de rectificación pasaron a idénticas tras la aplicación productiva (antes 684 idénticas + 8 declaradas).",
-      "metodo": "node scripts/e2e/verify-e2e-fidelity.mjs --mode=full (2026-12-16)"
-    },
-    "respaldo_verificado": {
-      "volcado_pre_rect104": {
-        "bytes": 13121153,
-        "sha256": "dd6bee356c6b18a5e2d5c700ad2f40982d475b3447165d1b768a03f35c8fb9c7"
-      },
-      "restauracion_local_pg": "PG 17.12 — 13/13 conteos críticos idénticos + par FAC-0009 intacto (md5 de fila completa) + hash de integridad del ledger idéntico (d729f99f…)",
-      "copia_propietario": "costpro-prod-backup-20261216-pre-rect104.zip (sha256 227cf057…)"
-    }
+  "escrituras_directas_justificadas": {
+   "valor": 8,
+   "detalle": "Auth Supabase desde UI (LoginForm, RegisterForm, ScreensaverOverlay — signIn/signUp/resetPassword: canal diseñado por Supabase) + 6 de 8 clientes con import dinámico solo para auth.getSession()",
+   "metodo": "Verificación manual de cada sitio del informe B-1 §2.4"
   },
-  "estado_r12_m1_produccion_2026_12_16": {
-    "mision": "ADNEGOCIO-R12-M1-CONTROLLED-PRODUCTION-ROLLOUT-001",
-    "fecha": "2026-12-16",
-    "fuente": "Producción wthkddeleylijmonclxg consultada READ-ONLY (pooler sesión + probes transaccionales) + aplicación §11g (aplicador versionado, Management API) + verify-e2e-fidelity --mode=full + ledger-sync-check + check-writers + risk-scan --strict sobre main da617074d; evidencia audit-evidence/r12-m1-rollout-20261216/",
-    "nota_metodologica": "No se re-miden los indicadores de la auditoría 2026-12-09. Bloque nuevo fechado con mediciones comparables y su método.",
-    "aplicacion_productiva": {
-      "migracion": "20261215150000_cp_doc001_transition_validator_coverage.sql",
-      "sha256": "6a50a90a8588c4e9c32dfb0b095da3d1b4257a8e2b3621bcc5e8da3c7fd31859",
-      "ledger_fila": 115,
-      "aplicada_en_utc": "2026-12-16T13:02:13Z",
-      "mecanismo": "owner_authorized_management_api (§11g)",
-      "pre_fail_closed": "13/13 PASS",
-      "post_verificacion": "19/19 PASS (rechazo en vivo ERR_INVALID_TRANSITION; same-value OK; cero escrituras parciales)"
-    },
-    "respaldo_y_recuperacion": {
-      "dump_bytes": 13144448,
-      "dump_sha256": "51d418deb4f4eb54f6ea54e918402799b1d044809ad03c6a2b638b83e914bc41",
-      "restauracion_pg_17_12": "17/17 conteos críticos idénticos + hash de integridad del ledger idéntico + FAC-0009 + rectificaciones 22/25 idénticas",
-      "down_drill": "probado: M1→DOWN→cuerpo byte-idéntico al pre-M1→re-M1; datos sin cambios",
-      "copia_cifrada_propietario": "download/costpro-prod-backup-20261216-pre-r12m1.zip (sha256 003654cf4c8310704e229f2f33d8fda8b7737c8e6b6de25bc4e04afb97dbd486)"
-    },
-    "reconciliacion_post_aplicacion": {
-      "bateria_r12_aislada": "32/32 (antes y después)",
-      "fidelidad_full": "7/7 PASS — 687 idénticas + 5 declaradas e2e_* (antes 6/7 con 1 divergencia fn_validate_document_transition)",
-      "ledger_sync_check": "MATCH 95 · MATCH_RECONCILED 2 · HASH_MISMATCH 3 · RECONCILIATION_INVALID 0 (antes MATCH 94); SIN_APLICAR 55→54; bloqueantes 10 sin cambio (73/100/104 + 7 FICHERO_DESCONOCIDO)",
-      "check_writers": "OK (377 escritores declarados y verificados)",
-      "risk_scan_strict": "18/18 ok, exit 0",
-      "gate_sql": "estático OK (allowlist 117) + en vivo TODO PASS (3 checks, 0 hallazgos fuera de allowlist)",
-      "salud_productiva": "HTTP 200"
-    },
-    "integridad_datos_pre_post": {
-      "received_services": "active:75 · cancelled:1 · voided:9 (sin cambios)",
-      "issue_slips": "completed:258 · reversed:5 · voided:1 (sin cambios)",
-      "cash_flow_documents": "confirmado:2 (sin cambios)",
-      "fin_entries": 4606,
-      "fin_movements": 15457,
-      "fac0009": "intacto (md5 de fila completa idéntico)"
-    }
+  "escrituras_directas_no_justificadas": {
+   "valor": 39,
+   "detalle": "39 sitios en 14 archivos = 11 componentes + 28 servicios (pick3 19 + servicios de negocio 9). Reclasificadas en 6 categorías con evidencia RLS/grants por tabla (DIAGNOSTICO §3 H-05): (a) suscripción profiles.plan ×1 — verificada el 2026-12-10 como NO explotable (trigger SEC-005, dictamen Caso A); (b) credenciales ai_api_keys ×3; (c) financieras cash_closures/tax_configurations/products ×6; (d) config y mensajería ×10 (telegram 1, whatsapp 2, rss 4, user-service profiles 2, bot-service audit_logs 1); (e) módulo huérfano pick3 ×19; (f) aparte del conteo de 39: 2 RPC de escritura (manage_user_memberships con guard interno, increment_user_usage sin caller-check) + 2 uploads Storage. Nota: el conteo inicial del informe B-1 decía \"18 pick3\"; el reconteo v2 definitivo cuenta 19 (storage 5 + referral 5 + subscription 8 + Feedback 1) y 9 servicios de negocio (bot 1 + cash 2 + user 2 + rss 4)",
+   "critico": "SettingsView.tsx:586-587 actualiza profiles.plan (suscripción) directamente desde el cliente — VERIFICADO 2026-12-10: el trigger SEC-005 bloquea la elevación para no-admins (42501 COSTPRO_GUARD, dictamen Caso A); queda como deuda arquitectónica, no como vulnerabilidad explotable",
+   "metodo": "Regex + verificación manual archivo:línea (informe B-1 §2) + reconteo v2 (evidence/reconteo-escrituras-v2.mjs) + evidencia RLS/grants por tabla (evidence/h05-rls-grants-probe.json, h05-simulacion-rls.json — read-only)"
   },
-  "estado_r12_cierre_po_2026_12_16": {
-    "mision": "ADNEGOCIO-R12-PURCHASE-ORDERS-RESIDUAL-CLOSURE-001",
-    "fecha": "2026-12-16",
-    "resultado": "R-12 → VERIFIED (4/4 superficies aplicadas y verificadas en producción); DOC-001 CUMPLE 10/10",
-    "migracion": {
-      "version": "20261216160000",
-      "archivo": "supabase/migrations/20261216160000_cp_doc001_po_transition_coverage.sql",
-      "sha256": "7ae3fee9d320e8063f39aee5d15cdc4370b85f0c1ccba4633cf9eb2e187e52ce",
-      "bytes": 7124,
-      "contenido": "cuerpo M1 (fila 115) preservado byte-exacto + única entrada de mapa purchase_orders (unión exacta de los guards vivos de PUR-001) + trigger trg_validate_po_transition BEFORE UPDATE OF status",
-      "ledger_fila": 116,
-      "mecanismo": "owner_authorized_management_api (§11g)",
-      "aplicada_en_utc": "2026-12-16 16:47:34",
-      "pre_fail_closed": "15/15 PASS",
-      "post_verificacion": "12/12 PASS (rechazo en vivo ERR_INVALID_TRANSITION: purchase_orders no puede pasar de sent a draft; draft→sent y same-value OK; cero residuos)"
-    },
-    "politica": "documentada e inequívoca (PUR-001 CONFIRMADA CRÍTICA + STATE-MACHINES §11 + contrato /api/purchase-orders/[id] + censo R-12 §2/§5); mapa = unión exacta de los guards vivos; sin decisión de negocio que elevar",
-    "validacion_previa": {
-      "bateria_po_aislada": "49/49 (scripts/r12/e2e-validate-r12-po.mjs: RPC-A 7/7, RPC-B 8/8 con gates R-06, bypass 8/8, efectos receipt+po_id, concurrencia secuencial y PARALELA real, atomicidad, idempotencia, higiene 0)",
-      "bateria_m1_regresion": "32/32 (sin regresión; total de triggers del validador 9→10 documentado)",
-      "test_estatico": "10/10",
-      "vitest_completo": "8062 passed / 0 failed (596 archivos)",
-      "typecheck_lint": "0 errores",
-      "gate_sql": "estático OK + en vivo TODO PASS (3 checks)",
-      "check_writers": "OK (378)",
-      "risk_scan": "sonda R-12 VERDE (cobertura 10/10); 6 señales preexistentes sin cambio (R-23/R-30/R-32/R-34/R-35/R-36)"
-    },
-    "respaldo_y_recuperacion": {
-      "dump_bytes": 13148099,
-      "dump_sha256": "014ca9a557fbf58e3130bed10a8e22a43dbc871637ee572f3369336fa7f4e121",
-      "restauracion_pg_17_12": "18/18 conteos críticos idénticos + hash de integridad del ledger idéntico + FAC-0009 + rectificaciones 22/25 idénticas",
-      "down_drill": "probado: aplicar→revertir→9 triggers (sin PO), cuerpo M1 restaurado, ledger sin cambios",
-      "copia_cifrada_propietario": "download/costpro-prod-backup-20261216-pre-r12po.zip (sha256 4664fb4bab3a4b4435e0009603afbf693240aaa0f0ffd1e4526427d9c2dd3043)"
-    },
-    "reconciliacion_post_aplicacion": {
-      "fidelidad_full": "divergencia fn_validate_document_transition DESAPARECIDA (686 idénticas + 5 declaradas); divergencias restantes = reset_store_data + prevent_hard_delete_party (stream-ahead de R-17 PR #1862, aplicación §11g pendiente ajena a esta misión)",
-      "ledger_sync_check": "MATCH 96 · MATCH_RECONCILED 2 · HASH_MISMATCH 3 · RECONCILIATION_INVALID 0 (antes MATCH 95); SIN_APLICAR 56→55; bloqueantes 10 sin cambio (73/100/104 + 7 FICHERO_DESCONOCIDO)",
-      "salud_productiva": "HTTP 200"
-    },
-    "trazabilidad_rectificacion_ledger": "cerrada documentalmente: mecanismo 20261215120000 (fila 114, 2026-12-15 14:00:22 UTC) → autorizaciones RECTAUTH-20261215-22-1/-25-1/-104-1 (14:00:40/49/56 UTC, frase literal del propietario) → rectificaciones 22 y 25 aplicadas (14:06:43/51 UTC, MATCH_RECONCILED ×2) → fila 104: INSERT rechazado por CHECK (hash real de 65 caracteres), autorización sin usar, fila intacta; clasificaciones 22/25/73/100/104 conservadas"
+  "endpoints_api_inventariados": {
+   "valor": 326,
+   "detalle": "326 route.ts bajo src/app/api + 1 redirect estático (src/app/fc/route.ts); 74 dominios de primer nivel; 415 handlers exportados (GET 168, POST 187, PUT 8, PATCH 29, DELETE 23)",
+   "metodo": "find src/app/api -name route.ts + conteo exports",
+   "script": "informe B-2"
   },
-  "estado_r17_produccion_2026_12_16": {
-    "mision": "ADNEGOCIO-R17-PRODUCTION-ROLLOUT-CLOSURE-001",
-    "fecha": "2026-12-16",
-    "fuente": "docs/quality/business-rules/RISK-REGISTER.md v2.25 + docs/audits/R-17-PRO004-PARTY-SOFT-DELETE-20261216/README.md §6 + audit-evidence/r17-rollout-20261216/",
-    "resultado": "R-17 → VERIFIED: migración 20261216120000_cp_pro004_party_soft_delete_guard.sql APLICADA Y VERIFICADA EN PRODUCCIÓN §11g (ledger fila 117)",
-    "migracion": {
-      "archivo": "supabase/migrations/20261216120000_cp_pro004_party_soft_delete_guard.sql",
-      "sha256": "d848e4be22217d361574d55b5aab5f3e31bf6af18179da2dc3ab27c94367add7",
-      "ledger_fila": 117,
-      "mecanismo": "owner_authorized_management_api (§11g)",
-      "applied_by": "owner_authorized:r17-rollout-20261216",
-      "aplicacion": "aplicador versionado scripts/apply-migration.mjs --target prod --confirm-prod · archivo COMPLETO en UNA llamada transaccional · HTTP 201 (19:17:55-19:17:59 UTC) + reload pgrst 201"
-    },
-    "autorizacion": "prompt de la misión del propietario ADNEGOCIO-R17-PRODUCTION-ROLLOUT-CLOSURE-001 (§3 ejecución gobernada) — el expediente §5 listaba la aplicación §11g como pendiente del propietario; la misión la ordena expresamente con sus controles",
-    "respaldo_y_recuperacion": {
-      "dump": "costpro-prod-full-20261216-pre-r17.dump — 13.149.029 bytes (sha256 c324ab02924aeb7419efd91d552810b3a0d4282d6c0ead56412fd639733e5aa4)",
-      "toc": "3.940 entradas · 239 TABLE DATA · 7 tablas críticas verificadas (customers/suppliers/ledger/receipts/transactions/stores/audit_logs)",
-      "restauracion_pg_17_12": "18/18 conteos idénticos + hash integridad ledger idéntico + par FAC-0009 idéntico + rectificaciones 22/25 idénticas + md5 reset_store_data idéntico al productivo",
-      "down_drill": "probado: aplicar → probe de bloqueo ERR_PARTY_HARD_DELETE_BLOCKED en la restauración → revertir (DROP triggers + función + re-emisión del bloque original 20261021120000) → retorno byte-exacto al estado base (0 triggers, 0 función, ledger y md5 intactos)",
-      "copia_cifrada_propietario": "download/costpro-prod-backup-20261216-pre-r17.zip (sha256 0c9bcdcf64d6966ab9412e0ae6f9493b99d87760ef9204ef50b3df9e5d834d4e)"
-    },
-    "validacion": {
-      "pre_fail_closed": "17/17 PASS (identidad destino · SHA árbol origin/main · ledger sin la versión · guard ausente · cuerpo productivo == base (md5 9265a899…) · dependencias · firma/ACL · ledger 111/2/3/116 · respaldo verificado · salud 200 · 0 escrituras concurrentes · batería 27/27 · DOWN drill · fidelidad ANTES documentada)",
-      "bateria_aislada": "scripts/r17/e2e-validate-r17.mjs 27/27 re-ejecutada pre-aplicación sobre el MISMO archivo (BD CostproE2E)",
-      "post_productivo": "15/15 PASS (fila 117 SHA correcto · cuerpo guard y reset == migración byte-exacto · 2 triggers canónicos · reset 0 DELETE terceros / 2 referencias baja lógica · guards fail-closed y ACL certificada intactos · centinela ausente · RECHAZO EN VIVO ERR_PARTY_HARD_DELETE_BLOCKED para customers y suppliers con probes transaccionales ROLLBACK · cero residuos 3/3 clientes 11/11 proveedores ledger 112 · R-12 intacto 10 triggers · salud 200)"
-    },
-    "reconciliacion_post_aplicacion": {
-      "fidelidad_full": "FULL 7/7 RESTAURADA — 688 idénticas + 5 declaradas e2e_*; 0 DIVERGENCIAS (reset_store_data y prevent_hard_delete_party DESAPARECIERON: producción == stream en todo el catálogo)",
-      "ledger_sync_check": "MATCH 96→97 · MATCH_RECONCILED 2 · HASH_MISMATCH 3 · SIN_APLICAR 55→54; bloqueantes 10 sin cambio (73/100/104 + 7 FICHERO_DESCONOCIDO, deuda histórica preexistente)",
-      "check_writers": "OK (380 escritores: 125 guard producción · 87 guard aislamiento · 170 excepciones justificadas)",
-      "risk_scan": "sonda R-17 VERDE (VERIFIED) con las mismas 6 señales preexistentes de main (R-23/R-30/R-32/R-34/R-35/R-36)",
-      "gate_sql": "estático PASS + en vivo TODO PASS (116 secdef en allowlist · 0 public grant · 0 tablas sin RLS)",
-      "surface_contrato": "re-exportado desde LIVE: 238 funciones, sha256 b848e52a90171dbe8f0bd25fe6c5b907ffb3aca12ed57c00dfa5ebf3d60f9a35 · Capa C 238/238 representadas, 0 divergencias · excepción reset_store_data/3 BODY_DRIFT_FROM_MIGRATION RETIRADA de ci-gate-allowlist.json (patrón create_sale_v2/register_reception/void_transaction)"
-    }
+  "rpc_vivas_inventariadas": {
+   "valor": 677,
+   "detalle": "Funciones en esquema public de producción (wthkddeleylijmonclxg); 413 SECURITY DEFINER; surface certificado = 236 (SD write functions); 3 deprecated vivas (withdraw_production_item_deprecated_6arg/9arg, receive_production_output_deprecated_4arg); familia pick3 (lotería, módulo UI retirado) presente",
+   "metodo": "pg_proc/pg_get_functiondef vía Management API (read-only)",
+   "script": "scripts/arch-global-001-bd-metricas.mjs (evidence/bd-prod-metricas-wthkddeleylijmonclxg.json)"
   },
-  "estado_gw_f6a_2026_12_18": {
-    "mision": "ADNEGOCIO-GW-F6A-001 (M5 del ROADMAP — F6a, apertura de OLA 3)",
-    "fecha": "2026-12-18",
-    "fuente": "node scripts/ci-gate-ui-supabase.js --prune --write (AST detector v1.1.0, mismo método que la línea base y los pilotos 007-010) + vitest 24/24 + E2E aislada 24/24 + smoke 88; worklog/18122026-gw-f6a-store-config-001.md",
-    "resultado": "SettingsView.tsx sale COMPLETO del perímetro UI-Supabase: 293 → 283 puntos autorizados (10 retirados: 9 calls + 1 import). Puerta /api/store-config/* (plan · impuestos · claves IA) con Zod + autorización server-side + auditoría; 0 migraciones, 0 §11g, 0 cambios de superficie certificada.",
-    "detalle_puntos_retirados": {
-      "call:ai_api_keys": 4,
-      "call:profiles": 2,
-      "call:tax_configurations": 2,
-      "call:user_store_memberships": 1,
-      "import-static:supabase": 1
-    },
-    "hallazgos_esquema_vivo": [
-      "profiles.plan = enum plan_t {free, pro, enterprise} — la UI histórica enviaba basico/profesional (rotura)",
-      "ai_api_keys real: user_id + api_key_encrypted (sin store_id/api_key) — CRUD IA de la UI ROTO",
-      "user_store_memberships sin is_active (columna viva: status) — conteo histórico siempre 0",
-      "RLS-UPDATE tax_configurations/store_exchange_rates roto para authenticated (has_store_role_as sin EXECUTE desde W9-F06) — toggle histórico NUNCA funcionó",
-      "save_ai_api_key/3 ininvocable (ACL W9-F06) y pgp_sym_encrypt no llamable vía PostgREST — alta de claves → 503 estable (decisión §4.3.9)"
-    ],
-    "estado": "COMPLETADA EN CÓDIGO — productivo con el deploy normal (sin §11g: no toca BD)"
+  "funciones_security_definer": {
+   "valor": 413,
+   "detalle": "de 677 funciones public (61%)"
   },
-  "estado_gw_f6b_2026_12_19": {
-    "mision": "ADNEGOCIO-GW-F6B-001 (M6 del ROADMAP — F6b, paquete Catálogo de F6, OLA 3 Gateways)",
-    "fecha": "2026-12-19",
-    "fuente": "node scripts/ci-gate-ui-supabase.js --prune --write (mismo método que F6a y pilotos 007-010) + vitest afectadas 335 OK (batería nueva catalog-f6b-decoupling 12) + E2E aislada smoke 91/91 y catalog-write-gateway 16/16 (net delta 0) + lint 0 errores; worklog/19122026-gw-f6b-catalog-001.md; PR #1879 (base origin/main 913bf6ce7, head 98f0779ee)",
-    "resultado": "Retiro de las 3 últimas escrituras directas UI→tabla products del paquete Catálogo: SalesCatalogView sale COMPLETO del perímetro UI-Supabase (allowlist 352→348 puntos: −2 archivo completo, −2 escrituras de StoreCatalogView que conserva solo sus 2 lecturas declaradas). Migración a las puertas de visibilidad PILOT-002 existentes (PATCH single + POST bulk, tope 500, troceo en UI) — la MISMA puerta que InventoryView y CatalogView: sin rutas nuevas ni canales paralelos. Auditoría visible_en_tienda ahora server-side también desde POS y vitrina; producto ajeno → 404 ERR_NOT_FOUND. 0 migraciones, 0 §11g, 0 cambios de superficie certificada, producción intacta.",
-    "detalle_puntos_retirados": {
-      "archivo_completo:SalesCatalogView": 2,
-      "call:products:StoreCatalogView": 2
-    },
-    "escrituras_f6_restantes": 31,
-    "escrituras_f6_por_paquete": {
-      "F6c Mensajería (siguiente)": "read_receipt ×2 + whatsapp_configs upsert + rss_feeds/rss_settings CRUD (mapa §2 medias)",
-      "F6d Caja": "cash-service.ts:24/40 (cash_closures insert/update)",
-      "F6e pick3 (bloqueada por decisión de producto)": "19 escrituras",
-      "F6a-2": "user-service.ts:92/125 (profiles update)"
-    },
-    "ganancias_de_control": [
-      "Autorización con membresía (withStoreAccess) + Zod fail-fast + scoping id+store_id en el origen (antes: update directo con RLS de sesión sin contrato)",
-      "Auditoría product_visibility_on/off server-side con actor de sesión desde las 3 vistas migradas (el update directo no auditaba)",
-      "404 ERR_NOT_FOUND para producto ajeno a la tienda (fin del éxito silencioso)",
-      "Masivo con conteo exacto de la puerta + recarga de la verdad del servidor en lote incompleto (antes: fallos por fila sin re-verificación)"
-    ],
-    "validacion": {
-      "vitest_afectadas": "335 OK (catalog-f6b-decoupling 12 · inventario-gateway 107 · componentes catálogo 87 · POS 52 · useSalesCatalog/iter-11-1/pos-checkout-rate 61 · org-stores 16)",
-      "e2e_aislada_smoke_ci": "91/91 (batería Inventory Visibility Gateway PILOT-002 completa: 401×2 · 400 uuid/flags · 400 lote>500 · 403 storeId manipulado · 404 producto ajeno · round-trips con restauración · pos-checkout · inventory-integrity)",
-      "e2e_catalog_write_gateway": "16/16 (401/400/403/404 BOLA-IDOR + round-trip net-zero)",
-      "guardrail": "data-hygiene-guard PASS — net delta = 0 (0 residuos)",
-      "gate_ui_supabase": "PASSED local + SUCCESS en CI del PR; allowlist 352→348 (--prune --write)",
-      "lint": "0 errores (36 warnings <button> crudo preexistentes del JSX no tocado, idéntico al baseline)",
-      "tsc_build": "OOM del sandbox (limitación documentada ROADMAP §4.1; CI del PR autoritativo)"
-    }
+  "funciones_con_search_path_configurado": {
+   "valor": 413,
+   "detalle": "413/413 SD tienen search_path configurado: 225 sin pg_temp (patrón estricto) + 188 con pg_temp incluido (p. ej. 'public, pg_temp'); 0 sin configurar",
+   "metodo": "pg_proc.proconfig desglosado",
+   "script": "evidence/sd-searchpath-desglose.json"
   },
-  "estado_gw_f6c_2026_12_19": {
-    "mision": "ADNEGOCIO-GW-F6C-001 (M7 del ROADMAP — F6c, paquete Mensajería de F6, OLA 3 Gateways)",
-    "fecha": "2026-12-19",
-    "fuente": "node scripts/ci-gate-ui-supabase.js --prune --write (mismo método que F6a/F6b y pilotos 007-010) + vitest 23 nuevos (messaging-f6c-gateway 13 + messaging-f6c-decoupling 10) + suites mensajería existentes 153/153 + E2E aislada messaging-gateway 17/17 (net delta 0) + smoke ampliado 191 passed (4 fallos de entorno del sandbox re-verificados PASSED) + lint 0 errores; worklog/19122026-gw-f6c-mensajeria-001.md; PR #1882 (base origin/main 88cc38c16, head 31fca8a97, merge a81a66ba1, checks 8/8 y CI post-merge 6/6)",
-    "resultado": "Retiro de las 3 escrituras directas UI→tabla del paquete Mensajería (read_receipt WhatsApp + Telegram, upsert whatsapp_configs): las 3 vistas migradas salen COMPLETAS del perímetro UI-Supabase (allowlist 348→334, −14 puntos) y las 12 vistas de mensajería quedan SIN ningún acceso Supabase. Migración a puertas existentes del dominio (GET/GET/PATCH /api/{whatsapp,telegram}/conversations y GET/PUT /api/whatsapp/config) — sin rutas nuevas: PATCH y GET contact_id son acciones nuevas en las puertas existentes de conversaciones. Reparaciones certificadas con evidencia: ruta GET whatsapp/conversations ROTA en producción (cliente anon bajo RLS, H-08) → admin con autorización server-side; 5 vistas WhatsApp llamaban a sus puertas SIN Authorization (401 silencioso desde SEC-024) → Bearer; session_data (creds Baileys) ya no viaja al cliente (select explícito de columnas públicas); el PUT de config ya no reescribe la fila completa (solo campos del contrato) y queda AUDITADO server-side. 0 migraciones, 0 §11g, 0 cambios de superficie certificada, producción intacta.",
-    "detalle_puntos_retirados": {
-      "archivo_completo:WhatsAppConfigView": 3,
-      "archivo_completo:WhatsAppConversationsView": 6,
-      "archivo_completo:TelegramConversationsView": 3,
-      "import_muerto:WhatsAppGroupView": 1,
-      "import_muerto:WhatsAppInvitationsView": 1
-    },
-    "clasificacion_12_vistas_espejo": {
-      "migradas_a_la_puerta": [
-        "WhatsAppConfigView",
-        "WhatsAppConversationsView",
-        "TelegramConversationsView"
-      ],
-      "ya_centralizadas_header_reparado": [
-        "WhatsAppDashboardView",
-        "WhatsAppGroupView",
-        "WhatsAppInvitationsView"
-      ],
-      "ya_centralizadas_sin_cambios": [
-        "TelegramConfigView",
-        "TelegramDashboardView",
-        "TelegramGroupView",
-        "TelegramInvitationsView"
-      ],
-      "sin_acceso_a_datos": [
-        "WhatsAppHubView",
-        "TelegramHubView"
-      ]
-    },
-    "escrituras_f6_restantes": 28,
-    "escrituras_f6_por_paquete": {
-      "F6d Caja (siguiente)": "cash-service.ts:24/40 (cash_closures insert/update)",
-      "F6e pick3 (bloqueada por decisión de producto)": "19 escrituras",
-      "F6a-2": "user-service.ts:92/125 (profiles update)"
-    },
-    "ganancias_de_control": [
-      "Autorización con membresía de gestión (canManageStore) + Zod fail-fast + scoping store_id+contact_id en el origen del update (antes: update directo desde el navegador con RLS de sesión sin contrato)",
-      "404 ERR_NOT_FOUND para contacto ajeno a la tienda (fin del éxito silencioso del update directo que RLS filtraba sin avisar)",
-      "Auditoría server-side whatsapp_config_updated con actor de sesión (antes: el upsert de config no dejaba rastro)",
-      "session_data (creds de sesión del bot) excluido de TODAS las respuestas y contratos de entrada — antes viajaba al cliente por select(*)",
-      "El PUT de config ya no puede pisar session_data/connection_status del bot (antes el upsert reescribía la fila completa con datos obsoletos)",
-      "CSRF de origen + rate limit 30/min por usuario en el marcado de leídos"
-    ],
-    "validacion": {
-      "vitest_nuevas": "23 OK (integración de puertas 13 · invariantes de desacoplamiento 10)",
-      "vitest_suites_mensajeria_existentes": "153/153 (whatsapp-module 38 · telegram-module 29 · telegram-multimedia 19 · whatsapp-module-mock 61 · whatsapp-realtime 6)",
-      "e2e_aislada_messaging_gateway": "17/17 (401×6 · 400×3 · 403×3 · 404 cross-store con mensaje ajeno intacto · round-trips reales de read_receipt en ambos canales con restauración exacta · config sin session_data con secreto sembrado y PUT que no toca el secreto persistido · aislamiento de listado)",
-      "e2e_smoke_ampliado": "191 passed + 4 fallos de entorno del sandbox (navegador headless ausente al inicio; los 4 re-ejecutados individualmente PASSED con el mismo código)",
-      "guardrail": "data-hygiene-guard PASS — net delta = 0 en todas las corridas",
-      "gate_ui_supabase": "PASSED local; allowlist 348→334 (--prune --write) — las 12 vistas de mensajería sin ningún acceso",
-      "lint": "0 errores (4 warnings <button> crudo preexistentes del JSX no tocado)",
-      "tsc_build": "OOM del sandbox (limitación documentada ROADMAP §4.1; CI del PR autoritativo)"
-    },
-    "estado": "COMPLETADA EN CÓDIGO — merge a81a66ba1 en main (CI post-merge 6/6 SUCCESS), productivo con el deploy normal (sin §11g: no toca BD)"
+  "politicas_rls_inventariadas": {
+   "valor": 452,
+   "detalle": "en 170 tablas; 187/187 tablas user con RLS habilitado (0 sin RLS); 45 políticas con USING/CHECK true (todas con rol objetivo específico: service_role 17, authenticated 16, costpro_transaction_adjuster 8, costpro_snapshot_restorer 1, PUBLIC 3 de las cuales 2 son la tabla muerta audit_events)",
+   "script": "evidence/bd-prod-metricas-wthkddeleylijmonclxg.json"
+  },
+  "grants_escritura_anon": {
+   "valor": 60,
+   "detalle": "INSERT/UPDATE/DELETE/TRUNCATE a anon en tablas public; PROTEGIDOS por RLS en la práctica (sonda: 16/16 tablas probadas devuelven 0 filas a anon) — los grants residuales son superficie innecesaria; tablas afectadas incluyen cash_closures, commission_*, catalog_*, categories, bank_statements*, backup_table_registry, bulk_*",
+   "script": "evidence/sonda-anon-lectura.json"
+  },
+  "tests_por_dominio": {
+   "valor": "~90 specs e2e (70 en e2e/ + 20 en e2e/flows/) + ~584 archivos de test unitarios/integración en src/__tests__",
+   "detalle_por_dominio": {
+    "POS/ventas": "8 e2e / ~59 unit",
+    "Inventario": "5 / ~24",
+    "Recepciones": "5 / ~23",
+    "Finanzas": "11 / ~90",
+    "CxC-CxP": "2 / ~18",
+    "Transferencias y devoluciones": "2 / ~15",
+    "Producción": "1 / ~6",
+    "Catálogo": "9 / ~54",
+    "Costos": "4 / ~19",
+    "Reportes": "2 / ~61",
+    "PDFs": "3 / ~30(pdf)",
+    "Usuarios/permisos": "8 / ~50",
+    "Sync offline": "2 / ~16",
+    "Config/admin": "18 / ~90"
+   },
+   "nota": "Conteos por archivo con solapamiento entre dominios (aproximados como conjunto)"
+  },
+  "deuda_seguridad_confirmada": {
+   "P0": 0,
+   "P1": 3,
+   "detalle_P1": [
+    "H-01 BOLA cross-store lectura en /api/inventory/estructura-costo y /api/received-services/analysis (service-role + storeId del cliente sin check) — probado por inspección de código de primera mano; sin reproducción con sesión real de producción (read-only); la remediación ARCH-SEC-F1 exige E2E reproducible de denegación cross-store; P1 mantenido",
+    "H-02 idempotency_registry legible cross-store por authenticated (1637/1637 filas — confirmado empíricamente)",
+    "H-04 BD E2E infiel en 9 funciones de autorización payroll (guards más laxos que producción)"
+   ],
+   "nota_h05": "H-05 (39 escrituras directas UI→tabla) reclasificado P1→P2 el 2026-12-10 (ADNEGOCIO-ARCH-SEC-F1+F2-001, dictamen Caso A): el trigger SEC-005 (trg_profiles_privileged_cols_guard, vigente en producción con hash idéntico al certificado 421bd3645353d93f518331bbd7b2033a) bloquea EFECTIVAMENTE la elevación de profiles.plan para no-admins (42501 COSTPRO_GUARD demostrado con UPDATE real en CostproE2E; la UI además solo renderiza el cambio de plan para isAdminLevel — evidence en docs/audits/ADNEGOCIO-ARCH-SEC-F1-F2-001/H05-SEC005-VERIFICATION.md). El dictamen de la simulación RLS anterior (1 fila propia modificable) evaluaba el predicado RLS sin ejecutar UPDATE ni activar triggers; la prueba efectiva corrige esa carencia: RLS permite la autoupdate de la fila propia pero el trigger BEFORE la rechaza.",
+   "P2": 13,
+   "P3": 9,
+   "P4": 3,
+   "metodo": "Clasificación según criterios §6 del encargo; cada hallazgo en DIAGNOSTICO.md con evidencia",
+   "nota_h01_h02": "REMEDIADOS Y FUSIONADOS 2026-12-11 (ciclo ADNEGOCIO-SECURITY-CYCLE-CLOSURE-001): H-01 cerrado con canViewStore+UUID en ambas rutas (403 cross-store reproducible E2E, BOLA gate 12/12) — PR #1816 MERGED cfe4e3db5; H-02 cerrado con la migración 20261210120000 aplicada a producción bajo CP-INFRA-019 (ledger §11g fila 102, sha256 89306baa…): anon REST → 42501, service_role conserva acceso, anti-replay intacto, 1642 filas preservadas — re-verificado en vivo en el cierre; H-03 cerrado con la migración 20261210130000 (ledger fila 101, sha256 0f20bf82…) — PR #1813 MERGED b778170d6: RLS on, 0 políticas, grants solo postgres+service_role, anon REST → 42501, 0 filas — re-verificado en vivo; derivados D1-D4 del dominio Servicios Recibidos cerrados por ADNEGOCIO-ARCH-SEC-D1-D4-001 — PR #1817 MERGED 4d58e55e97, migración 20261211120000 aplicada (ledger fila 103, sha256 c9e34b75…), batería E2E 20/20 net-zero, 11 superficies certificadas en producción (D1/D2 bilaterales, D4 acotada, D3 RPC acotado en el propio join de scd, contrato íntegro). Evidencia: docs/audits/ADNEGOCIO-ARCH-SEC-F1-F2-001/, docs/audits/ADNEGOCIO-ARCH-SEC-F3-001/, docs/audits/ADNEGOCIO-ARCH-SEC-D1-D4-001/ y worklogs 10122026-arch-sec-f1-f2.md, 10122026-arch-sec-f3.md, 11122026-arch-sec-d1-d4.md. El conteo P1:3 de esta tabla refleja el estado al cierre de la auditoría (2026-12-10); con el ciclo fusionado y aplicado, el P1 activo restante es H-04."
+  },
+  "drift_base_datos": {
+   "valor": 23,
+   "detalle": "Comparación prod↔E2E por firma (drift-prod-e2e-funciones.json): 19 funciones con cuerpo distinto (10 por migraciones §11g pendientes: fin f2/f5, CxC, receipts, vales — H-13; 9 por E2E con versión ANTERIOR de guards: familia payroll 20261114180000 + activate_master_product 20261116140000 + is_party_store_connected 20261105130000 — H-04) + 3 funciones solo-E2E (normalize_invoice_key, register_sale_receivable_payment, update_vale_salida_pending — §11g) + 1 divergencia de firma (create_sale_v2 /36 en producción vs /37 en E2E — espejo del LIVE-vs-stream declarado). EXCLUIDOS del conteo por diseño: 5 helpers E2E-only (e2e_is_isolated_db, e2e_hard_delete_store, e2e_hard_delete_user, e2e_probe5, e2e_probe_looponly). Dimensión adicional y DISTINTA (prod vs stream del repo, no prod↔E2E): 3 declaradas en Capa C (cancel_transfer/2, create_received_service_v2/15, reset_store_data/2) + create_sale_v2 /36↔/37 declarada en baseline",
+   "script": "evidence/drift-prod-e2e-funciones.json + evidence/drift-causa-raiz.json"
+  },
+  "migraciones_pendientes_aplicacion_productiva": {
+   "valor": 5,
+   "detalle": "Migraciones del stream incluidas en replay E2E pero NO en ledger §11g de producción: 20261128153100 (fin f2 rpc management gate), 20261128153400 (fin f5 reversal fixes), 20261201120000 (vales salida editar), 20261201130000 (cuentas por cobrar), 20261208120000 (receipts invoice normalized identity). NOTA: 20261128153100/153400 podrían estar cubiertas por la fila 85 del ledger (lote 20261128153000..153600) — el cuerpo vivo de prod difiere del stream en esas funciones, lo que indica que NO quedaron aplicadas efectivamente; requiere verificación por misión dedicada",
+   "nota": "El resto del stream (577 archivos) fue aplicado históricamente antes de la gobernanza §11g o está excluido del replay por diseño (671-256=415 archivos absorbidos por baseline/exclusiones documentadas)",
+   "lectura_actualizada_2026_12_12": "CORRECCIÓN (misión ADNEGOCIO-ARCH-ROADMAP-F5-REBASELINE-001): el valor 5 y este detalle son la lectura histórica del 2026-12-09 (fuente: drift-prod-e2e-funciones.json + drift-causa-raiz.json) y se conservan como línea base. F4 (docs/audits/ADNEGOCIO-ARCH-E2E-F4-001/MIGRATION-RECONCILIATION.md) refutó la lectura: 20261128153100 y 20261128153400 están APLICADAS en producción y cubiertas por la fila 85 del ledger (7/7 SHA verificados, efectos verificados en vivo 2026-12-12) → 3 pendientes reales en ese momento. Tras las fusiones posteriores de R-08/R-09/R-16/R-19 el conjunto de candidatas §11g asciende a 7 — ver bloque 'estado_post_f4_cierres' (clave de este archivo) y docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/PRODUCTION-PREFLIGHT.md."
+  },
+  "dependencias_arquitectonicas_criticas": {
+   "lista": [
+    "create_sale_v2 (única puerta de venta — 39 códigos ERR_*, firma /36 prod vs /37 stream)",
+    "Motor contable PostgreSQL fin_* (posting disparado por RPC de negocio, 18 migraciones lo referencian)",
+    "idempotency_registry (garantía anti-replay de sync batch y checkout)",
+    "auth-middleware.ts withAuth/withRole/withStoreAccess (canal de autorización de las 326 rutas)",
+    "sync-engine + /api/sync/batch (canal único offline)",
+    "store_exchange_rates + exchange_rates (autoridad de conversión USD/CUP)",
+    "autoridad temporal: validate_active_store + get_global_max_operation_date",
+    "e2e_migrations_replay_state (fidelidad de la BD aislada)"
+   ]
+  },
+  "riesgos_integridad_financiera": {
+   "lista": [
+    "R-IF-1: H-04 — E2E valida autorización de nómina con guard laxo (has_store_access_as) mientras producción exige can_manage_payroll_as → falso verde posible en permisos de nómina",
+    "R-IF-2: drift fin f2/f5 + CxC entre stream/E2E y producción: 10 funciones contables de cuerpo + 3 solo-E2E → E2E prueba reglas contables que producción aún no tiene (y viceversa al aplicar)",
+    "R-IF-3: D1 heredado (PT001 código muerto — invariante de sobrepago muerto en INSERT por columna generada NULL en trigger BEFORE)",
+    "R-IF-4: 51 rutas escriben directo con service-role (autorización solo en la ruta) — una sola ruta olvidada = escritura sin control",
+    "R-IF-5: idempotency_registry legible cross-store (H-02) expone claves/record_ids/resultados de operaciones financieras — REMEDIADO (H-02, PR #1816 + ledger 102; anon REST 42501 re-verificado en el cierre 2026-12-11)"
+   ]
+  },
+  "riesgos_aislamiento_multitienda": {
+   "lista": [
+    "R-AM-1: H-01 estructura-costo y received-services/analysis (BOLA lectura cross-store confirmado por inspección de código) — REMEDIADO (H-01, PR #1816; denegación E2E reproducible 26/26)",
+    "R-AM-2: H-02 idempotency_registry (confirmado empíricamente 1637/1637) — REMEDIADO (H-02 + derivados D1-D4, PR #1816/#1817, ledgers 102/103; verificado en el cierre 2026-12-11)",
+    "R-AM-3: familia whatsapp (5 rutas) usa cliente anon sin identidad del usuario tras withAuth — la autorización de tienda depende solo de la lógica de la ruta",
+    "R-AM-4: rutas fiscales dependen de auth.uid() dentro de RPC invocado con service-role (fail-closed dudoso: disponibilidad, no fuga)",
+    "R-AM-5: rol costpro_transaction_adjuster con grants UPDATE cross-store directos (latente — solo postgres es miembro hoy)",
+    "R-AM-6: 3 rutas fiscales + 12 rutas admin-client sin verificación documentada en ruta (delegan al RPC con p_user_id — patrón válido pero no uniforme)"
+   ]
+  },
+  "linea_base_acceso_ui_supabase": {
+   "baseline_2026_12_02": {
+    "archivos": 143,
+    "puntos": 438,
+    "ocurrencias": 613,
+    "fuente": "ci-gate-allowlist-ui-supabase.json"
+   },
+   "actual_2026_12_09": {
+    "archivos": 108,
+    "puntos": 293,
+    "detalle": "población 223 en 88 + UI-alcanzable 70 en 20",
+    "fuente": "node scripts/ci-gate-ui-supabase.js (PASS)"
+   },
+   "tendencia": "-145 puntos / -35 archivos (-33%) — reducción real por PILOT-010 (puertas reports/preferences/cost-sheet-templates)"
+  },
+  "gates_ejecutados": {
+   "risk-scan": "PASS — 37 riesgos: 13 VERIFIED, 1 SOLVED, 22 OPEN, 1 ACCEPTED",
+   "audit-route-auth (SEC-003)": "PASS — cobertura completa (wrapper canónico o público documentado ×5)",
+   "bola-contract-test": "PASS 5/5 — todos los endpoints muestreados con BOLA guard explícito (nota: batería de muestra, no las 326 rutas)",
+   "check-writers": "PASS — 358 escritores en scripts: 119 guard producción, 72 guard E2E, 169 excepciones justificadas",
+   "ci-gate-ts-checks": "PASS — mutaciones con Zod y auth middleware",
+   "ci-gate-ui-supabase": "PASS — deuda ≤ línea base",
+   "ci-gate-sql-checks (estático)": "PASS — allowlist 117 SD sin auth-check aceptadas + 0 tablas sin RLS",
+   "ci-gate-business-rules (CP-BRA-001 estático)": "PASS — 36 reglas críticas, 36 seguimiento, 7 dominios",
+   "security-contract-test-static": "PASS — 236 funciones, 235/236 representadas, 0 divergencias bloqueantes, 3 warnings Capa C (drift LIVE-vs-stream)",
+   "ci_github_merge_sha_450eb1017": "8/8 checks success (PR #1811)",
+   "ci_github_main_head_e11b5257e": "3/3 checks success",
+   "no_ejecutados": [
+    "suite E2E completa contra CostproE2E (manual, ~148 tests — no requerida para una auditoría read-only; la última corrida certificada 148/148 fue en la sesión 3 de PTXXX-001)",
+    "SQL DB Security Checks en vivo (requiere credenciales CI)",
+    "build Next.js local (flake conocido Turbopack/PostCSS)"
+   ]
   }
+ },
+ "areas_no_verificadas": [
+  "Ejecución de la suite E2E completa contra la BD aislada (auditoría sin cambios funcionales; no se re-certificó runtime)",
+  "Profiling real de rendimiento en cliente (los hallazgos de rendimiento son estáticos: fetch sin abort, tablas sin virtualizar, bundles — requieren medición con datos vivos)",
+  "Cobertura BOLA de las 326 rutas una a una (bola-contract-test muestrea 5; la cobertura exhaustiva es trabajo de misión dedicada)",
+  "Causa raíz operativa exacta del H-04 (por qué el cuerpo vivo E2E de la familia payroll no corresponde a la migración registrada como aplicada el 2026-11-14 — los logs del apilador de entonces ya no existen)",
+  "Vercel: estado de deploy registrado como información (commit e11b5257e re-disparó deploy; build CI PASS del mismo SHA) — fuera de criterio de bloqueo según encargo §8"
+ ],
+ "estado_post_f4_cierres": {
+  "mision": "ADNEGOCIO-ARCH-ROADMAP-F5-REBASELINE-001",
+  "fecha": "2026-12-12",
+  "fuente": "Preflight READ-ONLY en vivo (Management API, SELECT exclusivamente) contra producción wthkddeleylijmonclxg y CostproE2E lguovmvrozxgssupkwpf; expediente docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/PRODUCTION-PREFLIGHT.md con evidencia evidence/f5-preflight-20261212.json; GitHub API (main 98f745aa, PRs fusionados)",
+  "nota_metodologica": "Este bloque NO re-mide los indicadores de la auditoría del 2026-12-09: aquellas cifras siguen siendo la línea base histórica con su fecha y fuente originales. Solo se registran estados nuevos, verificados en vivo y fechados.",
+  "fidelidad_e2e_h04": {
+   "estado": "CERRADO por ADNEGOCIO-ARCH-E2E-F4-001 (PR #1821 MERGED 2026-12-11, merge commit d73a8efb4)",
+   "evidencia_fecha": "2026-12-12",
+   "cuerpos_identicos_prod_e2e": 674,
+   "divergencias_declaradas": 12,
+   "drift_no_declarado": 0,
+   "gate_fidelidad_full": "7/7 PASS",
+   "gate_fidelidad_ci": "3/3 PASS",
+   "verificador_nomina": "36/36 PASS (antes 16/36)",
+   "suite_e2e_final": "252/252 PASS (0 failed/flaky/skipped)",
+   "guardrail_higiene": "net delta = 0",
+   "nota_posterior": "La certificación «cero drift no declarado» quedó desfasada tras las aplicaciones de validación R-08/R-16/R-19 en la aislada sin registro de replay (hallazgo §4 del preflight F5: create_sale_v2 vivo en E2E = post-R-08 SIN §13.8b de R-09; 4 migraciones recientes sin fila en e2e_infra.e2e_migrations_replay_state). F5 re-sincroniza y re-certifica."
+  },
+  "riesgos_cerrados_despues_de_f4": {
+   "fuente": "RISK-REGISTER.md v2.11 / risk-register.json (2026-12-12) — no modificados por la misión de rebaseline",
+   "R_08": "SOLVED — VERIFIED pendiente de aplicación gobernada §11g (migración 20261209120000; PR #1814, merge 689d54f5c; requiere CxC 20261201130000 primero)",
+   "R_09": "SOLVED — VERIFIED pendiente de aplicación gobernada §11g (migración 20261211130000; PR #1818, merge 600946c5)",
+   "R_16": "SOLVED — VERIFIED pendiente de aplicación gobernada §11g (migración 20261212130000; PR #1824, merge cdc32748c)",
+   "R_19": "SOLVED — VERIFIED pendiente de aplicación gobernada §11g (migración 20261212200000; PR #1828, merge 1d1aed35d)",
+   "conteo_solucionados": "5 (R-07, R-08, R-09, R-16, R-19) — todos con VERIFIED pendiente §11g"
+  },
+  "migraciones_pendientes_aplicacion_productiva_estado_2026_12_12": {
+   "valor": 7,
+   "detalle": "7 candidatas §11g verificadas individualmente en vivo (2026-12-12), ninguna aplicada en producción ni registrada en el ledger (última fila = 103, D1-D4): 20261201120000 vales, 20261201130000 CxC (firma /36→/37), 20261208120000 receipts (1 conflicto de datos FAC-0009 a resolver antes), 20261209120000 R-08, 20261211130000 R-09, 20261212130000 R-16, 20261212200000 R-19. 20261128153100/20261128153400 NO están pendientes (aplicadas, cubiertas por fila 85).",
+   "dependencia_estructural": "CxC 20261201130000 es dependencia previa de R-08/R-09 (re-emisión /37 sobre /36 crearía overload)",
+   "en_costproe2e": "vales/CxC/receipts aplicadas con fila de replay; R-08/R-16/R-19 con efectos vivos sin fila de replay; R-09 NO aplicada de forma persistente"
+  },
+  "deuda_original_vs_resuelta_vs_pendiente": {
+   "deuda_original_auditoria_2026_12_09": {
+    "hallazgos_p0_p1_p2_p3_p4": "0 / 3 / 13 / 9 / 3 (línea base histórica, fuente DIAGNOSTICO §6)",
+    "drift_base_datos": "23 funciones (línea base histórica; fuente drift-prod-e2e-funciones.json)",
+    "migraciones_pendientes_lectura_inicial": "5 (lectura histórica corregida: 3 reales + 2 ya aplicadas)",
+    "escrituras_directas_ui_tabla": "39 (línea base histórica H-05, reclasificado P1→P2 el 2026-12-10)"
+   },
+   "deuda_resuelta_posterior": {
+    "H_01_H_02_H_03_D1_D4": "REMEDIADOS, aplicados y verificados en producción (PR #1816/#1813/#1817; ledger filas 101/102/103) — 2026-12-11",
+    "H_04_fidelidad_e2e": "RESUELTO por F4 (PR #1821) — 2026-12-12, con la salvedad post-validaciones documentada arriba",
+    "riesgos_resueltos_funcionales": "R-08, R-09, R-16, R-19 SOLVED (PRs #1814/#1818/#1824/#1828 fusionados con autorización expresa) — pendiente su aplicación §11g",
+    "r_36_branch_protection": "VERIFIED (2026-12-11, PR #1820; re-protección efectiva de main)"
+   },
+   "deuda_pendiente_produccion": {
+    "migraciones_11g": "7 candidatas (ver detalle arriba) — objetivo de ARCH-FIN-F5",
+    "conflicto_de_datos_bloqueante": "1 grupo de receipts colisiona bajo clave normalizada (FAC-0009, 2 recibos) — resolver antes de la tanda de receipts",
+    "desincronizacion_e2e_stream": "create_sale_v2 en E2E sin R-09 + 4 migraciones sin fila de replay — re-sincronizar dentro de F5 antes de re-certificar",
+    "ola_3_globals": "F6 (39 escrituras directas), F7 (servicio finanzas), F8 (67 rutas service-role) — sin iniciar, empaquetados por dominio",
+    "ola_4_ola_5": "F9-F16 sin cambios de estado desde la auditoría (sin evidencia posterior que obligue a ajustar su descripción)"
+   }
+  },
+  "mediciones_no_repetidas": "Los demás indicadores de la línea base (rpc_vivas=677, politicas_rls=452, grants_escritura_anon=60, endpoints=326, etc.) NO se re-midieron: mantienen su fecha y fuente originales (auditoría 2026-12-09, repositorio @ e11b5257e + BD read-only). No se declaran porcentajes globales de avance: no existe medición comparable."
+ },
+ "estado_r07_correctiva_2026_12_13": {
+  "mision": "ADNEGOCIO-R07-SUPPLIER-INVOICE-IDENTITY-CORRECTION-001",
+  "fecha": "2026-12-13",
+  "decisión_del_propietario": "la identidad única de una factura es TIENDA + PROVEEDOR + NÚMERO DE FACTURA NORMALIZADO; la regla aplica a todos los caminos de creación de recepciones; las dos recepciones históricas FAC-0009 no se tocan",
+  "diagnostico_fase_1_produccion_read_only": {
+   "receipts_con_factura": 109,
+   "cobertura_supplier_nombre": "109/109 (100%)",
+   "cobertura_supplier_code": "15/109 (14%; incluye placeholders «—»)",
+   "cobertura_supplier_tax_id": "10/109 (9%)",
+   "supplier_id_fk": "NO existe (vínculo con suppliers por nombre, selector UI)",
+   "conflictos_bajo_clave_final": 0,
+   "filas_con_identidad_indeterminada": 0
+  },
+  "implementacion": {
+   "migracion_correctiva": "20261213120000_receipts_supplier_invoice_identity_correction.sql (posición 264 del manifiesto replay)",
+   "supersede_productiva_de": "20261208120000 (R-07; conservada VERBATIM en el stream/replay E2E; su guard sin proveedor abortaría sobre FAC-0009)",
+   "índice_final": "idx_receipts_store_supplier_invoice_normalized UNIQUE (store_id, normalize_supplier_key(supplier), normalize_invoice_key(reference_doc)) parcial por identidad determinable",
+   "precheck_rpc": "register_reception re-emitida BYTE A BYTE del cuerpo 20261209000000 salvo el bloque ERR_INVOICE_DUPLICATE (ahora consciente del proveedor y de grafías; HTTP 409 conservado)"
+  },
+  "validacion": {
+   "bateria_e2e_aislada": "31/31 PASS (scripts/e2e/r07-supplier-invoice-battery-e2e.mjs; matriz de aceptación del encargo + par FAC-0009 intacto + atomicidad + concurrencia + idempotencia + rollback + net-zero)",
+   "test_contrato_migracion": "11/11 (src/__tests__/migrations/r07-supplier-invoice-identity-correction-migration.test.ts)",
+   "suites_adyacentes": "966/966 migrations+sync + 871/871 recepciones/API",
+   "gate_fidelidad_full": "7/7 PASS (17 divergencias declaradas — incluye las 5 nuevas: correctiva R-07 + R-16/R-19 hallazgo §4)",
+   "higiene_e2e": "net delta = 0",
+   "manifiesto_replay": "264 --check MATCH"
+  },
+  "riesgos": "R-07 → SOLVED con la fusión del PR #1832 (merge commit b3c43392a, 2026-12-13; registro v2.13 MD+JSON mismo commit); NO VERIFIED — la aplicación §11g de la correctiva queda pendiente del canal gobernado (paso A2 del plan F5; FAC-0009 resuelto por diseño, sin resolución de datos previa)",
+  "nota_f5": "docs/audits/ADNEGOCIO-ARCH-FIN-F5-001/PRODUCTION-PREFLIGHT.md actualizado: paso A2 = correctiva 20261213120000; conflicto FAC-0009 resuelto por diseño; mecanismo de supersede §11g documentado (fila del ledger con nota; ledger-sync-check sin sonda para 20261208120000)"
+ },
+ "estado_rectificacion_ledger_2026_12_16": {
+  "mision": "ADNEGOCIO-LEDGER-HASH-RECTIFICATION-PRODUCTION-ROADMAP-REBASELINE-001",
+  "fecha": "2026-12-16",
+  "fuente": "Producción wthkddeleylijmonclxg consultada READ-ONLY (Management API §11g) + ledger-sync-check ejecutado sobre main a7b13d04c + verify-e2e-fidelity --mode=full; evidencia audit-evidence/ledger-rect-prod-20261216/",
+  "nota_metodologica": "No se re-miden los indicadores de la auditoría 2026-12-09. Bloque nuevo fechado con mediciones comparables y su método.",
+  "control_de_hashes_ledger": {
+   "estados": {
+    "MATCH": 94,
+    "MATCH_RECONCILED": 2,
+    "HASH_MISMATCH": 3,
+    "RECONCILIATION_INVALID": 0
+   },
+   "detalle": "MATCH_RECONCILED = filas 22 y 25 (rectificadas §11g 2026-12-15, autorización por fila con frase literal del propietario). HASH_MISMATCH = filas 73/100 (divergencias legítimas NO rectificables por diseño) y 104 (bloqueada: hash almacenado real de 65 caracteres vs CHECK ^[0-9a-f]{64}$ del registro — INSERT rechazado transaccionalmente con rollback limpio).",
+   "bloqueantes_totales": 10,
+   "evolucion_bloqueantes": "12 (2026-12-15, control nuevo) → 10 (tras rectificar 22/25)",
+   "metodo": "scripts/ops/ledger-sync-check.mjs (canal Management API, read-only; archivo canónico = bytes crudos de supabase/migrations en main)"
+  },
+  "mecanismo_rectificacion_en_produccion": {
+   "fila_ledger": 114,
+   "version": "20261215120000",
+   "aplicada": "2026-12-15 14:00:22 UTC (UNA llamada transaccional §11g)",
+   "verificacion_catalogo": "15/15 (2 tablas RLS deny-all, 4 triggers, 5 índices, 4 CHECKs) — 2026-12-16",
+   "autorizaciones_insertadas": 3,
+   "rectificaciones_insertadas": 2
+  },
+  "fidelidad_e2e_full": {
+   "resultado": "6/7",
+   "identicas_prod_e2e": 686,
+   "declaradas": 5,
+   "divergencia_restante": "fn_validate_document_transition (stream-ahead de R-12 20261215150000, PR #1851, pendiente de su propia aplicación §11g)",
+   "nota": "Las 3 funciones trigger del mecanismo de rectificación pasaron a idénticas tras la aplicación productiva (antes 684 idénticas + 8 declaradas).",
+   "metodo": "node scripts/e2e/verify-e2e-fidelity.mjs --mode=full (2026-12-16)"
+  },
+  "respaldo_verificado": {
+   "volcado_pre_rect104": {
+    "bytes": 13121153,
+    "sha256": "dd6bee356c6b18a5e2d5c700ad2f40982d475b3447165d1b768a03f35c8fb9c7"
+   },
+   "restauracion_local_pg": "PG 17.12 — 13/13 conteos críticos idénticos + par FAC-0009 intacto (md5 de fila completa) + hash de integridad del ledger idéntico (d729f99f…)",
+   "copia_propietario": "costpro-prod-backup-20261216-pre-rect104.zip (sha256 227cf057…)"
+  }
+ },
+ "estado_r12_m1_produccion_2026_12_16": {
+  "mision": "ADNEGOCIO-R12-M1-CONTROLLED-PRODUCTION-ROLLOUT-001",
+  "fecha": "2026-12-16",
+  "fuente": "Producción wthkddeleylijmonclxg consultada READ-ONLY (pooler sesión + probes transaccionales) + aplicación §11g (aplicador versionado, Management API) + verify-e2e-fidelity --mode=full + ledger-sync-check + check-writers + risk-scan --strict sobre main da617074d; evidencia audit-evidence/r12-m1-rollout-20261216/",
+  "nota_metodologica": "No se re-miden los indicadores de la auditoría 2026-12-09. Bloque nuevo fechado con mediciones comparables y su método.",
+  "aplicacion_productiva": {
+   "migracion": "20261215150000_cp_doc001_transition_validator_coverage.sql",
+   "sha256": "6a50a90a8588c4e9c32dfb0b095da3d1b4257a8e2b3621bcc5e8da3c7fd31859",
+   "ledger_fila": 115,
+   "aplicada_en_utc": "2026-12-16T13:02:13Z",
+   "mecanismo": "owner_authorized_management_api (§11g)",
+   "pre_fail_closed": "13/13 PASS",
+   "post_verificacion": "19/19 PASS (rechazo en vivo ERR_INVALID_TRANSITION; same-value OK; cero escrituras parciales)"
+  },
+  "respaldo_y_recuperacion": {
+   "dump_bytes": 13144448,
+   "dump_sha256": "51d418deb4f4eb54f6ea54e918402799b1d044809ad03c6a2b638b83e914bc41",
+   "restauracion_pg_17_12": "17/17 conteos críticos idénticos + hash de integridad del ledger idéntico + FAC-0009 + rectificaciones 22/25 idénticas",
+   "down_drill": "probado: M1→DOWN→cuerpo byte-idéntico al pre-M1→re-M1; datos sin cambios",
+   "copia_cifrada_propietario": "download/costpro-prod-backup-20261216-pre-r12m1.zip (sha256 003654cf4c8310704e229f2f33d8fda8b7737c8e6b6de25bc4e04afb97dbd486)"
+  },
+  "reconciliacion_post_aplicacion": {
+   "bateria_r12_aislada": "32/32 (antes y después)",
+   "fidelidad_full": "7/7 PASS — 687 idénticas + 5 declaradas e2e_* (antes 6/7 con 1 divergencia fn_validate_document_transition)",
+   "ledger_sync_check": "MATCH 95 · MATCH_RECONCILED 2 · HASH_MISMATCH 3 · RECONCILIATION_INVALID 0 (antes MATCH 94); SIN_APLICAR 55→54; bloqueantes 10 sin cambio (73/100/104 + 7 FICHERO_DESCONOCIDO)",
+   "check_writers": "OK (377 escritores declarados y verificados)",
+   "risk_scan_strict": "18/18 ok, exit 0",
+   "gate_sql": "estático OK (allowlist 117) + en vivo TODO PASS (3 checks, 0 hallazgos fuera de allowlist)",
+   "salud_productiva": "HTTP 200"
+  },
+  "integridad_datos_pre_post": {
+   "received_services": "active:75 · cancelled:1 · voided:9 (sin cambios)",
+   "issue_slips": "completed:258 · reversed:5 · voided:1 (sin cambios)",
+   "cash_flow_documents": "confirmado:2 (sin cambios)",
+   "fin_entries": 4606,
+   "fin_movements": 15457,
+   "fac0009": "intacto (md5 de fila completa idéntico)"
+  }
+ },
+ "estado_r12_cierre_po_2026_12_16": {
+  "mision": "ADNEGOCIO-R12-PURCHASE-ORDERS-RESIDUAL-CLOSURE-001",
+  "fecha": "2026-12-16",
+  "resultado": "R-12 → VERIFIED (4/4 superficies aplicadas y verificadas en producción); DOC-001 CUMPLE 10/10",
+  "migracion": {
+   "version": "20261216160000",
+   "archivo": "supabase/migrations/20261216160000_cp_doc001_po_transition_coverage.sql",
+   "sha256": "7ae3fee9d320e8063f39aee5d15cdc4370b85f0c1ccba4633cf9eb2e187e52ce",
+   "bytes": 7124,
+   "contenido": "cuerpo M1 (fila 115) preservado byte-exacto + única entrada de mapa purchase_orders (unión exacta de los guards vivos de PUR-001) + trigger trg_validate_po_transition BEFORE UPDATE OF status",
+   "ledger_fila": 116,
+   "mecanismo": "owner_authorized_management_api (§11g)",
+   "aplicada_en_utc": "2026-12-16 16:47:34",
+   "pre_fail_closed": "15/15 PASS",
+   "post_verificacion": "12/12 PASS (rechazo en vivo ERR_INVALID_TRANSITION: purchase_orders no puede pasar de sent a draft; draft→sent y same-value OK; cero residuos)"
+  },
+  "politica": "documentada e inequívoca (PUR-001 CONFIRMADA CRÍTICA + STATE-MACHINES §11 + contrato /api/purchase-orders/[id] + censo R-12 §2/§5); mapa = unión exacta de los guards vivos; sin decisión de negocio que elevar",
+  "validacion_previa": {
+   "bateria_po_aislada": "49/49 (scripts/r12/e2e-validate-r12-po.mjs: RPC-A 7/7, RPC-B 8/8 con gates R-06, bypass 8/8, efectos receipt+po_id, concurrencia secuencial y PARALELA real, atomicidad, idempotencia, higiene 0)",
+   "bateria_m1_regresion": "32/32 (sin regresión; total de triggers del validador 9→10 documentado)",
+   "test_estatico": "10/10",
+   "vitest_completo": "8062 passed / 0 failed (596 archivos)",
+   "typecheck_lint": "0 errores",
+   "gate_sql": "estático OK + en vivo TODO PASS (3 checks)",
+   "check_writers": "OK (378)",
+   "risk_scan": "sonda R-12 VERDE (cobertura 10/10); 6 señales preexistentes sin cambio (R-23/R-30/R-32/R-34/R-35/R-36)"
+  },
+  "respaldo_y_recuperacion": {
+   "dump_bytes": 13148099,
+   "dump_sha256": "014ca9a557fbf58e3130bed10a8e22a43dbc871637ee572f3369336fa7f4e121",
+   "restauracion_pg_17_12": "18/18 conteos críticos idénticos + hash de integridad del ledger idéntico + FAC-0009 + rectificaciones 22/25 idénticas",
+   "down_drill": "probado: aplicar→revertir→9 triggers (sin PO), cuerpo M1 restaurado, ledger sin cambios",
+   "copia_cifrada_propietario": "download/costpro-prod-backup-20261216-pre-r12po.zip (sha256 4664fb4bab3a4b4435e0009603afbf693240aaa0f0ffd1e4526427d9c2dd3043)"
+  },
+  "reconciliacion_post_aplicacion": {
+   "fidelidad_full": "divergencia fn_validate_document_transition DESAPARECIDA (686 idénticas + 5 declaradas); divergencias restantes = reset_store_data + prevent_hard_delete_party (stream-ahead de R-17 PR #1862, aplicación §11g pendiente ajena a esta misión)",
+   "ledger_sync_check": "MATCH 96 · MATCH_RECONCILED 2 · HASH_MISMATCH 3 · RECONCILIATION_INVALID 0 (antes MATCH 95); SIN_APLICAR 56→55; bloqueantes 10 sin cambio (73/100/104 + 7 FICHERO_DESCONOCIDO)",
+   "salud_productiva": "HTTP 200"
+  },
+  "trazabilidad_rectificacion_ledger": "cerrada documentalmente: mecanismo 20261215120000 (fila 114, 2026-12-15 14:00:22 UTC) → autorizaciones RECTAUTH-20261215-22-1/-25-1/-104-1 (14:00:40/49/56 UTC, frase literal del propietario) → rectificaciones 22 y 25 aplicadas (14:06:43/51 UTC, MATCH_RECONCILED ×2) → fila 104: INSERT rechazado por CHECK (hash real de 65 caracteres), autorización sin usar, fila intacta; clasificaciones 22/25/73/100/104 conservadas"
+ },
+ "estado_r17_produccion_2026_12_16": {
+  "mision": "ADNEGOCIO-R17-PRODUCTION-ROLLOUT-CLOSURE-001",
+  "fecha": "2026-12-16",
+  "fuente": "docs/quality/business-rules/RISK-REGISTER.md v2.25 + docs/audits/R-17-PRO004-PARTY-SOFT-DELETE-20261216/README.md §6 + audit-evidence/r17-rollout-20261216/",
+  "resultado": "R-17 → VERIFIED: migración 20261216120000_cp_pro004_party_soft_delete_guard.sql APLICADA Y VERIFICADA EN PRODUCCIÓN §11g (ledger fila 117)",
+  "migracion": {
+   "archivo": "supabase/migrations/20261216120000_cp_pro004_party_soft_delete_guard.sql",
+   "sha256": "d848e4be22217d361574d55b5aab5f3e31bf6af18179da2dc3ab27c94367add7",
+   "ledger_fila": 117,
+   "mecanismo": "owner_authorized_management_api (§11g)",
+   "applied_by": "owner_authorized:r17-rollout-20261216",
+   "aplicacion": "aplicador versionado scripts/apply-migration.mjs --target prod --confirm-prod · archivo COMPLETO en UNA llamada transaccional · HTTP 201 (19:17:55-19:17:59 UTC) + reload pgrst 201"
+  },
+  "autorizacion": "prompt de la misión del propietario ADNEGOCIO-R17-PRODUCTION-ROLLOUT-CLOSURE-001 (§3 ejecución gobernada) — el expediente §5 listaba la aplicación §11g como pendiente del propietario; la misión la ordena expresamente con sus controles",
+  "respaldo_y_recuperacion": {
+   "dump": "costpro-prod-full-20261216-pre-r17.dump — 13.149.029 bytes (sha256 c324ab02924aeb7419efd91d552810b3a0d4282d6c0ead56412fd639733e5aa4)",
+   "toc": "3.940 entradas · 239 TABLE DATA · 7 tablas críticas verificadas (customers/suppliers/ledger/receipts/transactions/stores/audit_logs)",
+   "restauracion_pg_17_12": "18/18 conteos idénticos + hash integridad ledger idéntico + par FAC-0009 idéntico + rectificaciones 22/25 idénticas + md5 reset_store_data idéntico al productivo",
+   "down_drill": "probado: aplicar → probe de bloqueo ERR_PARTY_HARD_DELETE_BLOCKED en la restauración → revertir (DROP triggers + función + re-emisión del bloque original 20261021120000) → retorno byte-exacto al estado base (0 triggers, 0 función, ledger y md5 intactos)",
+   "copia_cifrada_propietario": "download/costpro-prod-backup-20261216-pre-r17.zip (sha256 0c9bcdcf64d6966ab9412e0ae6f9493b99d87760ef9204ef50b3df9e5d834d4e)"
+  },
+  "validacion": {
+   "pre_fail_closed": "17/17 PASS (identidad destino · SHA árbol origin/main · ledger sin la versión · guard ausente · cuerpo productivo == base (md5 9265a899…) · dependencias · firma/ACL · ledger 111/2/3/116 · respaldo verificado · salud 200 · 0 escrituras concurrentes · batería 27/27 · DOWN drill · fidelidad ANTES documentada)",
+   "bateria_aislada": "scripts/r17/e2e-validate-r17.mjs 27/27 re-ejecutada pre-aplicación sobre el MISMO archivo (BD CostproE2E)",
+   "post_productivo": "15/15 PASS (fila 117 SHA correcto · cuerpo guard y reset == migración byte-exacto · 2 triggers canónicos · reset 0 DELETE terceros / 2 referencias baja lógica · guards fail-closed y ACL certificada intactos · centinela ausente · RECHAZO EN VIVO ERR_PARTY_HARD_DELETE_BLOCKED para customers y suppliers con probes transaccionales ROLLBACK · cero residuos 3/3 clientes 11/11 proveedores ledger 112 · R-12 intacto 10 triggers · salud 200)"
+  },
+  "reconciliacion_post_aplicacion": {
+   "fidelidad_full": "FULL 7/7 RESTAURADA — 688 idénticas + 5 declaradas e2e_*; 0 DIVERGENCIAS (reset_store_data y prevent_hard_delete_party DESAPARECIERON: producción == stream en todo el catálogo)",
+   "ledger_sync_check": "MATCH 96→97 · MATCH_RECONCILED 2 · HASH_MISMATCH 3 · SIN_APLICAR 55→54; bloqueantes 10 sin cambio (73/100/104 + 7 FICHERO_DESCONOCIDO, deuda histórica preexistente)",
+   "check_writers": "OK (380 escritores: 125 guard producción · 87 guard aislamiento · 170 excepciones justificadas)",
+   "risk_scan": "sonda R-17 VERDE (VERIFIED) con las mismas 6 señales preexistentes de main (R-23/R-30/R-32/R-34/R-35/R-36)",
+   "gate_sql": "estático PASS + en vivo TODO PASS (116 secdef en allowlist · 0 public grant · 0 tablas sin RLS)",
+   "surface_contrato": "re-exportado desde LIVE: 238 funciones, sha256 b848e52a90171dbe8f0bd25fe6c5b907ffb3aca12ed57c00dfa5ebf3d60f9a35 · Capa C 238/238 representadas, 0 divergencias · excepción reset_store_data/3 BODY_DRIFT_FROM_MIGRATION RETIRADA de ci-gate-allowlist.json (patrón create_sale_v2/register_reception/void_transaction)"
+  }
+ },
+ "estado_gw_f6a_2026_12_18": {
+  "mision": "ADNEGOCIO-GW-F6A-001 (M5 del ROADMAP — F6a, apertura de OLA 3)",
+  "fecha": "2026-12-18",
+  "fuente": "node scripts/ci-gate-ui-supabase.js --prune --write (AST detector v1.1.0, mismo método que la línea base y los pilotos 007-010) + vitest 24/24 + E2E aislada 24/24 + smoke 88; worklog/18122026-gw-f6a-store-config-001.md",
+  "resultado": "SettingsView.tsx sale COMPLETO del perímetro UI-Supabase: 293 → 283 puntos autorizados (10 retirados: 9 calls + 1 import). Puerta /api/store-config/* (plan · impuestos · claves IA) con Zod + autorización server-side + auditoría; 0 migraciones, 0 §11g, 0 cambios de superficie certificada.",
+  "detalle_puntos_retirados": {
+   "call:ai_api_keys": 4,
+   "call:profiles": 2,
+   "call:tax_configurations": 2,
+   "call:user_store_memberships": 1,
+   "import-static:supabase": 1
+  },
+  "hallazgos_esquema_vivo": [
+   "profiles.plan = enum plan_t {free, pro, enterprise} — la UI histórica enviaba basico/profesional (rotura)",
+   "ai_api_keys real: user_id + api_key_encrypted (sin store_id/api_key) — CRUD IA de la UI ROTO",
+   "user_store_memberships sin is_active (columna viva: status) — conteo histórico siempre 0",
+   "RLS-UPDATE tax_configurations/store_exchange_rates roto para authenticated (has_store_role_as sin EXECUTE desde W9-F06) — toggle histórico NUNCA funcionó",
+   "save_ai_api_key/3 ininvocable (ACL W9-F06) y pgp_sym_encrypt no llamable vía PostgREST — alta de claves → 503 estable (decisión §4.3.9)"
+  ],
+  "estado": "COMPLETADA EN CÓDIGO — productivo con el deploy normal (sin §11g: no toca BD)"
+ },
+ "estado_gw_f6b_2026_12_19": {
+  "mision": "ADNEGOCIO-GW-F6B-001 (M6 del ROADMAP — F6b, paquete Catálogo de F6, OLA 3 Gateways)",
+  "fecha": "2026-12-19",
+  "fuente": "node scripts/ci-gate-ui-supabase.js --prune --write (mismo método que F6a y pilotos 007-010) + vitest afectadas 335 OK (batería nueva catalog-f6b-decoupling 12) + E2E aislada smoke 91/91 y catalog-write-gateway 16/16 (net delta 0) + lint 0 errores; worklog/19122026-gw-f6b-catalog-001.md; PR #1879 (base origin/main 913bf6ce7, head 98f0779ee)",
+  "resultado": "Retiro de las 3 últimas escrituras directas UI→tabla products del paquete Catálogo: SalesCatalogView sale COMPLETO del perímetro UI-Supabase (allowlist 352→348 puntos: −2 archivo completo, −2 escrituras de StoreCatalogView que conserva solo sus 2 lecturas declaradas). Migración a las puertas de visibilidad PILOT-002 existentes (PATCH single + POST bulk, tope 500, troceo en UI) — la MISMA puerta que InventoryView y CatalogView: sin rutas nuevas ni canales paralelos. Auditoría visible_en_tienda ahora server-side también desde POS y vitrina; producto ajeno → 404 ERR_NOT_FOUND. 0 migraciones, 0 §11g, 0 cambios de superficie certificada, producción intacta.",
+  "detalle_puntos_retirados": {
+   "archivo_completo:SalesCatalogView": 2,
+   "call:products:StoreCatalogView": 2
+  },
+  "escrituras_f6_restantes": 31,
+  "escrituras_f6_por_paquete": {
+   "F6c Mensajería (siguiente)": "read_receipt ×2 + whatsapp_configs upsert + rss_feeds/rss_settings CRUD (mapa §2 medias)",
+   "F6d Caja": "cash-service.ts:24/40 (cash_closures insert/update)",
+   "F6e pick3 (bloqueada por decisión de producto)": "19 escrituras",
+   "F6a-2": "user-service.ts:92/125 (profiles update)"
+  },
+  "ganancias_de_control": [
+   "Autorización con membresía (withStoreAccess) + Zod fail-fast + scoping id+store_id en el origen (antes: update directo con RLS de sesión sin contrato)",
+   "Auditoría product_visibility_on/off server-side con actor de sesión desde las 3 vistas migradas (el update directo no auditaba)",
+   "404 ERR_NOT_FOUND para producto ajeno a la tienda (fin del éxito silencioso)",
+   "Masivo con conteo exacto de la puerta + recarga de la verdad del servidor en lote incompleto (antes: fallos por fila sin re-verificación)"
+  ],
+  "validacion": {
+   "vitest_afectadas": "335 OK (catalog-f6b-decoupling 12 · inventario-gateway 107 · componentes catálogo 87 · POS 52 · useSalesCatalog/iter-11-1/pos-checkout-rate 61 · org-stores 16)",
+   "e2e_aislada_smoke_ci": "91/91 (batería Inventory Visibility Gateway PILOT-002 completa: 401×2 · 400 uuid/flags · 400 lote>500 · 403 storeId manipulado · 404 producto ajeno · round-trips con restauración · pos-checkout · inventory-integrity)",
+   "e2e_catalog_write_gateway": "16/16 (401/400/403/404 BOLA-IDOR + round-trip net-zero)",
+   "guardrail": "data-hygiene-guard PASS — net delta = 0 (0 residuos)",
+   "gate_ui_supabase": "PASSED local + SUCCESS en CI del PR; allowlist 352→348 (--prune --write)",
+   "lint": "0 errores (36 warnings <button> crudo preexistentes del JSX no tocado, idéntico al baseline)",
+   "tsc_build": "OOM del sandbox (limitación documentada ROADMAP §4.1; CI del PR autoritativo)"
+  }
+ },
+ "estado_gw_f6c_2026_12_19": {
+  "mision": "ADNEGOCIO-GW-F6C-001 (M7 del ROADMAP — F6c, paquete Mensajería de F6, OLA 3 Gateways)",
+  "fecha": "2026-12-19",
+  "fuente": "node scripts/ci-gate-ui-supabase.js --prune --write (mismo método que F6a/F6b y pilotos 007-010) + vitest 23 nuevos (messaging-f6c-gateway 13 + messaging-f6c-decoupling 10) + suites mensajería existentes 153/153 + E2E aislada messaging-gateway 17/17 (net delta 0) + smoke ampliado 191 passed (4 fallos de entorno del sandbox re-verificados PASSED) + lint 0 errores; worklog/19122026-gw-f6c-mensajeria-001.md; PR #1882 (base origin/main 88cc38c16, head 31fca8a97, merge a81a66ba1, checks 8/8 y CI post-merge 6/6)",
+  "resultado": "Retiro de las 3 escrituras directas UI→tabla del paquete Mensajería (read_receipt WhatsApp + Telegram, upsert whatsapp_configs): las 3 vistas migradas salen COMPLETAS del perímetro UI-Supabase (allowlist 348→334, −14 puntos) y las 12 vistas de mensajería quedan SIN ningún acceso Supabase. Migración a puertas existentes del dominio (GET/GET/PATCH /api/{whatsapp,telegram}/conversations y GET/PUT /api/whatsapp/config) — sin rutas nuevas: PATCH y GET contact_id son acciones nuevas en las puertas existentes de conversaciones. Reparaciones certificadas con evidencia: ruta GET whatsapp/conversations ROTA en producción (cliente anon bajo RLS, H-08) → admin con autorización server-side; 5 vistas WhatsApp llamaban a sus puertas SIN Authorization (401 silencioso desde SEC-024) → Bearer; session_data (creds Baileys) ya no viaja al cliente (select explícito de columnas públicas); el PUT de config ya no reescribe la fila completa (solo campos del contrato) y queda AUDITADO server-side. 0 migraciones, 0 §11g, 0 cambios de superficie certificada, producción intacta.",
+  "detalle_puntos_retirados": {
+   "archivo_completo:WhatsAppConfigView": 3,
+   "archivo_completo:WhatsAppConversationsView": 6,
+   "archivo_completo:TelegramConversationsView": 3,
+   "import_muerto:WhatsAppGroupView": 1,
+   "import_muerto:WhatsAppInvitationsView": 1
+  },
+  "clasificacion_12_vistas_espejo": {
+   "migradas_a_la_puerta": [
+    "WhatsAppConfigView",
+    "WhatsAppConversationsView",
+    "TelegramConversationsView"
+   ],
+   "ya_centralizadas_header_reparado": [
+    "WhatsAppDashboardView",
+    "WhatsAppGroupView",
+    "WhatsAppInvitationsView"
+   ],
+   "ya_centralizadas_sin_cambios": [
+    "TelegramConfigView",
+    "TelegramDashboardView",
+    "TelegramGroupView",
+    "TelegramInvitationsView"
+   ],
+   "sin_acceso_a_datos": [
+    "WhatsAppHubView",
+    "TelegramHubView"
+   ]
+  },
+  "escrituras_f6_restantes": 28,
+  "escrituras_f6_por_paquete": {
+   "F6d Caja (siguiente)": "cash-service.ts:24/40 (cash_closures insert/update)",
+   "F6e pick3 (bloqueada por decisión de producto)": "19 escrituras",
+   "F6a-2": "user-service.ts:92/125 (profiles update)"
+  },
+  "ganancias_de_control": [
+   "Autorización con membresía de gestión (canManageStore) + Zod fail-fast + scoping store_id+contact_id en el origen del update (antes: update directo desde el navegador con RLS de sesión sin contrato)",
+   "404 ERR_NOT_FOUND para contacto ajeno a la tienda (fin del éxito silencioso del update directo que RLS filtraba sin avisar)",
+   "Auditoría server-side whatsapp_config_updated con actor de sesión (antes: el upsert de config no dejaba rastro)",
+   "session_data (creds de sesión del bot) excluido de TODAS las respuestas y contratos de entrada — antes viajaba al cliente por select(*)",
+   "El PUT de config ya no puede pisar session_data/connection_status del bot (antes el upsert reescribía la fila completa con datos obsoletos)",
+   "CSRF de origen + rate limit 30/min por usuario en el marcado de leídos"
+  ],
+  "validacion": {
+   "vitest_nuevas": "23 OK (integración de puertas 13 · invariantes de desacoplamiento 10)",
+   "vitest_suites_mensajeria_existentes": "153/153 (whatsapp-module 38 · telegram-module 29 · telegram-multimedia 19 · whatsapp-module-mock 61 · whatsapp-realtime 6)",
+   "e2e_aislada_messaging_gateway": "17/17 (401×6 · 400×3 · 403×3 · 404 cross-store con mensaje ajeno intacto · round-trips reales de read_receipt en ambos canales con restauración exacta · config sin session_data con secreto sembrado y PUT que no toca el secreto persistido · aislamiento de listado)",
+   "e2e_smoke_ampliado": "191 passed + 4 fallos de entorno del sandbox (navegador headless ausente al inicio; los 4 re-ejecutados individualmente PASSED con el mismo código)",
+   "guardrail": "data-hygiene-guard PASS — net delta = 0 en todas las corridas",
+   "gate_ui_supabase": "PASSED local; allowlist 348→334 (--prune --write) — las 12 vistas de mensajería sin ningún acceso",
+   "lint": "0 errores (4 warnings <button> crudo preexistentes del JSX no tocado)",
+   "tsc_build": "OOM del sandbox (limitación documentada ROADMAP §4.1; CI del PR autoritativo)"
+  },
+  "estado": "COMPLETADA EN CÓDIGO — merge a81a66ba1 en main (CI post-merge 6/6 SUCCESS), productivo con el deploy normal (sin §11g: no toca BD)"
+ },
+ "estado_gw_f6d_2026_12_19": {
+  "mision": "ADNEGOCIO-GW-F6D-001 (M8 del ROADMAP — F6d, paquete Caja de F6, OLA 3 Gateways)",
+  "fecha": "2026-12-19",
+  "fuente": "node scripts/ci-gate-ui-supabase.js --prune --write (mismo método que F6a/F6b/F6c y pilotos 007-010) + vitest 16 nuevos (cash-f6d-gateway 8 + cash-f6d-decoupling 8) + 4 baterías actualizadas al contrato F6d (open-route 11 · use-open-cash-shift 5 · apertura-view E1/E2/E4 · iteration-11-4) + regresión 52 archivos/665 tests de caja + 219 mensajería + 103 consumidores POS/financieros + E2E aislada cash-gateway 10/10 (net delta 0) + smoke del CI completo verde (3 flakes UI re-verificados PASSED) + lint 0 errores; worklog/19122026-gw-f6d-caja-001.md; PR de F6d (base origin/main 9f70525227)",
+  "resultado": "Retiro de las 2 últimas escrituras directas UI→tabla del dominio Caja (cash-service.ts:24 INSERT legado del fallback de apertura + :41 UPDATE de declaración del cajero): cash-service queda de SOLO LECTURA y el dominio Caja queda con CERO escrituras desde la UI (allowlist 334→332). Migración a la familia de puertas EXISTENTE /api/cash-closures/* — sin canales nuevos: el fallback legado de open (antes 501 {fallback:true} → INSERT desde el navegador bajo RLS) se ejecuta AHORA server-side (user_id de la sesión, autorización de rol de caja en la ruta, auditoría con actor), y la declaración de fondos es la acción nueva declare de la misma puerta (el cliente viaja SOLO con valores declarados; declared_total/system_expected_total/difference los calcula el servidor con la MISMA fórmula — computeArqueo reutilizada sobre get_cash_shift_expected). 0 migraciones, 0 §11g, 0 cambios de superficie certificada, producción intacta.",
+  "detalle_puntos_retirados": {
+   "call:from:cash_closures:cash-service.ts": 2,
+   "hook_muerto:useCreateCashClosure": "retirado (0 llamadas a .mutate, solo isPending)",
+   "contrato:legacy_insert": "retirado del payload del cliente (la fila legada la construye la ruta server-side)"
+  },
+  "escrituras_f6_restantes": 26,
+  "escrituras_f6_por_paquete": {
+   "F6e pick3 (bloqueada por decisión de producto)": "19 escrituras",
+   "F6a-2": "user-service.ts:92/125 (profiles update)",
+   "residuales_fueron_f6c": "rss_service ×4 + audit_logs ×1 (documentadas en worklog F6c, fuera de paquetes F6)"
+  },
+  "hallazgo_preexistente": "BUG del trigger prevent_cash_closure_edit (v2.18.1): retorna NEW en BEFORE DELETE → NEW es NULL → PostgreSQL OMITE la fila y PostgREST reporta 200 — todo DELETE sobre cash_closures es no-op silencioso (verificado con sonda contra la BD aislada: DELETE pendiente → HTTP 200 y la fila persiste). Requiere migración (retornar OLD en DELETE) — decisión del propietario; NO reparado en F6d (0 migraciones autorizadas). El E2E de F6d retira sus filas por UPDATE a 'cerrado' y el teardown del run usa e2e_hard_delete_store (bypass transaccional de triggers).",
+  "ganancias_de_control": [
+   "Declaración del cajero: antes SOLO RLS de membresía activa (cualquier miembro, sin rol ni verificación del recurso, con importes derivados decididos por el navegador) → ahora membresía activa con rol de caja (admin/manager/encargado/clerk — espejo del RPC open_cash_shift) + Zod + scoping id+store_id+status='pendiente' en el origen del update + rate limit 30/min + CSRF",
+   "404 ERR_NOT_FOUND para turno ajeno/inexistente (fin del éxito silencioso del update directo que RLS filtraba sin avisar) + 409 ERR_CASH_CLOSURE_LOCKED para turnos cerrados",
+   "El arqueo (declared_total/system_expected_total/difference) se calcula server-side — el cliente ya no decide valores de negocio persistidos (misma fórmula: computeArqueo isomorfa reutilizada)",
+   "El update jamás toca opening_balance*/status/user_id/store_id/closed_at — el cambio de estado vive en open/close/reopen",
+   "Fallback de apertura: user_id de la SESIÓN (antes viajaba en el body del cliente) + autorización de rol EN LA RUTA (antes solo RLS) + auditoría cash_shift_opened_legacy_fallback con actor",
+   "Auditoría server-side cash_declaration_updated con actor de sesión (el trigger de BD dispara CASH_CLOSURE_UPDATED pero bajo service_role pierde el actor — el evento de la puerta lo restaura)"
+  ],
+  "validacion": {
+   "vitest_nuevas": "16 OK (integración de puerta declare 8 · invariantes de desacoplamiento 8)",
+   "vitest_actualizadas": "cash-closures-open-route 11/11 (4 nuevas del fallback server-side: insert con user_id de sesión + auditoría + 403 sin rol + diferencias vs libro + 23505→409) · use-open-cash-shift 5/5 · cash-closure-view-apertura E1/E2/E4 · iteration-11-4 PT-11.4.11",
+   "regresion": "caja 52 archivos/665 tests · mensajería 8/219 · consumidores POS/financieros 10/103 — todos OK",
+   "e2e_aislada_cash_gateway": "10/10 (401×2 · 400×3 · 404×2 con fila ajena intacta · 409 turno cerrado · round-trip REAL de declare con arqueo verificado contra get_cash_shift_expected + auditoría con actor · round-trip REAL de open por el RPC autoritativo + CASH_SHIFT_OPENED)",
+   "e2e_smoke_ci": "Todos los specs del filtro verdes (corrida dividida por límite de tiempo del sandbox + re-tests): specs restantes 72/72 · re-tests 38 y 24/24 · 3 flakes UI (cpfin-reconciliation, fc-template-picker, b8-void-policy) re-ejecutados individualmente 3/3 PASSED — mismo fenómeno documentado F6a-F6c; incidente de entorno resuelto: binario chromium_headless_shell-1255 del sandbox reinstalado (8 fallos browserType.launch)",
+   "guardrail": "data-hygiene-guard PASS — net delta = 0 en todas las corridas (incluida standalone final)",
+   "gate_ui_supabase": "PASSED local; allowlist 334→332 (--prune --write) — cash-service.ts from:cash_closures 3→1 (solo lectura)",
+   "lint": "0 errores (6 warnings <button> crudo preexistentes del JSX no tocado + 1 archivo e2e ignorado por config — idéntico al baseline F6c)",
+   "tsc_build": "OOM del sandbox (limitación documentada ROADMAP §4.1; CI del PR autoritativo)"
+  },
+  "estado": "COMPLETADA EN CÓDIGO — merge verificado en main (ver worklog), productivo con el deploy normal (sin §11g: no toca BD)"
+ }
 }

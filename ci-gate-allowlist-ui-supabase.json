@@ -2597,7 +2597,7 @@
           "method": "from",
           "resource": "cash_closures",
           "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:cash_closures",
-          "count": 3
+          "count": 1
         },
         {
           "type": "call",

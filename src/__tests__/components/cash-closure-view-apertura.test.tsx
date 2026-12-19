@@ -187,12 +187,10 @@ describe('CP-CASH-OPENING-001 · E4 — residuo de valoración 2.820 con libro 0
     expect(payload.counted_cup).toBe(0);
     expect(payload.counted_usd).toBe(0);
     expect(payload.difference_note).toBeNull();
-    // El legado (fallback) tampoco lleva vouchers ni residuo como fondo
-    const legacy = payload.legacy_insert as Record<string, unknown>;
-    expect(legacy.declared_vouchers).toBe(0);
-    expect(legacy.opening_balance).toBe(0);
-    expect(legacy.opening_balance_cup).toBe(0);
-    expect(legacy.opening_difference_cup).toBeNull();
+    // F6d: la fila legada del fallback la construye la RUTA server-side —
+    // el payload del cliente ya no lleva el INSERT (sin vouchers, sin
+    // residuo como fondo; cubierto por la batería de la ruta open).
+    expect((payload as Record<string, unknown>).legacy_insert).toBeUndefined();
   });
 });
 
@@ -221,9 +219,10 @@ describe('CP-CASH-OPENING-001 · E1 — declarar 0 con libro 3.000: discrepancia
     const payload = hoisted.openMutatePayloads.at(-1)!;
     expect(payload.counted_cup).toBe(0);
     expect(payload.difference_note).toBe('Faltan billetes por entrega no registrada');
-    const legacy = payload.legacy_insert as Record<string, unknown>;
-    expect(legacy.opening_difference_cup).toBe(-3000);
-    expect(legacy.opening_difference_note).toBe('Faltan billetes por entrega no registrada');
+    // F6d: la diferencia documentada (opening_difference_*) la calcula y
+    // persiste la RUTA del fallback server-side — el cliente solo declara
+    // lo contado y la causa (batería de la ruta open).
+    expect((payload as Record<string, unknown>).legacy_insert).toBeUndefined();
   });
 });
 
@@ -244,10 +243,9 @@ describe('CP-CASH-OPENING-001 · E2 — declarado 5.000 vs contado/libro 3.000: 
     const payload = hoisted.openMutatePayloads.at(-1)!;
     expect(payload.counted_cup).toBe(5000);
     expect(payload.difference_note).toBe('Sobrante por vuelto sin registrar');
-    const legacy = payload.legacy_insert as Record<string, unknown>;
-    expect(legacy.opening_difference_cup).toBe(2000);
-    // El conteo declarado NO se ajusta al libro (sin autoajuste silencioso)
-    expect(legacy.opening_balance_cup).toBe(5000);
+    // F6d: el conteo declarado NO se ajusta al libro (sin autoajuste
+    // silencioso) — la diferencia queda documentada server-side.
+    expect((payload as Record<string, unknown>).legacy_insert).toBeUndefined();
   });
 });
 

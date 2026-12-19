@@ -2,6 +2,14 @@ import { supabase } from '@/lib/supabaseClient';
 import { CashClosure } from '@/types';
 import { getSalesSinceLastClosureParamsSchema } from '@/validation/schemas';
 
+/**
+ * F6d (ADNEGOCIO-GW-F6D-001) — servicio de SOLO LECTURA del dominio Caja.
+ * Las escrituras (apertura, declaración, cierre, reapertura) viven TODAS en
+ * la puerta /api/cash-closures/*: los dos métodos de escritura históricos
+ * (INSERT y UPDATE directos sobre cash_closures) fueron retirados — el
+ * INSERT legado de apertura se ejecuta server-side en la propia ruta open
+ * y la declaración de fondos es la acción declare de la misma puerta.
+ */
 export const cashService = {
   async getSalesSinceLastClosure(storeId: string) {
     const params = getSalesSinceLastClosureParamsSchema.parse({ p_store_id: storeId });
@@ -17,33 +25,6 @@ export const cashService = {
       total_transfer: number;
       last_closure_at: string;
     };
-  },
-
-  async createClosure(closure: Partial<CashClosure>) {
-    const { data, error } = await supabase
-      .from('cash_closures')
-      .insert(closure)
-      .select()
-      .single();
-    if (error) {
-      // FIX F3-02: traducir error de UNIQUE constraint a mensaje amigable
-      if (error.code === '23505') {
-        throw new Error('Ya existe un turno pendiente para esta tienda. Cierra el turno actual antes de abrir uno nuevo.');
-      }
-      throw error;
-    }
-    return data as CashClosure;
-  },
-
-  async updateClosure(id: string, closure: Partial<CashClosure>) {
-    const { data, error } = await supabase
-      .from('cash_closures')
-      .update(closure)
-      .eq('id', id)
-      .select()
-      .single();
-    if (error) throw error;
-    return data as CashClosure;
   },
 
   async getClosures(storeId: string, _isAdmin: boolean = false) {

@@ -48,7 +48,7 @@
 | `profiles.plan` (suscripción) | SettingsView.tsx:586 | ruta admin de planes |
 | `ai_api_keys` CRUD | SettingsView.tsx:120/143/157 | ruta con cifrado server-side |
 | `tax_configurations` update | SettingsView.tsx:478 | ruta con auditoría |
-| `cash_closures` insert/update | cash-service.ts:24/40 | RPC de cierre de caja |
+| ~~`cash_closures` insert/update~~ **RESUELTO F6d (M8, 2026-12-19)** | ~~cash-service.ts:24/40~~ | Puerta existente `/api/cash-closures/*`: fallback de apertura server-side + acción `declare` (arqueo server-side, 404 ajeno, auditoría con actor) |
 | `products` update (visible_en_tienda) | SalesCatalogView.tsx:63 | **existe**: /api/inventory/stock/products/visibility |
 | `products` update (precio/stock/bulk) | StoreCatalogView.tsx:289/326 | /api/catalog/products (bulk) |
 | `profiles` update (active_store_id/perfil) | user-service.ts:92/125 | /api/user/preferences o /api/users |
@@ -63,7 +63,7 @@ pick3 ×19 (storage.ts ×5 + referral ×5 + subscription ×8 + Feedback ×1) —
 ## 3. Excepciones legítimas (no deuda)
 
 1. **Auth Supabase desde UI** (LoginForm, RegisterForm, ScreensaverOverlay): canal diseñado por la plataforma.
-2. **Lecturas directas declaradas** (131 sitios/46 tablas): patrón aceptado por el gate con línea base decreciente (438→293); no se propone eliminarlas para "mejorar el número".
+2. **Lecturas directas declaradas** (131 sitios/46 tablas): patrón aceptado por el gate con línea base decreciente (438→293→283→348*→334→332; *rebaselines documentados en F6b/F6c/F6d); no se propone eliminarlas para "mejorar el número".
 3. **RPC de lectura directo** (29 sitios): RPCs SD con gate interno (get_dashboard_kpis, search_master_parties…).
 4. **6 de 8 imports dinámicos** solo usan auth.getSession() para obtener el token de /api/*.
 5. **Sync offline**: escribe por /api/sync/batch exclusivamente (comentario explícito l.310).
@@ -83,7 +83,7 @@ Distribución del punto 1 del diagrama. Anomalías verificadas:
 | Catálogo | src/server/productos (689 líneas) | src/services/catalog-service.ts (571) |
 | Plantillas de costos | src/server/cost-sheet-templates (251) | services/cost-sheet-template-service.ts (337) |
 | Mensajería | rutas telegram/whatsapp (15+16) | vistas que escriben directo + espejo de 12 vistas duplicadas |
-| Nómina/finanzas | RPCs PostgreSQL | cash-service + CashReportView 3.546 + /api/cash-report 775 |
+| Nómina/finanzas | RPCs PostgreSQL + puerta /api/cash-closures/* (F6d: TODAS las escrituras de turno) | CashReportView 3.546 + /api/cash-report 775 (duplicación de F7) · cash-service quedó de SOLO LECTURA (F6d) |
 | Costos | lib/cost-engine (server) | lib/ipv (Dexie local, 23 archivos) |
 
 ## 6. Cómo reproducir este mapa
