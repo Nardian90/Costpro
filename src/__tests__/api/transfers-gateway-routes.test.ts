@@ -16,6 +16,7 @@
  *  · Estado PENDIENTE pre-verificado (409) antes de ejecutar cancel.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { todayBusinessDay } from '@/lib/cash-report/period-attribution';
 
 const POST_CREATE = (await import('@/app/api/transfers/route')).POST;
 const POST_CANCEL = (await import('@/app/api/transfers/[transferId]/cancel/route')).POST;
@@ -76,9 +77,23 @@ function makeReq(url: string, body: any): Request {
   } as any;
 }
 
+/**
+ * Día de NEGOCIO (Habana, autoridad versionada del sistema — la misma que usa
+ * la ruta vía todayBusinessDay()) con desfase de días.
+ *
+ * FIX CI 2026-12-19 (F6c): antes usaba `new Date().toISOString()` (día UTC).
+ * Entre las 00:00 y las 05:00 UTC Habana sigue en el día civil ANTERIOR, así
+ * que "hoy" en UTC es MAÑANA para el negocio → la ruta rechazaba con 422
+ * ERR_FUTURE_OPERATION_DATE el caso válido (hoy → 200) y el test fallaba en
+ * esa ventana (clase de flake horario documentada en worklog
+ * arquitectura-003: divergencia de autoridades temporales UTC vs Habana).
+ * El PRODUCTO es correcto (su autoridad es Habana); el test debe hablar el
+ * mismo idioma.
+ */
 function isoDay(offsetDays: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + offsetDays);
+  const base = todayBusinessDay(); // YYYY-MM-DD en Habana
+  const d = new Date(`${base}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + offsetDays);
   return d.toISOString().slice(0, 10);
 }
 

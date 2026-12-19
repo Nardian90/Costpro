@@ -10,9 +10,13 @@ import {
   MapPin, Contact, Dice5, Film, RefreshCw
 } from 'lucide-react';
 import { useAuthStore } from '@/store';
-import { supabase } from '@/lib/supabaseClient';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+
+// F6c (ADNEGOCIO-GW-F6C-001): esta vista ya NO accede a Supabase — el ciclo
+// completo (conversaciones, mensajes del chat y marcado de leídos) pasa por
+// la puerta del dominio Mensajería GET/PATCH /api/telegram/conversations.
+// El envío ya usaba POST /api/telegram/messages/send.
 
 // Fase T9: iconos por tipo multimedia
 const MEDIA_ICONS: Record<string, React.ReactNode> = {
@@ -122,30 +126,29 @@ export default function TelegramConversationsView() {
 
   const loadMessages = useCallback(async (contactId: string) => {
     setLoadingMessages(true);
-    const { data, error } = await supabase
-      .from('telegram_messages')
-      // Fase T9: incluir campos multimedia.
-      // NOTA: file_name NO existe como columna en la BD (el nombre del archivo
-      // se guarda dentro de raw JSONB si se necesita). Si se pide file_name,
-      // Supabase devuelve 400. Por eso no se incluye aquí.
-      .select('id, direction, content, created_at, tokens_used, media_type, caption')
-      .eq('contact_id', contactId)
-      .order('created_at', { ascending: true })
-      .limit(200);
-
-    if (error) {
+    try {
+      const res = await fetch(
+        `/api/telegram/conversations?store_id=${storeId}&contact_id=${contactId}`,
+        { headers: authToken ? { Authorization: `Bearer ${authToken}` } : {} },
+      );
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error || 'load_error');
+      setMessages(json.data || []);
+      // F6c: marcar mensajes entrantes como leídos — ahora acción de la puerta
+      // del dominio (PATCH). Antes: update directo UI→tabla telegram_messages.
+      await fetch('/api/telegram/conversations', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        },
+        body: JSON.stringify({ store_id: storeId, contact_id: contactId }),
+      });
+    } catch {
       toast.error('Error al cargar mensajes');
-    } else {
-      setMessages(data || []);
-      await supabase
-        .from('telegram_messages')
-        .update({ read_receipt: true })
-        .eq('contact_id', contactId)
-        .eq('direction', 'incoming')
-        .eq('read_receipt', false);
     }
     setLoadingMessages(false);
-  }, []);
+  }, [storeId, authToken]);
 
   useEffect(() => {
     loadConversations();

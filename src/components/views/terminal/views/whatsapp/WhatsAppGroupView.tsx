@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Users, Shield, Crown, Search, UserMinus, MessageCircle } from 'lucide-react';
 import { useAuthStore } from '@/store';
-import { supabase } from '@/lib/supabaseClient';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { useWhatsAppSocket, type WhatsAppMessageEvent, type WhatsAppGroupParticipantEvent } from '@/hooks/whatsapp/useWhatsAppSocket';
@@ -32,7 +31,7 @@ interface Participant {
 }
 
 export default function WhatsAppGroupView() {
-  const { user } = useAuthStore();
+  const { user, token: authToken } = useAuthStore();
   const storeId = user?.activeStoreId;
   const [config, setConfig] = useState<any>(null);
   const [participants, setParticipants] = useState<Participant[]>([]);
@@ -48,7 +47,9 @@ export default function WhatsAppGroupView() {
     if (!storeId) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/whatsapp/group?store_id=${storeId}`);
+      const res = await fetch(`/api/whatsapp/group?store_id=${storeId}`, {
+        headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+      });
       const json = await res.json();
       if (json.data) {
         setConfig(json.data.config);

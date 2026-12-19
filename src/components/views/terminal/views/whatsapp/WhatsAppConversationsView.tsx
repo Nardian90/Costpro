@@ -6,10 +6,14 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Send, ArrowLeft, Search, Loader2, MessageCircle, Ban } from 'lucide-react';
 import { useAuthStore } from '@/store';
-import { supabase } from '@/lib/supabaseClient';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { useWhatsAppSocket, type WhatsAppMessageEvent, type WhatsAppTypingEvent } from '@/hooks/whatsapp/useWhatsAppSocket';
+
+// F6c (ADNEGOCIO-GW-F6C-001): esta vista ya NO accede a Supabase — todo el
+// ciclo (lista de conversaciones, mensajes del chat, marcado de leídos y
+// envío) pasa por la puerta del dominio Mensajería
+// GET/PATCH /api/whatsapp/conversations, POST /api/whatsapp/messages/send.
 
 function timeAgo(dateStr: string | null): string {
   if (!dateStr) return '';
@@ -68,74 +72,43 @@ export default function WhatsAppConversationsView() {
 
   const loadConversations = useCallback(async () => {
     if (!storeId) return;
-    const { data, error } = await supabase
-      .from('whatsapp_contacts')
-      .select('id, phone_number, name, push_name, last_contact, is_banned, is_group')
-      .eq('store_id', storeId)
-      .order('last_contact', { ascending: false, nullsFirst: false })
-      .limit(100);
-
-    if (error) {
+    try {
+      const res = await fetch(`/api/whatsapp/conversations?store_id=${storeId}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const json = await res.json();
+      if (json.data) setConversations(json.data);
+    } catch {
       toast.error('Error al cargar conversaciones');
-      setLoading(false);
-      return;
     }
-
-    // Obtener último mensaje para cada contacto
-    const convs = await Promise.all(
-      (data || []).map(async (c) => {
-        const { data: lastMsg } = await supabase
-          .from('whatsapp_messages')
-          .select('content, direction, created_at')
-          .eq('contact_id', c.id)
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .single();
-
-        const { count } = await supabase
-          .from('whatsapp_messages')
-          .select('id', { count: 'exact', head: true })
-          .eq('contact_id', c.id)
-          .eq('direction', 'incoming')
-          .eq('read_receipt', false);
-
-        return {
-          ...c,
-          last_message: lastMsg?.content || '',
-          last_message_direction: lastMsg?.direction || 'incoming',
-          last_message_at: lastMsg?.created_at || c.last_contact,
-          unread_count: count || 0,
-        } as Conversation;
-      })
-    );
-
-    setConversations(convs);
     setLoading(false);
-  }, [storeId]);
+  }, [storeId, token]);
 
   const loadMessages = useCallback(async (contactId: string) => {
     setLoadingMessages(true);
-    const { data, error } = await supabase
-      .from('whatsapp_messages')
-      .select('id, direction, content, created_at, tokens_used')
-      .eq('contact_id', contactId)
-      .order('created_at', { ascending: true })
-      .limit(200);
-
-    if (error) {
+    try {
+      const res = await fetch(
+        `/api/whatsapp/conversations?store_id=${storeId}&contact_id=${contactId}`,
+        { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+      );
+      const json = await res.json();
+      if (!res.ok) throw new Error(json?.error || 'load_error');
+      setMessages(json.data || []);
+      // F6c: marcar mensajes entrantes como leídos — ahora acción de la puerta
+      // del dominio (PATCH). Antes: update directo UI→tabla whatsapp_messages.
+      await fetch('/api/whatsapp/conversations', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ store_id: storeId, contact_id: contactId }),
+      });
+    } catch {
       toast.error('Error al cargar mensajes');
-    } else {
-      setMessages(data || []);
-      // Marcar mensajes entrantes como leídos
-      await supabase
-        .from('whatsapp_messages')
-        .update({ read_receipt: true })
-        .eq('contact_id', contactId)
-        .eq('direction', 'incoming')
-        .eq('read_receipt', false);
     }
     setLoadingMessages(false);
-  }, []);
+  }, [storeId, token]);
 
   useEffect(() => {
     loadConversations();
@@ -223,7 +196,10 @@ export default function WhatsAppConversationsView() {
     try {
       const res = await fetch('/api/whatsapp/messages/send', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           store_id: storeId,
           phone_number: selectedContact.phone_number,
