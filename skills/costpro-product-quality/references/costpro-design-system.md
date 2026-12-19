@@ -12,7 +12,7 @@ Documento de referencia generado por CP-AGENT-FOUNDATION-001 (2026-11-21) a part
 | Landing | `src/styles/landing.css` + `landing-shield.css` | branding dark propio del landing (`#landing-root`) |
 | Modos | `src/styles/modes.css` | `.mode-performance` / `.mode-enhanced` / `[data-connectivity="3g"]` |
 | Accesibilidad senior | `src/styles/elderly-tokens.css` | `.text-elderly-*` |
-| Hardening móvil | `src/app/fc-mobile-hardening.css`, `mobile-ipv-hardening.css`, `pick3-mobile.css` | ≤375px/≤420px: touch targets 44px, scroll-x contenido, grids a 1 columna |
+| Hardening móvil | `src/app/fc-mobile-hardening.css`, `mobile-ipv-hardening.css` | ≤375px/≤420px: touch targets 44px, scroll-x contenido, grids a 1 columna |
 
 El mapeo token→utility se hace con `@theme inline` en `globals.css` (Tailwind 4). **Nota**: `tailwind.config.ts` heredado usa `hsl(var(--primary))` pero los tokens son hex — el sistema activo es `@theme inline`; el `.ts` es legacy. Animación CSS via `tw-animate-css` (`tailwindcss-animate` está en package.json pero NO se importa: no uses su sintaxis `animate-in` de tailwindcss-animate).
 

@@ -11,7 +11,9 @@ EN DESARROLLO (solo administradores)
 └── Marco Legal
 ```
 
-> **Nota (CP-INFRA-002, octubre 2026)**: Pick3, Billetera, Academia y la Conciliación Bancaria independiente fueron **retiradas del producto activo**. Si busca esas capacidades, hoy no están disponibles en la aplicación.
+> **Nota (CP-INFRA-002, octubre 2026)**: Billetera, Academia y la Conciliación Bancaria independiente fueron **retiradas del producto activo**. Si busca esas capacidades, hoy no están disponibles en la aplicación.
+>
+> **Nota (F6e, 2026-12-19)**: Pick3 (módulo de lotería heredado) fue **retirado integral y definitivamente** de ADNegocio por decisión del propietario: no forma parte del producto y no está previsto restaurarlo.
 
 ## Qué significa estar "en desarrollo"
 

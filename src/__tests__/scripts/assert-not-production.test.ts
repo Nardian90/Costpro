@@ -11,7 +11,7 @@
  *     validó el guard y que NO hay peticiones antes de superar el guard.
  *   · Las tres variantes (.mjs/.py/.sh) por CLI con procesos reales.
  *   · Idempotencia del guard y ausencia de procesos duplicados.
- *   · Regresión de los once escritores (smoke: bloqueo con .env de prod).
+ *   · Regresión de los diez escritores (smoke: bloqueo con .env de prod).
  */
 import { describe, it, expect, beforeEach, afterEach, beforeAll, afterAll } from 'vitest';
 import { execFile, execFileSync } from 'node:child_process';
@@ -346,8 +346,8 @@ console.log('OK_GUARD');
   });
 });
 
-// ── Regresión de los once escritores (bloqueo, sin tocar red) ───────────────
-describe('Regresión: los once escritores bloquean producción/destino ausente', () => {
+// ── Regresión de los diez escritores (bloqueo, sin tocar red) ───────────────
+describe('Regresión: los diez escritores bloquean producción/destino ausente', () => {
   const writers: Array<[string, string[]]> = [
     ['apply-rpc-fix.sh', ['bash', 'scripts/apply-rpc-fix.sh']],
     ['apply-migration.cjs', ['node', 'scripts/apply-migration.cjs']],
@@ -358,19 +358,18 @@ describe('Regresión: los once escritores bloquean producción/destino ausente',
     ['m004-aplicar-migracion-20261030130000.mjs', ['node', 'scripts/m004-aplicar-migracion-20261030130000.mjs']],
     ['m004-aplicar-migracion-20261030143000.mjs', ['node', 'scripts/m004-aplicar-migracion-20261030143000.mjs']],
     ['pgrst-reload-schema.mjs', ['node', 'scripts/pgrst-reload-schema.mjs']],
-    ['seed-pick3-history.js', ['node', 'scripts/seed-pick3-history.js']],
     ['landing-demo-cleanup.cjs', ['node', 'scripts/landing-demo-cleanup.cjs']],
   ];
 
   // El .env del repo apunta a producción en el sandbox; en CI puede no existir
   // (los escritores que leen .env reciben URL vacía → también bloquean).
-  it('todos bloquean la escritura contra producción o destino ausente (smoke 15/15)', async () => {
+  it('todos bloquean la escritura contra producción o destino ausente (smoke 14/14)', async () => {
     const smoke = resolve(LIB, 'smoke-writers-cp-infra-019.sh');
     const r = await execFileP('bash', [smoke], { cwd: process.cwd(), timeout: 300_000 })
       .then(o => ({ code: 0, out: String(o.stdout) }))
       .catch(e => ({ code: (e as { code?: number }).code ?? 1, out: String((e as { stdout?: string }).stdout ?? '') }));
     expect(r.out).toContain('FAIL: 0');
-    expect(r.out).toContain('PASS: 15');
+    expect(r.out).toContain('PASS: 14');
   }, 360_000);
 
   it('apply-sql-migration.js pasa el guard con destino E2E y falla después SOLO por argumentos', async () => {
