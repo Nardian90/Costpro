@@ -1,6 +1,6 @@
 {
   "_doc": "Manifiesto de scripts ESCRITORES Supabase en scripts/ (CP-INFRA-019-FOLLOWUP fix D). Lo verifica scripts/lib/check-writers.mjs en CI: todo archivo con señal de endpoint Supabase + operación de escritura (SQL/RPC/método POST-PATCH-PUT-DELETE) DEBE estar aquí. guardProtected = invoca assert-not-production con el destino real; isolationProtected = protegido por assert-isolated-db (CP-INFRA-011); exceptions = no protegido, justificación obligatoria. Un script NUEVO con señal de escritor y sin entrada aquí rompe CI.",
-  "_updated": "2026-12-19 · F6e: retiro integral de pick3 (seed-pick3-history.js y scrape-pick3-history.js eliminados junto al módulo)",
+  "_updated": "2026-12-19 · integración R-34: batería scripts/r34/e2e-validate-r34.mjs añadida a isolationProtected · F6e: retiro integral de pick3 (seed-pick3-history.js y scrape-pick3-history.js eliminados junto al módulo)",
   "guardProtected": [
     "scripts/apply-migration-mgmt.ts",
     "scripts/apply-migration.cjs",
@@ -213,6 +213,7 @@
     "scripts/r21/e2e-validate-r21-lot2.mjs",
     "scripts/r23/e2e-validate-r23.mjs",
     "scripts/r24/e2e-validate-r24.mjs",
+    "scripts/r34/e2e-validate-r34.mjs",
     "scripts/rate-limit-concurrency-proof.mjs",
     "scripts/sc006-e2e-verification.mjs",
     "scripts/sc006-real-reception-evidence.mjs",

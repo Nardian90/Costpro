@@ -1,6 +1,6 @@
 {
- "version": "2.31",
- "updated": "2026-12-18",
+ "version": "2.32",
+ "updated": "2026-12-19",
  "managed_by": "CICLO-DIARIO-RISK-LOOP",
  "docs": {
   "human_view": "docs/quality/business-rules/RISK-REGISTER.md",
@@ -648,12 +648,17 @@
    "rule": "SYS-001",
    "severity": "ALTO",
    "klass": "AUTO",
-   "status": "OPEN",
+   "status": "IN_REVIEW",
    "priority": "P3",
    "owner": "agente-diario",
-   "last_action": "2026-11-30",
+   "last_action": "2026-12-19",
    "evidence": [
-    "inventario 1-A 3"
+    "medido en aislada CostproE2E (espejo del baseline de producción): relrowsecurity=true en las 4 tablas (roles, tax_configurations, bulk_confirmation_tokens, idempotency_keys) con relforcerowsecurity=false; policies vivas roles=2 («Roles manage» ALL authenticated USING is_admin() + «Roles select» SELECT authenticated USING true), tax_configurations=5 (todas versionadas: h0r 20261004130001 ×4 + cta_family 20261005150000 ×1), bulk_confirmation_tokens=1 (bulk_tokens_owner_read SELECT authenticated USING created_by=auth.uid() OR created_by IS NULL), idempotency_keys=0 (default-deny; acceso de la app server-side service_role)",
+    "stream 688 migraciones: NINGUNA contiene ALTER TABLE ... ENABLE ROW LEVEL SECURITY para las 4 tablas (sonda R-34 desde 2026-11-30: «RLS habilitado: ninguna»; grep directo confirma); NINGUNA crea policies sobre roles/bulk_confirmation_tokens/idempotency_keys; sin DISABLE RLS sobre las 4 — clase R-28/SYS-006",
+    "migración 20261219120000_cp_sys001_enable_rls_four_tables.sql: DO block idempotente con guard de existencia (ALTER TABLE ... ENABLE ROW LEVEL SECURITY ×4) + versiona las 3 policies fuera de banda con nombre/def EXACTOS guardadas por pg_policies; SIN FORCE RLS, SIN GRANT, SIN re-emisión de funciones (is_admin/has_store_access/has_store_role_as upstream), SIN DML; NOTIFY pgrst",
+    "test estático r34-rls-four-tables-versioning.test.ts 9/9",
+    "batería aislada scripts/r34/e2e-validate-r34.mjs 19/19 (NO-OP byte-consistente: md5 de definición de policies y de is_admin/has_store_access/has_store_role_as antes==después; re-aplicación idempotente sin duplicados; higiene sin DML)",
+    "manifiesto replay 274 migraciones MATCH; check-writers OK (91 isolationProtected); sonda R-34 mejorada (forma canónica ALTER TABLE + 3 policies exactas) → risk_still_open=false"
    ],
    "note": "RENUMERADO 2026-11-30: antes R-26 en ALTOS, colisionaba con el R-26 CRITICO resuelto"
   },
@@ -695,7 +700,7 @@
    "note": "AUTO: la sonda remota verifica diariamente que la proteccion siga activa (regresion = HTTP 404). HUMAN (deuda documentada): revision externa de PRs (repo de mantenedor unico, 0 aprobaciones requeridas); rotacion de credenciales de larga vida en R-35. 2026-12-12: proteccion aplicada y verificada; sin bypass (enforce_admins activo, restrictions null); el escape unico es administrativo (editar o desactivar la proteccion, accion registrada en el audit log de GitHub)."
   }
  ],
- "generated": "2026-12-18 (cierre post-merge del ciclo diario — R-24 scheduler de expiración de reservas SOLVED; aplicación §11g pendiente)",
+ "generated": "2026-12-19 (ciclo diario de riesgos — R-34 versionado de ENABLE RLS en 4 tablas y 3 policies fuera de banda; PR en vuelo)",
  "movements": [
   {
    "date": "2026-12-18",
@@ -744,6 +749,12 @@
    "version": "2.31",
    "riesgo": "R-24 (INV-004/INV-006)",
    "resumen": "R-24 → SOLVED (NO VERIFIED): cierre post-merge del ciclo diario — PR #1875 (rama fix/risk-24-20261218) fusionado a main por el agente según §6 fila 2 (código/migración de riesgo AUTO P3: validación local verde — test 7/7 + batería aislada 25/25 + replay 273 MATCH + check-writers 90 — CI 10/10 SUCCESS sobre 83bb96a2f, diff sin secretos, SIN reglas CRÍTICAS certificadas tocadas: ninguna función re-emitida, confirm_transfer/cancel_transfer/create_transfer y REM-INV-6 intactas con md5 antes==después). Merge commit 019e0f4ea. La regla INV-004 «Reservas con expiración 24h» pasa a efectiva: el job pg_cron EXACTO (release_expired_reservations / 0 * * * *) opera el mecanismo diseñado desde 2026-08-03. VERIFIED pendiente de la aplicación §11g por el canal gobernado (paquete SIN_APLICAR +1); nota para §11g: el primer tick horario liberará reservas ACTIVE vencidas — comportamiento DISEÑADO; remedio del doc atascado = cancelación manual (catálogo). Ciclo diario (agente), bookkeeping PR (rama `docs/risk-reconcile-20261218`)."
+  },
+  {
+   "fecha": "2026-12-19",
+   "version": "2.32",
+   "riesgo": "R-34 (SYS-001)",
+   "resumen": "R-34 → IN_REVIEW: versionado del estado vivo de RLS. Diagnóstico medido (BD aislada CostproE2E + stream de 688 migraciones): las 4 tablas roles/tax_configurations/bulk_confirmation_tokens/idempotency_keys tienen RLS HABILITADO EN VIVO (relrowsecurity=true, medido) pero NINGUNA migración contiene el ALTER TABLE ... ENABLE ROW LEVEL SECURITY correspondiente (sonda desde 2026-11-30) — invariante de seguridad no reproducible de la cadena versionada, clase R-28/SYS-006. Policies fuera de banda detectadas y ahora versionadas: «Roles manage» (ALL authenticated USING is_admin()), «Roles select» (SELECT authenticated USING true) y bulk_tokens_owner_read (SELECT authenticated USING created_by=auth.uid() OR created_by IS NULL); tax_configurations completa upstream (h0r + cta_family); idempotency_keys default-deny sin policies (postura viva segura, acceso server-side service_role). Migración 20261219120000 idempotente: DO block con guard de existencia + policies guardadas por pg_policies con nombre/def EXACTOS; SIN FORCE RLS, SIN GRANT, SIN re-emisión de funciones, SIN DML ⇒ NO-OP byte-consistente en producción (patrón R-23). Test estático 9/9 · batería aislada 19/19 (md5 de policies y funciones auxiliares antes==después; re-aplicación idempotente) · replay 274 MATCH · check-writers 91 · sonda R-34 mejorada (forma canónica ALTER TABLE + 3 policies exactas) risk_still_open=false · 0 secretos en el diff. Ciclo diario (agente), PR (rama fix/risk-34-20261219)."
   }
  ]
 }
