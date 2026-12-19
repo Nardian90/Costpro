@@ -128,7 +128,17 @@ Re-medición con `scripts/f10-inventory.cjs` (330 route.ts, 223 con método de e
 - **NUEVO** `docs/security/CSRF-RATE-LIMITING.md`: doc de configuración y políticas (modelos de auth, matriz de políticas, exclusiones, operación local/producción).
 - Gate: checks 6+7 en `scripts/ci-gate-ts-checks.js` (se ejecutan en cada PR por `security-gate.yml` — paths ya cubren `src/app/api/**` y `scripts/ci-gate-*.js`).
 
-**Integración:** PR normal → merge normal; verificación de SHA real post-merge + CI post-merge (ver cierre del PR en el ROADMAP).
+**Integración (cierre real):**
+- Base verificada al iniciar: `origin/main` `0289c7e43`. Main avanzó durante la misión (PRs #1887/#1890/#1892 ajenos) → **sincronización por merge commit** `866a158fb` (convención de la misión) tras la cual todos los checks volvieron a correr.
+- **PR #1891** → **merge `fbe6075fa`** (merge normal, sin squash/rebase/force). Checks del PR sobre `866a158fb`: **8/8 SUCCESS** (TypeCheck+Lint+Unit+Build · Unit & Integration · TypeScript Security · UI Supabase · Security Audit · Allowlist · **E2E Aislado**) · Vercel Preview OK.
+- **CI post-merge sobre `main` `fbe6075fa`: 6/6 SUCCESS** (TypeCheck+Lint+Unit+Build · Unit & Integration · TypeScript Security · UI Supabase · Security Audit · Allowlist — el workflow E2E aislado corre sobre PR, no sobre push a main).
+
+**Incidentes de CI resueltos y clasificados (con evidencia):**
+1. **TS2540/TS2554/TS2556 en los tests nuevos** (1ª corrida): mi última verificación tsc local fue ANTES de escribir los tests y los runs posteriores del sandbox morían por OOM del host (exit 137, 4GB totales) sin salida — leído erróneamente como verde. Corregidos (NODE_ENV readonly → Object.assign; firma del handler de 0 args → (req, session); spread del mock con rest params). Commit `b4119841b` → CI verde.
+2. **Gate CP-BRA-001** (1ª corrida): el diff toca dominios críticos (finanzas, datos-maestros, inventario — 124 archivos) y exige IDs del catálogo en la sección de reglas del PR. Corregido el body del PR declarando las reglas que gobiernan las superficies tocadas (INV-001/003/005, CAT-001/003, FIN-007/016, SEC-002/003 — SIN alteración de ninguna). Gate PASS.
+3. **E2E de CI: 2 specs inventory 429** (2ª corrida): causa raíz REAL de disponibilidad — las 57 rutas con `rateLimit(clientId)` compartían UN bucket global de 30/min por usuario entre TODAS (defecto preexistente de diseño de claves sin prefijo); el bloque inventory (ajustes+visibilidad, 30+ peticiones en 6s) agotaba la cuota compartida. **Corregido el PRODUCTO, no el test**: prefijo de ruta en cada clave (commit `0e3e52b7f`, 57 archivos) — identidad session.user.id intacta. Verificado localmente: inventory/catalog/roles/material-requests/pos-checkout **106 tests E2E verdes** incluidos los 2 specs que fallaban.
+4. **E2E de CI: 1 spec transaction-taxes 429** (3ª corrida, tras sync): `/api/pos/checkout` INTACTA en esta rama (diff vacío; ya tenía el patrón bueno `pos-checkout:${user.id}` 30/min pre-F10) — flake latente PREEXISTENTE por compartición del bucket del admin del run entre specs contiguas (pos-checkout.spec + transaction-taxes.spec), disparado por el corrimiento de tiempos del merge de sincronización. Clasificado como CONTENCIÓN (§11 del enunciado); **re-ejecución del mismo código: SUCCESS** (mismo binario, sin cambios).
+5. Flakes locales de entorno (binario chromium_headless_shell del sandbox ausente + datos residuales de runs repetidos en warehouse-material-request C1/C2): mismo fenómeno documentado F6a-F6e; tras reinstalar el binario: **8/8 PASSED**.
 
 ## Cumplimiento del enunciado (auto-verificación §15)
 

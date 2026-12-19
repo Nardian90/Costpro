@@ -675,6 +675,15 @@
    "lint": "0 errores"
   },
   "modelo_de_autenticacion": "Verificado en código: la API se autentica EXCLUSIVAMENTE con Authorization: Bearer (JWT Supabase; SEC-024 retiró cookies) → el CSRF de F10 opera como DEFENSA EN PROFUNDIDAD documentada (no primaria); el rate limiting sí es control primario de abuso. Cron ×5: Bearer de servicio (CRON_SECRET/x-vercel-signature). Webhooks: firma/secret propios.",
-  "estado": "COMPLETADA EN CÓDIGO — integrada vía PR normal (ver cierre con SHA de merge y CI post-merge en el ROADMAP); productivo con el deploy normal (sin §11g: no toca BD). Cobertura garantizada en CI por Checks 6+7 fail-closed."
+  "estado": "COMPLETADA EN CÓDIGO — PR #1891 merge fbe6075fa en main (base 0289c7e43 + sync 866a158fb; checks del PR 8/8 incluido E2E Aislado; CI post-merge 6/6), productivo con el deploy normal (sin §11g: no toca BD). Cobertura garantizada en CI por Checks 6+7 fail-closed. Incidentes CI resueltos y clasificados en worklog/19122026-sec-f10-csrf-ratelimit-001.md (tipos de tests nuevos, CP-BRA-001, bucket global compartido 57 rutas corregido por POLÍTICA, flake de contención preexistente pos-checkout re-ejecutado verde).",
+  "integracion": {
+   "pr": 1891,
+   "base_inicial": "0289c7e43",
+   "sync_por_merge": "866a158fb (main avanzó con PRs #1887/#1890/#1892 ajenos durante la misión)",
+   "merge_sha": "fbe6075fa",
+   "checks_pr": "8/8 SUCCESS sobre 866a158fb (TypeCheck+Lint+Unit+Build · Unit & Integration · TypeScript Security · UI Supabase · Security Audit · Allowlist · E2E Aislado) + Vercel Preview",
+   "ci_post_merge": "6/6 SUCCESS sobre main fbe6075fa",
+   "commits": "0a9fd3390 (feat F10) + b4119841b (fix tipos tests) + 0e3e52b7f (fix prefijos RL — bucket global compartido) + 866a158fb (sync main)"
+  }
  }
 }
