@@ -554,7 +554,7 @@
  "estado_gw_f6d_2026_12_19": {
   "mision": "ADNEGOCIO-GW-F6D-001 (M8 del ROADMAP — F6d, paquete Caja de F6, OLA 3 Gateways)",
   "fecha": "2026-12-19",
-  "fuente": "node scripts/ci-gate-ui-supabase.js --prune --write (mismo método que F6a/F6b/F6c y pilotos 007-010) + vitest 16 nuevos (cash-f6d-gateway 8 + cash-f6d-decoupling 8) + 4 baterías actualizadas al contrato F6d (open-route 11 · use-open-cash-shift 5 · apertura-view E1/E2/E4 · iteration-11-4) + regresión 52 archivos/665 tests de caja + 219 mensajería + 103 consumidores POS/financieros + E2E aislada cash-gateway 10/10 (net delta 0) + smoke del CI completo verde (3 flakes UI re-verificados PASSED) + lint 0 errores; worklog/19122026-gw-f6d-caja-001.md; PR de F6d (base origin/main 9f70525227)",
+  "fuente": "node scripts/ci-gate-ui-supabase.js --prune --write (mismo método que F6a/F6b/F6c y pilotos 007-010) + vitest 16 nuevos (cash-f6d-gateway 8 + cash-f6d-decoupling 8) + 4 baterías actualizadas al contrato F6d (open-route 11 · use-open-cash-shift 5 · apertura-view E1/E2/E4 · iteration-11-4) + regresión 52 archivos/665 tests de caja + 219 mensajería + 103 consumidores POS/financieros + E2E aislada cash-gateway 10/10 (net delta 0) + smoke del CI completo verde (3 flakes UI re-verificados PASSED) + lint 0 errores; worklog/19122026-gw-f6d-caja-001.md; PR #1884 (base origin/main 9f70525227, head d4b12b69c, merge 5b58c10995, checks 8/8 y CI post-merge 6/6)",
   "resultado": "Retiro de las 2 últimas escrituras directas UI→tabla del dominio Caja (cash-service.ts:24 INSERT legado del fallback de apertura + :41 UPDATE de declaración del cajero): cash-service queda de SOLO LECTURA y el dominio Caja queda con CERO escrituras desde la UI (allowlist 334→332). Migración a la familia de puertas EXISTENTE /api/cash-closures/* — sin canales nuevos: el fallback legado de open (antes 501 {fallback:true} → INSERT desde el navegador bajo RLS) se ejecuta AHORA server-side (user_id de la sesión, autorización de rol de caja en la ruta, auditoría con actor), y la declaración de fondos es la acción nueva declare de la misma puerta (el cliente viaja SOLO con valores declarados; declared_total/system_expected_total/difference los calcula el servidor con la MISMA fórmula — computeArqueo reutilizada sobre get_cash_shift_expected). 0 migraciones, 0 §11g, 0 cambios de superficie certificada, producción intacta.",
   "detalle_puntos_retirados": {
    "call:from:cash_closures:cash-service.ts": 2,
@@ -587,6 +587,6 @@
    "lint": "0 errores (6 warnings <button> crudo preexistentes del JSX no tocado + 1 archivo e2e ignorado por config — idéntico al baseline F6c)",
    "tsc_build": "OOM del sandbox (limitación documentada ROADMAP §4.1; CI del PR autoritativo)"
   },
-  "estado": "COMPLETADA EN CÓDIGO — merge verificado en main (ver worklog), productivo con el deploy normal (sin §11g: no toca BD)"
+  "estado": "COMPLETADA EN CÓDIGO — merge 5b58c10995 en main (PR #1884, checks 8/8, CI post-merge 6/6), productivo con el deploy normal (sin §11g: no toca BD)"
  }
 }
