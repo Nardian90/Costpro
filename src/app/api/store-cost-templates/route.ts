@@ -17,8 +17,7 @@ import { logFCTemplateUpdated } from '@/server/audit/service';
  */
 async function getHandler(req: NextRequest, session: AuthenticatedSession) {
   try {
-    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-    const rlKey = `store-cost-templates:get:${session.user.id}:${clientIp}`;
+    const rlKey = `store-cost-templates:get:${session.user.id}`;
     const { allowed, remaining, resetAt } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 30 });
     if (!allowed) {
       return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429, headers: { 'X-RateLimit-Remaining': '0' } });
@@ -71,8 +70,7 @@ async function getHandler(req: NextRequest, session: AuthenticatedSession) {
  */
 async function putHandler(req: NextRequest, session: AuthenticatedSession) {
   try {
-    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-    const rlKey = `store-cost-templates:put:${session.user.id}:${clientIp}`;
+    const rlKey = `store-cost-templates:put:${session.user.id}`;
     const { allowed } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 10 });
     if (!allowed) return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });
 
@@ -144,8 +142,7 @@ async function putHandler(req: NextRequest, session: AuthenticatedSession) {
  */
 async function deleteHandler(req: NextRequest, session: AuthenticatedSession) {
   try {
-    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-    const rlKey = `store-cost-templates:delete:${session.user.id}:${clientIp}`;
+    const rlKey = `store-cost-templates:delete:${session.user.id}`;
     const { allowed } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 3 });
     if (!allowed) return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });
 

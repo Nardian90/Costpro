@@ -33,7 +33,7 @@ async function aiChatHandler(req: NextRequest, session: AuthenticatedSession) {
 
     // Rate limit by authenticated user ID (not IP — prevents bypass via header rotation)
     const clientId = session.user.id;
-    const { allowed, remaining, resetAt } = await rateLimit(clientId, { windowMs: 60_000, maxRequests: 10 });
+    const { allowed, remaining, resetAt } = await rateLimit(`cost-sheets-ai-chat:${clientId}`, { windowMs: 60_000, maxRequests: 10 });
 
     if (!allowed) {
       return new Response(JSON.stringify({ error: 'Too many requests. Please try again later.' }), {

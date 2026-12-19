@@ -4,6 +4,7 @@ import { withAuth, AuthenticatedSession } from '@/lib/auth-middleware';
 import { withTracing } from '@/lib/observability';
 import { getSupabaseAdminSafe as getSupabaseAdmin } from '@/lib/supabase-admin';
 import { createCustomerPortalSession } from '@/lib/billing/stripe';
+import { withSecurity } from '@/lib/with-security';
 
 async function postHandler(req: NextRequest, session: AuthenticatedSession) {
   const supabaseAdmin = getSupabaseAdmin();
@@ -28,6 +29,6 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
 }
 
 export const POST = withTracing(
-  withAuth(postHandler as Parameters<typeof withAuth>[0]) as Parameters<typeof withTracing>[0],
+  withAuth(withSecurity(postHandler, { rateLimitKey: 'billing-portal', maxRequests: 10 }) as Parameters<typeof withAuth>[0]) as Parameters<typeof withTracing>[0],
   'POST /api/billing/portal'
 );

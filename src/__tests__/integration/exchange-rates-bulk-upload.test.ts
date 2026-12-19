@@ -29,6 +29,14 @@ vi.mock('@/lib/auth-middleware', () => ({
   AuthenticatedSession: {},
 }));
 
+// F10: la ruta ahora aplica rate limiting (withSecurity) ANTES del handler.
+// Se mockea el limitador para aislar el test del control de frecuencia y
+// que el mockReturnValueOnce(null) del admin siga siendo consumido por el
+// HANDLER (no por el limitador) — mismo patrón que sync-batch/telegram.
+vi.mock('@/lib/rate-limit', () => ({
+  rateLimit: async () => ({ allowed: true, remaining: 1, resetAt: new Date() }),
+}));
+
 vi.mock('@/lib/logger', () => ({
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));

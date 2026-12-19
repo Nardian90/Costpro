@@ -28,8 +28,7 @@ const viewSchema = z.object({
 async function getHandler(req: NextRequest, session: AuthenticatedSession) {
     if (!validateOrigin(req)) { return NextResponse.json({ error: "INVALID_ORIGIN" }, { status: 403 }); }
   try {
-    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-    const { allowed } = await rateLimit(`analytics:get:${session.user.id}:${clientIp}`, { windowMs: 60_000, maxRequests: 30 });
+    const { allowed } = await rateLimit(`analytics:get:${session.user.id}`, { windowMs: 60_000, maxRequests: 30 });
     if (!allowed) return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });
 
     const url = new URL(req.url);
@@ -57,8 +56,7 @@ async function getHandler(req: NextRequest, session: AuthenticatedSession) {
 async function postHandler(req: NextRequest, session: AuthenticatedSession) {
     if (!validateOrigin(req)) { return NextResponse.json({ error: "INVALID_ORIGIN" }, { status: 403 }); }
   try {
-    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-    const { allowed } = await rateLimit(`analytics:post:${session.user.id}:${clientIp}`, { windowMs: 60_000, maxRequests: 10 });
+    const { allowed } = await rateLimit(`analytics:post:${session.user.id}`, { windowMs: 60_000, maxRequests: 10 });
     if (!allowed) return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });
 
     const body = await req.json();

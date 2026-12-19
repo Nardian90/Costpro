@@ -5,6 +5,7 @@ import { getSupabaseAdminSafe } from '@/lib/supabase-admin';
 import { calculateProductCost, calculateDashboard } from '@/lib/costeo-dinamico/engine';
 import type { ProductCostInput, CostEngineConfig, CurrentRate, RateSource, RoundingRule } from '@/lib/costeo-dinamico/types';
 import { logger } from '@/lib/logger';
+import { withSecurity } from '@/lib/with-security';
 import { z } from 'zod';
 
 import { uuidLoose } from '@/validation/api-schemas';
@@ -142,4 +143,4 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
 // IC-F04-STORE-ACCESS: withStoreAccess reads store_id from the JSON body and
 // validates the user has an active membership to that store before running the
 // handler. Prevents cross-store simulation leaks via getSupabaseAdminSafe().
-export const POST = withTracing(withStoreAccess(postHandler) as any, 'POST /api/inventory/costeo-dinamico/simulate');
+export const POST = withTracing(withStoreAccess(withSecurity(postHandler, { rateLimitKey: 'cd-simulate', maxRequests: 30 })) as any, 'POST /api/inventory/costeo-dinamico/simulate');

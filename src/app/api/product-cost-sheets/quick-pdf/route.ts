@@ -41,8 +41,7 @@ export const runtime = 'nodejs';
  */
 async function getHandler(req: NextRequest, session: AuthenticatedSession) {
   try {
-    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-    const rlKey = `fc-quick-pdf:${session.user.id}:${clientIp}`;
+    const rlKey = `fc-quick-pdf:${session.user.id}`;
     // FIX-FC-RATE-LIMIT: Increased from 20 to 60 req/min — the modal can trigger
     // multiple fetches (preview + export) and during testing users retry frequently
     const { allowed } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 60 });

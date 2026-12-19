@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, withStoreAccess, AuthenticatedSession } from '@/lib/auth-middleware';
 import { withTracing } from '@/lib/observability';
 import { rateLimit } from '@/lib/rate-limit';
+import { withSecurity } from '@/lib/with-security';
 // ADNEGOCIO-ARCH-INVENTORY-PILOT-007 — puerta de escritura del Catálogo
 // (mutaciones por-recurso: withAuth + autorización contra la tienda REAL del
 //  recurso en el servicio — loadProductRow/RLS + assertStoreAccess; el cliente
@@ -25,8 +26,8 @@ async function postHandler(
     if (!parsedId.success) {
       return NextResponse.json({ error: 'productId inválido', code: 'ERR_VALIDATION' }, { status: 400 });
     }
-    const clientId = request.headers.get('x-forwarded-for') || session.user.id;
-    const { allowed } = await rateLimit(clientId);
+    const clientId = session.user.id;
+    const { allowed } = await rateLimit(`catalog-product-toggle-active:${clientId}`);
     if (!allowed) {
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
     }
@@ -51,7 +52,7 @@ type RouteContext = { params: Promise<{ productId: string }> };
 export async function POST(req: NextRequest, ctx: RouteContext) {
   const { productId } = await ctx.params;
   return withTracing(
-    withAuth((r: NextRequest, s: AuthenticatedSession) => postHandler(r, s, productId) as any) as any,
+    withAuth(withSecurity((r: NextRequest, s: AuthenticatedSession) => postHandler(r, s, productId) as any) as any),
     'POST /api/catalog/products/[productId]/toggle-active',
   )(req);
 }

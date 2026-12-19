@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withStoreAccess, AuthenticatedSession } from '@/lib/auth-middleware';
 import { withTracing } from '@/lib/observability';
 import { rateLimit } from '@/lib/rate-limit';
+import { withSecurity } from '@/lib/with-security';
 // ADNEGOCIO-ARCH-INVENTORY-PILOT-002 — puerta de datos del dominio Inventario
 import { inventarioCtx, setProductsVisibilityBulk } from '@/server/inventario/service';
 import { setProductsVisibilityBulkSchema } from '@/server/inventario/contracts';
@@ -21,8 +22,8 @@ import { inventarioErrorResponse } from '@/server/inventario/http';
 async function postHandler(request: NextRequest, session: AuthenticatedSession) {
   try {
     // Rate limit de escritura (mismo patrón que la puerta Recepciones).
-    const clientId = request.headers.get('x-forwarded-for') || session.user.id;
-    const { allowed } = await rateLimit(clientId);
+    const clientId = session.user.id;
+    const { allowed } = await rateLimit(`stock-visibility-bulk:${clientId}`);
     if (!allowed) {
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
     }
@@ -48,6 +49,6 @@ async function postHandler(request: NextRequest, session: AuthenticatedSession) 
 }
 
 export const POST = withTracing(
-  withStoreAccess(postHandler) as any,
+  withStoreAccess(withSecurity(postHandler)) as any,
   'POST /api/inventory/stock/products/visibility/bulk',
 );

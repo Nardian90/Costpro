@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, type AuthenticatedSession } from '@/lib/auth-middleware';
 import { withTracing } from '@/lib/observability';
+import { withSecurity } from '@/lib/with-security';
 // F4-GAP1: Import cache invalidation
 import { invalidateCacheForStore } from '@/app/api/inventory/costeo-dinamico/route';
 // ADNEGOCIO-ARCH-RECEPCIONES-PILOT-001 — la lógica vive en la puerta de datos
@@ -75,4 +76,4 @@ async function patchHandler(req: NextRequest, session: AuthenticatedSession) {
   }
 }
 
-export const PATCH = withTracing(withAuth(patchHandler) as any, 'PATCH /api/inventory/receptions/[id]/items/[itemId]');
+export const PATCH = withTracing(withAuth(withSecurity(patchHandler, { rateLimitKey: 'recep-items', maxRequests: 30 })) as any, 'PATCH /api/inventory/receptions/[id]/items/[itemId]');

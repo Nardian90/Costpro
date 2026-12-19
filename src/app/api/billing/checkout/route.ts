@@ -5,6 +5,7 @@ import { withTracing } from '@/lib/observability';
 import { getSupabaseAdminSafe as getSupabaseAdmin } from '@/lib/supabase-admin';
 import { createCheckoutSession, createCustomer } from '@/lib/billing/stripe';
 import { logger } from '@/lib/logger';
+import { withSecurity } from '@/lib/with-security';
 import { z } from 'zod';
 
 const checkoutSchema = z.object({
@@ -70,6 +71,6 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
 }
 
 export const POST = withTracing(
-  withAuth(postHandler as Parameters<typeof withAuth>[0]) as Parameters<typeof withTracing>[0],
+  withAuth(withSecurity(postHandler, { rateLimitKey: 'billing-checkout', maxRequests: 10 }) as Parameters<typeof withAuth>[0]) as Parameters<typeof withTracing>[0],
   'POST /api/billing/checkout'
 );

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { canManageStore } from '@/lib/roles';
 import { previewWhatsAppProductMessage } from '@/lib/whatsapp/publish';
 import { isValidShowPrice, type TelegramShowPrice } from '@/lib/storefront/product-presentation';
+import { withSecurity } from '@/lib/with-security';
 
 /**
  * POST /api/whatsapp/preview-product
@@ -69,4 +70,4 @@ async function handler(req: NextRequest, session: AuthenticatedSession) {
   }
 }
 
-export const POST = withAuth(handler as any);
+export const POST = withAuth(withSecurity(handler, { rateLimitKey: 'wa-preview-product', maxRequests: 10 }) as any);

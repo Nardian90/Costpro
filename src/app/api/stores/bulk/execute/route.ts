@@ -58,7 +58,7 @@ async function executeHandler(req: NextRequest, session: AuthenticatedSession) {
   const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
 
   // Rate limit per minute
-  const rlKey = `stores:bulk:execute:${session.user.id}:${clientIp}`;
+  const rlKey = `stores:bulk:execute:${session.user.id}`;
   const { allowed } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 3 });
   if (!allowed) {
     return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });

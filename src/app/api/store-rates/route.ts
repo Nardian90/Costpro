@@ -4,6 +4,7 @@ import { canManageStore, canViewStore } from '@/lib/roles';
 import { getSupabaseAdminSafe } from '@/lib/supabase-admin';
 import { storeRatesSchema, uuidLoose, zodError } from '@/validation/api-schemas';
 import { logger } from '@/lib/logger';
+import { withSecurity } from '@/lib/with-security';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -178,4 +179,4 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
 }
 
 export const GET = withAuth(getHandler as any);
-export const POST = withAuth(postHandler as any);
+export const POST = withAuth(withSecurity(postHandler, { rateLimitKey: 'store-rates', maxRequests: 10 }) as any);

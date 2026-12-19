@@ -34,8 +34,7 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 async function getHandler(req: NextRequest, session: AuthenticatedSession) {
   // Rate limit: 30 req/min por usuario+IP (batch, se llama con moderation)
-  const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-  const rlKey = `stores:health-batch:${session.user.id}:${clientIp}`;
+  const rlKey = `stores:health-batch:${session.user.id}`;
   const { allowed } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 30 });
   if (!allowed) {
     return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });

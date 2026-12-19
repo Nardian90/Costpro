@@ -6,6 +6,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { withTracing } from '@/lib/observability';
 import { getSupabaseAdminSafe } from '@/lib/supabase-admin';
 import { supabase } from '@/lib/supabaseClient';
+import { validateOrigin } from '@/lib/csrf';
 import { randomUUID } from 'node:crypto';
 
 /**
@@ -51,6 +52,12 @@ function generateIncidentId(): string {
 
 // ── POST: reporte de incidentes → audit_logs (action='legal_incident') ──
 async function postHandler(request: NextRequest) {
+  // F10 (ADNEGOCIO-SEC-F10-CSRF-RATELIMIT-001): control CSRF para escritura
+  // con sesión por cookies (patrón supervisor-check — auth inline).
+  if (!validateOrigin(request)) {
+    return NextResponse.json({ error: 'INVALID_ORIGIN' }, { status: 403 });
+  }
+
   // FIX-SEC-014: solo usuarios autenticados
   const session = await getServerSession(request);
   if (!session || !session.token) {

@@ -5,6 +5,7 @@ import { withAuth, withRole, AuthenticatedSession } from '@/lib/auth-middleware'
 import { canManageStore } from '@/lib/roles';
 import { getSupabaseAdminSafe } from '@/lib/supabase-admin';
 import { createApiError } from '@/lib/api-errors';
+import { withSecurity } from '@/lib/with-security';
 
 /**
  * POST /api/storefront/revalidate
@@ -88,4 +89,4 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
   }
 }
 
-export const POST = withRole('encargado', postHandler as Parameters<typeof withRole>[1]);
+export const POST = withRole('encargado', withSecurity(postHandler, { rateLimitKey: 'storefront-revalidate', maxRequests: 10 }) as Parameters<typeof withRole>[1]);

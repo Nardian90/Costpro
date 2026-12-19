@@ -27,8 +27,7 @@ const invalidateSchema = z.object({
 
 async function invalidateHandler(req: NextRequest, session: AuthenticatedSession) {
   try {
-    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-    const rlKey = `fc-invalidate:${session.user.id}:${clientIp}`;
+    const rlKey = `fc-invalidate:${session.user.id}`;
     const { allowed } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 20 });
     if (!allowed) {
       return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });

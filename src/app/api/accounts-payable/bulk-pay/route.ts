@@ -3,6 +3,7 @@ import { withAuth, AuthenticatedSession } from '@/lib/auth-middleware';
 import { getSupabaseForSession } from '@/lib/supabase-session';
 import { getSupabaseAdminSafe } from '@/lib/supabase-admin';
 import { canManageStore } from '@/lib/roles';
+import { withSecurity } from '@/lib/with-security';
 import { z } from 'zod';
 
 // FIX (2026-07-14): regex simple para aceptar UUIDs no-v4
@@ -260,4 +261,4 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
   }
 }
 
-export const POST = withAuth(postHandler);
+export const POST = withAuth(withSecurity(postHandler, { rateLimitKey: 'ap-bulk-pay', maxRequests: 30 }));

@@ -30,8 +30,7 @@ const listByStoreSchema = z.object({
  */
 async function getHandler(req: NextRequest, session: AuthenticatedSession) {
   try {
-    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-    const rlKey = `product-cost-sheets:get:${session.user.id}:${clientIp}`;
+    const rlKey = `product-cost-sheets:get:${session.user.id}`;
     const { allowed, remaining } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 30 });
     if (!allowed) return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });
 
@@ -183,8 +182,7 @@ async function getHandler(req: NextRequest, session: AuthenticatedSession) {
  */
 async function postHandler(req: NextRequest, session: AuthenticatedSession) {
   try {
-    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-    const rlKey = `product-cost-sheets:post:${session.user.id}:${clientIp}`;
+    const rlKey = `product-cost-sheets:post:${session.user.id}`;
     const { allowed } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 10 });
     if (!allowed) return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });
 
@@ -291,8 +289,7 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
  */
 async function patchHandler(req: NextRequest, session: AuthenticatedSession) {
   try {
-    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-    const rlKey = `product-cost-sheets:patch:${session.user.id}:${clientIp}`;
+    const rlKey = `product-cost-sheets:patch:${session.user.id}`;
     const { allowed } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 3 });
     if (!allowed) return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });
 

@@ -47,8 +47,7 @@ async function bulkMembershipsHandler(
   try {
     const { id: userId } = await context.params;
 
-    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-    const rlKey = `memberships:bulk:${session.user.id}:${clientIp}`;
+    const rlKey = `memberships:bulk:${session.user.id}`;
     const { allowed } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 10 });
     if (!allowed) {
       return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });

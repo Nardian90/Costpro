@@ -47,8 +47,7 @@ async function auditHandler(
     }
 
     // FIX-AUDIT-SEC (#6): rate limiting como el resto de endpoints
-    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-    const rlKey = `stores:audit:${session.user.id}:${clientIp}`;
+    const rlKey = `stores:audit:${session.user.id}`;
     const { allowed } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 30 });
     if (!allowed) {
       return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });

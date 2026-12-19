@@ -46,11 +46,7 @@ const MAX_RESTORE_SIZE_BYTES = 100 * 1024 * 1024; // 100 MB cap
 
 async function postHandler(req: NextRequest, session: AuthenticatedSession) {
   // ── Rate limit ────────────────────────────────────────────────────────────
-  const clientIp =
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    req.headers.get('x-real-ip') ||
-    'unknown';
-  const rlKey = `stores:restore-backup:${session.user.id}:${clientIp}`;
+  const rlKey = `stores:restore-backup:${session.user.id}`;
   const { allowed } = await rateLimit(rlKey, RESTORE_RATE_LIMIT);
   if (!allowed) {
     return NextResponse.json(

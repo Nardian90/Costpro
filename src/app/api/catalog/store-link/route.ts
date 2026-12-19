@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withStoreAccess, AuthenticatedSession } from '@/lib/auth-middleware';
 import { withTracing } from '@/lib/observability';
 import { rateLimit } from '@/lib/rate-limit';
+import { withSecurity } from '@/lib/with-security';
 // ADNEGOCIO-ARCH-INVENTORY-PILOT-007 — puerta del Catálogo (maestro)
 import { maestroCtx, getStoreLink, storeLinkAction } from '@/server/productos/maestro';
 import { storeLinkActionSchema } from '@/server/productos/contracts';
@@ -27,8 +28,8 @@ async function getHandler(request: NextRequest, session: AuthenticatedSession) {
  */
 async function postHandler(request: NextRequest, session: AuthenticatedSession) {
   try {
-    const clientId = request.headers.get('x-forwarded-for') || session.user.id;
-    const { allowed } = await rateLimit(clientId);
+    const clientId = session.user.id;
+    const { allowed } = await rateLimit(`catalog-store-link:${clientId}`);
     if (!allowed) {
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
     }
@@ -54,7 +55,7 @@ export const GET = withTracing(
 );
 
 export const POST = withTracing(
-  withStoreAccess(postHandler) as any,
+  withStoreAccess(withSecurity(postHandler)) as any,
   'POST /api/catalog/store-link',
 );
 

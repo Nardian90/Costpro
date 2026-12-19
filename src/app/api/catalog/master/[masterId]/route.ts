@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, withStoreAccess, AuthenticatedSession } from '@/lib/auth-middleware';
 import { withTracing } from '@/lib/observability';
 import { rateLimit } from '@/lib/rate-limit';
+import { withSecurity } from '@/lib/with-security';
 // ADNEGOCIO-ARCH-INVENTORY-PILOT-007 — puerta del Catálogo (maestro)
 import { maestroCtx, getMasterIdentity, updateMasterIdentity, type MasterChangesInput } from '@/server/productos/maestro';
 import { productosErrorResponse } from '@/server/productos/http';
@@ -42,8 +43,8 @@ async function patchHandler(
     if (!parsedId.success) {
       return NextResponse.json({ error: 'masterId inválido', code: 'ERR_VALIDATION' }, { status: 400 });
     }
-    const clientId = request.headers.get('x-forwarded-for') || session.user.id;
-    const { allowed } = await rateLimit(clientId);
+    const clientId = session.user.id;
+    const { allowed } = await rateLimit(`catalog-master:${clientId}`);
     if (!allowed) {
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
     }
@@ -106,7 +107,7 @@ export async function GET(req: NextRequest, ctx: RouteContext) {
 export async function PATCH(req: NextRequest, ctx: RouteContext) {
   const { masterId } = await ctx.params;
   return withTracing(
-    withAuth((r: NextRequest, s: AuthenticatedSession) => patchHandler(r, s, masterId) as any) as any,
+    withAuth(withSecurity((r: NextRequest, s: AuthenticatedSession) => patchHandler(r, s, masterId) as any) as any),
     'PATCH /api/catalog/master/[m[masterId]',
   )(req);
 }

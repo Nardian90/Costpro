@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, withStoreAccess, AuthenticatedSession } from '@/lib/auth-middleware';
 import { withTracing } from '@/lib/observability';
 import { rateLimit } from '@/lib/rate-limit';
+import { withSecurity } from '@/lib/with-security';
 // ADNEGOCIO-ARCH-INVENTORY-PILOT-007 — puerta del Catálogo (maestro)
 import { maestroCtx, proposeMasterIdentity, type MasterChangesInput } from '@/server/productos/maestro';
 import { productosErrorResponse } from '@/server/productos/http';
@@ -23,8 +24,8 @@ async function postHandler(
     if (!parsedId.success) {
       return NextResponse.json({ error: 'masterId inválido', code: 'ERR_VALIDATION' }, { status: 400 });
     }
-    const clientId = request.headers.get('x-forwarded-for') || session.user.id;
-    const { allowed } = await rateLimit(clientId);
+    const clientId = session.user.id;
+    const { allowed } = await rateLimit(`catalog-master-propose:${clientId}`);
     if (!allowed) {
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
     }
@@ -82,7 +83,7 @@ type RouteContext = { params: Promise<{ masterId: string }> };
 export async function POST(req: NextRequest, ctx: RouteContext) {
   const { masterId } = await ctx.params;
   return withTracing(
-    withAuth((r: NextRequest, s: AuthenticatedSession) => postHandler(r, s, masterId) as any) as any,
+    withAuth(withSecurity((r: NextRequest, s: AuthenticatedSession) => postHandler(r, s, masterId) as any) as any),
     'POST /api/catalog/master/[m[masterId]/propose',
   )(req);
 }

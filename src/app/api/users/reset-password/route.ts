@@ -10,8 +10,8 @@ import { logger } from '@/lib/logger';
 const handler = withRole('admin', async (req, session) => {
   if (!validateOrigin(req)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
-  const clientId = req.headers.get('x-forwarded-for') || session.user.id;
-  const { allowed } = await rateLimit(clientId);
+  const clientId = session.user.id;
+  const { allowed } = await rateLimit(`users-reset-password:${clientId}`);
   if (!allowed) return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
 
   try {

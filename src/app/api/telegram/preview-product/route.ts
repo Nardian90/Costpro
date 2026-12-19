@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { canManageStore } from '@/lib/roles';
 import { previewProductMessage } from '@/lib/telegram/publish';
 import { isValidShowPrice, type TelegramShowPrice } from '@/lib/storefront/product-presentation';
+import { withSecurity } from '@/lib/with-security';
 
 /**
  * POST /api/telegram/preview-product
@@ -80,4 +81,4 @@ async function handler(req: NextRequest, session: AuthenticatedSession) {
   }
 }
 
-export const POST = withAuth(handler as any);
+export const POST = withAuth(withSecurity(handler, { rateLimitKey: 'tg-preview-product', maxRequests: 10 }) as any);

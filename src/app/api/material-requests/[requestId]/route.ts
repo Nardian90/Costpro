@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withStoreAccess, AuthenticatedSession } from '@/lib/auth-middleware';
 import { withTracing } from '@/lib/observability';
 import { rateLimit } from '@/lib/rate-limit';
+import { withSecurity } from '@/lib/with-security';
 import { uuidLoose } from '@/validation/api-schemas';
 // ADNEGOCIO-ARCH-INVENTORY-PILOT-006 — puerta de datos de Solicitudes de Materiales
 import { materialRequestsCtx, updateMaterialRequest } from '@/server/solicitudes-materiales/service';
@@ -32,8 +33,8 @@ async function putHandler(
       );
     }
 
-    const clientId = request.headers.get('x-forwarded-for') || session.user.id;
-    const { allowed } = await rateLimit(clientId);
+    const clientId = session.user.id;
+    const { allowed } = await rateLimit(`material-requests-update:${clientId}`);
     if (!allowed) {
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
     }
@@ -67,7 +68,7 @@ type RouteContext = { params: Promise<{ requestId: string }> };
 export async function PUT(req: NextRequest, ctx: RouteContext) {
   const { requestId } = await ctx.params;
   return withTracing(
-    withStoreAccess((r: NextRequest, s: AuthenticatedSession) => putHandler(r, s, requestId) as any) as any,
+    withStoreAccess(withSecurity((r: NextRequest, s: AuthenticatedSession) => putHandler(r, s, requestId) as any) as any),
     'PUT /api/material-requests/[requestId]',
   )(req);
 }

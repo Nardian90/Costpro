@@ -8,6 +8,7 @@ import { withAuth, type AuthenticatedSession } from '@/lib/auth-middleware';
 import { validateOrigin } from '@/lib/csrf';
 import { withTracing } from '@/lib/observability';
 import { createApiError } from '@/lib/api-errors';
+import { withSecurity } from '@/lib/with-security';
 import { bulkImportProductSchema, type BulkImportProduct } from '@/validation/api-schemas';
 
 /**
@@ -419,6 +420,6 @@ async function bulkImportHandler(req: NextRequest, session: AuthenticatedSession
 }
 
 export const POST = withTracing(
-  withAuth(bulkImportHandler as any) as any,
+  withAuth(withSecurity(bulkImportHandler, { rateLimitKey: 'catalog-bulk-import', maxRequests: 10 }) as any) as any,
   'POST /api/catalog/bulk-import'
 );

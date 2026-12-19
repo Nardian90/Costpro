@@ -17,19 +17,22 @@ function sanitizeLogField(val: unknown, maxLen = 200): string {
 async function postHandler(req: NextRequest) {
     if (!validateOrigin(req)) { return NextResponse.json({ error: "INVALID_ORIGIN" }, { status: 403 }); }
   try {
-    // 1. Rate limit by IP (anonymous) with low limit - BUG-027
-    const clientId = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'anon-log';
-    const { allowed } = await rateLimit(`log:${clientId}`, { windowMs: 60_000, maxRequests: 20 });
-    if (!allowed) return NextResponse.json({ ok: true }); // silent to not break ErrorBoundary
-
     // Best-effort auth
-    let userId = 'anonymous';
+    let userId = '';
     try {
       const session = await getServerSession(req);
       if (session) userId = session.user.id;
     } catch {
       // Auth failed, proceed with anonymous
     }
+
+    // 1. Rate limit - BUG-027 + F10: clave por usuario autenticado cuando la
+    // sesión existe (fuente confiable); la IP solo es la identidad de FALLBACK
+    // para el cliente anónimo (ErrorBoundary) — limitación documentada de las
+    // rutas anónimas: X-Forwarded-For puede rotarse para multiplicar buckets.
+    const clientId = userId || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'anon-log';
+    const { allowed } = await rateLimit(`log:${clientId}`, { windowMs: 60_000, maxRequests: 20 });
+    if (!allowed) return NextResponse.json({ ok: true }); // silent to not break ErrorBoundary
 
     let body: Record<string, unknown>;
     try {

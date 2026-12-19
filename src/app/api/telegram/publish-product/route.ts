@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, type AuthenticatedSession } from '@/lib/auth-middleware';
 import { z } from 'zod';
 import { publishProductToTelegram } from '@/lib/telegram/publish';
+import { withSecurity } from '@/lib/with-security';
 
 /**
  * POST /api/telegram/publish-product
@@ -94,4 +95,4 @@ async function handler(req: NextRequest, session: AuthenticatedSession) {
   }
 }
 
-export const POST = withAuth(handler as any);
+export const POST = withAuth(withSecurity(handler, { rateLimitKey: 'tg-publish-product', maxRequests: 10 }) as any);

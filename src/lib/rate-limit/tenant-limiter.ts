@@ -24,7 +24,11 @@ export type QuotaResult = {
 
 export async function checkTenantRateLimit(userId: string, plan: Plan, ip: string): Promise<QuotaResult> {
   const limits = PLAN_LIMITS[plan];
-  const rlKey = `tenant:${userId}:${plan}:${ip}`;
+  // F10 (ADNEGOCIO-SEC-F10-CSRF-RATELIMIT-001): la IP NO forma parte de la
+  // clave — X-Forwarded-For es controlable por el cliente y rotarla
+  // multiplicaría los buckets (evitación de la cuota del plan). El límite
+  // se aplica por usuario+plan (identidad de sesión, fuente confiable).
+  const rlKey = `tenant:${userId}:${plan}`;
   const { allowed, remaining, resetAt } = await rateLimit(rlKey, {
     windowMs: 60_000, maxRequests: limits.rateLimitPerMinute,
   });

@@ -26,7 +26,7 @@ async function exportPdfHandler(req: NextRequest, session: AuthenticatedSession)
 
     // Rate limit by authenticated user ID
     const clientId = session.user.id;
-    const { allowed } = await rateLimit(clientId, { windowMs: 60_000, maxRequests: 30 });
+    const { allowed } = await rateLimit(`cost-sheets-export-pdf:${clientId}`, { windowMs: 60_000, maxRequests: 30 });
     if (!allowed) return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
 
     const body = await req.json();

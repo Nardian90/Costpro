@@ -4,6 +4,7 @@ import { withTracing } from '@/lib/observability';
 import { rateLimit } from '@/lib/rate-limit';
 import { getSupabaseForSession } from '@/lib/supabase-session';
 import { canViewStore } from '@/lib/roles';
+import { withSecurity } from '@/lib/with-security';
 // ADNEGOCIO-ARCH-INVENTORY-PILOT-008 — auditoría server-side consolidada
 import { auditEventSchema } from '@/server/audit/events';
 import {
@@ -34,8 +35,8 @@ import {
  */
 async function postHandler(request: NextRequest, session: AuthenticatedSession) {
   try {
-    const clientId = request.headers.get('x-forwarded-for') || session.user.id;
-    const { allowed } = await rateLimit(clientId);
+    const clientId = session.user.id;
+    const { allowed } = await rateLimit(`audit-events:${clientId}`);
     if (!allowed) {
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
     }
@@ -125,6 +126,6 @@ async function postHandler(request: NextRequest, session: AuthenticatedSession) 
 }
 
 export const POST = withTracing(
-  withAuth(postHandler as Parameters<typeof withAuth>[0]) as Parameters<typeof withTracing>[0],
+  withAuth(withSecurity(postHandler) as Parameters<typeof withAuth>[0]) as Parameters<typeof withTracing>[0],
   'POST /api/audit/events',
 );

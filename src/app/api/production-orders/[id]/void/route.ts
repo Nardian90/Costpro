@@ -17,6 +17,7 @@ import { isAdminLevel } from '@/lib/roles';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, AuthenticatedSession } from '@/lib/auth-middleware';
 import { getSupabaseForSession } from '@/lib/supabase-session';
+import { withSecurity } from '@/lib/with-security';
 import { z } from 'zod';
 
 const voidSchema = z.object({
@@ -102,4 +103,4 @@ async function postHandler(request: NextRequest, session: AuthenticatedSession) 
   }
 }
 
-export const POST = withAuth(postHandler);
+export const POST = withAuth(withSecurity(postHandler, { rateLimitKey: 'po-void', maxRequests: 10 }));

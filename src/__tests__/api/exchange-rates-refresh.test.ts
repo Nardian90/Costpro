@@ -18,6 +18,14 @@ import { POST } from '@/app/api/exchange-rates/refresh/route';
 
 // ── Mock de sesión (mutable por test) ──
 const mockSession = { value: { id: 'u-1', role: 'admin', user: { id: 'u-1', role: 'admin' } } as any };
+// F10 (ADNEGOCIO-SEC-F10-CSRF-RATELIMIT-001): la ruta aplica rate limiting
+// vía withSecurity ANTES del handler. Se mockea el limitador para que este
+// test de LÓGICA DE NEGOCIO no dependa de la política de frecuencia (misma
+// convención que sync-batch/telegram). El control tiene su batería propia en
+// src/__tests__/lib/f10-security-controls.test.ts.
+vi.mock('@/lib/rate-limit', () => ({
+  rateLimit: async () => ({ allowed: true, remaining: 99, resetAt: new Date() }),
+}));
 vi.mock('@/lib/auth-middleware', () => ({
   withAuth: (fn: any) => async (req: any) => fn(req, mockSession.value),
   AuthenticatedSession: {},

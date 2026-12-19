@@ -4,6 +4,7 @@ import { withAuth, AuthenticatedSession } from '@/lib/auth-middleware';
 import { z } from 'zod';
 import { logger } from '@/lib/logger';
 import { getSupabaseAdminSafe } from '@/lib/supabase-admin';
+import { withSecurity } from '@/lib/with-security';
 import * as XLSX from '@e965/xlsx';
 
 /**
@@ -418,4 +419,4 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
   }
 }
 
-export const POST = withAuth(postHandler);
+export const POST = withAuth(withSecurity(postHandler, { rateLimitKey: 'fx-bulk-upload', maxRequests: 30 }));

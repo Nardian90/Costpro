@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, AuthenticatedSession } from '@/lib/auth-middleware';
 // FIX R1: withUsageTracking eliminado — withAuth ya aplica withAutoTracking internamente
 import { flushUsage, getBufferStatus } from '@/lib/usage-tracker';
+import { withSecurity } from '@/lib/with-security';
 
 /**
  * POST /api/usage/flush
@@ -34,4 +35,4 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
   });
 }
 
-export const POST = withAuth(postHandler);
+export const POST = withAuth(withSecurity(postHandler, { rateLimitKey: 'usage-flush', maxRequests: 10 }));
