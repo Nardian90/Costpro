@@ -67,6 +67,23 @@ vi.mock('@/hooks/api/useProducts', () => ({
       : mockState.catalogProducts;
     return { data: list, isLoading: false, error: null, refetch: vi.fn() };
   },
+  // PURCHASE-ORDER-SUGGEST-CATALOG-COVERAGE-001: la resolución de sugerencias
+  // usa el acceso imperativo a la MISMA puerta — el mock reproduce su
+  // semántica (searchTerm ILIKE nombre/SKU + limit/offset).
+  fetchPosProductsPage: async (
+    _storeId: string | null | undefined,
+    opts: { searchTerm?: string; limit?: number; offset?: number } = {},
+  ) => {
+    const term = (opts.searchTerm || '').trim().toLowerCase();
+    let list = term
+      ? mockState.catalogProducts.filter(
+          (p) => p.name.toLowerCase().includes(term) || (p.sku || '').toLowerCase().includes(term),
+        )
+      : mockState.catalogProducts;
+    const offset = opts.offset ?? 0;
+    const limit = opts.limit ?? 500;
+    return list.slice(offset, offset + limit);
+  },
 }));
 
 // El retardo del debounce no es contrato de esta suite: identidad directa.

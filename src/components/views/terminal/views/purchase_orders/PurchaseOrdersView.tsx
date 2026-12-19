@@ -38,7 +38,15 @@ import { useSuppliers } from '@/hooks/api/useSuppliers';
 import { useStoreAnalytics } from '@/hooks/api/useStoreAnalytics';
 // PURCHASE-ORDER-PRODUCT-LINKAGE-001: vía ÚNICA de datos del catálogo (puerta
 // oficial GET /api/pos/products → RPC get_products_for_pos con JWT/RLS).
-import { useProducts } from '@/hooks/api/useProducts';
+// PURCHASE-ORDER-SUGGEST-CATALOG-COVERAGE-001: acceso imperativo de páginas
+// adicionales/búsquedas dirigidas por la MISMA puerta (limit/offset), y el
+// resolutor exacto de sugerencias (resuelve por product_id contra el catálogo
+// REAL de la tienda, no contra la posición en la primera página).
+import { useProducts, fetchPosProductsPage } from '@/hooks/api/useProducts';
+import {
+  resolveSuggestedProducts,
+  type CatalogProductRow,
+} from '@/lib/purchase-orders/suggested-product-resolution';
 import { useDebounce } from '@/hooks/ui/useDebounce';
 import {
   usePurchaseOrders,
@@ -444,16 +452,6 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
   const pickerError = debouncedPickerTerm.trim() ? searchError : catalogError;
   const refetchPicker = debouncedPickerTerm.trim() ? refetchSearch : refetchCatalog;
 
-  // Mapa del catálogo local (por id) para verificar sugerencias: la presencia
-  // en este mapa demuestra pertenencia real a la tienda activa.
-  const catalogById = useMemo(() => {
-    const m = new Map<string, Product>();
-    for (const p of catalogProducts ?? []) {
-      if (p.id && p.source !== 'master') m.set(p.id, p);
-    }
-    return m;
-  }, [catalogProducts]);
-
   const budgetNum = parseFloat(budget) || 0;
 
   const total = useMemo(
@@ -462,7 +460,7 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
   );
 
   // Sugerir OC inteligente: analiza productos con alta rotación + stock bajo
-  const handleSuggest = () => {
+  const handleSuggest = async () => {
     if (!analytics) {
       toast.error('No hay datos de analítica disponibles para sugerir');
       return;
@@ -534,7 +532,6 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
 
       if (allSuggestions.length === 0) {
         toast.info('No hay productos que requieran reposición. Todo el stock cubre 30+ días.');
-        setIsSuggesting(false);
         return;
       }
 
@@ -570,7 +567,6 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
         budgetNote = ` (ajustado a presupuesto $${budgetNum.toLocaleString()})`;
         if (finalSuggestions.length === 0) {
           toast.warning(`El presupuesto ($${budgetNum.toLocaleString()}) es insuficiente para cualquier producto crítico.`);
-          setIsSuggesting(false);
           return;
         }
       }
@@ -583,12 +579,35 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
       // descriptivos desde el catálogo; si no puede verificarse, la línea
       // queda SIN selección válida y el envío exigirá elegirla de nuevo.
       // Sin duplicaciones accidentales de líneas (primer producto gana).
+      //
+      // PURCHASE-ORDER-SUGGEST-CATALOG-COVERAGE-001 (defecto P2 de PR #1889):
+      // la verificación YA NO depende de la posición del producto en la
+      // primera página del catálogo (POS_PAGE_MAX=500, ORDER BY name). El
+      // resolutor exacto verifica cada product_id contra la puerta oficial
+      // con búsqueda dirigida por SKU/nombre + paginación real de respaldo:
+      // una sugerencia válida conserva su vínculo aunque su producto esté
+      // más allá de los primeros 500 registros del catálogo de la tienda.
+      const resolution = await resolveSuggestedProducts(
+        finalSuggestions.map((s) => ({
+          product_id: s.product_id,
+          sku: s.sku,
+          name: s.name,
+        })),
+        (catalogProducts ?? []) as unknown as CatalogProductRow[],
+        {
+          fetchPage: (opts) =>
+            fetchPosProductsPage(activeStoreId ?? undefined, opts) as Promise<
+              CatalogProductRow[]
+            >,
+        },
+      );
+
       const seenProductIds = new Set<string>();
       const newItems: FormItem[] = [];
       for (const s of finalSuggestions) {
         if (s.product_id && seenProductIds.has(s.product_id)) continue;
         if (s.product_id) seenProductIds.add(s.product_id);
-        const catalogProduct = catalogById.get(s.product_id);
+        const catalogProduct = resolution.resolved.get(s.product_id);
         if (catalogProduct) {
           newItems.push({
             product_id: catalogProduct.id,
@@ -614,6 +633,15 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
 
       setItems(newItems);
       toast.success(`${newItems.length} productos sugeridos${budgetNote}. Revisa y ajusta antes de crear la OC.`);
+      // Honestidad de la verificación (§3 de la misión): una consulta fallida o
+      // incompleta NO es prueba de inexistencia — se avisa sin afirmar que los
+      // productos «no existen»; las líneas no verificadas siguen exigiendo
+      // selección manual (fail-closed, jamás un id sin verificar).
+      if (resolution.incomplete) {
+        toast.warning(
+          'No se pudo completar la verificación del catálogo (error de consulta). Reintenta o selecciona manualmente los productos marcados.',
+        );
+      }
     } catch {
       toast.error('Error al generar sugerencias');
     } finally {

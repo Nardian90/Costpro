@@ -1,0 +1,56 @@
+{
+  "mision": "ADNEGOCIO: PURCHASE ORDER SUGGESTION CATALOG COVERAGE & EVIDENCE RECONCILIATION 001",
+  "fecha": "2026-12-20",
+  "base_main_sha": "13b2e75fe5627606b3080383dfff4f9328a1b931",
+  "bd_objetivo": "CostproE2E (proyecto aislado lguovmvrozxgssupkwpf) — producción (wthkddeleylijmonclxg) NUNCA tocada: cero escrituras",
+  "validaciones_previas": {
+    "check_e2e_config": "OK — configuración completa (--target project)",
+    "build_migrations_replay_check": "MATCH — manifiesto sin deriva (1275481537b87b7d)",
+    "verify_remote_e2e": "Base aislada PREPARADA — ref verificado, centinela e2e_is_isolated_db=true, REST 200"
+  },
+  "runs": [
+    {
+      "run_id": "PO-SUGCOV-20261220-A1",
+      "nota": "Primera corrida del spec de creación: 2 tests UI FALLIDOS por compilación en frío del dev server (cada página ~40 s vs waitFor de 30 s de signInViaUI; login 200 en 37.9 s/41 s según logs). Sin escrituras de OC (nunca llegó al POST); los 501 productos sembrados y sus OC se limpiaron en finally; teardown oficial PASS",
+      "resultado": "teardown OK; sin residuos propios (patrón posugcov20261220a1 = 0)"
+    },
+    {
+      "run_id": "PO-SUGCOV-20261220-A2",
+      "nota": "Tras crear spec local de warm-up (NO versionado, eliminado): misma causa de fallo + fetch de la puerta con page.request recibiendo 401 (la app guarda la sesión en localStorage, no cookies)",
+      "resultado": "2 FAIL; teardown + guard: el conteo users=3 resultó ser de ejecuciones CONCURRENTES ajenas (slugs e2e202612190b186e/e2e202612190c7395), NO de este run (residuos propios = 0); guard re-corrido tras quiet: PASS net delta = 0"
+    },
+    {
+      "run_id": "PO-SUGCOV-20261220-W1",
+      "nota": "Warm-up de compilación (login + shell + purchase-orders + rutas de API con GET 401 sin efectos) — spec temporal local, eliminado tras su uso",
+      "resultado": "PASS (2.0m); teardown del run OK"
+    },
+    {
+      "run_id": "PO-SUGCOV-20261220-A3",
+      "nota": "Con puerta autenticada con el JWT del navegador (localStorage) y timeouts ampliados: test 1 (puerta real + resolutor real) PASS; test 2 (UI) FAIL por locator del botón «Sugerir» (regex /Sugerir/i no matchea el aria-label real «Generar sugerencia inteligente de OC») — nunca se clicó",
+      "resultado": "1/2 PASS; teardown OK; users=1 del corredor concurrente (ajeno)"
+    },
+    {
+      "run_id": "PO-SUGCOV-20261220-A4",
+      "nota": "FALLO DE PROVISIONING (global-setup): createStore del piloto B devolvió HTTP de error por contención con el corredor CONCURRENTE de la BD aislada (mismo patrón de 429 del ciclo de la misión anterior). El context no llegó a persistirse → teardown sin contexto; residuo propio: 1 tenant huérfano",
+      "resultado": "REMEDIADO: tenant 'E2E TENANT PO-SUGCOV-20261220-A4' eliminado por id EXACTO (204, verificación de ausencia verificada); usuarios/tiendas del run: 0"
+    },
+    {
+      "run_id": "PO-SUGCOV-20261220-A5",
+      "nota": "Corrida DEFINITIVA con el locator corregido: puerta REAL + resolutor REAL + flujo REAL de UI",
+      "resultado": "2/2 PASS (2.2m): (1) premisa del defecto verificada contra la puerta real (500 filas en página 1 SIN el objetivo; objetivo en offset=500) + resolución por SKU y por paginación + aislamiento + inexistente; (2) botón «Sugerir» → OC borrador con product_id EXACTO del producto fuera de página (qty 30 @10, recibido 0). Teardown oficial PASS; data-hygiene-guard final: PASS — net delta = 0 (stores=0, users=0, 5 protegidos intactos)"
+    }
+  ],
+  "residuos_finales": { "stores": 0, "users": 0, "protegidos": "5 tiendas por config intactas" },
+  "net_zero": "PASS — net delta = 0 (data-hygiene-guard.cjs tras la corrida A5, re-confirmación independiente)",
+  "escrituras_produccion": 0,
+  "incidentes_infra": [
+    "Corredor CONCURRENTE ajeno detectado en la BD aislada durante la sesión (runs con slug e2e202612190b186e / e2e202612190c7395, permitido por el diseño por-run y la tolerancia ≤12 del guard): causó conteos transitorios users>0 ajenos y el fallo de provisioning del run A4. Residuos ajenos NO tocados (regla de la misión); residuos propios remediados por id exacto y verificados a 0.",
+    "Compilación en frío del dev server (~40 s/página) superando esperas de la fixture compartida signInViaUI (30 s): resuelto con warm-up local sin escrituras; la fixture NO se modificó.",
+    "OOM del sandbox en `tsc --noEmit` con heap por defecto (2 GB) — PASS con heap 3.5 GB y sin dev server; documentado, CI es la autoridad."
+  ],
+  "deuda_tecnica_teardown": {
+    "heredada": "El RPC canónico de hard-delete E2E no contempla party_store_links/cash_closures (FK 409 del ciclo anterior; documentado). En esta misión NO se hicieron limpiezas globales, NO se modificó el RPC de hard-delete y NO se añadieron migraciones.",
+    "nueva": "Fallos de provisioning bajo contención concurrente dejan tenant huérfano (el context del run se persiste DESPUÉS de crear tiendas; un fallo intermedio no deja context que el teardown reconcilie). Remediación puntual aplicada por id exacto.",
+    "propuesta_mision_independiente": "Ver worklog de esta misión §'deuda residual' — alcance propuesto para una misión de infra E2E: (a) extender e2e_hard_delete_store/user con las FK 409 faltantes; (b) persistir el run-context ANTES de crear recursos (o barritero de provisioning transaccional) para que el teardown reconcilie provisionings fallidos; (c) reintentos/backoff ante 429 en createStoreViaApi/adminCreateUser."
+  }
+}
