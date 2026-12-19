@@ -41,7 +41,7 @@ tags:
   - name: Sync
     description: Batch data synchronization with idempotency
   - name: Other
-    description: Logging, RSS feeds, Pick3, and intelligence data
+    description: Logging, RSS feeds, and intelligence data
 
 components:
   securitySchemes:
@@ -58,7 +58,7 @@ components:
     cronAuth:
       type: http
       scheme: bearer
-      description: CRON_SECRET for scheduled jobs (e.g., Pick3 sync)
+      description: CRON_SECRET for scheduled jobs
 
   schemas:
     ErrorResponse:
@@ -1571,46 +1571,6 @@ paths:
                 properties:
                   success:
                     type: boolean
-
-  /api/pick3/sync:
-    post:
-      tags: [Other]
-      operationId: syncPick3
-      summary: Sync Pick3 lottery results
-      description: Synchronizes Pick3 lottery results from web and PDF sources. Supports cron auth.
-      security:
-        - bearerAuth: []
-        - cookieAuth: []
-        - cronAuth: []
-      parameters:
-        - name: full
-          in: query
-          schema:
-            type: boolean
-            default: false
-      responses:
-        "200":
-          description: Sync results
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  success:
-                    type: boolean
-                  web_count:
-                    type: integer
-                  pdf_count:
-                    type: integer
-                  timestamp:
-                    type: string
-                    format: date-time
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "429":
-          $ref: "#/components/responses/RateLimitExceeded"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
 
   /api/rss:
     get:

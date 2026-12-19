@@ -6,7 +6,7 @@
  * Each log should have a clear category, a specific event name, and an optional data payload.
  */
 interface LogEntry {
-  category: 'AUTH' | 'POS' | 'INVENTORY' | 'COST_SHEET' | 'DATABASE' | 'PICK3' | 'SYNC' | 'AI' | 'REPORTS' | 'LEGAL' | 'SYSTEM' | 'VALIDATION' | 'UI' | 'FC' | 'HEALTH' | 'QUOTA' | 'TELEMETRY' | 'AUDIT' | 'WALLET' | 'BILLING'; // Iteración 13: añadido BILLING
+  category: 'AUTH' | 'POS' | 'INVENTORY' | 'COST_SHEET' | 'DATABASE' | 'SYNC' | 'AI' | 'REPORTS' | 'LEGAL' | 'SYSTEM' | 'VALIDATION' | 'UI' | 'FC' | 'HEALTH' | 'QUOTA' | 'TELEMETRY' | 'AUDIT' | 'WALLET' | 'BILLING'; // Iteración 13: añadido BILLING · F6e (2026-12-19): PICK3 retirada junto al módulo
   event: string;
   data?: Record<string, unknown>;
   level: 'info' | 'warn' | 'error';

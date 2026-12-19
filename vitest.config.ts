@@ -7,8 +7,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/__tests__/setup.ts'],
     // FIX-CI (2026-07-13): increase testTimeout from default 5s to 30s.
-    // BacktestEngine tests with 200-500 draws + statistical tests take >5s
-    // on slow CI runners, causing flaky timeouts.
+    // (Histórico: los tests de BacktestEngine con 200-500 sorteos motivaron el
+    // aumento; el módulo pick3 fue retirado integralmente en F6e, 2026-12-19.)
     testTimeout: 120_000,
     hookTimeout: 30_000,
     include: ['src/**/*.test.{ts,tsx}', 'scripts/bundle-gate/**/*.test.mjs'],
@@ -36,7 +36,6 @@ export default defineConfig({
         '**/__tests__/**',
         'vitest.config.ts',
         // Non-business-critical or external integrations
-        'src/services/pick3/**',
         'src/lib/utils/**',
         'src/lib/ipv/mvt/**',
         'src/lib/ipv/data-pipeline/**',

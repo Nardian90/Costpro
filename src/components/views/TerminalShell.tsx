@@ -121,8 +121,10 @@ const TelegramConversationsView = dynamic(() => import('@/components/views/termi
 const TelegramInvitationsView = dynamic(() => import('@/components/views/terminal/views/telegram/TelegramInvitationsView'), { ssr: false });
 const TelegramDashboardView = dynamic(() => import('@/components/views/terminal/views/telegram/TelegramDashboardView'), { ssr: false });
 const TelegramGroupView = dynamic(() => import('@/components/views/terminal/views/telegram/TelegramGroupView'), { ssr: false });
-// CP-INFRA-002: Pick3IntelligenceView y WalletView retirados del producto activo
-// (reactivación: restaurar import dinámico + case en renderView).
+// CP-INFRA-002: Pick3IntelligenceView y WalletView retirados del producto activo.
+// F6e (2026-12-19): Pick3 retirado INTEGRALMENTE del código (decisión del
+// propietario — sin reactivación prevista); Wallet conserva su procedimiento
+// de reactivación en docs/CP-INFRA-002-REACTIVACION.md.
 const POSView = dynamic(() => import('@/components/views/terminal/views/pos/POSView'), { ssr: false });
 const SalesHistoryView = dynamic(() => import('@/components/views/terminal/views/sales/SalesHistoryView'), { ssr: false });
 const UsersManagementView = dynamic(() => import('@/components/views/terminal/views/users/UsersManagementView'), { ssr: false });

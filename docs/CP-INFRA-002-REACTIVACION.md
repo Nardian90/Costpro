@@ -6,6 +6,8 @@ por deployment). Cada sección es **independiente**: se puede reactivar solo lo
 que se necesite, sin restaurar lo demás. Ningún procedimiento requiere tocar
 datos de Supabase: las tablas, migraciones y datos históricos de Pick3,
 Billetera y Conciliación Bancaria NO fueron eliminados ni modificados.
+(Excepción: el módulo Pick3 ya NO es reactivable — ver sección 1: F6e lo
+retiró integralmente del código por decisión del propietario.)
 
 El mecanismo de reversión global es `git revert` del commit de cada misión,
 pero los procedimientos siguientes permiten reactivar por módulo sin revertir
@@ -17,33 +19,34 @@ los demás.
 
 ---
 
-## 1. Pick3 (módulo de lotería)
+## 1. Pick3 (módulo de lotería) — RETIRADO DEFINITIVAMENTE (F6e)
 
-**Qué se retiró:** rutas `/api/pick3/*` (6), páginas SEO `/pick3/combinacion/*`,
-vista `pick3-intelligence` (menú EN DESARROLLO + shell), tips, redirect
-`/pick3`, cron `/api/pick3/sync` de `vercel.json`, doc del endpoint en
-`openapi-spec.ts`, tests del módulo.
+> **Actualización F6e (2026-12-19, ADNEGOCIO-LEGACY-PICK3-REMOVAL-001):** por
+> decisión del propietario, Pick3 fue **retirado integral y definitivamente**
+> de ADNegocio. Esta sección se conserva SOLO como registro histórico de lo que
+> fue CP-INFRA-002 (retirada del producto activo) y F6e (retirada del código):
+> **no es un procedimiento de reactivación vigente** y no está previsto
+> restaurar el módulo.
 
-**Qué se conservó:** `src/services/pick3/*` (engines y servicios), 
-`src/types/pick3.ts`, `scripts/pick3_pdf_parser.py`, tablas y datos en
-Supabase, categorías `PICK3` del logger.
+**Qué retiró CP-INFRA-002 (2026-10-23):** rutas `/api/pick3/*` (6), páginas SEO
+`/pick3/combinacion/*`, vista `pick3-intelligence` (menú EN DESARROLLO +
+shell), tips, redirect `/pick3`, cron `/api/pick3/sync` de `vercel.json`, doc
+del endpoint en `openapi-spec.ts`, tests del módulo.
 
-**Reactivación (en un PR propio):**
-1. Restaurar `src/app/api/pick3/`, `src/app/pick3/` y la vista
-   `src/components/views/terminal/views/pick3/` (git checkout del commit previo
-   a CP-INFRA-002 restaura los árboles completos).
-2. Restaurar la entrada `pick3-intelligence` en
-   `src/config/navigation/navigation-definition.ts`, el tip en
-   `view-tips.ts`, el case en `TerminalShell.tsx`, el id en el union
-   `ViewType` (`src/store/index.ts`), el redirect en `next.config.ts`,
-   el cron en `vercel.json` y el bloque en `openapi-spec.ts`.
-3. Restaurar los tests eliminados (`pick3-*.test.ts`, `sprint1-4`).
-4. Verificar que el conteo de funciones del deployment sigue ≤ 12 (el módulo
-   se retiró precisamente por el límite del plan Hobby: reactivarlo puede
-   volver a superarlo — evaluar contra un Preview antes de mergear).
+**Qué retiró además F6e (2026-12-19):** `src/services/pick3/*` (21 archivos:
+engines y servicios, incluida la fábrica de cliente service-role en
+frontend), `src/types/pick3.ts`, `src/app/pick3-mobile.css`, scripts
+`seed-pick3-history.js` / `scrape-pick3-history.js` / `parse-pick3-pdf.py`,
+assets de datos y capturas del scraper, doc de referencia `pick3-workflow.md`,
+categoría `PICK3` del logger y demás cableado residual.
 
-**Impacto de la retirada en terceros:** ningún módulo esencial importa Pick3
-(verificado por barrido de imports; solo `TerminalShell` montaba la vista).
+**Qué se conserva (por diseño):** tablas y datos históricos en Supabase
+(`pick3_history`, `pick3_profiles`, `pick3_subscriptions`, `pick3_usage`,
+`pick3_user_plays`, `pick3_referrals`, `pick3_simulations`, `pick3_ledger` y
+sus funciones/triggers — ninguna aplicada a producción desde F6e), migraciones
+históricas del repo y evidencia de auditoría. La aplicación ya no tiene
+dependencia funcional ni técnica de ninguno de estos objetos; su eventual
+limpieza de esquema es una decisión técnica separada.
 
 ## 2. Billetera (Wallet)
 

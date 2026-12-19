@@ -484,8 +484,8 @@
     },
     {
       "function": "process_pick3_transaction",
-      "reason": "CP-SEC-027 F7 · helper-interno · Helper interno sin exposición anon ni llamadores estáticos detectados. Exposición anon=False; invocada por BD=0; uso app rpc=2. Clasificación viva 2026-10-20.",
-      "added_by": "cp-sec-027-f7",
+      "reason": "F6e (2026-12-19) · helper-interno · Función SECURITY DEFINER del módulo pick3 (retirado integralmente del código en F6e por decisión del propietario): 0 llamadores estáticos en la app tras la retirada. El objeto PERSISTE en la BD (migraciones históricas aplicadas; los flujos compartidos de borrado de usuario siguen referenciándolo) mientras su limpieza de esquema se decide aparte — por eso la entrada permanece. Clasificación original CP-SEC-027 F7: uso app rpc=2.",
+      "added_by": "cp-sec-027-f7 (actualizada por F6e)",
       "expires": "2027-06-30"
     },
     {

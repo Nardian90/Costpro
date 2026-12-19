@@ -1,6 +1,6 @@
 {
   "_doc": "Manifiesto de scripts ESCRITORES Supabase en scripts/ (CP-INFRA-019-FOLLOWUP fix D). Lo verifica scripts/lib/check-writers.mjs en CI: todo archivo con señal de endpoint Supabase + operación de escritura (SQL/RPC/método POST-PATCH-PUT-DELETE) DEBE estar aquí. guardProtected = invoca assert-not-production con el destino real; isolationProtected = protegido por assert-isolated-db (CP-INFRA-011); exceptions = no protegido, justificación obligatoria. Un script NUEVO con señal de escritor y sin entrada aquí rompe CI.",
-  "_updated": "2026-12-18",
+  "_updated": "2026-12-19 · F6e: retiro integral de pick3 (seed-pick3-history.js y scrape-pick3-history.js eliminados junto al módulo)",
   "guardProtected": [
     "scripts/apply-migration-mgmt.ts",
     "scripts/apply-migration.cjs",
@@ -119,7 +119,6 @@
     "scripts/s11g-apply-step.mjs",
     "scripts/s11g-safety-gate-prod-audit.mjs",
     "scripts/s11g-step-probe.mjs",
-    "scripts/seed-pick3-history.js",
     "scripts/sr-create-flow-e2e.mjs",
     "scripts/sr-rpc-dry-check.mjs",
     "scripts/val004-apply-prod.mjs",
@@ -330,7 +329,6 @@
     "scripts/rem-inv-6r-zero-touch.cjs": "Herramienta histórica de una misión puntual ya ejecutada (one-shot, evidenciada en docs/audits/): señales de escritura en SQL/strings/fetch pero sin flujo productivo recurrente. No se cablea el guard en este PR (alcance limitado a los defectos demostrados); re-ejecutarla contra producción exige hoy revisión manual explícita.",
     "scripts/replace-promo-images.js": "Herramienta histórica de una misión puntual ya ejecutada (one-shot, evidenciada en docs/audits/): señales de escritura en SQL/strings/fetch pero sin flujo productivo recurrente. No se cablea el guard en este PR (alcance limitado a los defectos demostrados); re-ejecutarla contra producción exige hoy revisión manual explícita.",
     "scripts/repoint_webhook_to_vercel.mjs": "Comprueba/reconfigura webhooks externos (Render/Vercel/Telegram) contra APIs de terceros o endpoints propios: la señal de escritura es un POST de verificación o registro de webhook, no una escritura en la base de datos de Supabase.",
-    "scripts/scrape-pick3-history.js": "Herramienta histórica de una misión puntual ya ejecutada (one-shot, evidenciada en docs/audits/): señales de escritura en SQL/strings/fetch pero sin flujo productivo recurrente. No se cablea el guard en este PR (alcance limitado a los defectos demostrados); re-ejecutarla contra producción exige hoy revisión manual explícita.",
     "scripts/security-contract-test-static.cjs": "Verificador del contrato de seguridad: el \"database/query\" que aparece es el PATH de la Management API en strings de análisis/allowlist, no una petición de escritura (la variante -static no se conecta; la variante LIVE es read-only por diseño).",
     "scripts/security-contract-test.cjs": "Verificador del contrato de seguridad: el \"database/query\" que aparece es el PATH de la Management API en strings de análisis/allowlist, no una petición de escritura (la variante -static no se conecta; la variante LIVE es read-only por diseño).",
     "scripts/seed_reverse_test_data.mjs": "Herramienta histórica de una misión puntual ya ejecutada (one-shot, evidenciada en docs/audits/): señales de escritura en SQL/strings/fetch pero sin flujo productivo recurrente. No se cablea el guard en este PR (alcance limitado a los defectos demostrados); re-ejecutarla contra producción exige hoy revisión manual explícita.",
