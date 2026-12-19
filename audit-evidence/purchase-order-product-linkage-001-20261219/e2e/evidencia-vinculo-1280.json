@@ -1,0 +1,33 @@
+{
+  "run": "PO-LNK-20261219-A4",
+  "mision": "PURCHASE-ORDER-PRODUCT-LINKAGE-001",
+  "viewport": "1280x800",
+  "store_id": "435b7928-3317-4cba-b2f9-14c6ee244874",
+  "purchase_order": {
+    "id": "5c912020-4c3a-4be3-8dfb-f61391cd3099",
+    "po_number": "E2E-PO-LNK-UIQV3WD",
+    "status": "draft",
+    "total_amount": 33
+  },
+  "productos_seleccionados_por_el_selector": {
+    "producto_piloto_A": {
+      "id": "9ad16312-f501-473e-8e93-46f984786176",
+      "name": "Producto Piloto A",
+      "sku": "E2E-PA-polnk20261219a4-001",
+      "unit_of_measure": "unidad"
+    },
+    "producto_piloto_C": {
+      "id": "2a473518-81a2-4fd1-bd3b-39fd3520344f",
+      "name": "Producto Piloto C UIQV3WD",
+      "sku": "E2E-PC-UIQV3WD-001"
+    }
+  },
+  "items_persistidos": [
+    {
+      "product_id": "9ad16312-f501-473e-8e93-46f984786176"
+    },
+    {
+      "product_id": "2a473518-81a2-4fd1-bd3b-39fd3520344f"
+    }
+  ]
+}

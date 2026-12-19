@@ -1,5 +1,6 @@
 /**
- * po-create-modal-responsive.test.tsx — PURCHASE-ORDER-CREATE-MODAL-MOBILE-LEGIBILITY-PILOT-001 (2026-12-18).
+ * po-create-modal-responsive.test.tsx — PURCHASE-ORDER-CREATE-MODAL-MOBILE-LEGIBILITY-PILOT-001 (2026-12-18)
+ * actualizada por PURCHASE-ORDER-PRODUCT-LINKAGE-001 (2026-12-19).
  *
  * Estructura responsive + contratos funcionales del modal «Nueva Orden de Compra»
  * (PurchaseOrdersView.tsx). El fix del piloto es exclusivamente de clases:
@@ -9,16 +10,27 @@
  *   2. Legibilidad móvil: los 5 campos de artículo pasan a `text-base lg:text-sm`
  *      (≥16 CSS px en contextos <1024; diseño de escritorio ≥1024 intacto).
  *   3. Área táctil local del botón «Agregar Item»: min-h-[40px] sin tocar SecondaryButton.
- * Handlers, guards, payload y reglas de negocio quedan intactos — esta suite lo verifica
- * con comportamiento (no aserciones de nombres de clase aisladas).
+ *
+ * Actualización PURCHASE-ORDER-PRODUCT-LINKAGE-001 (contrato NUEVO de la misión):
+ * el campo de producto de cada línea es un SELECTOR del catálogo oficial
+ * (useProducts → GET /api/pos/products) y el payload exige `product_id` real.
+ * Las aserciones de la estructura responsive del piloto se conservan íntegras;
+ * los tests de payload/selección se actualizan al contrato con product_id.
+ * Cobertura específica del vínculo producto↔línea: po-create-modal-product-linkage.test.tsx.
  */
 import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 
 const createMutateAsync = vi.fn().mockResolvedValue({});
-const { mockState } = vi.hoisted(() => ({ mockState: { createPending: false, analyticsData: null as any } }));
+const { mockState } = vi.hoisted(() => ({
+  mockState: {
+    createPending: false,
+    analyticsData: null as any,
+    catalogProducts: [] as any[],
+  },
+}));
 
 vi.mock('@/store', () => ({
   useAuthStore: () => ({ user: { id: 'u1', activeStoreId: 'store-1' } }),
@@ -44,7 +56,27 @@ vi.mock('@/hooks/api/useStoreAnalytics', () => ({
   useStoreAnalytics: () => ({ data: mockState.analyticsData }),
 }));
 
+// PURCHASE-ORDER-PRODUCT-LINKAGE-001: mock del gateway oficial del catálogo
+// (misma autoridad que las suites vecinas). Filtra por nombre/SKU como la RPC
+// get_products_for_pos; devuelve filas con source local/master según el dato.
+vi.mock('@/hooks/api/useProducts', () => ({
+  useProducts: (storeId?: string | null, searchTerm = '') => {
+    const term = (searchTerm || '').trim().toLowerCase();
+    const list = term
+      ? mockState.catalogProducts.filter(
+          (p) => p.name.toLowerCase().includes(term) || (p.sku || '').toLowerCase().includes(term),
+        )
+      : mockState.catalogProducts;
+    return { data: list, isLoading: false, error: null, refetch: vi.fn() };
+  },
+}));
+
 // Evita cargar el grafo de generación de PDF en el denominador de cobertura.
+// El retardo del debounce no es contrato de esta suite: identidad directa.
+vi.mock('@/hooks/ui/useDebounce', () => ({
+  useDebounce: <T,>(value: T, _delay?: number): T => value,
+}));
+
 vi.mock('@/lib/legal/sc201', () => ({
   exportSc201ForOrder: vi.fn(),
 }));
@@ -59,6 +91,11 @@ import { toast } from 'sonner';
 const UM_OPTIONS = [
   'unidad', 'kg', 'g', 'L', 'ml', 'caja', 'paquete', 'saco',
   'docena', 'metro', 'metro²', 'rollo',
+];
+
+const DEFAULT_CATALOG = [
+  { id: 'prod-1', name: 'Arroz Piloto 1kg', sku: 'AR-1', unit_of_measure: 'kg', is_active: true, source: 'local', store_id: 'store-1', stock_current: 10, cost_price: 10 },
+  { id: 'prod-2', name: 'Fideo Piloto 500g', sku: 'FI-2', unit_of_measure: 'unidad', is_active: true, source: 'local', store_id: 'store-1', stock_current: 5, cost_price: 4 },
 ];
 
 beforeAll(() => {
@@ -88,6 +125,7 @@ beforeEach(() => {
   cleanup();
   mockState.createPending = false;
   mockState.analyticsData = null;
+  mockState.catalogProducts = DEFAULT_CATALOG.map((p) => ({ ...p }));
 });
 
 async function openModal(user: ReturnType<typeof userEvent.setup>) {
@@ -97,16 +135,32 @@ async function openModal(user: ReturnType<typeof userEvent.setup>) {
   expect(screen.getByText('Nueva Orden de Compra')).toBeTruthy();
 }
 
-// ── A. Estructura responsive (fix del piloto) ──
+/** PURCHASE-ORDER-PRODUCT-LINKAGE-001: selecciona un producto del catálogo vía
+ *  el selector visual (flujo real: foco → listbox → click en la opción). */
+async function selectProductForLine(
+  user: ReturnType<typeof userEvent.setup>,
+  lineIdx: number,
+  productName: RegExp | string,
+) {
+  const input = screen.getByLabelText(`Producto del item ${lineIdx + 1}`);
+  await user.click(input);
+  const listbox = screen.getByRole('listbox', { name: `Resultados de productos para el item ${lineIdx + 1}` });
+  const option = within(listbox).getByRole('option', {
+    name: typeof productName === 'string' ? new RegExp(productName) : productName,
+  });
+  await user.click(option);
+}
+
+// ── A. Estructura responsive (fix del piloto, intacto) ──
 
 describe('PO-CREATE-MODAL-PILOT-001 — estructura responsive', () => {
-  it('1 · se abre por el flujo real de UI con los 10 campos editables presentes', async () => {
+  it('1 · se abre por el flujo real de UI con los campos editables presentes (producto ahora es selector)', async () => {
     const user = userEvent.setup();
     await openModal(user);
     for (const label of ['Proveedor', 'Número de orden de compra', 'Fecha esperada de recepción', 'Notas', 'Presupuesto máximo de compra']) {
       expect(screen.getByLabelText(label)).toBeTruthy();
     }
-    for (const label of ['Nombre del item 1', 'SKU del item 1', 'Cantidad del item 1', 'Costo unitario del item 1', 'Unidad de medida del item 1']) {
+    for (const label of ['Producto del item 1', 'SKU del item 1', 'Cantidad del item 1', 'Costo unitario del item 1', 'Unidad de medida del item 1']) {
       expect(screen.getByLabelText(label)).toBeTruthy();
     }
   });
@@ -143,7 +197,7 @@ describe('PO-CREATE-MODAL-PILOT-001 — estructura responsive', () => {
     const user = userEvent.setup();
     await openModal(user);
     const campos = [
-      screen.getByLabelText('Nombre del item 1'),
+      screen.getByLabelText('Producto del item 1'),
       screen.getByLabelText('SKU del item 1'),
       screen.getByLabelText('Cantidad del item 1'),
       screen.getByLabelText('Costo unitario del item 1'),
@@ -185,28 +239,46 @@ describe('PO-CREATE-MODAL-PILOT-001 — estructura responsive', () => {
   it('7 · grid de artículos grid-cols-1 sm:grid-cols-12 intacto (distribución preexistente sin cambios)', async () => {
     const user = userEvent.setup();
     await openModal(user);
-    const nombre = screen.getByLabelText('Nombre del item 1');
+    const nombre = screen.getByLabelText('Producto del item 1');
     let grid: HTMLElement | null = nombre.closest('div[class*="sm:col-span-4"]')?.parentElement ?? null;
     expect(grid).toBeTruthy();
     expect(grid!.className).toContain('grid-cols-1');
     expect(grid!.className).toContain('sm:grid-cols-12');
-    // columnas del artículo intactas (Nombre ocupa 4 de 12)
+    // columnas del artículo intactas (Producto ocupa 4 de 12)
     expect(nombre.closest('div[class*="sm:col-span-4"]')).toBeTruthy();
+  });
+
+  it('7b · selector de producto: listbox con opciones táctiles (≥44px) y búsqueda por nombre/SKU del catálogo', async () => {
+    const user = userEvent.setup();
+    await openModal(user);
+    const input = screen.getByLabelText('Producto del item 1');
+    await user.click(input);
+    const listbox = screen.getByRole('listbox', { name: 'Resultados de productos para el item 1' });
+    const opciones = within(listbox).getAllByRole('option');
+    expect(opciones.length).toBe(2);
+    for (const o of opciones) {
+      expect(o.className).toContain('min-h-[44px]');
+    }
+    // La búsqueda del selector filtra por nombre y SKU (puerta oficial)
+    fireEvent.change(input, { target: { value: 'FI-2' } });
+    const opcionesFiltradas = within(listbox).getAllByRole('option');
+    expect(opcionesFiltradas.length).toBe(1);
+    expect(opcionesFiltradas[0].textContent).toContain('Fideo Piloto 500g');
   });
 });
 
-// ── B. Contratos funcionales (handlers/payload/guards intactos) ──
+// ── B. Contratos funcionales (handlers/payload/guards; contrato ACTUALIZADO con product_id) ──
 
-describe('PO-CREATE-MODAL-PILOT-001 — funcionalidad intacta', () => {
+describe('PO-CREATE-MODAL-PILOT-001 — funcionalidad intacta (contrato con product_id)', () => {
   it('8 · proveedor por texto libre (sin match → supplier_id null) y por datalist (match → supplier_id)', async () => {
     const user = userEvent.setup();
     await openModal(user);
     // Opciones del datalist desde useSuppliers (contrato)
     const opciones = Array.from(document.querySelectorAll('#po-supplier-list option')).map((o) => (o as HTMLOptionElement).value);
     expect(opciones).toEqual(['Distribuidora Central', 'Importadora del Caribe']);
-    // Texto libre (sin match)
+    // Texto libre (sin match) + selección de producto por el selector visual
     fireEvent.change(screen.getByLabelText('Proveedor'), { target: { value: 'Proveedor Libre X' } });
-    fireEvent.change(screen.getByLabelText('Nombre del item 1'), { target: { value: 'Arroz 1kg' } });
+    await selectProductForLine(user, 0, 'Arroz Piloto 1kg');
     await user.click(screen.getByRole('button', { name: 'Crear OC (Borrador)' }));
     const payload = createMutateAsync.mock.calls[0][0];
     expect(payload.supplier_name).toBe('Proveedor Libre X');
@@ -214,7 +286,7 @@ describe('PO-CREATE-MODAL-PILOT-001 — funcionalidad intacta', () => {
     // Match de datalist (reabrir: el cierre tras éxito es el flujo real)
     await user.click(screen.getByRole('button', { name: 'Nueva OC' }));
     fireEvent.change(screen.getByLabelText('Proveedor'), { target: { value: 'Distribuidora Central' } });
-    fireEvent.change(screen.getByLabelText('Nombre del item 1'), { target: { value: 'Arroz 1kg' } });
+    await selectProductForLine(user, 0, 'Fideo Piloto 500g');
     await user.click(screen.getByRole('button', { name: 'Crear OC (Borrador)' }));
     const payload2 = createMutateAsync.mock.calls[1][0];
     expect(payload2.supplier_id).toBe('sup-1');
@@ -229,7 +301,7 @@ describe('PO-CREATE-MODAL-PILOT-001 — funcionalidad intacta', () => {
     fireEvent.change(screen.getByLabelText('Notas'), { target: { value: 'Entrega parcial' } });
     await user.type(screen.getByLabelText('Presupuesto máximo de compra'), '500');
     expect((screen.getByLabelText('Presupuesto máximo de compra') as HTMLInputElement).value).toBe('500');
-    fireEvent.change(screen.getByLabelText('Nombre del item 1'), { target: { value: 'Fideo' } });
+    await selectProductForLine(user, 0, 'Fideo Piloto');
     await user.click(screen.getByRole('button', { name: 'Crear OC (Borrador)' }));
     const payload = createMutateAsync.mock.calls[0][0];
     expect(payload.po_number).toBe('OC-77');
@@ -264,12 +336,12 @@ describe('PO-CREATE-MODAL-PILOT-001 — funcionalidad intacta', () => {
     expect(total.textContent).toMatch(/20\.00/);
   });
 
-  it('12 · payload de creación como borrador con forma exacta (items limpiados, sku opcional)', async () => {
+  it('12 · payload de creación como borrador con forma exacta (product_id real + items limpiados, sku opcional)', async () => {
     const user = userEvent.setup();
     await openModal(user);
     fireEvent.change(screen.getByLabelText('Proveedor'), { target: { value: 'Distribuidora Central' } });
-    fireEvent.change(screen.getByLabelText('Nombre del item 1'), { target: { value: 'Arroz 1kg' } });
-    fireEvent.change(screen.getByLabelText('SKU del item 1'), { target: { value: 'AR-1' } });
+    await selectProductForLine(user, 0, 'Arroz Piloto 1kg');
+    // Cantidad, costo y UM siguen editables DESPUÉS de la selección (contrato)
     fireEvent.change(screen.getByLabelText('Cantidad del item 1'), { target: { value: '25' } });
     fireEvent.change(screen.getByLabelText('Costo unitario del item 1'), { target: { value: '10.5' } });
     fireEvent.change(screen.getByLabelText('Unidad de medida del item 1'), { target: { value: 'saco' } });
@@ -283,16 +355,17 @@ describe('PO-CREATE-MODAL-PILOT-001 — funcionalidad intacta', () => {
       notes: undefined,
       expected_date: undefined,
       items: [
-        { product_name: 'Arroz 1kg', sku: 'AR-1', quantity_ordered: 25, unit_cost: 10.5, unit_of_measure: 'saco' },
+        { product_id: 'prod-1', product_name: 'Arroz Piloto 1kg', sku: 'AR-1', quantity_ordered: 25, unit_cost: 10.5, unit_of_measure: 'saco' },
       ],
     });
+    expect(payload.items[0].product_id).toBe('prod-1');
     expect(payload.items[0].unit_of_measure).toBe('saco');
   });
 
   it('13 · guard: sin proveedor bloquea el guardado («Indica el proveedor»), sin mutación', async () => {
     const user = userEvent.setup();
     await openModal(user);
-    fireEvent.change(screen.getByLabelText('Nombre del item 1'), { target: { value: 'X' } });
+    fireEvent.change(screen.getByLabelText('Producto del item 1'), { target: { value: 'X' } });
     await user.click(screen.getByRole('button', { name: 'Crear OC (Borrador)' }));
     expect(vi.mocked(toast.error).mock.calls.some((c) => String(c[0]).includes('Indica el proveedor'))).toBe(true);
     expect(createMutateAsync).not.toHaveBeenCalled();
@@ -338,13 +411,13 @@ describe('PO-CREATE-MODAL-PILOT-001 — funcionalidad intacta', () => {
     expect(screen.getByText('Items (1)')).toBeTruthy();
   });
 
-  it('18 · sugerencia con analítica mínima agrega items (cableado intacto; sin assert de criterios de negocio)', async () => {
+  it('18 · sugerencia con analítica mínima agrega items conservando el vínculo validado con el catálogo', async () => {
     mockState.analyticsData = {
       period_days: 30,
       top_products_revenue: [
-        { product_id: 'p1', name: 'Arroz', sku: 'AR-1', quantity: 30, cost: 300 },
+        { product_id: 'prod-1', name: 'Arroz', sku: 'SKU-ANTIGUO', quantity: 30, cost: 300 },
       ],
-      low_stock: [{ product_id: 'p1', stock_current: 5 }],
+      low_stock: [{ product_id: 'prod-1', stock_current: 5 }],
       slow_movers: [],
       overstock: [],
     };
@@ -354,6 +427,15 @@ describe('PO-CREATE-MODAL-PILOT-001 — funcionalidad intacta', () => {
     expect(vi.mocked(toast.success).mock.calls.some((c) => String(c[0]).includes('productos sugeridos'))).toBe(true);
     // La sugerencia REEMPLAZA los items del formulario (comportamiento preexistente intacto)
     expect(screen.getByText('Items (1)')).toBeTruthy();
-    expect((screen.getByLabelText('Nombre del item 1') as HTMLInputElement).value).toBe('Arroz');
+    // PURCHASE-ORDER-PRODUCT-LINKAGE-001: el descriptivo se sincroniza desde el
+    // catálogo vigente (no del dato antiguo de la sugerencia) y el vínculo se conserva
+    expect((screen.getByLabelText('Producto del item 1') as HTMLInputElement).value).toBe('Arroz Piloto 1kg');
+    expect((screen.getByLabelText('SKU del item 1') as HTMLInputElement).value).toBe('AR-1');
+    expect((screen.getByLabelText('Unidad de medida del item 1') as HTMLSelectElement).value).toBe('kg');
+    fireEvent.change(screen.getByLabelText('Proveedor'), { target: { value: 'Prov' } });
+    await user.click(screen.getByRole('button', { name: 'Crear OC (Borrador)' }));
+    const payload = createMutateAsync.mock.calls[0][0];
+    expect(payload.items[0].product_id).toBe('prod-1');
+    expect(payload.items[0].product_name).toBe('Arroz Piloto 1kg');
   });
 });
