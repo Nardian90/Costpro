@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Smoke test CP-INFRA-019: los 11 escritores, ejecutados con un .env de
+# Smoke test CP-INFRA-019: los 10 escritores, ejecutados con un .env de
 # PRUEBA que apunta a PRODUCCIÓN (wthkddeleylijmonclxg) y con entorno
 # controlado. Todos deben BLOQUEARSE (exit != 0, mensaje BLOQUEADO) antes de
 # cualquier petición externa.
 #
 # El .env de prueba (URL de producción + token dummy) garantiza que los
 # escritores que leen .env con parser local (apply-migration.cjs, m003, m004,
-# pgrst, landing-demo, seed) lleguen AL GUARD con un destino identificable —
+# pgrst, landing-demo) lleguen AL GUARD con un destino identificable —
 # en un checkout de CI sin .env morirían en ENOENT antes de validarlo, que
 # también es fail-safe pero no ejercita el guard. Si el repo ya tiene .env
 # (p.ej. el sandbox), se usa una COPIA y se restaura al terminar; el original
@@ -59,7 +59,6 @@ run_case "m003 (URL .env = prod)"                         node scripts/m003-apli
 run_case "m004-130000 (URL .env = prod)"                  node scripts/m004-aplicar-migracion-20261030130000.mjs
 run_case "m004-143000 (URL .env = prod)"                  node scripts/m004-aplicar-migracion-20261030143000.mjs
 run_case "pgrst-reload-schema.mjs (URL .env = prod)"      node scripts/pgrst-reload-schema.mjs
-run_case "seed-pick3-history.js (URL .env = prod)"        node scripts/seed-pick3-history.js
 run_case "landing-demo-cleanup.cjs (URL .env = prod)"     node scripts/landing-demo-cleanup.cjs
 
 echo

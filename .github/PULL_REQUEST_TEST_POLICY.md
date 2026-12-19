@@ -213,7 +213,6 @@ actualiza en el mismo PR que la cambie.
 | `src/lib/auth*.ts`, `csrf.ts`, `cron-auth.ts`, `db.ts` | CRITICAL | `auth.spec.ts`, `security.spec.ts`, `security-headers.spec.ts` |
 | `src/lib/inventory-logic.ts` | HIGH (CRITICAL si toca movimientos de stock source-of-truth) | `inventory.spec.ts`, `sync-batch.spec.ts` |
 | `src/lib/cost-engine/**`, `commission-engine.ts`, `cost-sheets/**` | HIGH | `cost-engine.spec.ts`, `cost-sheet-flow.spec.ts`, `commissions-payments.spec.ts` |
-| `src/services/pick3/**`, `src/app/pick3` | MEDIUM (módulo legacy aislado) | specs pick3 si existen |
 | `supabase/migrations/**` | **CRITICAL (siempre)** | Security Gate SQL + contract estático; FULL E2E según alcance |
 | `supabase/security-contract/**`, `ci-gate-allowlist.json` | CRITICAL | security contract |
 | `e2e/**`, `vitest.config.ts`, `playwright.config.ts`, `scripts/ci-gate-*`, `.github/workflows/**` | Infraestructura de testing | Suite base completa + evaluación explícita de que el cambio no debilita la validación (§9) |

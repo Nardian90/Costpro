@@ -57,8 +57,8 @@
 ### Medias (config/operación)
 `whatsapp_configs` upsert (WhatsAppConfigView:89) · `rss_feeds/rss_settings` CRUD (rss-service ×4) · `audit_logs` insert con admin client (bot-service.ts:223 — el gateway `src/server/audit` existe).
 
-### Baja (módulo huérfano, 0 consumidores UI)
-pick3 ×19 (storage.ts ×5 + referral ×5 + subscription ×8 + Feedback ×1) — incluye **fábrica de cliente service-role en frontend** (pick3/storage.ts:30-43). El módulo completo es candidato a extracción/eliminación (H-22).
+### ~~Baja (módulo huérfano, 0 consumidores UI)~~ RESUELTO F6e (M9, 2026-12-19)
+~~pick3 ×19 (storage.ts ×5 + referral ×5 + subscription ×8 + Feedback ×1)~~ — **retirada INTEGRAL y DEFINITIVA del módulo pick3 por decisión del propietario** (ADNEGOCIO-LEGACY-PICK3-REMOVAL-001): el módulo completo (21 archivos de servicios + tipos + CSS móvil + 3 scripts de datos + assets + doc de referencia + cableado residual) fue ELIMINADO del código; la fábrica de cliente service-role en frontend desaparece con él. Las 19 escrituras se contabilizan como **retirada de funcionalidad heredada**, NO como migración a gateway. Reconteo v2 (script ahora repo-relativo): escrituras directas 26→7 (pick3 19→0; permanecen 7 ajenas: user-service ×2 = F6a-2, rss ×4, audit_logs ×1). Los objetos de BD (tablas pick3_*, funciones, triggers) PERMANECEN como datos históricos protegidos — su limpieza de esquema es una decisión técnica separada; la aplicación queda sin dependencia de ellos.
 
 ## 3. Excepciones legítimas (no deuda)
 

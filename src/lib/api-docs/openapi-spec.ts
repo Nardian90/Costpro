@@ -114,7 +114,7 @@ const tags = [
   { name: 'Reports', description: 'PDF report generation for business data' },
   { name: 'Users', description: 'User management (admin only)' },
   { name: 'Sync', description: 'Batch data synchronization with idempotency' },
-  { name: 'Other', description: 'Logging, RSS feeds, Pick3, and intelligence data' },
+  { name: 'Other', description: 'Logging, RSS feeds, and intelligence data' },
 ];
 
 // ─── Build specification ────────────────────────────────────────────────────────
@@ -174,7 +174,7 @@ All JSON responses use a consistent format:
         cronAuth: {
           type: 'http',
           scheme: 'bearer',
-          description: 'CRON_SECRET for scheduled jobs (e.g., Pick3 sync)',
+          description: 'CRON_SECRET for scheduled jobs',
         },
       },
       schemas: {
@@ -1335,7 +1335,8 @@ Records all operations in sync_log.`,
   };
 
   // 26. (CP-INFRA-002 2026-10-23) /api/pick3/sync retirado del producto activo junto
-  // al módulo Pick3; vercel.json ya no lo declara como cron.
+  // al módulo Pick3; vercel.json ya no lo declara como cron. F6e (2026-12-19):
+  // retirada INTEGRAL y DEFINITIVA del módulo pick3 por decisión del propietario.
 
   // 27. GET /api/rss
   paths['/api/rss'] = {

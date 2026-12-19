@@ -118,7 +118,6 @@ Administración del sistema (solo administradores): **Ajustes** (preferencias, i
 Capacidades que **existen** pero aún no están completamente integradas. Son experimentales y pueden cambiar:
 
 - **IPV** (administradores): banco de trabajo de conciliación con reportes, extractos, procesamiento IA y auditoría.
-- **Pick3** (administradores): gestor de riesgo de inversión con métricas cuantitativas y backtest.
 - **Billetera** (administradores): billetera digital experimental con importación de backups de Transfermóvil.
 - **Wiki Contable**: asientos con Debe/Haber, plan de cuentas y normativas NC-29/ONAT.
 - **Academia**: flashcards con repetición espaciada (SRS).
