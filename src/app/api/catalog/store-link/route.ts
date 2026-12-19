@@ -29,7 +29,7 @@ async function getHandler(request: NextRequest, session: AuthenticatedSession) {
 async function postHandler(request: NextRequest, session: AuthenticatedSession) {
   try {
     const clientId = session.user.id;
-    const { allowed } = await rateLimit(clientId);
+    const { allowed } = await rateLimit(`catalog-store-link:${clientId}`);
     if (!allowed) {
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
     }

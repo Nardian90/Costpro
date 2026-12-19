@@ -25,7 +25,7 @@ import { inventarioErrorResponse } from '@/server/inventario/http';
 async function postHandler(request: NextRequest, session: AuthenticatedSession) {
   try {
     const clientId = session.user.id;
-    const { allowed } = await rateLimit(clientId);
+    const { allowed } = await rateLimit(`vales-confirm:${clientId}`);
     if (!allowed) {
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
     }

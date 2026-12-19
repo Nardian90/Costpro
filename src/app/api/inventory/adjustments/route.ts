@@ -13,7 +13,7 @@ async function postHandler(request: NextRequest, session: AuthenticatedSession) 
 
   // BUG-028: Use session.user.id for rate limiting.
   const clientId = session.user.id;
-  const { allowed } = await rateLimit(clientId, { windowMs: 60_000, maxRequests: 10 });
+  const { allowed } = await rateLimit(`inventory-adjustments-legacy:${clientId}`, { windowMs: 60_000, maxRequests: 10 });
   if (!allowed) return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
 
   const userId = session.user.id;

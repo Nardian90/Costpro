@@ -29,7 +29,7 @@ async function saveCostSheetHandler(req: NextRequest, session: AuthenticatedSess
 
     // Rate limiting after auth — use authenticated user ID instead of IP
     const clientId = session.user.id;
-    const { allowed, remaining, resetAt } = await rateLimit(clientId, { windowMs: 60_000, maxRequests: 30 });
+    const { allowed, remaining, resetAt } = await rateLimit(`cost-sheets-save:${clientId}`, { windowMs: 60_000, maxRequests: 30 });
 
     if (!allowed) {
       return new Response(JSON.stringify(createApiError('RATE_LIMITED')), {

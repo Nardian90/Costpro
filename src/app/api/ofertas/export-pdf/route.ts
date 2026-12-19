@@ -109,7 +109,7 @@ async function exportPdfHandler(req: NextRequest, session: AuthenticatedSession)
     // (no DB writes). withAuth already validates the session; rateLimit prevents abuse.
 
     const clientId = session.user.id;
-    const { allowed } = await rateLimit(clientId, { windowMs: 60_000, maxRequests: 20 });
+    const { allowed } = await rateLimit(`ofertas-export-pdf:${clientId}`, { windowMs: 60_000, maxRequests: 20 });
     if (!allowed) return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
 
     const body = await req.json();

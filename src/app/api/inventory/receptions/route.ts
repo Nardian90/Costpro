@@ -37,7 +37,7 @@ import { recepcionesErrorResponse } from "@/server/recepciones/http";
 
 async function postHandler(request: NextRequest, session: AuthenticatedSession) {
   const clientId = session.user.id;
-  const { allowed } = await rateLimit(clientId);
+  const { allowed } = await rateLimit(`inventory-receptions:${clientId}`);
   if (!allowed) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }

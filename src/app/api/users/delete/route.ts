@@ -21,7 +21,7 @@ const handler = withRole('admin', async (req, session) => {
   if (!validateOrigin(req)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
   const clientId = session.user.id;
-  const { allowed } = await rateLimit(clientId);
+  const { allowed } = await rateLimit(`users-delete:${clientId}`);
   if (!allowed) return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
 
   try {

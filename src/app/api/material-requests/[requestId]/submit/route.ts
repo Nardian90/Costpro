@@ -34,7 +34,7 @@ async function postHandler(
     }
 
     const clientId = session.user.id;
-    const { allowed } = await rateLimit(clientId);
+    const { allowed } = await rateLimit(`material-requests-submit:${clientId}`);
     if (!allowed) {
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
     }

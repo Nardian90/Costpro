@@ -31,7 +31,7 @@ const handler = withAuth(async (req, session) => {
   }
 
   const clientId = session.user.id;
-  const { allowed } = await rateLimit(clientId);
+  const { allowed } = await rateLimit(`sync-batch:${clientId}`);
   if (!allowed) return new Response(JSON.stringify(createApiError('RATE_LIMITED')), { status: 429 });
 
   try {

@@ -15,7 +15,7 @@ export const runtime = 'nodejs';
 async function getHandler(req: NextRequest, session: AuthenticatedSession) {
   try {
     const clientId = session.user.id;
-    const { allowed } = await rateLimit(clientId, { windowMs: 60_000, maxRequests: 60 });
+    const { allowed } = await rateLimit(`ofertas:${clientId}`, { windowMs: 60_000, maxRequests: 60 });
     if (!allowed) return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
 
     const url = new URL(req.url);
@@ -88,7 +88,7 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
     }
 
     const clientId = session.user.id;
-    const { allowed } = await rateLimit(clientId, { windowMs: 60_000, maxRequests: 30 });
+    const { allowed } = await rateLimit(`ofertas:${clientId}`, { windowMs: 60_000, maxRequests: 30 });
     if (!allowed) return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
 
     const body = await req.json();

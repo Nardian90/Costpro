@@ -47,7 +47,7 @@ async function getHandler(req: NextRequest, _session: AuthenticatedSession, { of
   try {
     const session = _session;
     const clientId = session.user.id;
-    const { allowed } = await rateLimit(clientId, { windowMs: 60_000, maxRequests: 60 });
+    const { allowed } = await rateLimit(`ofertas-id:${clientId}`, { windowMs: 60_000, maxRequests: 60 });
     if (!allowed) return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
 
     const client = getSupabaseAuthClient(session.token);
@@ -91,7 +91,7 @@ async function patchHandler(req: NextRequest, _session: AuthenticatedSession, { 
     }
 
     const clientId = session.user.id;
-    const { allowed } = await rateLimit(clientId, { windowMs: 60_000, maxRequests: 30 });
+    const { allowed } = await rateLimit(`ofertas-id:${clientId}`, { windowMs: 60_000, maxRequests: 30 });
     if (!allowed) return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
 
     const body = await req.json();
@@ -224,7 +224,7 @@ async function deleteHandler(req: NextRequest, _session: AuthenticatedSession, {
     }
 
     const clientId = session.user.id;
-    const { allowed } = await rateLimit(clientId, { windowMs: 60_000, maxRequests: 15 });
+    const { allowed } = await rateLimit(`ofertas-id:${clientId}`, { windowMs: 60_000, maxRequests: 15 });
     if (!allowed) return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
 
     // Only admin/manager can delete

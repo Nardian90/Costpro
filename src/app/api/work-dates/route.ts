@@ -58,7 +58,7 @@ interface TypeRow {
 
 async function getHandler(req: NextRequest, session: AuthenticatedSession) {
   const clientId = session.user.id;
-  const { allowed } = await rateLimit(clientId);
+  const { allowed } = await rateLimit(`work-dates:${clientId}`);
   if (!allowed) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429 });
   }

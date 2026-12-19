@@ -23,7 +23,7 @@ async function patchHandler(request: NextRequest, session: AuthenticatedSession)
   try {
     // Rate limit de escritura (mismo patrón que la puerta Recepciones).
     const clientId = session.user.id;
-    const { allowed } = await rateLimit(clientId);
+    const { allowed } = await rateLimit(`stock-visibility:${clientId}`);
     if (!allowed) {
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
     }

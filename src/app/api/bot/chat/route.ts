@@ -47,7 +47,7 @@ async function botChatHandler(req: NextRequest) {
 
     // ── Rate limit ────────────────────────────────────────────────────────
     const clientId = session.user?.id || req.headers.get('x-forwarded-for') || 'anonymous';
-    const { allowed } = await rateLimit(clientId, { windowMs: 60_000, maxRequests: 15 });
+    const { allowed } = await rateLimit(`bot-chat:${clientId}`, { windowMs: 60_000, maxRequests: 15 });
     if (!allowed) return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });
 
     // ── Body + Zod ──────────────────────────────────────────────────────────

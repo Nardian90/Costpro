@@ -62,7 +62,7 @@ const handler = withAuth(async (req: NextRequest, session) => {
   }
 
   const clientId = session.user.id;
-  const { allowed } = await rateLimit(clientId);
+  const { allowed } = await rateLimit(`sync-discard:${clientId}`);
   if (!allowed) return new Response(JSON.stringify(createApiError('RATE_LIMITED')), { status: 429 });
 
   try {

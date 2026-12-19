@@ -25,7 +25,7 @@ async function postHandler(
       return NextResponse.json({ error: 'masterId inválido', code: 'ERR_VALIDATION' }, { status: 400 });
     }
     const clientId = session.user.id;
-    const { allowed } = await rateLimit(clientId);
+    const { allowed } = await rateLimit(`catalog-master-activate:${clientId}`);
     if (!allowed) {
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
     }

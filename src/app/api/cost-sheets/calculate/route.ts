@@ -12,7 +12,7 @@ const handler = withAuth(async (req, session) => {
   try {
     // FIX-SEC-015: Rate-limit by user ID after auth, not by IP before auth
     const clientId = session.user.id;
-    const { allowed, remaining, resetAt } = await rateLimit(clientId, { windowMs: 60_000, maxRequests: 60 });
+    const { allowed, remaining, resetAt } = await rateLimit(`cost-sheets-calculate:${clientId}`, { windowMs: 60_000, maxRequests: 60 });
 
     if (!allowed) {
       return new Response(JSON.stringify({ error: 'Too many requests. Please try again later.' }), {

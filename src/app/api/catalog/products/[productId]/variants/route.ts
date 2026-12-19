@@ -28,7 +28,7 @@ async function postHandler(
       return NextResponse.json({ error: 'productId inválido', code: 'ERR_VALIDATION' }, { status: 400 });
     }
     const clientId = session.user.id;
-    const { allowed } = await rateLimit(clientId);
+    const { allowed } = await rateLimit(`catalog-product-variants:${clientId}`);
     if (!allowed) {
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
     }
