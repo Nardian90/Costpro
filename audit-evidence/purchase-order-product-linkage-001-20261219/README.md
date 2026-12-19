@@ -13,20 +13,21 @@ vínculo — no la apariencia del selector ni tests de unidad aislados.
 
 ## Contenido
 
-| Ruta | Contenido |
-|---|---|
-| `state-file.json` | Declaración de recursos planificados, creada **ANTES** de provisionar (convención) |
-| `diagnostico/diagnostico-codigo-head-48215a1bb.md` | Los 4 puntos de quiebre reproducidos sobre el código REAL del SHA base (FormItem sin id, cleanItems sin id, endpoint que lo exige, RPC con guarda de tienda) + evidencia viva de rechazo 400 |
-| `capturas/320-selector-listbox-abierto.png` | Modal con el buscador del selector con término de búsqueda y banner integrado en vivo |
-| `capturas/320-selector-listbox-abierto-opciones.png` | OPCIONES del listbox: nombre + SKU + UM (catálogo oficial de la tienda del run) |
-| `capturas/320-lineas-seleccionadas.png` | Líneas con productos seleccionados (nombre oficial sincronizado, SKU, cantidad, coste, Total $33.00) |
-| `capturas/320-creacion-exitosa-lista-oc.png` | Toast «Orden de compra creada como borrador…» tras el POST real por UI |
-| `capturas/320-otra-tienda-sin-resultados.png` | Aislamiento: búsqueda por SKU de un producto de OTRA tienda → «Sin resultados» (no se ofrece, no se filtra en cliente: la puerta solo devuelve la tienda activa) |
-| `capturas/320-banner-linea-sin-producto.png` | Mensaje integrado (sin alert): nombre libre escrito NO sustituye la selección; el envío queda bloqueado |
-| `e2e/evidencia-vinculo-320.json` | Mapeo EXACTO OC↔líneas↔product_id @320×640 (id de OC, id de cada producto elegido por el selector, qty/coste/UM, recibido 0, inventario intacto) |
-| `e2e/evidencia-vinculo-1280.json` | Ídem en escritorio (1280×800) |
-| `e2e/resumen-ejecucion.json` | 6/6 tests PASS del spec (run PO-LNK-20261219-A3) + lista de attachments |
-| `cleanup-report.json` | Runs A1-A4, teardowns oficiales, incidente FK del run A4 con su remediación canónica y net-zero final PASS |
+| Ruta | Corrida de origen | Contenido |
+|---|---|---|
+| `state-file.json` | A1 (creado una vez, antes del primer provisioning) | Declaración de recursos planificados (convención) |
+| `diagnostico/diagnostico-codigo-head-48215a1bb.md` | — (diagnóstico del SHA base) | Los 4 puntos de quiebre reproducidos sobre el código REAL del SHA base (FormItem sin id, cleanItems sin id, endpoint que lo exige, RPC con guarda de tienda) + evidencia viva de rechazo 400 |
+| `capturas/320-selector-listbox-abierto.png` | **A4** | Modal con el buscador del selector con término de búsqueda y banner integrado en vivo |
+| `capturas/320-selector-listbox-abierto-opciones.png` | **A4** | OPCIONES del listbox: nombre + SKU + UM (catálogo oficial de la tienda del run A4 — OCR: SKU «E2E-PA-polnk20261219a4…») |
+| `capturas/320-lineas-seleccionadas.png` | **A4** | Líneas con productos seleccionados (OCR: «Producto Piloto C UIPX8A», Total $33.00) |
+| `capturas/320-creacion-exitosa-lista-oc.png` | **A4** | Toast «Orden de compra creada como borrador…» tras el POST real por UI |
+| `capturas/320-otra-tienda-sin-resultados.png` | **A4** ⚠️ | **Defecto de evidencia documentado en `reconciliacion-a3-a4.md` §5**: byte-idéntica a `320-selector-listbox-abierto.png` (md5 `ef9e3307…`) — NO muestra el estado «Sin resultados» de su nombre. El TEST de aislamiento sí pasó en A3/A4 (6/6) y vuelve a probarse en vivo en la misión de cobertura de catálogo |
+| `capturas/320-banner-linea-sin-producto.png` | **A4** | Mensaje integrado (OCR: banner + «Producto Piloto B» escrito a mano — aislamiento) |
+| `e2e/evidencia-vinculo-320.json` | **A4** | Mapeo EXACTO OC↔líneas↔product_id @320×640: OC `f96da81a…` (UIPX8A), productos `9ad16312…`+`b1053190…`, qty/coste/UM, recibido 0, inventario intacto |
+| `e2e/evidencia-vinculo-1280.json` | **A4** | Ídem @1280×800: OC `5c912020…` (UIQV3WD), productos `9ad16312…`+`2a473518…` |
+| `e2e/resumen-ejecucion.json` | **A3** | 6/6 tests PASS del spec (inicio 2026-12-19T14:33:57Z) + lista de attachments extraídos en A3 |
+| `cleanup-report.json` | A1–A4 (agregado) | Runs A1-A4, teardowns oficiales, incidente FK del run A4 con su remediación canónica y net-zero final PASS |
+| `reconciliacion-a3-a4.md` | reconciliación (2026-12-20) | **Trazabilidad A3/A4 reconstruida y verificada** — el cuerpo del PR #1889 cita las OC del run A3 (`b7379ef0…` UIFOOW @320 / `d18c0e06…` UIGS70D @1280, productos `b43133b2…`/`230979c9…`), cuyo JSON fue sobrescrito por la extracción del run A4 antes del commit `5fea55118`. Ambos pares de ids son REALES y de corridas distintas |
 
 ## Causa raíz (medida en HEAD real — ver `diagnostico/`)
 

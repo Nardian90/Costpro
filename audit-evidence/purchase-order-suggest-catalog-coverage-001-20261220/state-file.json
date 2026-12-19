@@ -1,0 +1,27 @@
+{
+  "mision": "ADNEGOCIO: PURCHASE ORDER SUGGESTION CATALOG COVERAGE & EVIDENCE RECONCILIATION 001",
+  "run": "PO-SUGCOV-20261220-A1",
+  "fecha": "2026-12-20",
+  "base_main_sha": "13b2e75fe5627606b3080383dfff4f9328a1b931",
+  "rama": "fix/po-suggest-catalog-coverage-20261220",
+  "aislamiento": {
+    "proyecto": "CostproE2E (proyecto aislado lguovmvrozxgssupkwpf, centinela e2e_is_isolated_db=true)",
+    "escrituras_produccion": 0,
+    "verificacion": "check-e2e-config.mjs --target project OK + build-migrations-replay --check MATCH (1275481537b87b7d) + verify-remote-e2e.mjs -> Base aislada PREPARADA (ref verificado, centinela=true, REST 200)"
+  },
+  "recursos_planificados": [
+    { "tipo": "usuario_admin_de_run", "cantidad": 1 },
+    { "tipo": "usuarios_demo_de_run", "cantidad": 3 },
+    { "tipo": "tenant_de_run", "cantidad": 1 },
+    { "tipo": "tienda_piloto", "cantidad": 2 },
+    { "tipo": "productos_de_run", "cantidad": "A y B por ensureRunProduct (maquinaria oficial)" },
+    { "tipo": "productos_relleno_y_objetivo", "cantidad": "500 rellenos + 1 objetivo (posicion > 500 en ORDER BY name) sembrados por el spec con service-role, borrados por id exacto en finally" },
+    { "tipo": "ordenes_de_compra_de_prueba_E2E", "cantidad": "la creada por UI en el test de flujo real (borrador), eliminada por id exacto en finally + teardown/net-zero al cierre" }
+  ],
+  "notas": [
+    "State-file creado ANTES de provisionar (convencion de la mision; replica versionada sin credenciales).",
+    "El context operativo con credenciales vive en .e2e-run-contexts/ (local, no versionado) bajo E2E_RUN_ID (path determinista).",
+    "El provisionamiento se hace con provisionRunEnv oficial (maquinaria global-setup de Playwright); teardown oficial teardownRunEnv por id exacto.",
+    "Cero escrituras en produccion (wthkddeleylijmonclxg prohibido por guard fail-closed)."
+  ]
+}

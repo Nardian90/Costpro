@@ -28,7 +28,12 @@ import { offlineStorage } from '@/lib/sync/offline-storage';
  *  · Validación con `getProductsForPosResponseSchema` (ahora doble: puerta + cliente).
  *  · staleTime/enabled.
  */
-async function fetchPosProducts(storeId: string | null, searchTerm: string, category: string) {
+async function fetchPosProducts(
+  storeId: string | null,
+  searchTerm: string,
+  category: string,
+  page?: { limit: number; offset: number },
+) {
   if (!storeId) {
     // Sin tienda activa la puerta responde ERR_VALIDATION (400) — mismo
     // comportamiento que la llamada histórica con p_store_id null (la RPC
@@ -40,12 +45,44 @@ async function fetchPosProducts(storeId: string | null, searchTerm: string, cate
     storeId,
     searchTerm: searchTerm || '',
     category: category || '',
+    ...(page ? { limit: String(page.limit), offset: String(page.offset) } : {}),
   });
   const { products } = await apiFetch<{ products: unknown[] }>(
     `/api/pos/products?${params.toString()}`,
   );
   // Doble validación (puerta + cliente): mismo contrato que la RPC.
   return validateRPCArrayResponse(products, getProductsForPosResponseSchema, 'get_products_for_pos');
+}
+
+/**
+ * PURCHASE-ORDER-SUGGEST-CATALOG-COVERAGE-001: acceso imperativo de UNA página
+ * del catálogo por la MISMA puerta oficial (`GET /api/pos/products` → RPC
+ * `get_products_for_pos`), con `searchTerm`/`limit`/`offset` — para resolver
+ * productos sugeridos cuyo `product_id` no está en la primera página que ya
+ * cargó el modal (POS_PAGE_MAX = 500 filas por página).
+ *
+ * · Misma única vía de datos que useProducts (nada de segundas puertas ni
+ *   acceso directo a Supabase): reutiliza `fetchPosProducts` con su doble
+ *   validación del contrato (`getProductsForPosResponseSchema`).
+ * · No toca el snapshot offline (no es la carga principal del catálogo).
+ * · No resuelve `public_image_url` (la resolución de sugerencias solo
+ *   necesita id/nombre/SKU/UM/fuente).
+ * · Sin tienda activa: fail-closed (ERR_VALIDATION), igual que el hook.
+ */
+export async function fetchPosProductsPage(
+  storeId?: string | null,
+  opts: { searchTerm?: string; limit?: number; offset?: number } = {},
+) {
+  const cleanStoreId = getCleanStoreId(storeId);
+  if (!cleanStoreId || !isUuidRegex.test(cleanStoreId)) {
+    throw new Error('ERR_VALIDATION: storeId es requerido para el catálogo POS');
+  }
+  const limit = Math.max(1, Math.min(opts.limit ?? 500, 500)); // POS_PAGE_MAX
+  const offset = Math.max(0, opts.offset ?? 0);
+  return fetchPosProducts(cleanStoreId, opts.searchTerm ?? '', '', {
+    limit,
+    offset,
+  });
 }
 
 export function useSuspenseProducts(storeId?: string | null, searchTerm = '', category = '') {

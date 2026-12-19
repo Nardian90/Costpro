@@ -37,6 +37,11 @@ const CREATION_SPECS = [
   // creación: solo corre en el proyecto 'creation' con E2E_ALLOW_CREATION=1 +
   // E2E_ISOLATION=1 (BD aislada + teardown oficial). Nunca en corridas core.
   '**/purchase-order-create.spec.ts',
+  // PURCHASE-ORDER-SUGGEST-CATALOG-COVERAGE-001 (2026-12-20): siembra 501
+  // productos reales + crea una OC por UI (escrituras) — mismo gating: proyecto
+  // 'creation', BD aislada, E2E_ALLOW_CREATION=1 + E2E_ISOLATION=1, cleanup por
+  // ids exactos + teardown oficial. Nunca en corridas core.
+  '**/purchase-order-suggest-resolution.spec.ts',
   '**/security.spec.ts',
   '**/store-create-autoswitch.spec.ts',
   '**/store-lifecycle.spec.ts',
