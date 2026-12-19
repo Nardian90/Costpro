@@ -41,11 +41,7 @@ const BACKUP_RATE_LIMIT = { windowMs: 60 * 60 * 1000, maxRequests: 5 };
 
 async function getHandler(req: NextRequest, session: AuthenticatedSession) {
   // ── Rate limit ────────────────────────────────────────────────────────────
-  const clientIp =
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    req.headers.get('x-real-ip') ||
-    'unknown';
-  const rlKey = `stores:backup:${session.user.id}:${clientIp}`;
+  const rlKey = `stores:backup:${session.user.id}`;
   const { allowed, remaining } = await rateLimit(rlKey, BACKUP_RATE_LIMIT);
   if (!allowed) {
     return NextResponse.json(

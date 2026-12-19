@@ -25,8 +25,7 @@ const resetStoreSchema = z.object({
 async function postHandler(req: NextRequest, session: AuthenticatedSession) {
   try {
     // Rate limit: 2 resets per minute (very destructive operation)
-    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-    const rlKey = `stores:reset:${session.user.id}:${clientIp}`;
+    const rlKey = `stores:reset:${session.user.id}`;
     const { allowed } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 2 });
     if (!allowed) {
       return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });

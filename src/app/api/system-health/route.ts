@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 
 // FIX-SEC-018: Restrict to admin role only
 const handler = withRole('admin', async (req, session) => {
-  const clientId = req.headers.get('x-forwarded-for') || session.user.id;
+  const clientId = session.user.id;
   const { allowed } = await rateLimit(clientId);
   if (!allowed) return new Response(JSON.stringify({ error: 'Too many requests' }), { status: 429 });
 

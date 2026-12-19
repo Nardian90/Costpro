@@ -54,8 +54,7 @@ export const runtime = 'nodejs';
  */
 async function postHandler(req: NextRequest, session: AuthenticatedSession) {
   try {
-    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-    const rlKey = `fc-generate-from-template:${session.user.id}:${clientIp}`;
+    const rlKey = `fc-generate-from-template:${session.user.id}`;
     const { allowed } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 15 });
     if (!allowed) return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });
 

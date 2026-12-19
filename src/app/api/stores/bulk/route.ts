@@ -41,7 +41,7 @@ const bulkActionSchema = z.object({
 async function bulkHandler(req: NextRequest, session: AuthenticatedSession) {
   try {
     const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-    const rlKey = `stores:bulk:${session.user.id}:${clientIp}`;
+    const rlKey = `stores:bulk:${session.user.id}`;
     const { allowed } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 5 });
     if (!allowed) {
       return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });

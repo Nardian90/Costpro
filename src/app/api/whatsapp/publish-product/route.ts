@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, type AuthenticatedSession } from '@/lib/auth-middleware';
 import { z } from 'zod';
 import { publishProductToWhatsApp } from '@/lib/whatsapp/publish';
+import { withSecurity } from '@/lib/with-security';
 
 /**
  * POST /api/whatsapp/publish-product
@@ -94,4 +95,4 @@ async function handler(req: NextRequest, session: AuthenticatedSession) {
   }
 }
 
-export const POST = withAuth(handler as any);
+export const POST = withAuth(withSecurity(handler, { rateLimitKey: 'wa-publish-product', maxRequests: 10 }) as any);

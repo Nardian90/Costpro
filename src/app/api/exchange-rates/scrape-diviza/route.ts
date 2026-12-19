@@ -3,6 +3,7 @@ import { withAuth, AuthenticatedSession } from '@/lib/auth-middleware';
 import { isAdminLevel } from '@/lib/roles';
 import { captureInformalToday } from '@/lib/exchange-capture';
 import { logger } from '@/lib/logger';
+import { withSecurity } from '@/lib/with-security';
 
 /**
  * POST /api/exchange-rates/scrape-diviza
@@ -102,4 +103,4 @@ async function postHandler(_req: Request, session: AuthenticatedSession) {
   });
 }
 
-export const POST = withAuth(postHandler);
+export const POST = withAuth(withSecurity(postHandler, { rateLimitKey: 'fx-scrape-diviza', maxRequests: 5 }));

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { logger } from '@/lib/logger';
 import { getSupabaseAdminSafe } from '@/lib/supabase-admin';
 import { getOperativeDate, addDaysToDateString } from '@/lib/operative-date';
+import { withSecurity } from '@/lib/with-security';
 import {
   buildRecoveryPlan,
   parseCubaClaraJson,
@@ -272,4 +273,4 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
   }
 }
 
-export const POST = withAuth(postHandler);
+export const POST = withAuth(withSecurity(postHandler, { rateLimitKey: 'fx-recover', maxRequests: 10 }));

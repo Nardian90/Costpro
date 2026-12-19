@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { rateLimit } from '@/lib/rate-limit';
 import { withTracing } from '@/lib/observability';
 import { withRole, type AuthenticatedSession } from '@/lib/auth-middleware';
+import { withSecurity } from '@/lib/with-security';
 import {
   getRetentionPolicies,
   checkRetentionPolicy,
@@ -52,9 +53,9 @@ function processPolicy(category: string): ProcessedResult {
 // ── Route Handler ──────────────────────────────────────
 
 // FIX-BUG-SEC-001: Replaced manual Bearer check with withRole('admin') for proper auth + RBAC
-async function retentionHandler(request: NextRequest, _session: AuthenticatedSession): Promise<Response> {
+async function retentionHandler(request: NextRequest, session: AuthenticatedSession): Promise<Response> {
   // Rate limiting: 30 requests per minute
-  const rlResult = await rateLimit('retention-api', {
+  const rlResult = await rateLimit(`retention-api:${session.user.id}`, {
     windowMs: 60_000,
     maxRequests: 30,
   });
@@ -178,6 +179,6 @@ async function retentionHandler(request: NextRequest, _session: AuthenticatedSes
 // ── Export with tracing ────────────────────────────────
 
 export const POST = withTracing(
-  withRole('admin', retentionHandler),
+  withRole('admin', withSecurity(retentionHandler)),
   'POST /api/legal/retention'
 );

@@ -6,6 +6,7 @@ import { rateLimit } from '@/lib/rate-limit';
 import { withTracing } from '@/lib/observability';
 import { withAuth, type AuthenticatedSession } from '@/lib/auth-middleware';
 import { getSupabaseAuthClient } from '@/lib/supabaseClient';
+import { withSecurity } from '@/lib/with-security';
 import { ofertaPdfExportSchema, zodError } from '@/validation/api-schemas';
 import sharp from 'sharp';
 
@@ -662,6 +663,6 @@ async function exportPdfHandler(req: NextRequest, session: AuthenticatedSession)
 }
 
 export const POST = withTracing(
-  withAuth(exportPdfHandler as any) as any,
+  withAuth(withSecurity(exportPdfHandler) as any) as any,
   'POST /api/ofertas/export-pdf'
 );

@@ -20,6 +20,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, AuthenticatedSession } from '@/lib/auth-middleware';
 import { getSupabaseAdminSafe } from '@/lib/supabase-admin';
 import { canManageStore } from '@/lib/roles';
+import { withSecurity } from '@/lib/with-security';
 import { z } from 'zod';
 import { uuidLoose } from '@/validation/api-schemas';
 
@@ -154,4 +155,4 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
 }
 
 export const GET = withAuth(getHandler);
-export const POST = withAuth(postHandler);
+export const POST = withAuth(withSecurity(postHandler, { rateLimitKey: 'fin-reconciliation', maxRequests: 10 }));

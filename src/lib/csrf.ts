@@ -34,6 +34,18 @@ export function validateOrigin(req: Request): boolean {
   if (!origin && (process.env.NODE_ENV === 'test' || process.env.VITEST)) return true;
 
   if (!origin) {
+    // F10 (ADNEGOCIO-SEC-F10-CSRF-RATELIMIT-001) — defensa en profundidad:
+    // una petición SIN Origin NI Referer cuyo navegador declara contexto
+    // cross-site (Sec-Fetch-Site) se RECHAZA. Los navegadores modernos
+    // envían Sec-Fetch-Site en todas las peticiones; los clientes no-browser
+    // no lo envían y siguen pasando (no portan cookies de sesión
+    // ambientales, por lo que no son objetivo del CSRF). El header no es
+    // fijable por JavaScript de la página (cabecera prohibida por fetch).
+    const secFetchSite = req.headers.get('sec-fetch-site');
+    if (secFetchSite && !['same-origin', 'same-site', 'none'].includes(secFetchSite)) {
+      console.warn('[CSRF] Blocked request without Origin declaring cross-site context (Sec-Fetch-Site:', secFetchSite + ')');
+      return false;
+    }
     return true; // Same-origin request, no Origin header
   }
 
@@ -59,10 +71,12 @@ export function validateOrigin(req: Request): boolean {
       }
     }
 
-    // En el entorno de preview (space-z.ai), permitir cualquier subdominio
-    // Esto es necesario porque el proxy de preview puede enviar diferentes origins
-    if (originUrl.hostname.includes('space-z.ai')) {
-      console.log('[CSRF] Allowing space-z.ai subdomain:', originUrl.hostname);
+    // En el entorno de preview (space-z.ai), permitir los subdominios
+    // legítimos del dominio. F10: coincidencia por SUFIJO EXACTO — la
+    // comprobación anterior usaba hostname.includes('space-z.ai'), que
+    // también aceptaba hostnames adversarios que contienen la cadena
+    // (p. ej. "evil-space-z.ai.attacker.com").
+    if (originUrl.hostname === 'space-z.ai' || originUrl.hostname.endsWith('.space-z.ai')) {
       return true;
     }
 

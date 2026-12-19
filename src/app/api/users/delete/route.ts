@@ -20,7 +20,7 @@ const softDeleteUserSchema = z.object({
 const handler = withRole('admin', async (req, session) => {
   if (!validateOrigin(req)) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
-  const clientId = req.headers.get('x-forwarded-for') || session.user.id;
+  const clientId = session.user.id;
   const { allowed } = await rateLimit(clientId);
   if (!allowed) return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
 

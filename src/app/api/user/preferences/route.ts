@@ -53,9 +53,7 @@ async function putHandler(req: NextRequest, session: AuthenticatedSession) {
     return NextResponse.json(createApiError('INVALID_ORIGIN'), { status: 403 });
   }
 
-  const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-    || req.headers.get('x-real-ip') || 'unknown';
-  const { allowed } = await rateLimit(`user-prefs:put:${session.user.id}:${clientIp}`, {
+  const { allowed } = await rateLimit(`user-prefs:put:${session.user.id}`, {
     windowMs: 60_000, maxRequests: 60,
   });
   if (!allowed) {

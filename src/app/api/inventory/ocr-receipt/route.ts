@@ -19,6 +19,7 @@
  */
 import { NextResponse, type NextRequest } from "next/server";
 import { withTracing } from "@/lib/observability";
+import { withSecurity } from "@/lib/with-security";
 import { withAuth, type AuthenticatedSession } from "@/lib/auth-middleware";
 import { rateLimit } from "@/lib/rate-limit";
 import { ocrReceiptSchema, zodError } from "@/validation/api-schemas";
@@ -179,6 +180,6 @@ Si no puedes leer la factura o está borrosa, retorna:
 }
 
 export const POST = withTracing(
-  withAuth(postHandler as any) as any,
+  withAuth(withSecurity(postHandler) as any) as any,
   "POST /api/inventory/ocr-receipt"
 );

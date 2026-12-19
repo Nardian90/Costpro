@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, AuthenticatedSession } from '@/lib/auth-middleware';
 import { withTracing } from '@/lib/observability';
 import { getSupabaseAdminSafe as getSupabaseAdmin } from '@/lib/supabase-admin';
+import { withSecurity } from '@/lib/with-security';
 import { z } from 'zod';
 
 async function getHandler(req: NextRequest, session: AuthenticatedSession) {
@@ -95,6 +96,6 @@ export const GET = withTracing(
 );
 
 export const PATCH = withTracing(
-  withAuth(patchHandler as Parameters<typeof withAuth>[0]) as Parameters<typeof withTracing>[0],
+  withAuth(withSecurity(patchHandler, { rateLimitKey: 'tenants-patch', maxRequests: 10 }) as Parameters<typeof withAuth>[0]) as Parameters<typeof withTracing>[0],
   'PATCH /api/tenants/[id]'
 );

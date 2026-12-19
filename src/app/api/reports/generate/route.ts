@@ -2,11 +2,11 @@ import { isAdminLevel } from '@/lib/roles';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseAuthClient } from '@/lib/supabaseClient';
 import { withRole, AuthenticatedSession } from '@/lib/auth-middleware';
-import { validateOrigin } from '@/lib/csrf';
 import { withTracing } from '@/lib/observability';
 import { reportsGenerateSchema } from '@/validation/api-schemas';
 import { fetchReportData } from '@/lib/reports/data-fetcher';
 import { createPDFDocument } from '@/lib/export/lazy-pdf';
+import { withSecurity } from '@/lib/with-security';
 import autoTable from 'jspdf-autotable';
 import { format } from 'date-fns';
 import { COLUMN_LABELS } from '@/contracts/reports';
@@ -17,9 +17,6 @@ async function generateReportHandler(
 ) {
   try {
     // FIX-AUDIT-12: CSRF validation on report generation
-    if (!validateOrigin(req)) {
-      return NextResponse.json({ error: 'Origen no permitido' }, { status: 403 });
-    }
 
     const body = await req.json();
     const validatedBody = reportsGenerateSchema.safeParse(body);
@@ -188,6 +185,6 @@ async function generateReportHandler(
 }
 
 export const POST = withTracing(
-  withRole('manager', generateReportHandler as Parameters<typeof withRole>[1]),
+  withRole('manager', withSecurity(generateReportHandler, { rateLimitKey: 'reports-generate', maxRequests: 30 }) as Parameters<typeof withRole>[1]),
   'POST /api/reports/generate',
 );

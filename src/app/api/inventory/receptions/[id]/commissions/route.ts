@@ -4,6 +4,7 @@ import { withAuth, type AuthenticatedSession } from '@/lib/auth-middleware';
 import { withTracing } from '@/lib/observability';
 import { getSupabaseAdminSafe } from '@/lib/supabase-admin';
 import { logger } from '@/lib/logger';
+import { withSecurity } from '@/lib/with-security';
 import { z } from 'zod';
 
 import { uuidLoose } from '@/validation/api-schemas';
@@ -127,6 +128,6 @@ async function deleteHandler(req: NextRequest, session: AuthenticatedSession) {
   return NextResponse.json({ success: true });
 }
 
-export const POST = withTracing(withAuth(postHandler) as any, 'POST /api/inventory/receptions/[id]/commissions');
+export const POST = withTracing(withAuth(withSecurity(postHandler, { rateLimitKey: 'recep-commissions', maxRequests: 30 })) as any, 'POST /api/inventory/receptions/[id]/commissions');
 export const GET = withTracing(withAuth(getHandler) as any, 'GET /api/inventory/receptions/[id]/commissions');
-export const DELETE = withTracing(withAuth(deleteHandler) as any, 'DELETE /api/inventory/receptions/[id]/commissions');
+export const DELETE = withTracing(withAuth(withSecurity(deleteHandler, { rateLimitKey: 'recep-commissions', maxRequests: 30 })) as any, 'DELETE /api/inventory/receptions/[id]/commissions');

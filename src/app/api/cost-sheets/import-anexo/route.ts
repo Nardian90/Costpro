@@ -12,7 +12,8 @@ const handler = withAuth(async (req, session) => {
 
   try {
     // Rate limiting
-    const clientId = req.headers.get('x-forwarded-for') || 'anonymous';
+    // F10: clave por usuario autenticado (XFF es rotatable por el cliente)
+    const clientId = session.user.id;
     const { allowed, remaining, resetAt } = await rateLimit(clientId, { windowMs: 60_000, maxRequests: 30 });
 
     if (!allowed) {

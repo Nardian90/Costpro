@@ -14,8 +14,7 @@ import { getSupabaseAdminSafe } from '@/lib/supabase-admin';
 async function getHandler(req: NextRequest, session: AuthenticatedSession) {
   try {
     // Rate limit: 30 store list requests per minute (read-heavy, moderate limit)
-    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-    const rlKey = `stores:get:${session.user.id}:${clientIp}`;
+    const rlKey = `stores:get:${session.user.id}`;
     const { allowed, remaining, resetAt } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 30 });
     if (!allowed) {
       return NextResponse.json(createApiError('RATE_LIMITED'), {
@@ -214,8 +213,7 @@ async function getHandler(req: NextRequest, session: AuthenticatedSession) {
 async function postHandler(req: NextRequest, session: AuthenticatedSession) {
   try {
     // Rate limit: 5 store creations per minute (infrequent operation)
-    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-    const rlKey = `stores:post:${session.user.id}:${clientIp}`;
+    const rlKey = `stores:post:${session.user.id}`;
     const { allowed } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 5 });
     if (!allowed) {
       return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });
@@ -399,8 +397,7 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
 async function patchHandler(req: NextRequest, session: AuthenticatedSession) {
   try {
     // Rate limit: 10 store updates per minute
-    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-    const rlKey = `stores:patch:${session.user.id}:${clientIp}`;
+    const rlKey = `stores:patch:${session.user.id}`;
     const { allowed } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 10 });
     if (!allowed) {
       return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });
@@ -466,8 +463,7 @@ async function patchHandler(req: NextRequest, session: AuthenticatedSession) {
 async function deleteHandler(req: NextRequest, session: AuthenticatedSession) {
   try {
     // Rate limit: 3 store deletions per minute (very sensitive operation)
-    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-    const rlKey = `stores:delete:${session.user.id}:${clientIp}`;
+    const rlKey = `stores:delete:${session.user.id}`;
     const { allowed } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 3 });
     if (!allowed) {
       return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });

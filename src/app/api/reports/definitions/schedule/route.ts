@@ -31,9 +31,7 @@ async function patchScheduleHandler(req: NextRequest, session: AuthenticatedSess
   if (!validateOrigin(req)) {
     return NextResponse.json({ error: 'Origen no permitido', code: 'INVALID_ORIGIN' }, { status: 403 });
   }
-  const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-    || req.headers.get('x-real-ip') || 'unknown';
-  const { allowed } = await rateLimit(`reports:sched:${session.user.id}:${clientIp}`, {
+  const { allowed } = await rateLimit(`reports:sched:${session.user.id}`, {
     windowMs: 60_000, maxRequests: 30,
   });
   if (!allowed) {

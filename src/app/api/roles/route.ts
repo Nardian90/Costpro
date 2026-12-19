@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, AuthenticatedSession } from '@/lib/auth-middleware';
 import { withTracing } from '@/lib/observability';
 import { rateLimit } from '@/lib/rate-limit';
+import { withSecurity } from '@/lib/with-security';
 // ADNEGOCIO-ARCH-INVENTORY-PILOT-008 — puerta de datos de Administración de Roles
 import { rolesCtx, listRoles, createRole } from '@/server/roles/service';
 import { createRoleSchema } from '@/server/roles/contracts';
@@ -38,7 +39,7 @@ async function getHandler(_request: NextRequest, session: AuthenticatedSession) 
  */
 async function postHandler(request: NextRequest, session: AuthenticatedSession) {
   try {
-    const clientId = request.headers.get('x-forwarded-for') || session.user.id;
+    const clientId = session.user.id;
     const { allowed } = await rateLimit(clientId);
     if (!allowed) {
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
@@ -70,6 +71,6 @@ export const GET = withTracing(
 );
 
 export const POST = withTracing(
-  withAuth(postHandler as Parameters<typeof withAuth>[0]) as Parameters<typeof withTracing>[0],
+  withAuth(withSecurity(postHandler) as Parameters<typeof withAuth>[0]) as Parameters<typeof withTracing>[0],
   'POST /api/roles',
 );

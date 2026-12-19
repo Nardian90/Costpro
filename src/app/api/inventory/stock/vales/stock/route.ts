@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withStoreAccess, AuthenticatedSession } from '@/lib/auth-middleware';
 import { withTracing } from '@/lib/observability';
+import { withSecurity } from '@/lib/with-security';
 // ADNEGOCIO-ARCH-INVENTORY-PILOT-004 — puerta de datos del dominio Inventario
 import { inventarioCtx, getValeStock } from '@/server/inventario/service';
 import { getValeStockSchema } from '@/server/inventario/contracts';
@@ -40,6 +41,6 @@ async function postHandler(request: NextRequest, session: AuthenticatedSession) 
 }
 
 export const POST = withTracing(
-  withStoreAccess(postHandler) as any,
+  withStoreAccess(withSecurity(postHandler, { rateLimitKey: 'vales-stock', maxRequests: 30 })) as any,
   'POST /api/inventory/stock/vales/stock',
 );

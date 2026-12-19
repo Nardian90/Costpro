@@ -7,7 +7,7 @@ import { withStoreAccess, AuthenticatedSession } from '@/lib/auth-middleware';
 
 async function getHandler(request: NextRequest, session: AuthenticatedSession) {
 
-  const clientId = request.headers.get('x-forwarded-for') || session.user.id;
+  const clientId = session.user.id;
   const { allowed } = await rateLimit(clientId);
   if (!allowed) return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
 

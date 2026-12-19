@@ -99,9 +99,7 @@ async function guard(req: NextRequest, session: AuthenticatedSession, bucket: st
   if (!validateOrigin(req)) {
     return { res: jsonErr(403, { error: 'Origen no permitido', code: 'INVALID_ORIGIN' }) };
   }
-  const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-    || req.headers.get('x-real-ip') || 'unknown';
-  const { allowed } = await rateLimit(`reports:${bucket}:${session.user.id}:${clientIp}`, {
+  const { allowed } = await rateLimit(`reports:${bucket}:${session.user.id}`, {
     windowMs: 60_000, maxRequests: 30,
   });
   if (!allowed) {

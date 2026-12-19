@@ -61,7 +61,7 @@ const handler = withAuth(async (req: NextRequest, session) => {
     return NextResponse.json(createApiError('INVALID_ORIGIN'), { status: 403 });
   }
 
-  const clientId = req.headers.get('x-forwarded-for') || session.user.id;
+  const clientId = session.user.id;
   const { allowed } = await rateLimit(clientId);
   if (!allowed) return new Response(JSON.stringify(createApiError('RATE_LIMITED')), { status: 429 });
 

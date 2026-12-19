@@ -37,7 +37,7 @@ import type { AuthenticatedSession } from '@/lib/auth-middleware';
 
 export interface SecurityOptions {
   /**
-   * Prefijo del rate limit key. Se le concatena el userId y clientIp.
+   * Prefijo del rate limit key. Se le concatena el userId de la sesión.
    * Si se omite, no se aplica rate limit (solo CSRF).
    * Ej: 'purchase-orders:post', 'workers:delete'
    */
@@ -71,11 +71,15 @@ export function withSecurity<T extends (req: NextRequest, session: Authenticated
 
     // 2. Rate limit (si se configuró key)
     if (rateLimitKey) {
-      const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-        || req.headers.get('x-real-ip')
-        || 'unknown';
+      // F10 (ADNEGOCIO-SEC-F10-CSRF-RATELIMIT-001): la clave de limitación
+      // se deriva SOLO de la identidad del usuario autenticado (fuente
+      // confiable: sesión extraída server-side). NO se incorpora la IP de
+      // cabeceras controlables por el cliente (X-Forwarded-For):
+      // rotarla multiplicaría los buckets y evadiría el límite. Aísla la
+      // cuota por usuario — varias personas legítimas tras una misma
+      // salida de red NO comparten (ni agotan) la cuota entre sí.
       const userId = session?.user?.id || 'anonymous';
-      const rlKey = `${rateLimitKey}:${userId}:${clientIp}`;
+      const rlKey = `${rateLimitKey}:${userId}`;
       const { allowed, remaining, resetAt } = await rateLimit(rlKey, { windowMs, maxRequests });
       if (!allowed) {
         return NextResponse.json(createApiError('RATE_LIMITED'), {
@@ -98,42 +102,5 @@ export function withSecurity<T extends (req: NextRequest, session: Authenticated
 
     // 3. Handler (sin rate limit, solo CSRF aplicado)
     return handler(req, session);
-  }) as T;
-}
-
-/**
- * Variante para handlers que NO usan withAuth (p.ej. webhooks públicos).
- * Solo aplica CSRF si el handler lo requiere explícitamente.
- */
-export function withSecurityNoAuth<T extends (req: NextRequest) => any>(
-  handler: T,
-  options: SecurityOptions = {},
-): T {
-  const { rateLimitKey, maxRequests = 10, windowMs = 60_000 } = options;
-
-  return (async (req: NextRequest) => {
-    if (!validateOrigin(req)) {
-      return NextResponse.json(createApiError('INVALID_ORIGIN'), { status: 403 });
-    }
-
-    if (rateLimitKey) {
-      const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-        || req.headers.get('x-real-ip')
-        || 'unknown';
-      const rlKey = `${rateLimitKey}:anon:${clientIp}`;
-      const { allowed, remaining, resetAt } = await rateLimit(rlKey, { windowMs, maxRequests });
-      if (!allowed) {
-        return NextResponse.json(createApiError('RATE_LIMITED'), {
-          status: 429,
-          headers: {
-            'X-RateLimit-Remaining': '0',
-            'X-RateLimit-Reset': resetAt.toISOString(),
-            'Retry-After': String(Math.ceil((resetAt.getTime() - Date.now()) / 1000)),
-          },
-        });
-      }
-    }
-
-    return handler(req);
   }) as T;
 }

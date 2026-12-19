@@ -14,6 +14,7 @@
  * el item en cola y reintente más tarde.
  */
 import { isAdminLevel } from '@/lib/roles';
+import { withSecurity } from '@/lib/with-security';
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseAuthClient } from "@/lib/supabaseClient";
 import { rateLimit } from "@/lib/rate-limit";
@@ -35,7 +36,7 @@ import { recepcionesCtx, listReceipts } from "@/server/recepciones/service";
 import { recepcionesErrorResponse } from "@/server/recepciones/http";
 
 async function postHandler(request: NextRequest, session: AuthenticatedSession) {
-  const clientId = request.headers.get('x-forwarded-for') || session.user.id;
+  const clientId = session.user.id;
   const { allowed } = await rateLimit(clientId);
   if (!allowed) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
@@ -228,5 +229,5 @@ async function getHandler(request: NextRequest, session: AuthenticatedSession) {
   }
 }
 
-export const POST = withTracing(withStoreAccess(postHandler) as any, 'POST /api/inventory/receptions');
+export const POST = withTracing(withStoreAccess(withSecurity(postHandler)) as any, 'POST /api/inventory/receptions');
 export const GET = withTracing(withStoreAccess(getHandler) as any, 'GET /api/inventory/receptions');

@@ -34,8 +34,7 @@ const previewSchema = z.object({
 });
 
 async function previewHandler(req: NextRequest, session: AuthenticatedSession) {
-  const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-  const rlKey = `stores:bulk:preview:${session.user.id}:${clientIp}`;
+  const rlKey = `stores:bulk:preview:${session.user.id}`;
   const { allowed } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 10 });
   if (!allowed) {
     return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });

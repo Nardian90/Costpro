@@ -4,6 +4,7 @@ import { withTracing } from '@/lib/observability';
 import { getSupabaseAdminSafe } from '@/lib/supabase-admin';
 import { logger } from '@/lib/logger';
 import {canManageStore, isAdminLevel } from '@/lib/roles';
+import { withSecurity } from '@/lib/with-security';
 import { z } from 'zod';
 import { uuidLoose } from '@/validation/api-schemas';
 // F4-GAP1: Import cache invalidation
@@ -205,7 +206,7 @@ async function rollbackHandler(req: NextRequest, session: AuthenticatedSession) 
 // NOTE: the per-handler role check (admin/manager) on line 32 is kept as
 // defense-in-depth — withStoreAccess verifies membership, the role check
 // verifies the user's authority to commit prices.
-export const POST = withTracing(withStoreAccess(postHandler) as any, 'POST /api/inventory/costeo-dinamico/commit');
+export const POST = withTracing(withStoreAccess(withSecurity(postHandler, { rateLimitKey: 'cd-commit', maxRequests: 10 })) as any, 'POST /api/inventory/costeo-dinamico/commit');
 
 // IC-F04B-ROLLBACK-STORE-ACCESS: PUT (rollback) stays on `withAuth` because the
 // body only carries `commit_id` (no `store_id`) — `withStoreAccess` would
@@ -216,4 +217,4 @@ export const POST = withTracing(withStoreAccess(postHandler) as any, 'POST /api/
 // equivalent per-store authorization adapted to the rollback flow.
 // Defense-in-depth: the admin/manager role check at the top of the handler is
 // preserved; canManageStore enforces per-store membership on top.
-export const PUT = withTracing(withAuth(rollbackHandler) as any, 'PUT /api/inventory/costeo-dinamico/commit');
+export const PUT = withTracing(withAuth(withSecurity(rollbackHandler, { rateLimitKey: 'cd-rollback', maxRequests: 10 })) as any, 'PUT /api/inventory/costeo-dinamico/commit');

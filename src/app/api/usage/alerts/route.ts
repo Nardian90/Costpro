@@ -1,6 +1,7 @@
 import { isAdminLevel } from '@/lib/roles';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, AuthenticatedSession } from '@/lib/auth-middleware';
+import { withSecurity } from '@/lib/with-security';
 import { z } from 'zod';
 // FIX R1: withUsageTracking eliminado — withAuth ya aplica withAutoTracking internamente
 
@@ -113,4 +114,4 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
 }
 
 export const GET = withAuth(getHandler);
-export const POST = withAuth(postHandler);
+export const POST = withAuth(withSecurity(postHandler, { rateLimitKey: 'usage-alerts', maxRequests: 10 }));

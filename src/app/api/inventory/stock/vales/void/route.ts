@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withStoreAccess, AuthenticatedSession } from '@/lib/auth-middleware';
 import { withTracing } from '@/lib/observability';
 import { rateLimit } from '@/lib/rate-limit';
+import { withSecurity } from '@/lib/with-security';
 // ADNEGOCIO-ARCH-INVENTORY-PILOT-004 — puerta de datos del dominio Inventario
 import { inventarioCtx, voidValeSalida } from '@/server/inventario/service';
 import { voidValeSalidaSchema } from '@/server/inventario/contracts';
@@ -20,7 +21,7 @@ import { inventarioErrorResponse } from '@/server/inventario/http';
  */
 async function postHandler(request: NextRequest, session: AuthenticatedSession) {
   try {
-    const clientId = request.headers.get('x-forwarded-for') || session.user.id;
+    const clientId = session.user.id;
     const { allowed } = await rateLimit(clientId);
     if (!allowed) {
       return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
@@ -47,6 +48,6 @@ async function postHandler(request: NextRequest, session: AuthenticatedSession) 
 }
 
 export const POST = withTracing(
-  withStoreAccess(postHandler) as any,
+  withStoreAccess(withSecurity(postHandler)) as any,
   'POST /api/inventory/stock/vales/void',
 );

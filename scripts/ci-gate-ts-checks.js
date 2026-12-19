@@ -112,7 +112,105 @@ try {
 
 console.log('');
 
-// === Summary ===
+// === Check 6: Endpoints de escritura sin CSRF (F10) ===
+// ADNEGOCIO-SEC-F10-CSRF-RATELIMIT-001: toda mutación autenticada por
+// cookies de sesión debe pasar por validateOrigin — directamente o vía
+// withSecurity. Exclusiones JUSTIFICADAS (autenticación no-ambiental o
+// inercia verificada):
+//   - billing/webhook: firma HMAC de Stripe (verifyWebhookSignature) — CSRF
+//     N/A: el atacante no puede firmar.
+//   - telegram/webhook: secret token fail-closed (SEC-TS-03) — CSRF N/A.
+//   - exchange-rates (POST): stub 410 GONE inerte — no muta estado.
+//   - cron/*: autenticación Bearer CRON_SECRET / x-vercel-signature (no
+//     ambiental) — CSRF N/A. (GET-method, cubierto igual por robustez.)
+console.log('Check 6: Endpoints de escritura sin CSRF...');
+
+const CSRF_EXEMPT = new Set([
+  'billing/webhook',
+  'telegram/webhook',
+  'exchange-rates',
+]);
+
+try {
+  const routeFiles = execSync(`find "${API_DIR}" -name "route.ts" -o -name "route.tsx"`, { encoding: 'utf-8' })
+    .trim().split('\n').filter(Boolean);
+
+  let csrfFailures = 0;
+  for (const file of routeFiles) {
+    const rel = path.relative(path.join(__dirname, '..', 'src', 'app', 'api'), path.dirname(file));
+    if (CSRF_EXEMPT.has(rel)) continue;
+
+    const content = fs.readFileSync(file, 'utf-8');
+    const hasMutation = /export\s+(const|async function)\s+(POST|DELETE|PATCH|PUT)/.test(content);
+    if (!hasMutation) continue;
+
+    // CSRF aplicado: withSecurity (canónico) o validateOrigin directo.
+    const hasCsrf = /withSecurity\s*\(|validateOrigin\s*\(/.test(content);
+
+    if (!hasCsrf) {
+      console.log(`  ❌ ${path.relative(path.join(__dirname, '..'), file)} — escritura sin control CSRF`);
+      csrfFailures++;
+    }
+  }
+
+  if (csrfFailures === 0) {
+    console.log('  ✅ Todas las escrituras tienen control CSRF (helper canónico o validación directa)');
+  } else {
+    console.log(`  ❌ ${csrfFailures} endpoint(s) de escritura sin CSRF`);
+    failures += csrfFailures;
+  }
+} catch (e) {
+  console.log('  ⚠️ Could not scan API directory:', e.message);
+}
+
+console.log('');
+
+// === Check 7: Endpoints de escritura sin rate limiting (F10) ===
+// Toda mutación debe tener limitación de frecuencia: vía withSecurity
+// (rateLimitKey) o llamada propia a rateLimit/checkTenantRateLimit.
+// Exclusiones JUSTIFICADAS:
+//   - billing/webhook: la fuente es Stripe (retries acotados + firma); la
+//     limitación la impone el emisor verificado.
+//   - telegram/webhook: idem Telegram (secret token fail-closed).
+//   - exchange-rates (POST): stub 410 GONE inerte.
+console.log('Check 7: Endpoints de escritura sin rate limiting...');
+
+try {
+  const routeFiles = execSync(`find "${API_DIR}" -name "route.ts" -o -name "route.tsx"`, { encoding: 'utf-8' })
+    .trim().split('\n').filter(Boolean);
+
+  let rlFailures = 0;
+  for (const file of routeFiles) {
+    const rel = path.relative(path.join(__dirname, '..', 'src', 'app', 'api'), path.dirname(file));
+    if (CSRF_EXEMPT.has(rel)) continue;
+
+    const content = fs.readFileSync(file, 'utf-8');
+    const hasMutation = /export\s+(const|async function)\s+(POST|DELETE|PATCH|PUT)/.test(content);
+    if (!hasMutation) continue;
+
+    // RL aplicado: withSecurity con rateLimitKey, rateLimit propio o el
+    // limitador de tenant (plan quotas).
+    const hasRl = /rateLimitKey\s*:/.test(content)
+      || /\brateLimit\s*\(/.test(content)
+      || /checkTenantRateLimit\s*\(/.test(content);
+
+    if (!hasRl) {
+      console.log(`  ❌ ${path.relative(path.join(__dirname, '..'), file)} — escritura sin rate limiting`);
+      rlFailures++;
+    }
+  }
+
+  if (rlFailures === 0) {
+    console.log('  ✅ Todas las escrituras tienen rate limiting (helper canónico o limitador propio)');
+  } else {
+    console.log(`  ❌ ${rlFailures} endpoint(s) de escritura sin rate limiting`);
+    failures += rlFailures;
+  }
+} catch (e) {
+  console.log('  ⚠️ Could not scan API directory:', e.message);
+}
+
+console.log('');
 console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
 if (failures === 0) {
   console.log('✅ All TypeScript security checks PASSED');

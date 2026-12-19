@@ -633,5 +633,48 @@
    "tsc": "0 errores (NODE_OPTIONS max-old-space-size=3300; primera misión F6 con tsc local verde — el OOM del sandbox era de heap, no de código)"
   },
   "estado": "COMPLETADA EN CÓDIGO — merge b31a4ce49 en main (PR #1886, checks 10/10, CI post-merge 8/8), productivo con el deploy normal (sin §11g: no toca BD). Código y funcionalidad pick3 retirados; datos históricos y objetos de BD protegidos y documentados como decisión técnica separada."
+ },
+ "estado_f10_csrf_ratelimit_2026_12_19": {
+  "mision": "ADNEGOCIO-SEC-F10-CSRF-RATELIMIT-001 (M3 del ROADMAP — ARCH-CTR-F10, CSRF y rate-limit en 62+29 rutas, OLA 4, P2 seguridad)",
+  "fecha": "2026-12-19",
+  "fuente": "node scripts/f10-inventory.cjs (medición propia sobre origin/main 0289c7e43: 330 route.ts, 223 con método de escritura) ejecutado ANTES (63 sin CSRF / 29 sin RL) y DESPUÉS (3 exclusiones justificadas) + vitest suite completa 8.234 passed/0 failed (616 archivos, 25 bloques) + 18 tests nuevos (16 helpers + 2 ruta real) + E2E aislada f10-csrf-ratelimit 4/4 + smoke del CI 83/83 + data-hygiene-guard PASS net delta=0 + gates TS(SQL incluidos)/UI-Supabase/Business-rules PASSED + tsc 0 (heap 7GB) + lint 0; worklog/19122026-sec-f10-csrf-ratelimit-001.md; docs/security/CSRF-RATE-LIMITING.md",
+  "resultado": "COBERTURA TOTAL de controles CSRF y rate limiting en escrituras: 220/223 rutas protegidas (3 exclusiones justificadas y verificadas en código: billing/webhook firma HMAC Stripe, telegram/webhook secret fail-closed SEC-TS-03, exchange-rates POST stub 410 inerte) + CORRECCIÓN de 66 rutas con claves de rate limit EVADIBLES por rotación de X-Forwarded-For (patrones 'xff || session.user.id' y 'rlKey = prefix:user:clientIp') + clave global compartida de legal/retention (DoS entre usuarios) corregida a por-usuario + tenant-limiter de cuota de plan cerrado (IP fuera de la clave) + bypass CSRF por coincidencia laxa hostname.includes('space-z.ai') endurecido a sufijo EXACTO (rechaza evil-space-z.ai.attacker.com) + defensa en profundidad Sec-Fetch-Site cuando falta Origin/Referer + helper canónico withSecurity consolidado (clave ${rateLimitKey}:${userId}, sin IP controlable; withSecurityNoAuth muerto retirado) + Checks 6 y 7 del gate TS de CI (fail-closed) que impiden nueva deuda de CSRF/RL en escrituras. 0 migraciones, 0 §11g, 0 cambios de producción.",
+  "cobertura": {
+   "antes": {
+    "escrituras_sin_csrf": 63,
+    "escrituras_sin_rate_limit": 29,
+    "archivos_con_withSecurity": 57,
+    "ref_b2_2026_12_09": "62 sin CSRF + 29 sin RL (H-10)"
+   },
+   "despues": {
+    "escrituras_sin_csrf": 3,
+    "escrituras_sin_rate_limit": 3,
+    "archivos_con_withSecurity": 119,
+    "exclusiones_justificadas": "billing/webhook (firma Stripe), telegram/webhook (secret fail-closed), exchange-rates POST (stub 410 GONE)"
+   }
+  },
+  "claves_de_limitacion": {
+   "principio": "TODA clave de ruta autenticada deriva de session.user.id (fuente confiable server-side); las cabeceras IP (X-Forwarded-For, X-Real-IP) quedan FUERA de las claves de rutas autenticadas (rotarlas evadía el límite y además penalizaba a usuarios legítimos tras una misma salida de red)",
+   "rutas_corregidas": 66,
+   "residuos_documentados": "storefront/[slug] GET público y logs anónimo-capable conservan IP como identidad de fallback (no existe identidad mejor sin sesión) — documentado en docs/security/CSRF-RATE-LIMITING.md §5"
+  },
+  "politicas_aplicadas": {
+   "escritura_estandar_10_min": "billing/checkout, billing/portal, fx-manual, fx-recover, fin/reconciliation, po-void, store-rates, storefront/revalidate, tg/wa preview+publish, tenants PATCH, usage/alerts, usage/flush, catalog/bulk-import, cd-commit, cd-rollback",
+   "operacion_costosa_30_min": "cd-simulate, recep-commissions, recep-items, vales-stock, reports/generate, fx-bulk-upload (ajustada 10→30 tras la batería legítima de 13 subidas/min del dominio; corrección de POLÍTICA, no de test)",
+   "scraping_externo_5_min": "fx-refresh, fx-scrape-diviza (BCC/Diviza)",
+   "mantenidas": "RL propio de cada dominio (claves corregidas) y tenant-limiter por plan (5/50/500)"
+  },
+  "validacion": {
+   "vitest": "8.234 passed / 0 failed (616 archivos en 25 bloques de directorio; 95 skipped preexistentes) — incluye 18 tests nuevos F10",
+   "tests_nuevos": "src/__tests__/lib/f10-security-controls.test.ts (16: origen legítimo/ajeno/ausente/manipulado, Sec-Fetch-Site cross-site sin Origin, regresión sufijo space-z.ai, orden CSRF→RL sin consumo de cuota, 429+Retry-After, aislamiento usuario×usuario, clave estable ante rotación XFF) + src/__tests__/integration/f10-material-requests-csrf.test.ts (2: ruta real)",
+   "ajustes_de_tests": "5 archivos recibieron mock de @/lib/rate-limit (patrón estándar sync-batch/telegram) para separar tests de LÓGICA DE NEGOCIO del control de frecuencia: exchange-rates-manual, exchange-rates-refresh, catalog-bulk-import, receipts-items-tasa, store-rates; la política se valida en batería propia — ningún test relajado para ocultar fallos",
+   "e2e_aislada": "f10-csrf-ratelimit 4/4 (403 INVALID_ORIGIN con sesión real + Origin malicioso; no-Origin pasa; 429 con Retry-After al superar límite; 12 rechazos CSRF no agotan cuota) + smoke del CI 83/83 (health/sentinel/auth/hygiene/isolation/inventory/pos-checkout/inventory-integrity)",
+   "guardrail": "data-hygiene-guard PASS — net delta = 0 (stores=0, users=0)",
+   "gates": "ci-gate-ts-checks (checks 4-7 NUEVOS 6/7 incluidos) PASSED · sql-checks PASSED · ui-supabase PASSED (deuda ≤ baseline) · business-rules PASSED",
+   "tsc": "0 errores (NODE_OPTIONS max-old-space-size=7168; OOM del sandbox documentado y cubierto por el CI del PR)",
+   "lint": "0 errores"
+  },
+  "modelo_de_autenticacion": "Verificado en código: la API se autentica EXCLUSIVAMENTE con Authorization: Bearer (JWT Supabase; SEC-024 retiró cookies) → el CSRF de F10 opera como DEFENSA EN PROFUNDIDAD documentada (no primaria); el rate limiting sí es control primario de abuso. Cron ×5: Bearer de servicio (CRON_SECRET/x-vercel-signature). Webhooks: firma/secret propios.",
+  "estado": "COMPLETADA EN CÓDIGO — integrada vía PR normal (ver cierre con SHA de merge y CI post-merge en el ROADMAP); productivo con el deploy normal (sin §11g: no toca BD). Cobertura garantizada en CI por Checks 6+7 fail-closed."
  }
 }

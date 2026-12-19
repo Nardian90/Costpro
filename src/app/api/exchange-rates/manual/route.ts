@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, AuthenticatedSession } from '@/lib/auth-middleware';
 import { z } from 'zod';
 import { logger } from '@/lib/logger';
-import { validateOrigin } from '@/lib/csrf';
+import { withSecurity } from '@/lib/with-security';
 
 /**
  * POST /api/exchange-rates/manual
@@ -57,12 +57,6 @@ const manualSchema = z.object({
 async function postHandler(req: NextRequest, _session: AuthenticatedSession) {
   try {
     // F3-P1-01: CSRF por validación de origen
-    if (!validateOrigin(req)) {
-      return NextResponse.json(
-        { error: 'INVALID_ORIGIN' },
-        { status: 403 }
-      );
-    }
 
     // DECISION-FX-01: solo admin global muta tasas globales (gate rápido por JWT;
     // la RPC revalida contra BD como defensa en profundidad).
@@ -176,4 +170,4 @@ async function postHandler(req: NextRequest, _session: AuthenticatedSession) {
   }
 }
 
-export const POST = withAuth(postHandler);
+export const POST = withAuth(withSecurity(postHandler, { rateLimitKey: 'fx-manual', maxRequests: 10 }));

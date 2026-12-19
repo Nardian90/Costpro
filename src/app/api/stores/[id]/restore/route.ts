@@ -26,8 +26,7 @@ import { withIdempotency } from '@/lib/idempotency';
  */
 async function postHandler(req: NextRequest, session: AuthenticatedSession) {
   // Rate limit: 10 restores per minute (simétrico con archive)
-  const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'unknown';
-  const rlKey = `stores:restore:${session.user.id}:${clientIp}`;
+  const rlKey = `stores:restore:${session.user.id}`;
   const { allowed } = await rateLimit(rlKey, { windowMs: 60_000, maxRequests: 10 });
   if (!allowed) {
     return NextResponse.json(createApiError('RATE_LIMITED'), { status: 429 });
