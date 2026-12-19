@@ -32,6 +32,11 @@ const CREATION_SPECS = [
   '**/data-hygiene-probe.spec.ts',
   '**/isolation-proof.spec.ts',
   '**/multi-store-comprehensive.spec.ts',
+  // PURCHASE-ORDER-PRODUCT-LINKAGE-001 (2026-12-19): la creación real de OC por
+  // UI ESCRIBE filas (purchase_orders/purchase_order_items) — pasa a ser spec de
+  // creación: solo corre en el proyecto 'creation' con E2E_ALLOW_CREATION=1 +
+  // E2E_ISOLATION=1 (BD aislada + teardown oficial). Nunca en corridas core.
+  '**/purchase-order-create.spec.ts',
   '**/security.spec.ts',
   '**/store-create-autoswitch.spec.ts',
   '**/store-lifecycle.spec.ts',

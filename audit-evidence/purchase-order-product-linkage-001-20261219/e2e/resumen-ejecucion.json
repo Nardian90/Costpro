@@ -1,0 +1,48 @@
+{
+  "report": "test-results/report-linkage.json",
+  "run": "PO-LNK-20261219-A3",
+  "stats": {
+    "startTime": "2026-12-19T14:33:57.840Z",
+    "duration": 268061.815,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "test": "320×640: creación real por UI con selector — product_id exacto por línea, sin recepción ni inventario",
+      "status": "passed"
+    },
+    {
+      "test": "320×640: aislamiento — producto de OTRA tienda no aparece en el selector y la línea sin producto bloquea el en",
+      "status": "passed"
+    },
+    {
+      "test": "cancelación: cierra el modal y no crea ninguna fila (320×640)",
+      "status": "passed"
+    },
+    {
+      "test": "1280×800: creación real por UI sin regresión en escritorio (contrato de vínculo intacto)",
+      "status": "passed"
+    },
+    {
+      "test": "contrato independiente: el servidor RECHAZA una línea sin product_id (400)",
+      "status": "passed"
+    },
+    {
+      "test": "contrato independiente: el servidor RECHAZA un producto de otra tienda (400, aislamiento)",
+      "status": "passed"
+    }
+  ],
+  "attachments_extraidos": [
+    "320-selector-listbox-abierto.png",
+    "320-selector-listbox-abierto-opciones.png",
+    "320-lineas-seleccionadas.png",
+    "320-creacion-exitosa-lista-oc.png",
+    "evidencia-vinculo-320.json",
+    "320-otra-tienda-sin-resultados.png",
+    "320-banner-linea-sin-producto.png",
+    "evidencia-vinculo-1280.json"
+  ]
+}

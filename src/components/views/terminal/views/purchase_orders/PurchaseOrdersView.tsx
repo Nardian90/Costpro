@@ -31,10 +31,15 @@ import {
   AlertDialogAction,
 } from '@/components/ui/alert-dialog';
 import { PrimaryButton, SecondaryButton } from '@/components/ui/atomic';
+import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useAuthStore } from '@/store';
 import { useSuppliers } from '@/hooks/api/useSuppliers';
 import { useStoreAnalytics } from '@/hooks/api/useStoreAnalytics';
+// PURCHASE-ORDER-PRODUCT-LINKAGE-001: vía ÚNICA de datos del catálogo (puerta
+// oficial GET /api/pos/products → RPC get_products_for_pos con JWT/RLS).
+import { useProducts } from '@/hooks/api/useProducts';
+import { useDebounce } from '@/hooks/ui/useDebounce';
 import {
   usePurchaseOrders,
   usePurchaseOrderDetails,
@@ -45,6 +50,7 @@ import { formatCurrency, formatDate, cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { exportSc201ForOrder } from '@/lib/legal/sc201';
 import type {
+  Product,
   PurchaseOrder,
   PurchaseOrderItem,
   PurchaseOrderStatus,
@@ -97,6 +103,10 @@ function StatusBadge({ status }: { status: PurchaseOrderStatus }) {
 // ────────────────────────────────────────────────────────────
 
 interface FormItem {
+  /** PURCHASE-ORDER-PRODUCT-LINKAGE-001: id REAL del producto del catálogo de
+   *  la tienda activa. Null/undefined = sin selección válida (el envío se
+   *  bloquea). Nunca se fabrica ni se infiere desde nombre/SKU. */
+  product_id?: string | null;
   product_name: string;
   sku: string;
   quantity_ordered: number;
@@ -110,6 +120,7 @@ const UNIT_OF_MEASURE_OPTIONS = [
 ] as const;
 
 const emptyItem = (): FormItem => ({
+  product_id: null,
   product_name: '',
   sku: '',
   quantity_ordered: 1,
@@ -398,6 +409,51 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
   const [budget, setBudget] = useState<string>('');
   const [isSuggesting, setIsSuggesting] = useState(false);
 
+  // ── PURCHASE-ORDER-PRODUCT-LINKAGE-001 — catálogo oficial de la tienda activa ──
+  // Vía ÚNICA de datos: hook useProducts → puerta GET /api/pos/products → RPC
+  // get_products_for_pos (JWT del usuario; RLS y has_store_access intactos).
+  // Sin consultas directas a Supabase ni segundas vías de acceso al catálogo.
+  // Las filas del Catálogo Maestro (source='master') se excluyen del selector:
+  // no tienen fila local en esta tienda y create_purchase_order las rechazaría
+  // (ERR_PRODUCT_NOT_IN_STORE) — se incorporan por el flujo oficial del módulo
+  // Catálogo (la misión prohíbe crear productos desde la OC).
+  const activeStoreId = user?.activeStoreId ?? null;
+  const {
+    data: catalogProducts,
+    isLoading: catalogLoading,
+    error: catalogError,
+    refetch: refetchCatalog,
+  } = useProducts(activeStoreId ?? undefined);
+  const [pickerIdx, setPickerIdx] = useState<number | null>(null);
+  const activePickerTerm = pickerIdx !== null ? (items[pickerIdx]?.product_name ?? '') : '';
+  const debouncedPickerTerm = useDebounce(activePickerTerm, 300);
+  const {
+    data: searchedProducts,
+    isLoading: searchLoading,
+    error: searchError,
+    refetch: refetchSearch,
+  } = useProducts(activeStoreId ?? undefined, debouncedPickerTerm.trim());
+
+  // Resultados del selector: solo productos con fila local en la tienda activa
+  const pickerResults = useMemo(() => {
+    const term = debouncedPickerTerm.trim();
+    const base = term ? (searchedProducts ?? []) : (catalogProducts ?? []);
+    return base.filter((p) => p.source !== 'master').slice(0, 50);
+  }, [debouncedPickerTerm, searchedProducts, catalogProducts]);
+  const pickerLoading = debouncedPickerTerm.trim() ? searchLoading : catalogLoading;
+  const pickerError = debouncedPickerTerm.trim() ? searchError : catalogError;
+  const refetchPicker = debouncedPickerTerm.trim() ? refetchSearch : refetchCatalog;
+
+  // Mapa del catálogo local (por id) para verificar sugerencias: la presencia
+  // en este mapa demuestra pertenencia real a la tienda activa.
+  const catalogById = useMemo(() => {
+    const m = new Map<string, Product>();
+    for (const p of catalogProducts ?? []) {
+      if (p.id && p.source !== 'master') m.set(p.id, p);
+    }
+    return m;
+  }, [catalogProducts]);
+
   const budgetNum = parseFloat(budget) || 0;
 
   const total = useMemo(
@@ -519,14 +575,42 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
         }
       }
 
-      // Convertir sugerencias a items del formulario
-      const newItems: FormItem[] = finalSuggestions.map((s) => ({
-        product_name: s.name,
-        sku: s.sku || '',
-        quantity_ordered: s.recommended_qty,
-        unit_cost: s.unit_cost,
-        unit_of_measure: 'unidad',
-      }));
+      // Convertir sugerencias a items del formulario. PURCHASE-ORDER-PRODUCT-
+      // LINKAGE-001: cada sugerencia se verifica contra el catálogo REAL de la
+      // tienda activa (puerta oficial) antes de conservar su vínculo — no se
+      // confía ciegamente en datos de sugerencias antiguos. Si el producto
+      // sigue vigente se conserva el product_id y se sincronizan los
+      // descriptivos desde el catálogo; si no puede verificarse, la línea
+      // queda SIN selección válida y el envío exigirá elegirla de nuevo.
+      // Sin duplicaciones accidentales de líneas (primer producto gana).
+      const seenProductIds = new Set<string>();
+      const newItems: FormItem[] = [];
+      for (const s of finalSuggestions) {
+        if (s.product_id && seenProductIds.has(s.product_id)) continue;
+        if (s.product_id) seenProductIds.add(s.product_id);
+        const catalogProduct = catalogById.get(s.product_id);
+        if (catalogProduct) {
+          newItems.push({
+            product_id: catalogProduct.id,
+            product_name: catalogProduct.name,
+            sku: catalogProduct.sku || '',
+            quantity_ordered: s.recommended_qty,
+            unit_cost: s.unit_cost,
+            unit_of_measure: catalogProduct.unit_of_measure?.trim()
+              ? catalogProduct.unit_of_measure
+              : 'unidad',
+          });
+        } else {
+          newItems.push({
+            product_id: null,
+            product_name: s.name,
+            sku: s.sku || '',
+            quantity_ordered: s.recommended_qty,
+            unit_cost: s.unit_cost,
+            unit_of_measure: 'unidad',
+          });
+        }
+      }
 
       setItems(newItems);
       toast.success(`${newItems.length} productos sugeridos${budgetNote}. Revisa y ajusta antes de crear la OC.`);
@@ -553,14 +637,57 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
 
   const addItem = () => setItems((prev) => [...prev, emptyItem()]);
 
+  // ── PURCHASE-ORDER-PRODUCT-LINKAGE-001 — ciclo de vida del vínculo producto-línea ──
+
+  /** Seleccionar un producto: guarda el id REAL y sincroniza los descriptivos
+   *  (nombre, SKU y UM) desde el catálogo oficial. Cantidad y coste NUNCA se
+   *  sobrescriben — sobreviven al cambio de producto. */
+  const selectProduct = (idx: number, p: Product) => {
+    setItems((prev) => prev.map((it, i) => (i === idx
+      ? {
+          ...it,
+          product_id: p.id,
+          product_name: p.name,
+          sku: p.sku || '',
+          unit_of_measure: p.unit_of_measure?.trim() ? p.unit_of_measure : it.unit_of_measure,
+        }
+      : it)));
+    setPickerIdx(null);
+  };
+
+  /** Editar el texto a mano invalida SIEMPRE el vínculo anterior: un nombre
+   *  nuevo nunca conserva el product_id de otro producto. Al perder el vínculo
+   *  se limpian también sus descriptivos (sku/UM). */
+  const handleItemNameInput = (idx: number, text: string) => {
+    setItems((prev) => prev.map((it, i) => {
+      if (i !== idx) return it;
+      if (!it.product_id) return { ...it, product_name: text };
+      return { ...it, product_name: text, product_id: null, sku: '', unit_of_measure: 'unidad' };
+    }));
+  };
+
+  /** Limpiar la selección elimina el id anterior y sus descriptivos. */
+  const clearProductSelection = (idx: number) => {
+    setItems((prev) => prev.map((it, i) => (i === idx
+      ? { ...it, product_id: null, product_name: '', sku: '', unit_of_measure: 'unidad' }
+      : it)));
+    setPickerIdx(null);
+  };
+
   const handleSubmit = async () => {
     if (!supplierName.trim()) {
       toast.error('Indica el proveedor');
       return;
     }
+    // PURCHASE-ORDER-PRODUCT-LINKAGE-001: toda línea que se pretende incluir
+    // exige un producto real del catálogo seleccionado. Si alguna no lo tiene,
+    // NO se hace el POST — el mensaje integrado del formulario ya lo señala.
+    if (items.some((i) => i.product_name.trim() !== '' && !i.product_id)) return;
     const cleanItems = items
-      .filter((i) => i.product_name.trim() !== '')
+      .filter((i): i is FormItem & { product_id: string } =>
+        i.product_name.trim() !== '' && !!i.product_id)
       .map((i) => ({
+        product_id: i.product_id,
         product_name: i.product_name.trim(),
         sku: i.sku.trim() || undefined,
         quantity_ordered: Number(i.quantity_ordered) || 0,
@@ -585,6 +712,15 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
       /* onError toast already in hook */
     }
   };
+
+  // PURCHASE-ORDER-PRODUCT-LINKAGE-001 — líneas con nombre escrito pero sin
+  // producto real seleccionado (feedback integrado vivo; el envío se bloquea
+  // mientras existan). Las líneas totalmente vacías se siguen descartando
+  // como antes (no se "pretenden incluir").
+  const incompleteLines = items
+    .map((it, i) => ({ num: i + 1, hasName: it.product_name.trim() !== '', hasProduct: !!it.product_id }))
+    .filter((l) => l.hasName && !l.hasProduct)
+    .map((l) => l.num);
 
   return (
     <BaseModal
@@ -713,10 +849,14 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
               <button
                 type="button"
                 onClick={handleSuggest}
-                disabled={isSuggesting || !analytics}
+                disabled={isSuggesting || !analytics || catalogLoading}
                 className="px-4 py-2.5 min-h-[44px] rounded-xl bg-gradient-to-r from-primary to-primary/80 text-primary-foreground font-black text-xs uppercase tracking-widest hover:shadow-lg hover:shadow-primary/25 active:scale-95 transition-all flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
                 aria-label="Generar sugerencia inteligente de OC"
-                title={analytics ? 'Generar sugerencia basada en análisis de ventas' : 'Cargando datos de analítica...'}
+                title={analytics
+                  ? (catalogLoading
+                    ? 'Cargando catálogo de la tienda...'
+                    : 'Generar sugerencia basada en análisis de ventas')
+                  : 'Cargando datos de analítica...'}
               >
                 {isSuggesting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
                 Sugerir
@@ -731,6 +871,27 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
           )}
         </div>
 
+        {/* PURCHASE-ORDER-PRODUCT-LINKAGE-001 — validación integrada (sin alert ni
+            diálogos nativos): se muestra en vivo mientras existan líneas con
+            nombre escrito pero sin producto real del catálogo seleccionado. */}
+        {incompleteLines.length > 0 && (
+          <div
+            role="alert"
+            data-testid="po-line-validation"
+            className="rounded-xl border-2 border-destructive/40 bg-destructive/5 px-4 py-3"
+          >
+            <p className="text-xs font-black uppercase tracking-widest text-destructive flex items-center gap-1.5">
+              <AlertCircle className="w-3.5 h-3.5" />
+              Faltan productos por seleccionar
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {incompleteLines.length === 1
+                ? `La línea ${incompleteLines[0]} no tiene un producto del catálogo seleccionado: busca y selecciona un producto real para incluirla en la OC.`
+                : `Las líneas ${incompleteLines.join(', ')} no tienen un producto del catálogo seleccionado: busca y selecciona un producto real en cada una para incluirlas en la OC.`}
+            </p>
+          </div>
+        )}
+
         {/* Items */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
@@ -740,21 +901,114 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
             <SecondaryButton label="Agregar Item" icon={Plus} onClick={addItem} className="min-h-[40px]" />
           </div>
 
-          {items.map((it, idx) => (
+          {items.map((it, idx) => {
+            // PURCHASE-ORDER-PRODUCT-LINKAGE-001: la UM del producto seleccionado
+            // puede no estar en el catálogo fijo de opciones — se agrega a la
+            // lista de esta fila para que el valor sincronizado sea visible.
+            const rowUmOptions = (UNIT_OF_MEASURE_OPTIONS as readonly string[]).includes(it.unit_of_measure)
+              ? UNIT_OF_MEASURE_OPTIONS
+              : ([...UNIT_OF_MEASURE_OPTIONS, it.unit_of_measure] as readonly string[]);
+            return (
             <div
               key={idx}
               className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end p-3 rounded-xl border border-border bg-muted/10"
             >
               <div className="sm:col-span-4 space-y-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Nombre</label>
-                <input
-                  type="text"
-                  value={it.product_name}
-                  onChange={(e) => updateItem(idx, { product_name: e.target.value })}
-                  placeholder="Nombre del producto"
-                  className="neu-input w-full text-base lg:text-sm"
-                  aria-label={`Nombre del item ${idx + 1}`}
-                />
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Producto</label>
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={it.product_name}
+                    onChange={(e) => handleItemNameInput(idx, e.target.value)}
+                    onFocus={() => setPickerIdx(idx)}
+                    // onClick también reabre el listbox cuando el input ya tiene
+                    // el foco (tras seleccionar una opción, p. ej.)
+                    onClick={() => setPickerIdx(idx)}
+                    onBlur={() => {
+                      if (pickerIdx === idx) {
+                        setTimeout(() => setPickerIdx((cur) => (cur === idx ? null : cur)), 150);
+                      }
+                    }}
+                    placeholder="Buscar producto (nombre o SKU)..."
+                    className="neu-input w-full text-base lg:text-sm pr-8"
+                    aria-label={`Producto del item ${idx + 1}`}
+                    role="combobox"
+                    aria-expanded={pickerIdx === idx}
+                    aria-autocomplete="list"
+                    autoComplete="off"
+                  />
+                  {it.product_id && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => clearProductSelection(idx)}
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 size-8 rounded-lg p-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                      aria-label={`Limpiar producto del item ${idx + 1}`}
+                      title="Limpiar selección de producto"
+                    >
+                      <X className="w-4 h-4" />
+                    </Button>
+                  )}
+                  {pickerIdx === idx && (
+                    <div
+                      className="absolute z-30 left-0 right-0 top-full mt-1 rounded-xl border border-border bg-card shadow-lg max-h-56 overflow-y-auto"
+                      role="listbox"
+                      aria-label={`Resultados de productos para el item ${idx + 1}`}
+                    >
+                      {pickerLoading ? (
+                        <div className="px-3 py-3 text-xs text-muted-foreground flex items-center gap-2">
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />
+                          Buscando productos del catálogo...
+                        </div>
+                      ) : pickerError ? (
+                        <div className="px-3 py-3 space-y-2">
+                          <p className="text-xs text-destructive">No se pudo cargar el catálogo de la tienda.</p>
+                          <Button
+                            type="button"
+                            variant="link"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => refetchPicker()}
+                            className="h-auto p-0 text-xs font-black uppercase tracking-widest text-primary hover:underline"
+                          >
+                            Reintentar
+                          </Button>
+                        </div>
+                      ) : pickerResults.length === 0 ? (
+                        <div className="px-3 py-3 text-xs text-muted-foreground">
+                          {debouncedPickerTerm.trim()
+                            ? <>Sin resultados para «{debouncedPickerTerm.trim()}» en el catálogo de tu tienda.</>
+                            : <>El catálogo de tu tienda no tiene productos disponibles. Agregalos desde el módulo Catálogo.</>}
+                        </div>
+                      ) : (
+                        pickerResults.map((p) => (
+                          <Button
+                            key={p.id}
+                            type="button"
+                            role="option"
+                            aria-selected={it.product_id === p.id}
+                            variant="ghost"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => selectProduct(idx, p)}
+                            className="w-full rounded-none border-b border-border/30 px-3 py-2 min-h-[44px] text-left justify-between gap-2 last:border-0"
+                          >
+                            <span className="min-w-0">
+                              <span className="font-bold text-sm block truncate">{p.name}</span>
+                              <span className="text-xs text-muted-foreground">
+                                SKU: {p.sku || '—'} · UM: {p.unit_of_measure || '—'}
+                              </span>
+                            </span>
+                            {!p.is_active && (
+                              <span className="text-[9px] font-black uppercase tracking-widest text-warning shrink-0">
+                                Inactivo
+                              </span>
+                            )}
+                          </Button>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
               <div className="sm:col-span-2 space-y-1">
                 <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">SKU</label>
@@ -802,7 +1056,7 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
                     className="neu-input w-full text-base lg:text-sm"
                     aria-label={`Unidad de medida del item ${idx + 1}`}
                   >
-                    {UNIT_OF_MEASURE_OPTIONS.map((um) => (
+                    {rowUmOptions.map((um) => (
                       <option key={um} value={um}>{um}</option>
                     ))}
                   </select>
@@ -820,7 +1074,8 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </BaseModal>

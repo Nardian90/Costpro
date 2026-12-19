@@ -1,0 +1,36 @@
+{
+  "mision": "ADNEGOCIO: PURCHASE ORDER PRODUCT LINKAGE FIX 001",
+  "fecha": "2026-12-19",
+  "base_main_sha": "48215a1bb5d8050646f84a34ddee90b8d5fae7d9",
+  "bd_objetivo": "CostproE2E (proyecto aislado lguovmvrozxgssupkwpf) — producción (wthkddeleylijmonclxg) NUNCA tocada: cero escrituras",
+  "validaciones_previas": {
+    "check_e2e_config": "OK — configuración completa (--target project)",
+    "build_migrations_replay_check": "MATCH — manifiesto sin deriva (1a65aa8564368e6a)",
+    "verify_remote_e2e": "Base aislada PREPARADA — ref verificado, centinela e2e_is_isolated_db=true, REST 200"
+  },
+  "runs": [
+    {
+      "run_id": "PO-LNK-20261219-A1",
+      "nota": "Primera corrida: Chromium de Playwright desajustado (build 1200 en caché vs 1255 requerido) — 4 tests UI abortados ANTES de escribir datos; 2 tests de contrato API PASSED; teardown oficial PASS net delta = 0",
+      "resultado": "teardown OK; sin residuos"
+    },
+    {
+      "run_id": "PO-LNK-20261219-A2",
+      "nota": "Chromium 1255 instalado",
+      "resultado": "6/6 PASS; teardown oficial PASS net delta = 0"
+    },
+    {
+      "run_id": "PO-LNK-20261219-A3",
+      "nota": "Con attachments de evidencia (capturas + JSON de vínculo) añadidos al spec",
+      "resultado": "6/6 PASS; teardown oficial PASS net delta = 0; evidencia extraída a audit-evidence/"
+    },
+    {
+      "run_id": "PO-LNK-20261219-A4",
+      "nota": "Con captura de elemento del listbox (opciones nombre+SKU+UM). 6/6 PASS. El teardown oficial reportó FK 409 transitorios (party_store_links→stores, cash_closures→profiles/user) que el RPC canónico e2e_hard_delete_store/user no contempla; el guard inmediato detectó 1 tienda + 1 usuario residuales del run (ids 89f03bcc-4cd4-4c5e-b00b-5ae6899dc214 / 6d80f61e-239e-48e8-8595-71f31b15a1bb)",
+      "resultado": "6/6 PASS; remediación con la fixture canónica hard-cleanup.ts (herramienta local scripts/e2e/run/linkage-cleanup-a4.ts con verificación de pertenencia al run por nombre antes de tocar nada y guardas anti-protegidos intactas); data-hygiene-guard re-corrida → PASS — net delta = 0 (stores=0 users=0, 5 protegidos intactos), verificada dos veces"
+    }
+  ],
+  "residuos_finales": { "stores": 0, "users": 0, "protegidos": "5 tiendas por config intactas" },
+  "net_zero": "PASS — net delta = 0 (data-hygiene-guard.cjs, corrida final + confirmación)",
+  "escrituras_produccion": 0
+}
