@@ -1,0 +1,47 @@
+{
+  "run": "PO-LNK-20261219-A4",
+  "mision": "PURCHASE-ORDER-PRODUCT-LINKAGE-001",
+  "viewport": "320x640",
+  "store_id": "435b7928-3317-4cba-b2f9-14c6ee244874",
+  "purchase_order": {
+    "id": "f96da81a-d513-4cf5-a522-cde6b8b3a57f",
+    "po_number": "E2E-PO-LNK-UIPX8A",
+    "status": "draft",
+    "total_amount": 33
+  },
+  "productos_seleccionados_por_el_selector": {
+    "producto_piloto_A": {
+      "id": "9ad16312-f501-473e-8e93-46f984786176",
+      "name": "Producto Piloto A",
+      "sku": "E2E-PA-polnk20261219a4-001",
+      "unit_of_measure": "unidad"
+    },
+    "producto_piloto_C": {
+      "id": "b1053190-2210-48d9-b719-a84449cd0794",
+      "name": "Producto Piloto C UIPX8A",
+      "sku": "E2E-PC-UIPX8A-001"
+    }
+  },
+  "items_persistidos": [
+    {
+      "product_id": "9ad16312-f501-473e-8e93-46f984786176",
+      "product_name": "Producto Piloto A",
+      "quantity_ordered": 2,
+      "unit_cost": 10.5,
+      "unit_of_measure": "kg",
+      "quantity_received": 0
+    },
+    {
+      "product_id": "b1053190-2210-48d9-b719-a84449cd0794",
+      "product_name": "Producto Piloto C UIPX8A",
+      "quantity_ordered": 3,
+      "unit_cost": 4,
+      "unit_of_measure": "saco",
+      "quantity_received": 0
+    }
+  ],
+  "inventario": {
+    "producto_A": 100,
+    "producto_C": "sin fila (nunca hubo recepción)"
+  }
+}

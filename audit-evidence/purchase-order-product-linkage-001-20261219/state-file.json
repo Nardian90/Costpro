@@ -1,0 +1,26 @@
+{
+  "mision": "ADNEGOCIO: PURCHASE ORDER PRODUCT LINKAGE FIX 001",
+  "run": "PO-LNK-20261219-A1",
+  "fecha": "2026-12-19",
+  "base_main_sha": "48215a1bb5d8050646f84a34ddee90b8d5fae7d9",
+  "rama": "fix/po-product-linkage-20261219",
+  "aislamiento": {
+    "proyecto": "CostproE2E (proyecto aislado lguovmvrozxgssupkwpf, centinela e2e_is_isolated_db=true)",
+    "escrituras_produccion": 0,
+    "verificacion": "check-e2e-config.mjs --target project OK + build-migrations-replay --check MATCH (1a65aa8564368e6a) + verify-remote-e2e.mjs -> Base aislada PREPARADA"
+  },
+  "recursos_planificados": [
+    { "tipo": "usuario_admin_de_run", "cantidad": 1 },
+    { "tipo": "usuarios_demo_de_run", "cantidad": 3 },
+    { "tipo": "tenant_de_run", "cantidad": 1 },
+    { "tipo": "tienda_piloto", "cantidad": 2 },
+    { "tipo": "productos_de_run", "cantidad": "A y B por ensureRunProduct + producto auxiliar C sembrado por el spec (patrón ensureRunProduct), borrado por id exacto al cierre" },
+    { "tipo": "ordenes_de_compra_de_prueba_E2E", "cantidad": "las creadas por UI en el spec focalizado (borrador), eliminadas por id exacto en finally + teardown/net-zero al cierre" }
+  ],
+  "notas": [
+    "State-file creado ANTES de provisionar (convención de la misión; réplica versionada sin credenciales).",
+    "El context operativo con credenciales vive en .e2e-run-contexts/ (local, no versionado) bajo E2E_RUN_ID=PO-LNK-20261219-A1 (path determinista).",
+    "El provisionamiento se hace con provisionRunEnv oficial (maquinaria global-setup de Playwright); teardown oficial teardownRunEnv por id exacto.",
+    "Cero escrituras en producción (wthkddeleylijmonclxg prohibido por guard fail-closed)."
+  ]
+}
