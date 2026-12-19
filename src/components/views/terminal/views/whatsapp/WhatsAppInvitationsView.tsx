@@ -8,7 +8,6 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Upload, Plus, Trash2, Loader2, ShieldAlert, ShieldCheck, ShieldX, Clock } from 'lucide-react';
 import { useAuthStore } from '@/store';
-import { supabase } from '@/lib/supabaseClient';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 // CP-UX-FINAL-POLISH-003 §3.1: sistema unificado de diálogos (sin confirm/prompt nativos).
@@ -46,7 +45,7 @@ const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
 };
 
 export default function WhatsAppInvitationsView() {
-  const { user } = useAuthStore();
+  const { user, token: authToken } = useAuthStore();
   // CP-UX-FINAL-POLISH-003 §3.1: sistema unificado de diálogos (sin confirm/prompt nativos).
   const dialogs = useDialogs();
   const storeId = user?.activeStoreId;
@@ -66,7 +65,9 @@ export default function WhatsAppInvitationsView() {
     const params = new URLSearchParams({ store_id: storeId });
     if (filterStatus !== 'all') params.set('status', filterStatus);
 
-    const res = await fetch(`/api/whatsapp/invitations?${params}`);
+    const res = await fetch(`/api/whatsapp/invitations?${params}`, {
+      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+    });
     const json = await res.json();
 
     if (json.data) setInvitations(json.data);
@@ -80,7 +81,7 @@ export default function WhatsAppInvitationsView() {
       });
     }
     setLoading(false);
-  }, [storeId, filterStatus]);
+  }, [storeId, filterStatus, authToken]);
 
   useEffect(() => {
     loadInvitations();
@@ -92,7 +93,10 @@ export default function WhatsAppInvitationsView() {
     if (!newPhone.trim() || !storeId) return;
     const res = await fetch('/api/whatsapp/invitations', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      },
       body: JSON.stringify({ store_id: storeId, phone_number: newPhone.replace(/\D/g, ''), name: newName || undefined }),
     });
     if (res.ok) {
@@ -113,7 +117,11 @@ export default function WhatsAppInvitationsView() {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('store_id', storeId);
-    const res = await fetch('/api/whatsapp/invitations/import', { method: 'POST', body: formData });
+    const res = await fetch('/api/whatsapp/invitations/import', {
+      method: 'POST',
+      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+      body: formData,
+    });
     const json = await res.json();
     if (res.ok) {
       toast.success(`${json.imported} contactos importados`);
@@ -135,7 +143,10 @@ export default function WhatsAppInvitationsView() {
     });
     if (!ok) return;
     if (!storeId) return;
-    await fetch(`/api/whatsapp/invitations?id=${id}&store_id=${storeId}`, { method: 'DELETE' });
+    await fetch(`/api/whatsapp/invitations?id=${id}&store_id=${storeId}`, {
+      method: 'DELETE',
+      headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+    });
     setInvitations(prev => prev.filter(i => i.id !== id));
     toast.success('Invitación cancelada');
   };

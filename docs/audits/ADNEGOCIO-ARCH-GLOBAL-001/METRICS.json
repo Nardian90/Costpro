@@ -490,5 +490,65 @@
       "lint": "0 errores (36 warnings <button> crudo preexistentes del JSX no tocado, idéntico al baseline)",
       "tsc_build": "OOM del sandbox (limitación documentada ROADMAP §4.1; CI del PR autoritativo)"
     }
+  },
+  "estado_gw_f6c_2026_12_19": {
+    "mision": "ADNEGOCIO-GW-F6C-001 (M7 del ROADMAP — F6c, paquete Mensajería de F6, OLA 3 Gateways)",
+    "fecha": "2026-12-19",
+    "fuente": "node scripts/ci-gate-ui-supabase.js --prune --write (mismo método que F6a/F6b y pilotos 007-010) + vitest 23 nuevos (messaging-f6c-gateway 13 + messaging-f6c-decoupling 10) + suites mensajería existentes 153/153 + E2E aislada messaging-gateway 17/17 (net delta 0) + smoke ampliado 191 passed (4 fallos de entorno del sandbox re-verificados PASSED) + lint 0 errores; worklog/19122026-gw-f6c-mensajeria-001.md; PR #1882 (base origin/main 88cc38c16)",
+    "resultado": "Retiro de las 3 escrituras directas UI→tabla del paquete Mensajería (read_receipt WhatsApp + Telegram, upsert whatsapp_configs): las 3 vistas migradas salen COMPLETAS del perímetro UI-Supabase (allowlist 348→334, −14 puntos) y las 12 vistas de mensajería quedan SIN ningún acceso Supabase. Migración a puertas existentes del dominio (GET/GET/PATCH /api/{whatsapp,telegram}/conversations y GET/PUT /api/whatsapp/config) — sin rutas nuevas: PATCH y GET contact_id son acciones nuevas en las puertas existentes de conversaciones. Reparaciones certificadas con evidencia: ruta GET whatsapp/conversations ROTA en producción (cliente anon bajo RLS, H-08) → admin con autorización server-side; 5 vistas WhatsApp llamaban a sus puertas SIN Authorization (401 silencioso desde SEC-024) → Bearer; session_data (creds Baileys) ya no viaja al cliente (select explícito de columnas públicas); el PUT de config ya no reescribe la fila completa (solo campos del contrato) y queda AUDITADO server-side. 0 migraciones, 0 §11g, 0 cambios de superficie certificada, producción intacta.",
+    "detalle_puntos_retirados": {
+      "archivo_completo:WhatsAppConfigView": 3,
+      "archivo_completo:WhatsAppConversationsView": 6,
+      "archivo_completo:TelegramConversationsView": 3,
+      "import_muerto:WhatsAppGroupView": 1,
+      "import_muerto:WhatsAppInvitationsView": 1
+    },
+    "clasificacion_12_vistas_espejo": {
+      "migradas_a_la_puerta": [
+        "WhatsAppConfigView",
+        "WhatsAppConversationsView",
+        "TelegramConversationsView"
+      ],
+      "ya_centralizadas_header_reparado": [
+        "WhatsAppDashboardView",
+        "WhatsAppGroupView",
+        "WhatsAppInvitationsView"
+      ],
+      "ya_centralizadas_sin_cambios": [
+        "TelegramConfigView",
+        "TelegramDashboardView",
+        "TelegramGroupView",
+        "TelegramInvitationsView"
+      ],
+      "sin_acceso_a_datos": [
+        "WhatsAppHubView",
+        "TelegramHubView"
+      ]
+    },
+    "escrituras_f6_restantes": 28,
+    "escrituras_f6_por_paquete": {
+      "F6d Caja (siguiente)": "cash-service.ts:24/40 (cash_closures insert/update)",
+      "F6e pick3 (bloqueada por decisión de producto)": "19 escrituras",
+      "F6a-2": "user-service.ts:92/125 (profiles update)"
+    },
+    "ganancias_de_control": [
+      "Autorización con membresía de gestión (canManageStore) + Zod fail-fast + scoping store_id+contact_id en el origen del update (antes: update directo desde el navegador con RLS de sesión sin contrato)",
+      "404 ERR_NOT_FOUND para contacto ajeno a la tienda (fin del éxito silencioso del update directo que RLS filtraba sin avisar)",
+      "Auditoría server-side whatsapp_config_updated con actor de sesión (antes: el upsert de config no dejaba rastro)",
+      "session_data (creds de sesión del bot) excluido de TODAS las respuestas y contratos de entrada — antes viajaba al cliente por select(*)",
+      "El PUT de config ya no puede pisar session_data/connection_status del bot (antes el upsert reescribía la fila completa con datos obsoletos)",
+      "CSRF de origen + rate limit 30/min por usuario en el marcado de leídos"
+    ],
+    "validacion": {
+      "vitest_nuevas": "23 OK (integración de puertas 13 · invariantes de desacoplamiento 10)",
+      "vitest_suites_mensajeria_existentes": "153/153 (whatsapp-module 38 · telegram-module 29 · telegram-multimedia 19 · whatsapp-module-mock 61 · whatsapp-realtime 6)",
+      "e2e_aislada_messaging_gateway": "17/17 (401×6 · 400×3 · 403×3 · 404 cross-store con mensaje ajeno intacto · round-trips reales de read_receipt en ambos canales con restauración exacta · config sin session_data con secreto sembrado y PUT que no toca el secreto persistido · aislamiento de listado)",
+      "e2e_smoke_ampliado": "191 passed + 4 fallos de entorno del sandbox (navegador headless ausente al inicio; los 4 re-ejecutados individualmente PASSED con el mismo código)",
+      "guardrail": "data-hygiene-guard PASS — net delta = 0 en todas las corridas",
+      "gate_ui_supabase": "PASSED local; allowlist 348→334 (--prune --write) — las 12 vistas de mensajería sin ningún acceso",
+      "lint": "0 errores (4 warnings <button> crudo preexistentes del JSX no tocado)",
+      "tsc_build": "OOM del sandbox (limitación documentada ROADMAP §4.1; CI del PR autoritativo)"
+    },
+    "estado": "COMPLETADA EN CÓDIGO — productivo con el deploy normal (sin §11g: no toca BD)"
   }
 }

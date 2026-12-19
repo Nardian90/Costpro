@@ -914,28 +914,6 @@
         }
       ]
     },
-    "src/components/views/terminal/views/telegram/TelegramConversationsView.tsx": {
-      "layer": "population",
-      "reason": "Deuda técnica preexistente — línea base CP-ARCH-DATA-GATE-CI-001 (hardening R1: población UI-alcanzable + métodos extraídos + HTTP directo)",
-      "added_by": "cp-arch-data-gate-ci-001",
-      "points": [
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "from",
-          "resource": "telegram_messages",
-          "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:telegram_messages",
-          "count": 2
-        },
-        {
-          "type": "import-static",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "supabase",
-          "fingerprint": "import-static:src/lib/supabaseClient.ts#supabase:as:supabase",
-          "count": 1
-        }
-      ]
-    },
     "src/components/views/terminal/views/users/useUsersView.ts": {
       "layer": "population",
       "reason": "Deuda técnica preexistente — línea base CP-ARCH-DATA-GATE-CI-001 (hardening R1: población UI-alcanzable + métodos extraídos + HTTP directo)",
@@ -948,86 +926,6 @@
           "fingerprint": "call:auth.getSession:src/lib/supabaseClient.ts#supabase:<sin-recurso>",
           "count": 5
         },
-        {
-          "type": "import-static",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "supabase",
-          "fingerprint": "import-static:src/lib/supabaseClient.ts#supabase:as:supabase",
-          "count": 1
-        }
-      ]
-    },
-    "src/components/views/terminal/views/whatsapp/WhatsAppConfigView.tsx": {
-      "layer": "population",
-      "reason": "Deuda técnica preexistente — línea base CP-ARCH-DATA-GATE-CI-001 (hardening R1: población UI-alcanzable + métodos extraídos + HTTP directo)",
-      "added_by": "cp-arch-data-gate-ci-001",
-      "points": [
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "from",
-          "resource": "whatsapp_configs",
-          "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:whatsapp_configs",
-          "count": 2
-        },
-        {
-          "type": "import-static",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "supabase",
-          "fingerprint": "import-static:src/lib/supabaseClient.ts#supabase:as:supabase",
-          "count": 1
-        }
-      ]
-    },
-    "src/components/views/terminal/views/whatsapp/WhatsAppConversationsView.tsx": {
-      "layer": "population",
-      "reason": "Deuda técnica preexistente — línea base CP-ARCH-DATA-GATE-CI-001 (hardening R1: población UI-alcanzable + métodos extraídos + HTTP directo)",
-      "added_by": "cp-arch-data-gate-ci-001",
-      "points": [
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "from",
-          "resource": "whatsapp_contacts",
-          "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:whatsapp_contacts",
-          "count": 1
-        },
-        {
-          "type": "call",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "from",
-          "resource": "whatsapp_messages",
-          "fingerprint": "call:from:src/lib/supabaseClient.ts#supabase:whatsapp_messages",
-          "count": 4
-        },
-        {
-          "type": "import-static",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "supabase",
-          "fingerprint": "import-static:src/lib/supabaseClient.ts#supabase:as:supabase",
-          "count": 1
-        }
-      ]
-    },
-    "src/components/views/terminal/views/whatsapp/WhatsAppGroupView.tsx": {
-      "layer": "population",
-      "reason": "Deuda técnica preexistente — línea base CP-ARCH-DATA-GATE-CI-001 (hardening R1: población UI-alcanzable + métodos extraídos + HTTP directo)",
-      "added_by": "cp-arch-data-gate-ci-001",
-      "points": [
-        {
-          "type": "import-static",
-          "origin": "src/lib/supabaseClient.ts#supabase",
-          "method": "supabase",
-          "fingerprint": "import-static:src/lib/supabaseClient.ts#supabase:as:supabase",
-          "count": 1
-        }
-      ]
-    },
-    "src/components/views/terminal/views/whatsapp/WhatsAppInvitationsView.tsx": {
-      "layer": "population",
-      "reason": "Deuda técnica preexistente — línea base CP-ARCH-DATA-GATE-CI-001 (hardening R1: población UI-alcanzable + métodos extraídos + HTTP directo)",
-      "added_by": "cp-arch-data-gate-ci-001",
-      "points": [
         {
           "type": "import-static",
           "origin": "src/lib/supabaseClient.ts#supabase",

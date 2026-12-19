@@ -12,10 +12,37 @@ import { Switch } from '@/components/ui/switch';
 import { Slider } from '@/components/ui/slider';
 import { Loader2, QrCode, Phone, MessageCircle, Bot, Power, Save, RefreshCw } from 'lucide-react';
 import { useAuthStore } from '@/store';
-import { supabase } from '@/lib/supabaseClient';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { WhatsAppAutoPublishSection } from './WhatsAppAutoPublishSection';
+
+// F6c (ADNEGOCIO-GW-F6C-001): esta vista ya NO accede a Supabase — la
+// lectura y el guardado de la configuración pasan por la puerta del dominio
+// GET/PUT /api/whatsapp/config (Zod + autorización server-side + auditoría).
+// El PUT envía SOLO los campos del formulario: la fila nunca se reescribe
+// completa (antes el upsert directo podía pisar session_data/connection_status
+// del bot con datos obsoletos leídos al cargar la vista).
+
+// Campos editables del formulario — el contrato exacto que la vista envía.
+const CONFIG_FORM_FIELDS = [
+  'group_jid',
+  'group_name',
+  'welcome_enabled',
+  'welcome_message',
+  'system_prompt',
+  'model_name',
+  'trigger_mode',
+  'temperature',
+  'context_window',
+  'is_active',
+] as const;
+
+function authHeaders(token: string | null | undefined, json = false): Record<string, string> {
+  return {
+    ...(json ? { 'Content-Type': 'application/json' } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
 
 export default function WhatsAppConfigView() {
   const { user, token: authToken } = useAuthStore();
@@ -29,23 +56,28 @@ export default function WhatsAppConfigView() {
   const loadConfig = useCallback(async () => {
     if (!storeId) return;
     setLoading(true);
-    const { data, error } = await supabase
-      .from('whatsapp_configs')
-      .select('*')
-      .eq('store_id', storeId)
-      .single();
-    if (!error && data) setConfig(data);
+    try {
+      const res = await fetch(`/api/whatsapp/config?store_id=${storeId}`, {
+        headers: authHeaders(authToken),
+      });
+      const json = await res.json();
+      if (res.ok) setConfig(json.data ?? null);
+    } catch {
+      toast.error('Error al cargar la configuración');
+    }
     setLoading(false);
-  }, [storeId]);
+  }, [storeId, authToken]);
 
   const loadStatus = useCallback(async () => {
     if (!storeId) return;
     try {
-      const res = await fetch(`/api/whatsapp/status?store_id=${storeId}`);
+      const res = await fetch(`/api/whatsapp/status?store_id=${storeId}`, {
+        headers: authHeaders(authToken),
+      });
       const json = await res.json();
       if (json.data) setSessionInfo(json.data);
     } catch {}
-  }, [storeId]);
+  }, [storeId, authToken]);
 
   useEffect(() => {
     loadConfig();
@@ -60,7 +92,7 @@ export default function WhatsAppConfigView() {
     try {
       const res = await fetch('/api/whatsapp/connect', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(authToken, true),
         body: JSON.stringify({ store_id: storeId }),
       });
       if (res.ok) toast.success('Iniciando conexión…');
@@ -74,7 +106,7 @@ export default function WhatsAppConfigView() {
     if (!storeId) return;
     await fetch('/api/whatsapp/disconnect', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders(authToken, true),
       body: JSON.stringify({ store_id: storeId }),
     });
     toast.success('Desconectado');
@@ -85,10 +117,20 @@ export default function WhatsAppConfigView() {
     if (!storeId || !config) return;
     setSaving(true);
     try {
-      const { error } = await supabase
-        .from('whatsapp_configs')
-        .upsert({ ...config, store_id: storeId }, { onConflict: 'store_id' });
-      if (error) throw error;
+      // F6c: PUT por la puerta del dominio con SOLO los campos del formulario
+      // (contrato Zod de /api/whatsapp/config). NUNCA se envían
+      // session_data/connection_status/phone_number/id/created_at — ese
+      // estado pertenece al servidor del bot.
+      const payload: Record<string, unknown> = { store_id: storeId };
+      for (const field of CONFIG_FORM_FIELDS) {
+        payload[field] = config[field];
+      }
+      const res = await fetch('/api/whatsapp/config', {
+        method: 'PUT',
+        headers: authHeaders(authToken, true),
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error('save_error');
       toast.success('Configuración guardada');
     } catch {
       toast.error('Error al guardar');

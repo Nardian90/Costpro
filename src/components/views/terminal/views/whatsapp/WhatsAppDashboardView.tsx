@@ -27,7 +27,7 @@ interface Metrics {
 }
 
 export default function WhatsAppDashboardView() {
-  const { user } = useAuthStore();
+  const { user, token: authToken } = useAuthStore();
   const storeId = user?.activeStoreId;
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [loading, setLoading] = useState(true);
@@ -41,12 +41,14 @@ export default function WhatsAppDashboardView() {
   const loadMetrics = useCallback(async () => {
     if (!storeId) return;
     try {
-      const res = await fetch(`/api/whatsapp/metrics?store_id=${storeId}`);
+      const res = await fetch(`/api/whatsapp/metrics?store_id=${storeId}`, {
+        headers: authToken ? { Authorization: `Bearer ${authToken}` } : {},
+      });
       const json = await res.json();
       if (json.data) setMetrics(json.data);
     } catch {}
     setLoading(false);
-  }, [storeId]);
+  }, [storeId, authToken]);
 
   useEffect(() => {
     loadMetrics();
@@ -95,7 +97,10 @@ export default function WhatsAppDashboardView() {
     try {
       const res = await fetch('/api/whatsapp/test-bot', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        },
         body: JSON.stringify({ store_id: storeId, message: testMessage }),
       });
       const json = await res.json();
