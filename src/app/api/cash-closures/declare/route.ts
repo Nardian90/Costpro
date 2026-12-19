@@ -5,7 +5,7 @@ import { validateOrigin } from '@/lib/csrf';
 import { withTracing } from '@/lib/observability';
 import { getSupabaseAdminSafe as getSupabaseAdmin } from '@/lib/supabase-admin';
 import { logger } from '@/lib/logger';
-import { computeArqueo } from '@/lib/cash-arqueo';
+import { computeArqueo, type CashShiftBreakdown } from '@/lib/cash-arqueo';
 import { z } from 'zod';
 import { uuidRegex } from '@/validation/schemas';
 
@@ -153,7 +153,7 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
     return NextResponse.json({ error: expectedError.message }, { status: 500 });
   }
   const arqueo = computeArqueo(
-    expected as Record<string, unknown>,
+    (expected ?? {}) as CashShiftBreakdown,
     declared_cash,
     declared_vouchers,
   );
