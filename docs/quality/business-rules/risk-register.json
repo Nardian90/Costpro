@@ -1,5 +1,5 @@
 {
- "version": "2.32",
+ "version": "2.33",
  "updated": "2026-12-19",
  "managed_by": "CICLO-DIARIO-RISK-LOOP",
  "docs": {
@@ -648,7 +648,7 @@
    "rule": "SYS-001",
    "severity": "ALTO",
    "klass": "AUTO",
-   "status": "IN_REVIEW",
+   "status": "SOLVED",
    "priority": "P3",
    "owner": "agente-diario",
    "last_action": "2026-12-19",
@@ -658,7 +658,9 @@
     "migración 20261219120000_cp_sys001_enable_rls_four_tables.sql: DO block idempotente con guard de existencia (ALTER TABLE ... ENABLE ROW LEVEL SECURITY ×4) + versiona las 3 policies fuera de banda con nombre/def EXACTOS guardadas por pg_policies; SIN FORCE RLS, SIN GRANT, SIN re-emisión de funciones (is_admin/has_store_access/has_store_role_as upstream), SIN DML; NOTIFY pgrst",
     "test estático r34-rls-four-tables-versioning.test.ts 9/9",
     "batería aislada scripts/r34/e2e-validate-r34.mjs 19/19 (NO-OP byte-consistente: md5 de definición de policies y de is_admin/has_store_access/has_store_role_as antes==después; re-aplicación idempotente sin duplicados; higiene sin DML)",
-    "manifiesto replay 274 migraciones MATCH; check-writers OK (91 isolationProtected); sonda R-34 mejorada (forma canónica ALTER TABLE + 3 policies exactas) → risk_still_open=false"
+    "manifiesto replay 274 migraciones MATCH; check-writers OK (91 isolationProtected); sonda R-34 mejorada (forma canónica ALTER TABLE + 3 policies exactas) → risk_still_open=false",
+    "PR #1887 FUSIONADO a main (merge c44c4a118, §6 fila 2 — AUTO P3: validación local verde + CI 10/10 SUCCESS sobre el head final 1d435658a tras 2 integraciones de medio ciclo (#1886 F6e pick3, #1889 PO product linkage) + diff sin secretos + SIN reglas CRÍTICAS certificadas tocadas)",
+    "SOLVED, NO VERIFIED — la aplicación §11g en producción queda pendiente del canal gobernado (paquete SIN_APLICAR +1: R-34 20261219120000; NO-OP byte-consistente en producción, patrón R-23)"
    ],
    "note": "RENUMERADO 2026-11-30: antes R-26 en ALTOS, colisionaba con el R-26 CRITICO resuelto"
   },
@@ -700,7 +702,7 @@
    "note": "AUTO: la sonda remota verifica diariamente que la proteccion siga activa (regresion = HTTP 404). HUMAN (deuda documentada): revision externa de PRs (repo de mantenedor unico, 0 aprobaciones requeridas); rotacion de credenciales de larga vida en R-35. 2026-12-12: proteccion aplicada y verificada; sin bypass (enforce_admins activo, restrictions null); el escape unico es administrativo (editar o desactivar la proteccion, accion registrada en el audit log de GitHub)."
   }
  ],
- "generated": "2026-12-19 (ciclo diario de riesgos — R-34 versionado de ENABLE RLS en 4 tablas y 3 policies fuera de banda; PR en vuelo)",
+ "generated": "2026-12-19 (cierre post-merge del ciclo diario — R-34 versionado de ENABLE RLS en 4 tablas → SOLVED, NO VERIFIED; paquete SIN_APLICAR +3)",
  "movements": [
   {
    "date": "2026-12-18",
@@ -755,6 +757,12 @@
    "version": "2.32",
    "riesgo": "R-34 (SYS-001)",
    "resumen": "R-34 → IN_REVIEW: versionado del estado vivo de RLS. Diagnóstico medido (BD aislada CostproE2E + stream de 688 migraciones): las 4 tablas roles/tax_configurations/bulk_confirmation_tokens/idempotency_keys tienen RLS HABILITADO EN VIVO (relrowsecurity=true, medido) pero NINGUNA migración contiene el ALTER TABLE ... ENABLE ROW LEVEL SECURITY correspondiente (sonda desde 2026-11-30) — invariante de seguridad no reproducible de la cadena versionada, clase R-28/SYS-006. Policies fuera de banda detectadas y ahora versionadas: «Roles manage» (ALL authenticated USING is_admin()), «Roles select» (SELECT authenticated USING true) y bulk_tokens_owner_read (SELECT authenticated USING created_by=auth.uid() OR created_by IS NULL); tax_configurations completa upstream (h0r + cta_family); idempotency_keys default-deny sin policies (postura viva segura, acceso server-side service_role). Migración 20261219120000 idempotente: DO block con guard de existencia + policies guardadas por pg_policies con nombre/def EXACTOS; SIN FORCE RLS, SIN GRANT, SIN re-emisión de funciones, SIN DML ⇒ NO-OP byte-consistente en producción (patrón R-23). Test estático 9/9 · batería aislada 19/19 (md5 de policies y funciones auxiliares antes==después; re-aplicación idempotente) · replay 274 MATCH · check-writers 91 · sonda R-34 mejorada (forma canónica ALTER TABLE + 3 policies exactas) risk_still_open=false · 0 secretos en el diff. Ciclo diario (agente), PR (rama fix/risk-34-20261219)."
+  },
+  {
+   "fecha": "2026-12-19",
+   "version": "2.33",
+   "riesgo": "R-34 (SYS-001)",
+   "resumen": "R-34 → SOLVED, NO VERIFIED: el PR #1887 (rama fix/risk-34-20261219) salió 10/10 check-runs SUCCESS sobre el head final 1d435658a y fue FUSIONADO a main por el agente según §6 fila 2 (código/migración de riesgo AUTO P3: validación local verde — test estático 9/9, batería aislada 19/19 con NO-OP byte-consistente md5 antes==después, replay 274 MATCH, check-writers 91 — + CI 10/10 SUCCESS + diff sin secretos + SIN reglas CRÍTICAS certificadas tocadas: el diff no contiene CREATE OR REPLACE FUNCTION ni CREATE TRIGGER; is_admin/has_store_access/has_store_role_as intactas). Merge commit c44c4a118. Rama eliminada (HTTP 204). R-34 → SOLVED, NO VERIFIED: la aplicación §11g queda pendiente del canal gobernado (paquete SIN_APLICAR +1: R-34 20261219120000, junto a R-23/R-24) — la aplicación en producción es NO-OP (el estado ya está vivo desde fuera de banda); versiona y audita el mecanismo sin cambiar comportamiento (patrón R-23)."
   }
  ]
 }
