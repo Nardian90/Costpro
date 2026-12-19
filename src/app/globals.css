@@ -12,7 +12,6 @@
    ============================================ */
 
 /* ── External Imports ── */
-@import "./pick3-mobile.css";
 @import "tailwindcss";
 @import "./mobile-ipv-hardening.css";
 @import "./fc-mobile-hardening.css";
@@ -487,7 +486,7 @@ html.mode-performance:not(:has(#landing-root)) .slide-in-blur {
   border-radius: 4px;
 }
 
-/* Tabs del módulo Pick3 */
+/* Tabs genéricos (focus visible accesible; antes etiquetado como «Tabs del módulo Pick3», retirado con el módulo en F6e) */
 button:focus-visible,
 [role="tab"]:focus-visible {
   outline: 2px solid var(--primary);

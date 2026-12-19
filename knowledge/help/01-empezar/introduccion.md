@@ -20,7 +20,7 @@ ADNegocio se organiza en **secciones** accesibles desde la barra lateral izquier
 | **Análisis** | Análisis de datos (tabla dinámica de costos, márgenes y rentabilidad), Inteligencia Cambiaria (tasas oficiales vs informales, simulador), Tablón de Noticias, Reportes (generador PDF/Excel) y Análisis ABC. |
 | **Sistema** | Administración del sistema (solo administradores): Ajustes, Usuarios, Roles, Salud, Monitoreo, Gestión RSS y Cierre Fiscal. |
 | **Ayuda** | Este Centro de Ayuda: documentación funcional y técnica de ADNegocio. |
-| **En desarrollo** | Capacidades que existen pero aún no están completamente integradas (experimentales): IPV, Pick3, Billetera, Wiki Contable, Academia, Marco Legal y Conciliación Bancaria. |
+| **En desarrollo** | Capacidades que existen pero aún no están completamente integradas (experimentales): IPV, Wiki Contable, Academia, Marco Legal y Conciliación Bancaria. |
 
 ## Navegación
 

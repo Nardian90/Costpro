@@ -19,8 +19,12 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = '/home/z/my-project/Costpro';
+// F6e (2026-12-19): ROOT repo-relativo — antes estaba hardcodeado al sandbox
+// del dueño, lo que hacía el reconteo irreproducible desde otro checkout
+// (ejecutado en F6e para medir la retirada de las 19 escrituras de pick3).
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
 const DIRS = ['src/components', 'src/hooks', 'src/services', 'src/store'];
 const WRITE_RE = /method\s*:\s*['"`](POST|PUT|PATCH|DELETE)['"`]/;
 const FROM_WRITE_RE = /\.from\(\s*(['"`][\w.]+['"`]|[A-Za-z_$][\w$]*)\s*\)\s*\.\s*(insert|update|upsert|delete)\s*\(/g;

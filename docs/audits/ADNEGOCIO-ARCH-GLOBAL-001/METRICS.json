@@ -588,5 +588,50 @@
    "tsc_build": "OOM del sandbox (limitación documentada ROADMAP §4.1; CI del PR autoritativo)"
   },
   "estado": "COMPLETADA EN CÓDIGO — merge 5b58c10995 en main (PR #1884, checks 8/8, CI post-merge 6/6), productivo con el deploy normal (sin §11g: no toca BD)"
+ },
+ "estado_gw_f6e_2026_12_19": {
+  "mision": "ADNEGOCIO-LEGACY-PICK3-REMOVAL-001 (M9 del ROADMAP — F6e, retirada integral de pick3, OLA 3 Gateways)",
+  "fecha": "2026-12-19",
+  "decision_de_producto": "REGISTRADA: F6e — decisión de retirada de pick3 aprobada por el propietario (el módulo NO es parte del producto ADNegocio; no se migra, no se moderniza, no se crea gateway, no se conserva bajo flags). Cierra la decisión pendiente §4.3.4 del ROADMAP.",
+  "fuente": "node docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/evidence/reconteo-escrituras-v2.mjs (script hecho repo-relativo en F6e; misma metodología de ventana por llamada) ejecutado ANTES (26 directas: 19 pick3 + 7 negocio) y DESPUÉS (7) + vitest 3 baterías del guard/navegación/enum 192 OK + 5 baterías de integración adyacentes 115 OK + E2E aislada smoke completo 276 passed (3 fallos de entorno por binario chromium_headless_shell-1255 ausente re-ejecutados 3/3 PASSED con el mismo código, mismo incidente documentado F6d) + net delta 0 en todas las corridas + gate UI-Supabase PASSED (sin cambios: pick3 nunca fue UI-alcanzable) + check-writers OK + lint 0 errores + tsc 0 errores (heap ampliado 3300MB, primera misión F6 que logra tsc local)",
+  "resultado": "RETIRADA INTEGRAL Y DEFINITIVA del módulo pick3: 21 archivos de src/services/pick3 (incluida la fábrica de cliente service-role en frontend pick3/storage.ts:30-43 y las 19 escrituras directas), src/types/pick3.ts, src/app/pick3-mobile.css + su @import, 3 scripts de datos (seed-pick3-history.js, scrape-pick3-history.js, parse-pick3-pdf.py) con sus entradas del writers.manifest sincronizadas, caso del smoke CP-INFRA-019 (15→14) y del test assert-not-production (once→diez escritores), assets de datos/capturas del scraper (2 JSON + 5 HTML/PDF), doc de referencia knowledge/help/05-referencia/pick3-workflow.md, categoría PICK3 del logger, exclusión del vitest coverage, bloque /api/pick3/sync del openapi.yaml y descripciones Pick3 de openapi-spec.ts, fila pick3 de la PR test policy, mención en docs de ayuda (introduccion/primeros-pasos/en-desarrollo) y sección de reactivación CP-INFRA-002 marcada RETIRADO DEFINITIVAMENTE. Reconteo: escrituras directas 26→7 (pick3 19→0). 0 migraciones, 0 §11g, 0 cambios de producción.",
+  "inventario_eliminado": {
+   "servicios": "src/services/pick3/* (21 archivos: engines, storage, referral, subscription, Feedback, scraper, seedData, math/quant/risk)",
+   "tipos": "src/types/pick3.ts",
+   "css": "src/app/pick3-mobile.css + @import de globals.css",
+   "scripts": "seed-pick3-history.js + scrape-pick3-history.js + parse-pick3-pdf.py (manifest CP-INFRA-019 sincronizado: 385→383 entradas)",
+   "assets": "assets/data/pick3_data.json + pick3_data_direct.json + assets/historical/ (5 archivos de captura del scraper)",
+   "docs_funcionales": "knowledge/help/05-referencia/pick3-workflow.md (doc entera)",
+   "cableado": "logger PICK3, vitest coverage exclude, openapi.yaml /api/pick3/sync + descripciones, test policy row, TerminalShell comentario de reactivación"
+  },
+  "escrituras_f6_restantes": 7,
+  "escrituras_f6_por_paquete": {
+   "F6a-2": "user-service.ts:92/125 (profiles update)",
+   "residuales_fueron_f6c": "rss_service ×4 + audit_logs ×1 (documentadas en worklog F6c, fuera de paquetes F6)",
+   "pick3": "0 (19 escrituras RETIRADAS como funcionalidad heredada — no migradas)"
+  },
+  "conciliacion_19_escrituras": {
+   "antes": "26 escrituras directas UI→tabla en 3 servicios de negocio + 19 en pick3 (reconteo v2 sobre origin/main 48215a1bb)",
+   "retiradas": "19 (FeedbackService insert user_strategy_feedback ×1 · referral.service pick3_referrals ×5 · storage.ts pick3_history/pick3_simulations/pick3_user_plays ×5 · subscription.service pick3_subscriptions/pick3_usage ×8)",
+   "despues": "7 directas (user-service ×2 + rss-service ×4 + bot-service audit_logs ×1) — todas documentadas y ajenas a F6e",
+   "nota": "contabilizadas como RETIRADA DE FUNCIONALIDAD HEREDADA, no como escrituras migradas a gateway (orden expresa del propietario)"
+  },
+  "objetos_bd_protegidos": {
+   "estado": "PERSISTEN (decisión técnica separada): tablas pick3_history, pick3_profiles, pick3_subscriptions, pick3_usage, pick3_user_plays, pick3_referrals, pick3_simulations, pick3_ledger; funciones process_pick3_transaction (SD), on_pick3_profile_initial_bankroll (trigger), triggers updated_at; índices/CHECKs/policies",
+   "razon": "F6e no ejecuta acciones destructivas: migraciones históricas aplicadas intactas, flujos COMPARTIDOS de borrado de usuario (e2e_hard_delete_user, managed_delete_user, contract-surface) siguen referenciando las tablas, datos históricos conservados",
+   "dependencia_app": "CERO — la aplicación no referencia ninguno de estos objetos tras la retirada (verificado por búsqueda global)",
+   "allowlist_sql_gate": "entrada process_pick3_transaction CONSERVADA (la función SD sigue viva en BD) con razón actualizada: 0 llamadores estáticos tras F6e; limpieza de esquema pendiente de decisión aparte"
+  },
+  "validacion": {
+   "vitest_guard_navegacion_enum": "assert-not-production 75 OK (smoke 14/14 del guard CP-INFRA-019 con seed-pick3 retirado) · gate1-navigation 109 OK (verifica ausencia de pick3 en navegación) · role-enum-canonical 3 OK",
+   "vitest_adyacentes": "5 baterías de integración que usan logger 115 OK (1 skip preexistente)",
+   "e2e_aislada_smoke": "276 passed en 3 corridas del filtro completo del CI (88 base + 91 + 97) · 3 fallos de entorno (binario chromium_headless_shell-1255 ausente, mismo incidente F6d) re-ejecutados 3/3 PASSED con el mismo código",
+   "guardrail": "data-hygiene-guard PASS — net delta = 0 en TODAS las corridas (incluida standalone final)",
+   "gate_ui_supabase": "PASSED (277 puntos, sin cambios — pick3 nunca fue UI-alcanzable; allowlist 332 intacta)",
+   "check_writers": "OK — manifiesto sincronizado (124 guard + 90 isolation + 169 excepciones)",
+   "lint": "0 errores (warnings <button> preexistentes, baseline idéntico F6c/F6d)",
+   "tsc": "0 errores (NODE_OPTIONS max-old-space-size=3300; primera misión F6 con tsc local verde — el OOM del sandbox era de heap, no de código)"
+  },
+  "estado": "COMPLETADA EN CÓDIGO — código y funcionalidad pick3 retirados; datos históricos y objetos de BD protegidos y documentados como decisión técnica separada"
  }
 }
