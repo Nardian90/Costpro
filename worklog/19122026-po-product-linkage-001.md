@@ -125,8 +125,16 @@ responsive íntegras y actualizan solo el contrato de selección/payload).
     (sin escrituras), 2 contrato API PASS; teardown PASS net delta = 0. Instalado Chromium
     1255 (cambio de infraestructura del sandbox, no del repo).
   - A2: **6/6 PASS**; teardown PASS net delta = 0.
-  - A3 (attachments de evidencia): **6/6 PASS**; teardown PASS net delta = 0.
-  - A4 (captura de opciones del listbox): **6/6 PASS**; teardown reportó **FK 409
+  - A3 (attachments de evidencia): **6/6 PASS**; teardown PASS net delta = 0. Las OC
+    creadas por A3 fueron `b7379ef0…` (E2E-PO-LNK-UIFOOW, @320) y `d18c0e06…`
+    (E2E-PO-LNK-UIGS70D, @1280) — los identificadores citados en el PR/informe de cierre
+    (única fuente versionada de los ids de A3; sus JSON de vínculo fueron SOBRESCRITOS
+    por la extracción posterior del run A4 — reconciliado y documentado el 2026-12-20 en
+    `audit-evidence/…/reconciliacion-a3-a4.md`).
+  - A4 (captura de opciones del listbox): **6/6 PASS**; los `evidencia-vinculo-*.json`
+    versionados en el expediente provienen de ESTA corrida (OC `f96da81a…` UIPX8A @320 y
+    `5c912020…` UIQV3WD @1280, productos SKU «…a4-001» — reconciliación ídem). El teardown
+    reportó **FK 409
     transitorios** (`party_store_links`→stores, `cash_closures`→user — tablas que el RPC
     canónico de hard-delete no contempla); guard detectó 1 tienda + 1 usuario residuales
     del run → **remediación con la fixture canónica** `hard-cleanup.ts` (herramienta local

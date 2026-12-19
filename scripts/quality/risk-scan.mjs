@@ -244,22 +244,43 @@ const probes = {
     return { open: !dedup, note: `dedup/UNIQUE preciso sobre customers=${dedup} (false = riesgo abierto)` };
   },
   "R-34": () => {
+    // SYS-001 — RLS versionado en roles / tax_configurations /
+    // bulk_confirmation_tokens / idempotency_keys. La sonda v1 solo reconocía
+    // dos formas regex laxas que NO casan con la forma canónica
+    // `ALTER TABLE <tabla> ENABLE ROW LEVEL SECURITY` (el estado vivo medido
+    // el 2026-12-19 es rls=true en las 4 con 0 migraciones — fuera de banda,
+    // clase R-28/SYS-006). Ciclo 2026-12-19 (R-34): la sonda exige la forma
+    // canónica EXACTA por tabla Y además las 3 policies fuera de banda
+    // versionadas con su nombre exacto («Roles manage», «Roles select»,
+    // bulk_tokens_owner_read; tax_configurations va completa por h0r+cta_family
+    // e idempotency_keys es default-deny sin policies). Conservadora: un falso
+    // «resuelto» es peor que un «abierto» sin señal.
     const dir = path.join(REPO, "supabase/migrations");
     const tables = ["roles", "tax_configurations", "bulk_confirmation_tokens", "idempotency_keys"];
+    const requiredPolicies = ["Roles manage", "Roles select", "bulk_tokens_owner_read"];
     const enabled = [];
+    const policiesFound = [];
     try {
       for (const f of readdirSync(dir)) {
         if (!f.endsWith(".sql")) continue;
         const c = read(path.join(dir, f)) ?? "";
         for (const t of tables) {
           if (enabled.includes(t)) continue;
-          if (new RegExp(`ENABLE\\s+ROW\\s+LEVEL\\s+SECURITY[^;]*[\\s\\S]{0,120}.ON\\s+("${t}"|public\\.${t})`, "i").test(c) ||
-              new RegExp(`ON\\s+(public\\.)?"?${t}"?[^;]{0,40};[\\s\\S]{0,200}ENABLE\\s+ROW\\s+LEVEL`, "i").test(c)) enabled.push(t);
+          if (new RegExp(`ALTER\\s+TABLE\\s+(IF\\s+EXISTS\\s+)?(public\\.)?"?${t}"?\\s+ENABLE\\s+ROW\\s+LEVEL\\s+SECURITY`, "i").test(c)) enabled.push(t);
+        }
+        for (const p of requiredPolicies) {
+          if (policiesFound.includes(p)) continue;
+          if (c.includes(`CREATE POLICY "${p}" ON public.roles`) || c.includes(`CREATE POLICY ${p} ON public.bulk_confirmation_tokens`)) policiesFound.push(p);
         }
       }
     } catch { /* ignore */ }
     const missing = tables.filter((t) => !enabled.includes(t));
-    return { open: missing.length > 0, note: `RLS habilitado: ${enabled.join(",") || "ninguna"}; sin RLS: ${missing.join(",") || "ninguna"}` };
+    const missingPolicies = requiredPolicies.filter((p) => !policiesFound.includes(p));
+    const open = missing.length > 0 || missingPolicies.length > 0;
+    return {
+      open,
+      note: `RLS versionado (ALTER TABLE...ENABLE): ${enabled.join(",") || "ninguna"}; sin RLS versionado: ${missing.join(",") || "ninguna"}; policies fuera de banda versionadas: ${policiesFound.join(",") || "ninguna"}; faltan: ${missingPolicies.join(",") || "ninguna"}`,
+    };
   },
   "R-12": () => {
     // DOC-001 — cobertura del validador global de transiciones. Sondas de las
