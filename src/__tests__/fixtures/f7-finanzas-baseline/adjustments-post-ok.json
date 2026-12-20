@@ -1,0 +1,12 @@
+{
+ "status": 201,
+ "body": {
+  "adjustment": {
+   "id": "adj-rpc-1",
+   "direction": "in",
+   "amount": 200,
+   "payment_date": "2026-10-24T12:00:00+00:00",
+   "note": "ajuste captura"
+  }
+ }
+}

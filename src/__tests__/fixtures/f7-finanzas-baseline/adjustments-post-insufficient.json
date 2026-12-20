@@ -1,0 +1,7 @@
+{
+ "status": 422,
+ "body": {
+  "error": "Saldo físico insuficiente en caja: ERR_INSUFFICIENT_CURRENCY: saldo CUP insuficiente",
+  "code": "ERR_INSUFFICIENT_CURRENCY"
+ }
+}

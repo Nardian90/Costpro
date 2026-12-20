@@ -1,0 +1,23 @@
+{
+ "status": 200,
+ "body": {
+  "totals": {
+   "USD": {
+    "cash": 5,
+    "transfer": 40,
+    "zelle": 0,
+    "mixedUnsplit": 0,
+    "total": 45
+   },
+   "CUP": {
+    "cash": 16500,
+    "transfer": 500,
+    "zelle": 0,
+    "mixedUnsplit": 0,
+    "total": 17000
+   }
+  },
+  "equiv_cash_other_cup": 5000,
+  "equiv_voucher_other_cup": 40000
+ }
+}

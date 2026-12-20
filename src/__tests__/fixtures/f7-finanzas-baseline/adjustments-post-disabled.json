@@ -1,0 +1,8 @@
+{
+ "status": 503,
+ "body": {
+  "error": "Función temporalmente desactivada. Pendiente de revisión e implementación.",
+  "code": "FEATURE_DISABLED",
+  "feature": "cash_report_extraordinary_adjustment"
+ }
+}

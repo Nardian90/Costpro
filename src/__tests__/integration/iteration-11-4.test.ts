@@ -114,9 +114,16 @@ describe('PT-11.4.8 — API /api/cash-closures/reopen', () => {
 });
 
 describe('PT-11.4.9 — /api/cash-report valida canManageStore (H-7)', () => {
-  const src = readFileSync(join(process.cwd(), 'src', 'app', 'api', 'cash-report', 'route.ts'), 'utf-8');
-  it('importa canManageStore', () => expect(src).toContain('canManageStore'));
-  it('valida antes de invocar RPC', () => expect(src).toContain('No tienes acceso a esta tienda'));
+  // F7 (ADNEGOCIO-ARCH-GW-F7-FINANCE-SERVICE-001): la ruta es un ADAPTADOR
+  // DELGADO de la puerta de dominio Finanzas (patrón contracts/http/service,
+  // como las 7 puertas existentes). El guard H-7 NO desapareció: vive en
+  // resolveStoreContext (src/server/finanzas/service.ts) y corre ANTES del
+  // RPC get_cash_report. La intención del test no cambia: el guard existe.
+  const door = readFileSync(join(process.cwd(), 'src', 'server', 'finanzas', 'service.ts'), 'utf-8');
+  const route = readFileSync(join(process.cwd(), 'src', 'app', 'api', 'cash-report', 'route.ts'), 'utf-8');
+  it('la PUERTA importa canManageStore', () => expect(door).toContain('canManageStore'));
+  it('la PUERTA valida antes de invocar RPC (mensaje histórico)', () => expect(door).toContain('No tienes acceso a esta tienda'));
+  it('la ruta delega en la puerta (getCashReport) — F7', () => expect(route).toContain('getCashReport'));
 });
 
 describe('PT-11.4.10 — /api/commissions/payments valida canManageStore (H-8)', () => {

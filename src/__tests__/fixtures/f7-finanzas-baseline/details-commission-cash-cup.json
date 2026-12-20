@@ -1,0 +1,17 @@
+{
+ "status": 200,
+ "body": [
+  {
+   "id": "cp-1",
+   "payment_date": "2026-10-24T18:00:00Z",
+   "amount": 500,
+   "amount_cup": 500,
+   "payment_method": "cash",
+   "currency": "CUP",
+   "reference": "Periodo 2026-10-18 → 2026-10-24",
+   "notes": "Luisa Gomez (CI: 91091208771)",
+   "ref_type": "commission",
+   "customer_name": "Luisa Gomez"
+  }
+ ]
+}
