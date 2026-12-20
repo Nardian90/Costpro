@@ -22,7 +22,7 @@
       "id": "S1",
       "spec": "Suite smoke oficial del prompt (mismo filtro que .github/workflows/e2e-isolated.yml), proyecto core",
       "proyecto": "core",
-      "resultado": "ver report-smoke.json / smoke-run.log del expediente",
+      "resultado": "91 passed (6.4m) — health-api, isolated-db-sentinel, auth.spec.ts, data-hygiene-probe, isolation-proof, inventory.spec.ts, pos-checkout, inventory-integrity (0 FAIL, 0 SKIP de los 91)",
       "teardown": "guard de higiene al cierre"
     }
   ],

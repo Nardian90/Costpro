@@ -174,7 +174,7 @@ esquema de producto (`sku`/`name` sin tope) NO se modifica.
   (E2E-PO-001..004).
 - **S1 — suite smoke oficial del prompt** (mismo filtro que
   `.github/workflows/e2e-isolated.yml`, proyecto `core`): resultado en
-  `test-results/report-smoke.json` + `smoke-run.txt` del expediente (91 tests).
+  `test-results/report-smoke.json` + `smoke-run.txt` del expediente (91 tests): **91 passed (6.4m)** — cero FAIL/skip; teardown del run + guardrail PASS — net delta = 0 (evidencia: `smoke-report.json` + `smoke-run.txt` del expediente).
 - **Limpieza y net-zero:** cada test limpia SUS recursos por ids EXACTOS en
   finally (501 productos por chunks + OC/items por id, con verificación de 0
   remanentes); teardown oficial del run + `data-hygiene-guard` →
