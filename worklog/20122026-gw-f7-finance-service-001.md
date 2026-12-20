@@ -112,7 +112,7 @@
 - DATA-ACCESS-MAP §5: fila de Nómina/finanzas actualizada (duplicación de F7 resuelta).
 - METRICS.json: bloque `estado_gw_f7_2026_12_20` con método y evidencia.
 - PR de implementación: **#1897** (`9607daf67`) — checks: Security Gate ✓ · E2E Aislado ✓ · TypeCheck bloqueado por R-37 (OOM del runner, no atribuible; fix en #1895).
-- PR documental: (siguiente paso de esta misión).
+- PR documental: **#1898** (`docs/arch-f7-finance-service-20261221-clean` desde `783c0aaf0`; debe integrarse DESPUÉS de #1897).
 
 **Integración:** al cierre, `main` sigue en `783c0aaf0` (sin avances durante la misión); el merge de F7 queda pendiente del gate TypeCheck bloqueado por la incidencia compartida R-37 — todo lo demás de la misión está completado y verificado.
 
