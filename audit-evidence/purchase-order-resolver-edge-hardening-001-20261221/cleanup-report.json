@@ -1,0 +1,37 @@
+{
+  "mision": "ADNEGOCIO — PURCHASE ORDER SUGGESTION RESOLVER EDGE CASE HARDENING 001",
+  "fecha": "2026-12-21",
+  "base_main_sha": "783c0aaf090d82e257f145f28e0a4620f9476932",
+  "corridas": [
+    {
+      "id": "A1",
+      "spec": "e2e/purchase-order-suggest-resolution.spec.ts (3 tests: 2 de #1892 + 1 EDGE-HARDENING SKU 133)",
+      "proyecto": "creation (E2E_ALLOW_CREATION=1 + E2E_ISOLATION=1, BD aislada lguovmvrozxgssupkwpf)",
+      "resultado": "3 passed (4.0m) — sin reintentos (--retries=0)",
+      "teardown": "global-teardown oficial (teardownRunEnv) + guardrail PASS — net delta = 0",
+      "evidencia": ["e2e/evidencia-resolucion-fuera-de-pagina.json", "e2e/evidencia-vinculo-sugerencia-fuera-de-pagina.json", "e2e/evidencia-sku-largo-fuera-de-pagina.json", "../e2e-run-report-edge-hardening.json"]
+    },
+    {
+      "id": "A2",
+      "spec": "e2e/flows/purchase-orders-flow.spec.ts (regresión del módulo OC, proyecto core — NO escribe catálogo)",
+      "proyecto": "core (run aislado propio E2E-20261220-7255BC)",
+      "resultado": "4 passed (1.5m) — E2E-PO-001..004",
+      "teardown": "global-teardown oficial + guardrail PASS — net delta = 0"
+    },
+    {
+      "id": "S1",
+      "spec": "Suite smoke oficial del prompt (mismo filtro que .github/workflows/e2e-isolated.yml), proyecto core",
+      "proyecto": "core",
+      "resultado": "91 passed (6.4m) — health-api, isolated-db-sentinel, auth.spec.ts, data-hygiene-probe, isolation-proof, inventory.spec.ts, pos-checkout, inventory-integrity (0 FAIL, 0 SKIP de los 91)",
+      "teardown": "guard de higiene al cierre"
+    }
+  ],
+  "limpieza_del_spec": "Cada test limpia SUS recursos en finally por ids EXACTOS (500 rellenos + objetivo por chunks de ids; OC por id con items) y verifica 0 filas remanentes ANTES del teardown oficial del run.",
+  "net_zero_final": {
+    "guard": "node e2e/scripts/data-hygiene-guard.cjs",
+    "resultado": "PASS — net delta = 0 (stores=0 users=0; 5 tiendas protegidas intactas)",
+    "timestamp": "tras A1, re-confirmado tras A2"
+  },
+  "produccion": "0 escrituras en producción (wthkddeleylijmonclxg prohibida por guard fail-closed del repo; guard de aislamiento del global-setup validó el destino CP-INFRA-011).",
+  "recursos_ajenos": "0 recursos de corredores concurrentes tocados (limpieza SOLO por ids exactos propios)."
+}

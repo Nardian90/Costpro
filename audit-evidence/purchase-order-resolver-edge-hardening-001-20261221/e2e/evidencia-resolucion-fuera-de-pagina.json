@@ -1,0 +1,67 @@
+{
+  "run": "E2E-20261220-E4E179",
+  "mision": "PURCHASE-ORDER-SUGGEST-CATALOG-COVERAGE-001",
+  "store_id": "2103fc44-bfbd-4760-a1e8-b4cb790966eb",
+  "premisa_defecto_p2": {
+    "primera_pagina_filas": 500,
+    "objetivo_en_primera_pagina": false,
+    "objetivo_en_offset_500": true
+  },
+  "producto_objetivo": {
+    "id": "04fdd787-9746-495f-82dc-1148b948c75b",
+    "name": "Z9 SUGCOV Producto Objetivo Lejano",
+    "sku": "SUGCOV-T-500",
+    "unit_of_measure": "caja"
+  },
+  "resolucion_por_sku": {
+    "verificado": true,
+    "descriptivos": {
+      "id": "04fdd787-9746-495f-82dc-1148b948c75b",
+      "name": "Z9 SUGCOV Producto Objetivo Lejano",
+      "description": "Producto objetivo E2E SUGGEST-CATALOG-COVERAGE-001 (posición > 500)",
+      "sku": "SUGCOV-T-500",
+      "barcode": "INT000000018750",
+      "barcode_type": "INTERNAL",
+      "price": 25,
+      "precio_empresa": null,
+      "precio_empresa_currency": null,
+      "cost_price": 7,
+      "price_currency": "CUP",
+      "image_url": null,
+      "category": "E2E",
+      "unit_of_measure": "caja",
+      "supplier": "E2E Run Supplier",
+      "created_at": "2026-12-20T17:29:08.672399+00:00",
+      "updated_at": "2026-12-20T17:29:08.672399+00:00",
+      "stock_current": 0,
+      "cost_average": 7,
+      "min_stock": 1,
+      "store_id": "2103fc44-bfbd-4760-a1e8-b4cb790966eb",
+      "is_active": true,
+      "has_movements": false,
+      "visible_en_tienda": false,
+      "fc_auto_enabled": true,
+      "price_visible": true,
+      "stock_visible": true,
+      "on_promotion": false,
+      "is_service": false,
+      "operational_class": "venta",
+      "product_variants": [],
+      "source": "local",
+      "master_product_id": null
+    }
+  },
+  "resolucion_por_paginacion": {
+    "verificado": true
+  },
+  "aislamiento_otra_tienda": {
+    "producto": "135b070c-8f30-4328-a685-326925cbdbe8",
+    "verificado": false,
+    "rechazado": true
+  },
+  "producto_inexistente": {
+    "id": "00000000-0000-0000-0000-000000000000",
+    "verificado": false,
+    "incompleto": false
+  }
+}

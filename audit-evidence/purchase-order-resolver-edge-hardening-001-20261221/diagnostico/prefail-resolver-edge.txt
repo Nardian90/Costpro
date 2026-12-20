@@ -1,0 +1,45 @@
+
+ FAIL  src/__tests__/lib/po-resolver-edge-hardening.test.ts > PURCHASE-ORDER-SUGGEST-RESOLVER-EDGE-HARDENING-001 — búsquedas independientes y límite de paginación > 12 · límite de páginas de respaldo alcanzado con pendientes: incomplete=true (búsqueda truncada ≠ inexistencia)
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/__tests__/lib/po-resolver-edge-hardening.test.ts:393:26
+    391|     expect(r.unresolvedRefs.map((u) => u.product_id)).toEqual(['no-exi…
+    392|     // CORRECCIÓN de la misión: recorrido truncado → incomplete=true.
+    393|     expect(r.incomplete).toBe(true);
+       |                          ^
+    394|     // 2 búsquedas (SKU, nombre) + las 20 páginas del tope — sin barri…
+    395|     expect(calls.filter((c) => c.searchTerm)).toHaveLength(2);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+
+ FAIL  src/__tests__/lib/po-resolver-edge-hardening.test.ts > PURCHASE-ORDER-SUGGEST-RESOLVER-EDGE-HARDENING-001 — búsquedas independientes y límite de paginación > 18 · nunca se envía a la puerta un término superior a 100 caracteres (SKU y nombre largos simultáneos)
+AssertionError: expected undefined to be 'active-both-long' // Object.is equality
+
+- Expected:
+"active-both-long"
+
++ Received:
+undefined
+
+ ❯ src/__tests__/lib/po-resolver-edge-hardening.test.ts:482:52
+    480|       deps,
+    481|     );
+    482|     expect(r.resolved.get('active-both-long')?.id).toBe('active-both-l…
+       |                                                    ^
+    483|     expect(r.unresolvedRefs).toHaveLength(0);
+    484|     expect(r.incomplete).toBe(false);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  8 failed | 11 passed (19)
+   Start at  17:07:38
+   Duration  1.01s (transform 70ms, setup 146ms, import 30ms, tests 74ms, environment 561ms)
+

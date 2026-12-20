@@ -35,6 +35,13 @@ import { sb, signInViaUI } from './fixtures/session.fixture';
  * Net-zero: los 501 productos sembrados y la OC creada se eliminan por ids
  * EXACTOS en finally; el global-teardown oficial ejecuta la teardown del run
  * y el guard de higiene demuestra net delta = 0.
+ *
+ * PURCHASE-ORDER-SUGGEST-RESOLVER-EDGE-HARDENING-001 (2026-12-21) añade el
+ * tercer test: producto REAL de la tienda activa con SKU de 133 caracteres
+ * (> POS_SEARCH_MAX=100, admitido por el esquema de producto) situado fuera
+ * de la primera página — el flujo REAL del botón «Sugerir» conserva el
+ * vínculo exacto y la OC creada por UI persiste el product_id correcto con
+ * cero recepción e impacto de inventario.
  */
 
 const STORE_A = process.env.E2E_TEST_STORE_ID || '';
@@ -55,11 +62,15 @@ import { resolveSuggestedProducts } from '../src/lib/purchase-orders/suggested-p
 
 /** ÚNICA pieza sembrada por el spec: 500 rellenos + el producto objetivo
  *  (posición > 500 en ORDER BY name). Todo por service-role (patrón oficial
- *  de los specs de creación), con tenant del run, borrado por id exacto. */
+ *  de los specs de creación), con tenant del run, borrado por id exacto.
+ *  EDGE-HARDENING-001: `targetSku` permite sembrar un SKU > 100 caracteres
+ *  (el esquema de producto lo admite: min(1) sin tope). */
 const FILLERS = 500;
 const TAG = 'SUGCOV';
 
-async function seedCatalog(): Promise<{ fillerIds: string[]; target: { id: string; name: string; sku: string; unit_of_measure: string } }> {
+async function seedCatalog(
+  targetSku: string = `${TAG}-T-500`,
+): Promise<{ fillerIds: string[]; target: { id: string; name: string; sku: string; unit_of_measure: string } }> {
   const fillerRows = Array.from({ length: FILLERS }, (_, i) => ({
     store_id: STORE_A,
     tenant_id: TENANT_ID,
@@ -86,7 +97,7 @@ async function seedCatalog(): Promise<{ fillerIds: string[]; target: { id: strin
     tenant_id: TENANT_ID,
     name: `Z9 ${TAG} Producto Objetivo Lejano`,
     description: 'Producto objetivo E2E SUGGEST-CATALOG-COVERAGE-001 (posición > 500)',
-    sku: `${TAG}-T-500`,
+    sku: targetSku,
     price: 25,
     cost_price: 7,
     category: 'E2E',
@@ -105,7 +116,7 @@ async function seedCatalog(): Promise<{ fillerIds: string[]; target: { id: strin
     target: {
       id: targetRows[0].id,
       name: `Z9 ${TAG} Producto Objetivo Lejano`,
-      sku: `${TAG}-T-500`,
+      sku: targetSku,
       unit_of_measure: 'caja',
     },
   };
@@ -390,6 +401,181 @@ test.describe('PURCHASE-ORDER-SUGGEST-CATALOG-COVERAGE-001 — resolución real 
           producto_objetivo: { ... seeded.target, posicion: '> 500 (fuera de la primera página)' },
           purchase_order: { id: orderId, status: rows[0].status, total_amount: rows[0].total_amount },
           items_persistidos: items,
+          nota_entrada: 'La RPC de analítica se interceptó como DATO DE ENTRADA (el run no siembra ventas); catálogo/puerta/resolutor/POST/persistencia 100% reales.',
+        }, null, 2),
+      });
+    } finally {
+      if (orderId) {
+        await sb.delete('purchase_order_items', `po_id=eq.${orderId}`);
+        await sb.delete('purchase_orders', `id=eq.${orderId}`);
+        const after = await sb.select('purchase_orders', `select=id&id=eq.${orderId}`);
+        expect(after).toHaveLength(0);
+      }
+      await removeProductsByIds([...seeded.fillerIds, seeded.target.id]);
+    }
+  });
+
+  test('EDGE-HARDENING: SKU de 133 caracteres fuera de la primera página — el flujo real de UI conserva el vínculo y la OC persiste el product_id exacto (cero recepción e impacto de inventario)', async ({ page }) => {
+    test.setTimeout(420_000);
+    // SKU > POS_SEARCH_MAX (100): 13 + 120 = 133 caracteres — el esquema de
+    // producto lo admite (sku: z.string().min(1)); la puerta rechazaría un
+    // término de búsqueda con la longitud COMPLETA (POS_SEARCH_MAX=100).
+    const longSku = `SUGEDGE-LONG-${'K'.repeat(120)}`;
+    expect(longSku.length).toBeGreaterThan(100);
+    const seeded = await seedCatalog(longSku);
+    let orderId = '';
+    try {
+      // ÚNICA pieza controlada (DATO DE ENTRADA de la analítica, patrón de
+      // #1892): la sugerencia trae el SKU COMPLETO de 133 caracteres.
+      // Catálogo, resolutor, puerta, POST y persistencia son 100 % reales.
+      await page.route('**/rest/v1/rpc/get_store_analytics_advanced', async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            period_days: 30,
+            kpis: {},
+            sales_series: [],
+            top_products_revenue: [
+              {
+                product_id: seeded.target.id,
+                name: seeded.target.name,
+                sku: longSku,
+                category: 'E2E',
+                revenue: 3000,
+                quantity: 30,
+                cost: 300,
+                margin_pct: 10,
+              },
+            ],
+            top_products_quantity: [],
+            payment_distribution: [],
+            weekday_distribution: [],
+            hour_distribution: [],
+            low_stock: [],
+            slow_movers: [],
+            overstock: [],
+            category_margins: [],
+            product_velocity: [],
+          }),
+        });
+      });
+
+      await test.step('sesión real por UI', async () => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await signInViaUI(page, process.env.E2E_ADMIN_EMAIL!, process.env.E2E_ADMIN_PASS!);
+        await dismissCookies(page);
+      });
+
+      // Premisa del defecto verificada contra la PUERTA REAL: el producto con
+      // SKU largo NO está en la primera página de 500, pero SÍ en el catálogo
+      // de la tienda activa (offset 500).
+      const door = makeRealDoorFetch(page, await browserSessionToken(page));
+      const page1 = await test.step('primera página real de 500', () => door({ limit: 500, offset: 0 }));
+      expect(page1.length).toBe(500);
+      expect(page1.some((r) => r.id === seeded.target.id)).toBe(false);
+      expect((await door({ limit: 500, offset: 500 })).some((r) => r.id === seeded.target.id)).toBe(true);
+
+      // Resolutor REAL sobre la puerta REAL con el SKU de 133 caracteres:
+      // la búsqueda por el PREFIJO (≤ 100) es compatible con la puerta y la
+      // identidad exacta por product_id se verifica (cero términos rechazados).
+      const rLong = await resolveSuggestedProducts(
+        [{ product_id: seeded.target.id, sku: longSku, name: seeded.target.name }],
+        page1,
+        { fetchPage: door },
+      );
+      expect(rLong.resolved.get(seeded.target.id)).toMatchObject({
+        id: seeded.target.id,
+        sku: longSku,
+        unit_of_measure: 'caja',
+      });
+      expect(rLong.unresolvedRefs).toHaveLength(0);
+      expect(rLong.incomplete).toBe(false);
+
+      // Estado de inventario ANTES de la OC (para demostrar cero impacto).
+      const invBefore = await sb.select<{ id: string }>(
+        'inventory', `select=id&product_id=eq.${seeded.target.id}`,
+      );
+
+      // Flujo REAL de la UI: botón «Sugerir» con la sugerencia de SKU largo.
+      await page.goto('/?view=purchase-orders');
+      await page.getByRole('button', { name: 'Nueva OC', exact: true }).click();
+      const dlg = page.locator('[data-slot="dialog-content"]').last();
+      await dlg.waitFor({ state: 'visible', timeout: 20_000 });
+      await dlg.getByRole('button', { name: 'Generar sugerencia inteligente de OC' }).click();
+
+      // El vínculo EXACTO se conserva con los descriptivos vigentes del
+      // catálogo y el SKU COMPLETO (133 chars) — el defecto P2 lo perdía.
+      const input = dlg.locator('input[aria-label="Producto del item 1"]');
+      await expect(input).toHaveValue(seeded.target.name, { timeout: 60_000 });
+      await expect(dlg.locator('input[aria-label="SKU del item 1"]')).toHaveValue(longSku);
+      await expect(dlg.locator('select[aria-label="Unidad de medida del item 1"]')).toHaveValue('caja');
+      await expect(dlg.locator('input[aria-label="Cantidad del item 1"]')).toHaveValue('30');
+      await expect(dlg.locator('input[aria-label="Costo unitario del item 1"]')).toHaveValue('10');
+
+      // Envío REAL del formulario → POST /api/purchase-orders.
+      await dlg.locator('#po-supplier').fill('Proveedor E2E SUGEDGE');
+      await dlg.getByRole('button', { name: 'Crear OC (Borrador)' }).click();
+      await dlg.waitFor({ state: 'hidden', timeout: 30_000 });
+
+      // Persistencia exacta en la BD aislada: borrador con el product_id
+      // EXACTO del producto con SKU largo fuera de la primera página.
+      const rows = await sb.select<{ id: string; status: string; total_amount: number; store_id: string }>(
+        'purchase_orders',
+        `select=id,status,total_amount,store_id&supplier_name=eq.Proveedor%20E2E%20SUGEDGE&store_id=eq.${STORE_A}`,
+      );
+      expect(rows).toHaveLength(1);
+      orderId = rows[0].id;
+      expect(rows[0].status).toBe('draft');
+      expect(rows[0].store_id).toBe(STORE_A);
+      expect(Number(rows[0].total_amount)).toBe(300); // 30 × 10
+
+      const items = await sb.select<{
+        product_id: string; quantity_ordered: number; unit_cost: number;
+        unit_of_measure: string; quantity_received: number;
+      }>(
+        'purchase_order_items',
+        `select=product_id,quantity_ordered,unit_cost,unit_of_measure,quantity_received&po_id=eq.${orderId}`,
+      );
+      expect(items).toHaveLength(1);
+      expect(items[0].product_id).toBe(seeded.target.id); // VÍNCULO EXACTO
+      expect(items[0].quantity_ordered).toBe(30);
+      expect(items[0].unit_cost).toBe(10);
+      expect(items[0].unit_of_measure).toBe('caja');
+      expect(Number(items[0].quantity_received)).toBe(0); // cero recepción
+
+      // Cero impacto de inventario: sin filas nuevas y stock intacto.
+      const invAfter = await sb.select<{ id: string }>(
+        'inventory', `select=id&product_id=eq.${seeded.target.id}`,
+      );
+      expect(invAfter.length).toBe(invBefore.length);
+      const productAfter = await sb.select<{ stock_current: number }>(
+        'products', `select=stock_current&id=eq.${seeded.target.id}`,
+      );
+      expect(Number(productAfter[0]?.stock_current ?? 0)).toBe(0);
+
+      // Evidencia durable (se extrae a audit-evidence/…/e2e/).
+      test.info().attach('evidencia-sku-largo-fuera-de-pagina.json', {
+        contentType: 'application/json',
+        body: JSON.stringify({
+          run: process.env.E2E_RUN_ID,
+          mision: 'PURCHASE-ORDER-SUGGEST-RESOLVER-EDGE-HARDENING-001',
+          store_id: STORE_A,
+          sku_objetivo: { valor: longSku, longitud: longSku.length, pos_search_max: 100 },
+          producto_objetivo: { ...seeded.target, posicion: '> 500 (fuera de la primera página)' },
+          premisa: {
+            primera_pagina_filas: page1.length,
+            objetivo_en_primera_pagina: false,
+            objetivo_en_offset_500: true,
+          },
+          resolucion_resolutor_real: {
+            verificado: rLong.resolved.has(seeded.target.id),
+            descriptivos: rLong.resolved.get(seeded.target.id),
+            incompleto: rLong.incomplete,
+          },
+          purchase_order: { id: orderId, status: rows[0].status, total_amount: rows[0].total_amount },
+          items_persistidos: items,
+          impacto_inventario: { inventory_antes: invBefore.length, inventory_despues: invAfter.length, stock_current: productAfter[0]?.stock_current ?? 0 },
           nota_entrada: 'La RPC de analítica se interceptó como DATO DE ENTRADA (el run no siembra ventas); catálogo/puerta/resolutor/POST/persistencia 100% reales.',
         }, null, 2),
       });

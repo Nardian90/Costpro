@@ -99,6 +99,12 @@ vi.mock('@/hooks/api/useProducts', () => ({
     mockState.doorCalls.push({ opts });
     if (mockState.doorError) throw new Error('ERR_QUERY: puerta de catálogo caída');
     const term = (opts.searchTerm || '').trim().toLowerCase();
+    // Semántica FIEL del contrato de la puerta: POS_SEARCH_MAX = 100 (Zod
+    // rechaza términos mayores → la llamada falla). Los tests previos usan
+    // términos cortos; el caso 13 ejercita el recorte del resolutor.
+    if ((opts.searchTerm || '').trim().length > 100) {
+      throw new Error('ERR_VALIDATION: searchTerm excede 100 caracteres');
+    }
     let rows = [...mockState.fullCatalog];
     if (term) {
       rows = rows.filter(
@@ -446,5 +452,62 @@ describe('PURCHASE-ORDER-SUGGEST-CATALOG-COVERAGE-001 — defecto P2 (PR #1889):
     const banner = screen.getByTestId('po-line-validation');
     expect(banner.getAttribute('role')).toBe('alert');
     expect(banner.textContent).toContain('no tiene un producto del catálogo seleccionado');
+  });
+
+  it('13 · EDGE-HARDENING (P2 de PR #1892): SKU de 140 caracteres fuera de la primera página — la sugerencia conserva el vínculo y ningún término supera el límite de la puerta', async () => {
+    // Producto REAL de la tienda activa con SKU de 140 caracteres (el esquema
+    // lo admite: min(1) sin tope) situado DESPUÉS de los primeros 500.
+    // Puerta FIEL: rechaza términos > 100 (POS_SEARCH_MAX). Con el código
+    // anterior, la búsqueda por SKU era rechazada, el catch abortaba la
+    // búsqueda por nombre, incomplete impedía el respaldo y el vínculo se
+    // perdía — reproducido y corregido (búsquedas independientes + prefijo
+    // compatible con la puerta).
+    const LONG_SKU = `EDGELONG-${'K'.repeat(131)}`; // 140 chars
+    const longSkuProduct = {
+      id: 'prod-long-sku',
+      name: 'Z9 Producto con SKU largo',
+      sku: LONG_SKU,
+      unit_of_measure: 'caja',
+      is_active: true,
+      source: 'local',
+      store_id: 'store-1',
+      stock_current: 0,
+      cost_price: 7,
+    };
+    // Catálogo completo con > 500 filas: el objetivo ordena al final.
+    const fillers = Array.from({ length: 500 }, (_, i) => ({
+      id: `filler-${i}`, name: `AA Relleno ${String(i).padStart(4, '0')}`, sku: `AA-${i}`,
+      unit_of_measure: 'unidad', is_active: true, source: 'local', store_id: 'store-1',
+      stock_current: 0, cost_price: 1,
+    }));
+    mockState.fullCatalog = [...fillers, ...CATALOG, longSkuProduct];
+    mockState.analyticsData = suggestionAnalytics({
+      product_id: 'prod-long-sku',
+      name: 'Z9 Producto con SKU largo',
+      sku: LONG_SKU,
+    });
+    const user = userEvent.setup();
+    await openModal(user);
+    await user.click(screen.getByLabelText('Generar sugerencia inteligente de OC'));
+    await waitForSuggestionSettled();
+    // El producto NO está en la primera página cargada por el modal…
+    expect(mockState.catalogProducts.some((p: any) => p.id === 'prod-long-sku')).toBe(false);
+    // …pero el vínculo EXACTO se conserva con los descriptivos VIGENTES.
+    expect((screen.getByLabelText('Producto del item 1') as HTMLInputElement).value).toBe('Z9 Producto con SKU largo');
+    expect((screen.getByLabelText('SKU del item 1') as HTMLInputElement).value).toBe(LONG_SKU);
+    // Ninguna consulta a la puerta superó el límite anti-abuso (100 chars).
+    for (const c of doorCalls()) {
+      expect((c.opts?.searchTerm || '').length).toBeLessThanOrEqual(100);
+    }
+    // La búsqueda dirigida usó el PREFIJO compatible con la puerta.
+    expect(doorCalls().some((c: any) => c.opts?.searchTerm === LONG_SKU.slice(0, 100))).toBe(true);
+    fireEvent.change(screen.getByLabelText('Proveedor'), { target: { value: 'Prov' } });
+    await user.click(screen.getByRole('button', { name: 'Crear OC (Borrador)' }));
+    const payload = createMutateAsync.mock.calls[0][0];
+    expect(payload.items[0].product_id).toBe('prod-long-sku'); // vínculo exacto
+    expect(payload.items[0].sku).toBe(LONG_SKU);
+    expect(payload.items[0].unit_of_measure).toBe('caja');
+    // Sin aviso de verificación incompleta: la verificación CONCLUYÓ.
+    expect(vi.mocked(toast.warning)).not.toHaveBeenCalled();
   });
 });

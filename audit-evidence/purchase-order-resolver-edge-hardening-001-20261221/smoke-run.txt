@@ -1,0 +1,140 @@
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+◇ injected env (0) from .env // tip: ⌘ enable debugging { debug: true }
+◇ injected env (0) from .env // tip: ⌘ custom filepath { path: '/custom/path/.env' }
+◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+[global-setup] destino validado por el guard de aislamiento (CP-INFRA-011)
+[run-env] Run aislado provisionado — runId=E2E-20261220-2EB20F tenant=cbeb1f4f… admin=e2e-e2e202612202eb20f-adm@costpro.test (id ae582aaa…) pilotA=52063d55… pilotB=07c19549…
+
+Running 91 tests using 1 worker
+
+(node:8274) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+◇ injected env (0) from .env // tip: ◈ encrypted .env [www.dotenvx.com]
+
+[1/91] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › GET /api/inventory/products returns 401 without Authorization header
+[2/91] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/inventory/adjust returns 401 without Authorization header
+[3/91] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/cost-sheets/save returns 401 without Authorization header
+[4/91] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/cost-sheets/calculate returns 401 without Authorization header
+[5/91] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/reports/generate returns 401 without Authorization header
+[6/91] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/sync/batch returns 401 without Authorization header
+[7/91] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/cost-sheets/import-json returns 401 without Authorization header
+[8/91] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/cost-sheets/import-anexo returns 401 without Authorization header
+[9/91] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/cost-sheets/ai/chat returns 401 without Authorization header
+[10/91] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/bot/chat returns 401 without Authorization header
+[11/91] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/users/managed-create returns 401 without Authorization header
+[12/91] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/users/toggle-status returns 401 without Authorization header
+[13/91] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/users/delete returns 401 without Authorization header
+[14/91] [core] › e2e/auth.spec.ts:27:5 › Authentication and Authorization › POST /api/legal/retention returns 401 without Authorization header
+[15/91] [core] › e2e/auth.spec.ts:37:3 › Authentication and Authorization › [BUG-017 REGRESSION] POST /api/legal/incidents must require authentication
+[16/91] [core] › e2e/auth.spec.ts:54:3 › Authentication and Authorization › endpoints return 401 with malformed token
+[17/91] [core] › e2e/auth.spec.ts:61:3 › Authentication and Authorization › admin endpoints return 403 with regular user token
+◇ injected env (0) from .env // tip: ⌘ override existing { override: true }
+
+◇ injected env (0) from .env // tip: ⌘ multiple files { path: ['.env.local', '.env'] }
+
+[18/91] [core] › e2e/flows/inventory-integrity.spec.ts:94:3 › Inventario — ajustes e integridad de stock › E2E-INV-001 (P0) ajuste de entrada +5 incrementa stock y registra movimiento
+[core] › e2e/flows/inventory-integrity.spec.ts:94:3 › Inventario — ajustes e integridad de stock › E2E-INV-001 (P0) ajuste de entrada +5 incrementa stock y registra movimiento
+[fixture:reuse] createTestStore(INV) → E2E PILOT A CostPro E2E-20261220-2EB20F (52063d55-4a88-469d-9dd3-c7103c0fbd28) — NO se crea ninguna tienda (suite ordinaria, net-zero)
+
+[19/91] [core] › e2e/flows/inventory-integrity.spec.ts:113:3 › Inventario — ajustes e integridad de stock › E2E-INV-002 (P0) ajuste de salida −3 reduce stock y registra movimiento negativo
+[20/91] [core] › e2e/flows/inventory-integrity.spec.ts:127:3 › Inventario — ajustes e integridad de stock › E2E-INV-003 (P0) invariante: stock final = inicial + Σ movimientos
+[21/91] [core] › e2e/flows/inventory-integrity.spec.ts:148:3 › Inventario — ajustes e integridad de stock › E2E-INV-004 (P1) reducción mayor que el stock documenta comportamiento sin inconsistencia
+[core] › e2e/flows/inventory-integrity.spec.ts:148:3 › Inventario — ajustes e integridad de stock › E2E-INV-004 (P1) reducción mayor que el stock documenta comportamiento sin inconsistencia
+INV-004: rpc ok=false err=Stock negativo no permitido | product_id=88a275ca-324c-4a18-925e-983f0ef5a407 | store_id=52063d55-4a88-469d-9dd3-c7103c0fbd28 → inventory=58 products=58
+
+[22/91] [core] › e2e/flows/inventory-integrity.spec.ts:162:3 › Inventario — ajustes e integridad de stock › E2E-INV-005 (P1) kardex: el historial del producto lista los movimientos
+[23/91] [core] › e2e/flows/inventory-integrity.spec.ts:172:3 › Inventario — ajustes e integridad de stock › E2E-INV-006 (P1) [DEFECT-001 REPARADO] ruta /api/inventory/adjust aplica el ajuste vía service-role
+[24/91] [core] › e2e/flows/inventory-integrity.spec.ts:213:3 › Inventario — ajustes e integridad de stock › E2E-INV-007 (P0) clerk sin membership no puede ajustar en tienda ajena → 403
+[25/91] [core] › e2e/flows/inventory-integrity.spec.ts:238:3 › Inventario — flujo UI › E2E-INV-008 (P1) vista inventario muestra stock y el modal de ajuste lo actualiza
+[core] › e2e/flows/inventory-integrity.spec.ts:238:3 › Inventario — flujo UI › E2E-INV-008 (P1) vista inventario muestra stock y el modal de ajuste lo actualiza
+[fixture:reuse] createTestStore(INV-UI) → E2E PILOT B CostPro E2E-20261220-2EB20F (07c19549-7950-4bfd-b3a7-8b8a6b44a2c2) — NO se crea ninguna tienda (suite ordinaria, net-zero)
+
+[E2E-INV-008] toasts visibles tras confirmar: ["Inventario ajustado correctamente"]
+
+[fixture:reuse] deleteTestStore(07c19549-7950-4bfd-b3a7-8b8a6b44a2c2) → no-op (tienda piloto persistente, gobernanza protegida)
+
+[26/91] [core] › e2e/flows/inventory-integrity.spec.ts:453:3 › Inventario — Gateway de ajustes (PILOT-003) › 401 sin sesión en las 5 rutas de la puerta de ajustes
+[27/91] [core] › e2e/flows/inventory-integrity.spec.ts:463:3 › Inventario — Gateway de ajustes (PILOT-003) › 400 contratos: reason inventado, cantidad fraccionaria, items vacíos, uuid malformado
+[28/91] [core] › e2e/flows/inventory-integrity.spec.ts:492:3 › Inventario — Gateway de ajustes (PILOT-003) › 403 clerk manipulando storeId hacia la tienda ajena (piloto B en aislado, como E2E-INV-007)
+[29/91] [core] › e2e/flows/inventory-integrity.spec.ts:519:3 › Inventario — Gateway de ajustes (PILOT-003) › creación atómica: borrador de 2 líneas (2 productos) se crea completo y el stock no se mueve
+[30/91] [core] › e2e/flows/inventory-integrity.spec.ts:562:3 › Inventario — Gateway de ajustes (PILOT-003) › producto inexistente en una línea → 404 y CERO cabeceras (sin escrituras parciales)
+[31/91] [core] › e2e/flows/inventory-integrity.spec.ts:587:3 › Inventario — Gateway de ajustes (PILOT-003) › conflicto de duplicados en el contrato → 400 sin escrituras
+[32/91] [core] › e2e/flows/inventory-integrity.spec.ts:606:3 › Inventario — Gateway de ajustes (PILOT-003) › confirmación idempotente: 200 una vez, 409 el reintento, efectos aplicados UNA vez
+[33/91] [core] › e2e/flows/inventory-integrity.spec.ts:663:3 › Inventario — Gateway de ajustes (PILOT-003) › anulación: pending → voided sin efecto en stock (round-trip con hard cleanup)
+[34/91] [core] › e2e/flows/inventory-integrity.spec.ts:704:3 › Inventario — Gateway de ajustes (PILOT-003) › listado por la puerta refleja los documentos de la tienda con sus items
+[35/91] [core] › e2e/flows/inventory-integrity.spec.ts:718:3 › Inventario — Gateway de ajustes (PILOT-003) › aislamiento multi-tienda: el storeId del body jamás mueve datos de otra tienda
+[36/91] [core] › e2e/flows/inventory-integrity.spec.ts:839:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › 401 sin sesión en las 7 rutas de la puerta de vales
+[37/91] [core] › e2e/flows/inventory-integrity.spec.ts:851:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › 400 contratos: slipId no-uuid, motivo vacío, lote vacío, status inventado
+[38/91] [core] › e2e/flows/inventory-integrity.spec.ts:874:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › 403 clerk manipulando storeId hacia la tienda del vale (aislamiento)
+[39/91] [core] › e2e/flows/inventory-integrity.spec.ts:903:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › confirmación correcta: 200 una vez, stock descontado, movimiento exacto, doc completed
+[40/91] [core] › e2e/flows/inventory-integrity.spec.ts:931:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › confirmación duplicada: 409 ERR_NOT_PENDING y NINGÚN efecto duplicado
+[41/91] [core] › e2e/flows/inventory-integrity.spec.ts:961:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › anulación de vale En Revisión: sin movimientos y SIN efecto en existencias
+[42/91] [core] › e2e/flows/inventory-integrity.spec.ts:994:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › listado por la puerta: paginación real, filtro de estado y embeds documentales
+[43/91] [core] › e2e/flows/inventory-integrity.spec.ts:1024:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › movimientos del vale por la puerta: trazabilidad exacta del documento confirmado
+[44/91] [core] › e2e/flows/inventory-integrity.spec.ts:1054:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › OTs activas y stock por lote: lecturas espejo sin acceso directo
+[45/91] [core] › e2e/flows/inventory-integrity.spec.ts:1088:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › aislamiento multi-tienda: el storeId del body jamás confirma el vale de otra tienda
+[core] › e2e/flows/inventory-integrity.spec.ts:1088:3 › Inventario — Gateway de Vales de Salida (PILOT-004) › aislamiento multi-tienda: el storeId del body jamás confirma el vale de otra tienda
+[fixture:reuse] deleteTestStore(07c19549-7950-4bfd-b3a7-8b8a6b44a2c2) → no-op (tienda piloto persistente, gobernanza protegida)
+
+[46/91] [core] › e2e/flows/pos-checkout.spec.ts:94:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-001 (P0) venta cash exitosa registra transacción, items y descuenta stock
+[core] › e2e/flows/pos-checkout.spec.ts:94:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-001 (P0) venta cash exitosa registra transacción, items y descuenta stock
+[fixture:reuse] createTestStore(POS) → E2E PILOT A CostPro E2E-20261220-2EB20F (52063d55-4a88-469d-9dd3-c7103c0fbd28) — NO se crea ninguna tienda (suite ordinaria, net-zero)
+
+[47/91] [core] › e2e/flows/pos-checkout.spec.ts:139:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-002 (P0) idempotencia: misma key devuelve la misma venta sin duplicar stock
+[48/91] [core] › e2e/flows/pos-checkout.spec.ts:165:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-003 (P0) stock insuficiente → 409 y sin cambios en DB
+[49/91] [core] › e2e/flows/pos-checkout.spec.ts:186:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-004 (P0) descuadre de totales → 422 y sin cambios en DB
+[50/91] [core] › e2e/flows/pos-checkout.spec.ts:199:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-005 (P0) checkout sin sesión → 401
+[51/91] [core] › e2e/flows/pos-checkout.spec.ts:207:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-006 (P0) usuario sin membership en la tienda no puede vender → 403
+[52/91] [core] › e2e/flows/pos-checkout.spec.ts:230:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-007 (P1) producto de otra tienda → rechazo y sin efecto en stock
+[53/91] [core] › e2e/flows/pos-checkout.spec.ts:270:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-008 (P1) venta con pago mixto persiste el desglose de pagos
+[54/91] [core] › e2e/flows/pos-checkout.spec.ts:307:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-010 (A) un producto, pago completo en efectivo: distribución por línea persistida y conciliada
+[55/91] [core] › e2e/flows/pos-checkout.spec.ts:347:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-011 (B) un producto, pago completo por transferencia: referencia por pago en ledger y distribución
+[56/91] [core] › e2e/flows/pos-checkout.spec.ts:386:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-012 (C) un producto mixto efectivo + transferencia: dos filas, dos filas de ledger
+[57/91] [core] › e2e/flows/pos-checkout.spec.ts:425:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-013 (D) tres productos con métodos diferentes: distribución por línea + conciliación global
+[58/91] [core] › e2e/flows/pos-checkout.spec.ts:478:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-014 (F) venta con transferencia + cliente: customer_name, customer_ci y customer_phone persistidos
+[59/91] [core] › e2e/flows/pos-checkout.spec.ts:507:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-014b (G) venta sin transferencia y sin CI: el campo queda null (no se exigen datos personales)
+[60/91] [core] › e2e/flows/pos-checkout.spec.ts:525:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-015 (I) importe parcialmente distribuido sin incidencias: rechazo 422 (no autorizado)
+[61/91] [core] › e2e/flows/pos-checkout.spec.ts:550:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-015b (I2) importe parcial CON incidencias documentadas: se registra (política MISIÓN-FLEX vigente)
+[62/91] [core] › e2e/flows/pos-checkout.spec.ts:578:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-016 (J) importe distribuido SUPERIOR sin incidencias: rechazo (no se inventa vuelto)
+[63/91] [core] › e2e/flows/pos-checkout.spec.ts:596:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-017 distribución inválida (transferencia sin referencia): 422 fail-closed ERR_ITEM_PAYMENTS_INVALID
+[64/91] [core] › e2e/flows/pos-checkout.spec.ts:622:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-019 venta con transferencia SIN identidad del pagador: 422 fail-closed (route gate, misión TRANSFER-VALIDATION)
+[65/91] [core] › e2e/flows/pos-checkout.spec.ts:655:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-019b venta con transferencia y solo espacios en los datos: 422 fail-closed
+[66/91] [core] › e2e/flows/pos-checkout.spec.ts:678:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-017b distribución inválida (método desconocido): 422 fail-closed
+[67/91] [core] › e2e/flows/pos-checkout.spec.ts:693:3 › POS Checkout V2 — API + integridad de datos › E2E-POS-018 (M) filas multi-moneda por línea (CUP + USD): distribución conserva ambas con su moneda
+[68/91] [core] › e2e/flows/pos-checkout.spec.ts:766:3 › POS Checkout V2 — flujo UI de usuario real › E2E-POS-009 (P0) flujo completo: agregar al carrito → Cobrar → Venta Completada
+[core] › e2e/flows/pos-checkout.spec.ts:766:3 › POS Checkout V2 — flujo UI de usuario real › E2E-POS-009 (P0) flujo completo: agregar al carrito → Cobrar → Venta Completada
+[POS-009] 3.b dialog de tasas NO apareció en 15s (o ya confirmado)
+
+[POS-009] 6.a dialog de tasas presente antes de Cobrar — descartando
+
+[69/91] [core] › e2e/flows/pos-checkout.spec.ts:905:3 › POS Checkout V2 — flujo UI de usuario real › E2E-POS-020 (P0) Cajero Express: Cobrar abre el modal accesible y registra una venta real persistida
+[core] › e2e/flows/pos-checkout.spec.ts:905:3 › POS Checkout V2 — flujo UI de usuario real › E2E-POS-020 (P0) Cajero Express: Cobrar abre el modal accesible y registra una venta real persistida
+[fixture:reuse] deleteTestStore(52063d55-4a88-469d-9dd3-c7103c0fbd28) → no-op (tienda piloto persistente, gobernanza protegida)
+
+[70/91] [core] › e2e/health-api.spec.ts:4:3 › Health API › should return 200 from health endpoint
+[71/91] [core] › e2e/health-api.spec.ts:9:3 › Health API › should include status in response
+[72/91] [core] › e2e/inventory.spec.ts:26:3 › Inventory Adjustments — Strict Assertions › rejects adjustment without session → 401
+[73/91] [core] › e2e/inventory.spec.ts:33:3 › Inventory Adjustments — Strict Assertions › rejects invalid payload (non-uuid productId, text quantity, invalid movement) → 400
+[74/91] [core] › e2e/inventory.spec.ts:48:3 › Inventory Adjustments — Strict Assertions › rejects quantity out of range → 400
+[75/91] [core] › e2e/inventory.spec.ts:60:3 › Inventory Adjustments — Strict Assertions › rejects version <= 0 → 400
+[76/91] [core] › e2e/inventory.spec.ts:72:3 › Inventory Adjustments — Strict Assertions › rejects version = 0 → 400
+[77/91] [core] › e2e/inventory.spec.ts:84:3 › Inventory Adjustments — Strict Assertions › rejects missing required field (productId) → 400
+[78/91] [core] › e2e/inventory.spec.ts:98:3 › Inventory Adjustments — Strict Assertions › rejects missing required field (movementType) → 400
+[79/91] [core] › e2e/inventory.spec.ts:112:3 › Inventory Adjustments — Strict Assertions › rate limit: 6+ rapid requests → 429 eventually
+[80/91] [core] › e2e/inventory.spec.ts:168:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › PATCH visibility sin sesión → 401
+[81/91] [core] › e2e/inventory.spec.ts:175:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › POST bulk sin sesión → 401
+[82/91] [core] › e2e/inventory.spec.ts:182:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › GET fc-data sin sesión → 401
+[83/91] [core] › e2e/inventory.spec.ts:187:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › GET cost-template sin sesión → 401
+[84/91] [core] › e2e/inventory.spec.ts:192:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › PATCH visibility con payload inválido (uuid/flags) → 400
+[85/91] [core] › e2e/inventory.spec.ts:217:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › POST bulk con lote > 500 → 400
+[86/91] [core] › e2e/inventory.spec.ts:229:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › usuario sin membresía en la tienda solicitada → 403 (manipulación de storeId)
+[87/91] [core] › e2e/inventory.spec.ts:255:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › producto ajeno a la tienda indicada → 404 ERR_NOT_FOUND (fin del éxito silencioso)
+[88/91] [core] › e2e/inventory.spec.ts:271:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › round-trip de visibilidad con restauración del estado inicial → 200 y sin residuos
+[89/91] [core] › e2e/inventory.spec.ts:305:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › bulk round-trip con restauración → 200 y conteo exacto
+[90/91] [core] › e2e/inventory.spec.ts:326:3 › Inventory Visibility Gateway (PILOT-002) — Strict Assertions › lecturas FC en la tienda autorizada → 200 con contratos estables
+[91/91] [core] › e2e/isolated-db-sentinel.spec.ts:11:1 › el centinela de aislamiento responde true vía REST (CP-INFRA-011)
+◇ injected env (0) from .env // tip: ⌘ suppress logs { quiet: true }
+[run-env] Teardown del run E2E-20261220-2EB20F completado — stores del run HARD-deleted, usuarios del run eliminados de Auth (net zero).
+[global-teardown] Guardrail PASS — net delta = 0
+  91 passed (6.4m)
