@@ -1,0 +1,28 @@
+{
+  "run": "E2E-20261220-E4E179",
+  "mision": "PURCHASE-ORDER-SUGGEST-CATALOG-COVERAGE-001",
+  "flujo": "UI real: botón Sugerir → resolutor → puerta → POST → persistencia",
+  "store_id": "2103fc44-bfbd-4760-a1e8-b4cb790966eb",
+  "producto_objetivo": {
+    "id": "8bd5e45a-c11f-4df3-9b09-025a20f17a61",
+    "name": "Z9 SUGCOV Producto Objetivo Lejano",
+    "sku": "SUGCOV-T-500",
+    "unit_of_measure": "caja",
+    "posicion": "> 500 (fuera de la primera página)"
+  },
+  "purchase_order": {
+    "id": "c4336983-5fff-45af-8bbe-874fcf38eda3",
+    "status": "draft",
+    "total_amount": 300
+  },
+  "items_persistidos": [
+    {
+      "product_id": "8bd5e45a-c11f-4df3-9b09-025a20f17a61",
+      "quantity_ordered": 30,
+      "unit_cost": 10,
+      "unit_of_measure": "caja",
+      "quantity_received": 0
+    }
+  ],
+  "nota_entrada": "La RPC de analítica se interceptó como DATO DE ENTRADA (el run no siembra ventas); catálogo/puerta/resolutor/POST/persistencia 100% reales."
+}

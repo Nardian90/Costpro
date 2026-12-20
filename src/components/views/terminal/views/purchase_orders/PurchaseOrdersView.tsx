@@ -587,6 +587,13 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
       // con búsqueda dirigida por SKU/nombre + paginación real de respaldo:
       // una sugerencia válida conserva su vínculo aunque su producto esté
       // más allá de los primeros 500 registros del catálogo de la tienda.
+      //
+      // PURCHASE-ORDER-SUGGEST-RESOLVER-EDGE-HARDENING-001 (defecto P2 de PR
+      // #1892): las búsquedas por SKU y nombre son INDEPENDIENTES (un SKU
+      // largo/rechazado ya no aborta la búsqueda por nombre ni el respaldo) y
+      // el límite de recorrido del respaldo se reporta como verificación
+      // incompleta — una búsqueda truncada jamás se presenta como
+      // inexistencia.
       const resolution = await resolveSuggestedProducts(
         finalSuggestions.map((s) => ({
           product_id: s.product_id,
@@ -633,13 +640,15 @@ function CreatePOModal({ suppliers, onClose }: CreatePOModalProps) {
 
       setItems(newItems);
       toast.success(`${newItems.length} productos sugeridos${budgetNote}. Revisa y ajusta antes de crear la OC.`);
-      // Honestidad de la verificación (§3 de la misión): una consulta fallida o
-      // incompleta NO es prueba de inexistencia — se avisa sin afirmar que los
-      // productos «no existen»; las líneas no verificadas siguen exigiendo
-      // selección manual (fail-closed, jamás un id sin verificar).
+      // Honestidad de la verificación (§5 de la misión EDGE-HARDENING): la
+      // verificación incompleta (fallo de consulta O límite de recorrido del
+      // respaldo) NO es prueba de inexistencia — se avisa distinguiendo el
+      // producto no encontrado de la verificación truncada; las líneas no
+      // verificadas siguen exigiendo selección manual (fail-closed, jamás un
+      // id sin verificar). Reintentar puede resolver los pendientes.
       if (resolution.incomplete) {
         toast.warning(
-          'No se pudo completar la verificación del catálogo (error de consulta). Reintenta o selecciona manualmente los productos marcados.',
+          'No se pudo completar la verificación del catálogo (error de consulta o límite de recorrido). Reintenta o selecciona manualmente los productos marcados.',
         );
       }
     } catch {

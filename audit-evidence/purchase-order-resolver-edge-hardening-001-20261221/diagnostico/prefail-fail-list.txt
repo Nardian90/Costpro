@@ -1,0 +1,10 @@
+== REPRO PRE-FIX (código actual 783c0aaf0) ==
+assertionResults: 19 | failed: 8
+FAIL → PURCHASE-ORDER-SUGGEST-RESOLVER-EDGE-HARDENING-001 — búsquedas independientes y límite de paginación 2 · P2 · producto fuera de los primeros 500 con SKU de 140 caracteres: resuelto (ningún término supera el límite de la puerta)
+FAIL → PURCHASE-ORDER-SUGGEST-RESOLVER-EDGE-HARDENING-001 — búsquedas independientes y límite de paginación 3 · P2 · producto con nombre de 140 caracteres: resuelto (término compatible con la puerta)
+FAIL → PURCHASE-ORDER-SUGGEST-RESOLVER-EDGE-HARDENING-001 — búsquedas independientes y límite de paginación 4 · P2 · SKU rechazado por la puerta (error): se intenta IGUAL la búsqueda por nombre y se resuelve
+FAIL → PURCHASE-ORDER-SUGGEST-RESOLVER-EDGE-HARDENING-001 — búsquedas independientes y límite de paginación 7 · P2 · error en la búsqueda por SKU: NO bloquea la paginación de respaldo
+FAIL → PURCHASE-ORDER-SUGGEST-RESOLVER-EDGE-HARDENING-001 — búsquedas independientes y límite de paginación 8 · P2 · error en la búsqueda por nombre: NO bloquea la paginación de respaldo
+FAIL → PURCHASE-ORDER-SUGGEST-RESOLVER-EDGE-HARDENING-001 — búsquedas independientes y límite de paginación 11b · búsqueda rechazada + catálogo agotado: no encontrado PROBADO (incomplete=false)
+FAIL → PURCHASE-ORDER-SUGGEST-RESOLVER-EDGE-HARDENING-001 — búsquedas independientes y límite de paginación 12 · límite de páginas de respaldo alcanzado con pendientes: incomplete=true (búsqueda truncada ≠ inexistencia)
+FAIL → PURCHASE-ORDER-SUGGEST-RESOLVER-EDGE-HARDENING-001 — búsquedas independientes y límite de paginación 18 · nunca se envía a la puerta un término superior a 100 caracteres (SKU y nombre largos simultáneos)

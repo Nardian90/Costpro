@@ -252,9 +252,18 @@ describe('PURCHASE-ORDER-SUGGEST-CATALOG-COVERAGE-001 — resolutor exacto de su
     expect(offsets).toEqual([500]);
   });
 
-  it('10 · catálogo agotado sin encontrar: los pendientes quedan no verificados (tope de páginas respetado)', async () => {
-    // Catálogo grande de 12 000 filas (24 páginas) donde el producto NO
-    // existe: el respaldo respeta su tope (20 páginas) y no lo inventa.
+  it('10 · tope de páginas de respaldo alcanzado con pendientes: recorrido TRUNCADO → incomplete=true (no «inexistente»)', async () => {
+    // PURCHASE-ORDER-SUGGEST-RESOLVER-EDGE-HARDENING-001 (2026-12-21): este
+    // caso codificaba la semántica defectuosa corregida por la misión (el
+    // bucle terminaba sin incomplete al agotar el tope con pendientes,
+    // presentando una búsqueda TRUNCADA como prueba de inexistencia). Semántica
+    // correcta: catálogo de 12 000 filas (24 páginas) donde el producto NO
+    // aparece en el tramo recorrido → al agotar el tope de 20 páginas con la
+    // referencia pendiente, el resultado es incomplete=true (el catálogo NO se
+    // agotó; el recorrido se truncó en el límite). El id jamás se inventa y el
+    // tope de páginas se respeta (sin barrido ilimitado). El caso
+    // «catálogo agotado → incomplete=false» se cubre en
+    // po-resolver-edge-hardening.test.ts (casos 11 y 11b).
     const bigRows: CatalogProductRow[] = Array.from({ length: 12000 }, (_, i) => ({
       id: `big-${i}`,
       name: `Z Relleno ${String(i).padStart(5, '0')}`,
@@ -280,7 +289,10 @@ describe('PURCHASE-ORDER-SUGGEST-CATALOG-COVERAGE-001 — resolutor exacto de su
     );
     expect(r.resolved.has('no-existe')).toBe(false);
     expect(r.unresolvedRefs).toHaveLength(1);
-    expect(r.incomplete).toBe(false);
+    // Recorrido truncado (20 páginas de 500 = 10 000 filas de un catálogo de
+    // 12 000) con referencia pendiente → incomplete=true: la interfaz debe
+    // mostrar el aviso de verificación incompleta y exigir selección manual.
+    expect(r.incomplete).toBe(true);
     // 2 búsquedas (SKU, nombre) + 20 páginas de respaldo (tope) + nada más.
     const searches = fetchPage.mock.calls.filter((c) => c[0]?.searchTerm).length;
     const pages = fetchPage.mock.calls.filter((c) => !c[0]?.searchTerm).length;
