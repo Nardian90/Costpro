@@ -47,7 +47,11 @@ jobs:
         run: bun install --frozen-lockfile
 
       - name: TypeCheck
-        run: bunx tsc --noEmit
+        # R-37 (OPS-003): heap explícito para tsc — el repo creció (8.234 tests)
+        # y sin NODE_OPTIONS el runner OOMea de forma intermitente (exit 134;
+        # 5 OOMs el 2026-12-20 en PR #1894). Mismo valor que ya usa el paso
+        # build de este workflow y de e2e-isolated.yml (:104/:161).
+        run: NODE_OPTIONS="--max-old-space-size=4096" bunx tsc --noEmit
 
       - name: Lint
         run: bun run lint
