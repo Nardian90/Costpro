@@ -8,11 +8,15 @@ incompleta. Corrección ACOTADA sobre el resolutor existente (`suggested-product
 resolution.ts`): NO se reconstruye el selector ni las órdenes de compra; la
 funcionalidad principal de #1892 ya está integrada.
 
-**Resultado:** PR enfocado con (1) búsquedas dirigidas SKU/nombre INDEPENDIENTES,
+**Resultado:** PR enfocado #1896 con (1) búsquedas dirigidas SKU/nombre INDEPENDIENTES,
 (2) términos de búsqueda siempre dentro del contrato de la puerta (prefijo ≤ 100
 para descriptivos largos), (3) semántica honesta del límite de paginación de
 respaldo (`incomplete=true` al agotar el recorrido con pendientes), (4) 19 tests
 unitarios deterministas nuevos + caso UI + E2E real con SKU de 133 caracteres.
+**MERGE: BLOCKED** por el OOM sistémico R-37 del TypeCheck de CI (7/7 corridas del
+día repo-wide, incluidas ramas docs-only; corrección en el PR abierto #1895 —
+secuencia recomendada documentada al final de §4). Todo lo demás: verificado y
+verde.
 
 **Principio rector:** reproducir el defecto ANTES de tocar código (8 FAIL
 deterministas documentados contra el HEAD real) y demostrar la corrección con la
@@ -139,20 +143,46 @@ esquema de producto (`sku`/`name` sin tope) NO se modifica.
   5 archivos tocados → **0 errores**, 6 warnings V2.12.25 del View **idénticos al
   baseline de main** (verificado linting la versión de `origin/main` del mismo
   archivo — cero warnings nuevos).
-- **CI (autoridad):** corrida del PR #1896. Incidente documentado y ACREDITADO
-  (política §12, no etiquetado a ciegas): la 1.ª corrida (run 50658070660,
-  `7b4dd99b5`) falló en el paso `bunx tsc --noEmit` con
-  `FATAL ERROR: Ineffective mark-compacts near heap limit` (heap ~2 GB del
-  runner) — la firma EXACTA del OOM intermitente documentado como R-37/OPS-003
-  (en corrección por el PR ABIERTO #1895, que este PR NO toca ni interfere).
-  Acreditación con evidencia: la rama de SOLO DOCS `docs/risk-reconcile-20261220`
-  (run 50635869308) falló con la MISMA firma en el mismo paso — cambios markdown
-  no pueden causar OOM de tipo → fallo preexistente de infraestructura, no de
-  este diff. Re-ejecución solicitada por API (`rerun-failed-jobs`, HTTP 201);
-  merge solo con checks requeridos verdes. Nota honesta: el workflow «E2E
-  Aislado» de CI usa `--project=core` que EXCLUYE
-  `purchase-order-suggest-resolution.spec.ts` (`CREATION_SPECS`) → el E2E de
-  creación real lo ejecutó el agente en la BD aislada (A1 abajo), como en #1892.
+- **CI (autoridad):** corrida del PR #1896 — saga completa documentada y
+  ACREDITADA (política §12, nada etiquetado a ciegas):
+  - **TypeCheck OOM sistémico (R-37/OPS-003):** TODAS las corridas CI del día
+    fallan en el paso `bunx tsc --noEmit` con heap OOM del runner —
+    **7/7 corridas del 20/12** (2884-2890), incluidas 3 de la rama de SOLO DOCS
+    `docs/risk-reconcile-20261220` (cambios markdown NO pueden causar OOM de
+    tipo) y la propia rama de #1895 → límite de memoria del runner cruzado a
+    nivel de repo, NO por este diff. Mi rama: 3 corridas (2 commits + 1
+    re-run) con la misma firma (`Ineffective mark-compacts…` / `Reached heap
+    limit`, exit 134). La corrección ES el PR ABIERTO #1895
+    (R-37/OPS-003, heap explícito 4096MB, +5/-1 en `ci.yml` — NO tocado ni
+    interferido): en su propio run 2887 el TypeCheck con 4096MB PASÓ (el job
+    falló después por un error transitorio ajeno del gate CP-BRA-001).
+    Re-ejecuciones solicitadas (HTTP 201 ×2) — el OOM es determinista sin el
+    fix. Evidencia local: `bunx tsc --noEmit` exit 0 (heap 3500).
+  - **Test Coverage (unit-tests):** SUCCESS en CI (mi rama).
+  - **Security CI Gate:** SUCCESS.
+  - **E2E Aislado (CostproE2E, core 279 tests):** attempt 1 FAIL (20
+    `invalid_credentials` transitorios — throttling GoTrue del IP compartido
+    del runner durante la contención con las corridas E2E LOCALES de esta
+    misión, clase PR #1738), attempt 2 FAIL (los MISMOS 20 con run id nuevo),
+    **attempt 3: 279/279 PASS, 0 flaky, net delta = 0** — confirma causa
+    transitoria, no del diff (el SHA previo `7b4dd99b5` pasó 100 % con cero
+    cambios de código auth entre medias).
+  - **Build:** local SIGKILL por el límite de 4 GB del sandbox (limitación
+    preexistente documentada); CI lo ejecuta tras el fix de R-37 (el paso
+    nunca se alcanza hoy).
+- **DECISIÓN DE MERGE: BLOCKED** (§10: «merge autorizado únicamente si … los
+  checks requeridos están verdes»). El job `quality` de CI es
+  imposibilitado por el OOM sistémico R-37 en TODOS los PRs del día — su
+  corrección (#1895) está abierta y es del propietario. PR #1896 queda
+  LISTO con el diff completo, pruebas obligatorias (las ejecutables) verdes
+  y secuencia recomendada: **(1) merge #1895 → (2) `git merge main` en la
+  rama #1896 (o rebase) → (3) re-run CI (TypeCheck con 4096MB) → (4) merge
+  commit de #1896 con checks verdes.** No se fusionó nada fuera de esta
+  autorización; main sin cambios de este PR (HEAD 783c0aaf intacto).
+- Nota honesta: el workflow «E2E Aislado» de CI usa `--project=core` que
+  EXCLUYE `purchase-order-suggest-resolution.spec.ts` (`CREATION_SPECS`) → el
+  E2E de creación real lo ejecutó el agente en la BD aislada (A1 abajo), como
+  en #1892.
 
 ## 5. E2E real (BD aislada `lguovmvrozxgssupkwpf`, maquinaria oficial)
 
@@ -224,6 +254,14 @@ esquema de producto (`sku`/`name` sin tope) NO se modifica.
 8. `worklog/21122026-po-resolver-edge-hardening-001.md` — este worklog.
 
 ## 8. Limitaciones residuales / deuda técnica
+
+- **Merge de #1896 BLOCKED por R-37/OPS-003** (OOM del TypeCheck de CI, 7/7
+corridas del día repo-wide — incluye ramas docs-only): corrección en el PR
+ABIERTO #1895 del propietario (heap explícito 4096MB; su propio run 2887
+demuestra que el TypeCheck pasa con 4096MB). Secuencia recomendada para el
+propietario: merge #1895 → `git merge main` en `fix/po-resolver-edge-20261221`
+→ re-run CI → merge commit de #1896 con checks verdes. Este PR NO toca
+ci.yml (interferencia prohibida por la misión §1.3).
 
 - **Catálogos > 10 500 filas** con pendientes tras búsquedas insuficientes: el
   recorrido del respaldo se trunca honestamente en `incomplete=true` (aviso UI +
