@@ -139,10 +139,20 @@ esquema de producto (`sku`/`name` sin tope) NO se modifica.
   5 archivos tocados → **0 errores**, 6 warnings V2.12.25 del View **idénticos al
   baseline de main** (verificado linting la versión de `origin/main` del mismo
   archivo — cero warnings nuevos).
-- **CI (autoridad):** corrida del PR pendiente; merge solo con checks requeridos
-  verdes. Nota honesta: el workflow «E2E Aislado» de CI usa `--project=core` que
-  EXCLUYE `purchase-order-suggest-resolution.spec.ts` (`CREATION_SPECS`) → el E2E
-  de creación real lo ejecutó el agente en la BD aislada (A1 abajo), como en #1892.
+- **CI (autoridad):** corrida del PR #1896. Incidente documentado y ACREDITADO
+  (política §12, no etiquetado a ciegas): la 1.ª corrida (run 50658070660,
+  `7b4dd99b5`) falló en el paso `bunx tsc --noEmit` con
+  `FATAL ERROR: Ineffective mark-compacts near heap limit` (heap ~2 GB del
+  runner) — la firma EXACTA del OOM intermitente documentado como R-37/OPS-003
+  (en corrección por el PR ABIERTO #1895, que este PR NO toca ni interfere).
+  Acreditación con evidencia: la rama de SOLO DOCS `docs/risk-reconcile-20261220`
+  (run 50635869308) falló con la MISMA firma en el mismo paso — cambios markdown
+  no pueden causar OOM de tipo → fallo preexistente de infraestructura, no de
+  este diff. Re-ejecución solicitada por API (`rerun-failed-jobs`, HTTP 201);
+  merge solo con checks requeridos verdes. Nota honesta: el workflow «E2E
+  Aislado» de CI usa `--project=core` que EXCLUYE
+  `purchase-order-suggest-resolution.spec.ts` (`CREATION_SPECS`) → el E2E de
+  creación real lo ejecutó el agente en la BD aislada (A1 abajo), como en #1892.
 
 ## 5. E2E real (BD aislada `lguovmvrozxgssupkwpf`, maquinaria oficial)
 
