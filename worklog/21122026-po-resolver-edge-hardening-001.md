@@ -221,6 +221,16 @@ esquema de producto (`sku`/`name` sin tope) NO se modifica.
   **«PASS — net delta = 0»** (stores=0, users=0, 5 tiendas protegidas intactas),
   re-confirmado tras A2. **Cero escrituras en producción**; cero recursos de
   corredores concurrentes tocados. `.env.main` restaurado al cierre + health 200.
+- **Certificación definitiva post-CI:** tras terminar TODAS las corridas locales
+  y de CI sobre la BD aislada (incl. el E2E Aislado disparado por el último push:
+  **279/279 SUCCESS**), guard **PASS — stores=0, users=0** apuntando
+  EXPLÍCITAMENTE a la aislada. Nota de ejecución documentada: el guard CUENTA con
+  `NEXT_PUBLIC_SUPABASE_URL` mientras `assertIsolatedDb` prefiere
+  `E2E_SUPABASE_URL` — con el `.env` principal restaurado, dos conteos
+  post-restauración apuntaron a PRODUCCIÓN (solo lectura; el guard no escribe) y
+  mostraron `users=20`: perfiles `e2e-e2e20261215*` **PREEXISTENTES en producción**
+  (runs del 15/12, anteriores a esta misión — NO tocados ni limpiados aquí,
+  producción prohibida). Hallazgo registrado como deuda §8.
 
 ## 6. Semántica de `incomplete` — resumen normativo (§5 de la misión)
 
@@ -262,6 +272,15 @@ demuestra que el TypeCheck pasa con 4096MB). Secuencia recomendada para el
 propietario: merge #1895 → `git merge main` en `fix/po-resolver-edge-20261221`
 → re-run CI → merge commit de #1896 con checks verdes. Este PR NO toca
 ci.yml (interferencia prohibida por la misión §1.3).
+
+- **Higiene de producción + asimetría de URLs del guard (NUEVO hallazgo, SIN
+  acción aquí):** 20 perfiles `e2e-e2e20261215*` (4 usuarios × 5 runs del
+  15/12) PREEXISTENTES en producción, detectados por el conteo del guard al
+  ejecutarse con el `.env` principal (lectura pura). Candidato a misión propia:
+  (a) higiene de producción (limpieza por ids exactos con autorización
+  explícita del propietario); (b) unificar la selección de destino del
+  `data-hygiene-guard` para que el conteo use el MISMO certificado del guard de
+  aislamiento (`E2E_SUPABASE_URL`) y no `NEXT_PUBLIC_SUPABASE_URL`.
 
 - **Catálogos > 10 500 filas** con pendientes tras búsquedas insuficientes: el
   recorrido del respaldo se trunca honestamente en `incomplete=true` (aviso UI +
