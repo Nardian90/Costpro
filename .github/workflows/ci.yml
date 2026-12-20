@@ -16,6 +16,15 @@ jobs:
     name: TypeCheck + Lint + Unit Tests + Build
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # Permisos mínimos para la declaración CP-BRA-001: el repositorio pasó a
+    # privado y el GITHUB_TOKEN por defecto (Contents/Metadata/Packages, sin
+    # PullRequests) recibe 403 al leer /pulls/{n} → el paso «Business Rules
+    # gate — declaración del PR» caía en fail-closed tras 3 reintentos
+    # (evidencia: CI del PR #1895, 2026-12-20). Solo lectura del PR;
+    # no se otorga ningún otro permiso ni se debilita ningún gate.
+    permissions:
+      contents: read
+      pull-requests: read
 
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'https://test.supabase.co' }}

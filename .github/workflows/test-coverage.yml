@@ -14,7 +14,12 @@ jobs:
   unit-tests:
     name: Unit & Integration Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # La suite unitaria creció (≈8.2k tests): el 2026-12-20 tres corridas
+    # (PR #1895/#1896/#1898) superaron los 15 min y se cancelaron a mitad
+    # de «Run tests with coverage» (timeout del job, no fallo de código).
+    # Se alinea con el presupuesto del job quality de ci.yml (25 min),
+    # que ya ejecuta la misma suite con éxito (~17 min en el PR #1895).
+    timeout-minutes: 25
 
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'https://test.supabase.co' }}
