@@ -685,5 +685,48 @@
    "ci_post_merge": "6/6 SUCCESS sobre main fbe6075fa",
    "commits": "0a9fd3390 (feat F10) + b4119841b (fix tipos tests) + 0e3e52b7f (fix prefijos RL — bucket global compartido) + 866a158fb (sync main)"
   }
+ },
+ "estado_gw_f7_2026_12_20": {
+ "mision": "ADNEGOCIO-ARCH-GW-F7-FINANCE-SERVICE-001 (ROADMAP ARCH-GW-F7, OLA 3 Gateways, P3 — servicio de dominio Finanzas)",
+ "fecha": "2026-12-20",
+ "fuente": "inventario medido desde el código real sobre origin/main 783c0aaf0 (6 rutas /api/cash-report/* = 1.779 líneas con lógica embebida; CashReportView 3.546 + módulos de exportación; lib/cash-report 3.779 sin cambios) + 12 fixtures dorados de paridad capturados del código pre-refactor y reproducidos byte a byte post-refactor + suite vitest completa por bloques (626 archivos: 8.328 passed / 0 failed / 106 skipped) + 424 tests de regresión de la familia + gates locales TS(1-7)/UI-Supabase/Business/SQL PASSED + E2E aislada smoke 91 passed (idéntico a main medido en el mismo entorno) + spec F10 4/4 + higiene net delta=0; worklog/20122026-gw-f7-finance-service-001.md",
+ "resultado": "PUERTA DE DOMINIO FINANZAS (src/server/finanzas, patrón canónico contracts/http/service — el mismo de las 7 puertas existentes): la familia /api/cash-report/* deja de tener lógica de acceso a datos embebida en rutas (1.779 → ~260 líneas de adaptadores) y pasa a 7 operaciones tipadas de la puerta con resolución ÚNICA de contexto de tienda. CERO cambios financieros: motor contable PostgreSQL intacto (get_cash_report / get_cash_currency_summary / register_cash_adjustment), fórmula única summary.ts intacta, reconstrucción collection-currency intacta, degradación limpia idéntica — paridad byte a byte verificada con fixtures capturados del código pre-refactor. Endurecimiento dentro de la familia: canManageStore UNIFORME 2/6→6/6 (403 coherente con el contrato de la ruta principal), payment-totals deja service_role artesanal (cliente de sesión + RLS — 1 ruta menos en la población de F8), fórmula paralela MUERTA computeExpectedCash retirada (0 consumidores demostrados). Controles F10 intactos (withSecurity + checks 6+7 PASSED; spec E2E F10 4/4 sobre la rama). 0 endpoints nuevos/duplicados; consumidores (vista + PDF/Excel/Word) intactos por contrato.",
+ "cobertura_finanzas": {
+  "antes": {
+   "rutas_con_logica_embebida": "6/6 (1.779 líneas)",
+   "puerta_dominio": "NO existía (DOMAIN-MATRIX #4 FRAGMENTADO)",
+   "canManageStore_uniforme": "2/6",
+   "service_role_artesanal_en_familia": 1,
+   "formulas_paralelas_del_esperado_en_vista": 1,
+   "ref": "DATA-ACCESS-MAP §5: 'CashReportView 3.546 + /api/cash-report 775 (duplicación de F7)'"
+  },
+  "despues": {
+   "rutas_adaptadores_delgados": "6/6 (~260 líneas)",
+   "puerta_dominio": "src/server/finanzas (contracts+http+service, 1.598 líneas)",
+   "canManageStore_uniforme": "6/6",
+   "service_role_artesanal_en_familia": 0,
+   "formulas_paralelas_del_esperado_en_vista": 0,
+   "endpoints_nuevos_o_duplicados": 0
+  }
+ },
+ "pruebas": {
+  "paridad_financiera": "12/12 respuestas byte a byte (status + cuerpo) vs fixtures capturados del código pre-refactor (src/__tests__/fixtures/f7-finanzas-baseline/); identidad contable del fixture verificada (cash_balance_cup 16.730 = 1.000 apertura + 16.500 billetes + 200 ajuste in + 300 caja in − 500 comisión − 300 servicio − 200 recibo − 100 ajuste out − 50 caja out − 120 reembolso)",
+  "seguridad_puerta": "4/4 (400 sin tienda · 403 uniforme ×7 operaciones con membership ajena · payment-totals sin tocar service_role · CSRF F10 INVALID_ORIGIN antes de la puerta)",
+  "suite_completa": "8.328 passed / 0 failed / 106 skipped (626 archivos, patrón de bloques de F10)",
+  "regresion_familia": "424/424 (incl. PT-11.4.9 actualizado a la ubicación canónica del guard H-7 en la puerta, con aserción de wiring ruta→puerta añadida)",
+  "gates": "ci-gate-ts-checks (1-7, incl. F10 6+7) PASSED · ui-supabase PASSED (277 puntos, sin nuevos accesos) · business-rules PASSED · sql-checks PASSED · tsc superficie F7 (tsconfig.mision-f7.json) 0 errores · lint archivos F7 0 errores",
+  "e2e_aislada": "smoke del CI 91 passed / 1 failed / 7 did-not-run — IDÉNTICO a main@783c0aaf0 medido en el mismo entorno (la 1ª corrida de arranque frío dio 11 fallos de variabilidad de entorno, no del cambio) + spec F10 4/4 sobre la rama",
+  "guardrail": "data-hygiene-guard PASS — net delta = 0 (residuo de un run interrumpido por timeout limpiado EXCLUSIVAMENTE con hard-cleanup.ts; residual final {stores:0, users:0})"
+ },
+ "hallazgos_preexistentes": [
+  "cash-report-commissions-period.spec.ts A1: pago en efectivo de comisión (777 CUP) desde tienda E2E con saldo físico 0 → 422 ERR_INSUFFICIENT_CURRENCY (validación de saldo físico del RPC pay_commission, migraciones 20261024180000/20261026000000) — PREEXISTENTE EN MAIN, atribuido por ejecución directa contra 783c0aaf0 (mismo 422: 1 failed / 91 passed en main == F7); el spec no está en el filtro de smoke del CI y no siembra saldo de caja. Familia comisiones/E2E — FUERA de F7, para el registro de riesgos.",
+  "R-37 (OPS-003): OOM del runner de CI en bunx tsc --noEmit — mismo modo de fallo verificado en #1896 (ajeno) y en 3 intentos de #1897; el PR #1895 (heap explícito 4096MB) demuestra que con heap suficiente el tsc completo COMPLETA con 0 errores y ~19 min. No atribuible a F7; el fix pertenece a la misión R-37."
+ ],
+ "integracion": {
+  "pr": 1897,
+  "base_inicial": "783c0aaf0",
+  "merge": "PENDIENTE — el gate TypeCheck del CI está bloqueado por la incidencia compartida R-37 (OOM del runner en 3 intentos, misma firma que el PR ajeno #1896); los demás checks del PR: Security Gate SUCCESS · E2E Aislado SUCCESS · Security Audit SUCCESS",
+  "produccion": "0 migraciones · 0 §11g · 0 cambios de producción (solo código + CI)"
  }
+}
 }

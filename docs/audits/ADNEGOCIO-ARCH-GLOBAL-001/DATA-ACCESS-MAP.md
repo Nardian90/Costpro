@@ -83,7 +83,7 @@ Distribución del punto 1 del diagrama. Anomalías verificadas:
 | Catálogo | src/server/productos (689 líneas) | src/services/catalog-service.ts (571) |
 | Plantillas de costos | src/server/cost-sheet-templates (251) | services/cost-sheet-template-service.ts (337) |
 | Mensajería | rutas telegram/whatsapp (15+16) | vistas que escriben directo + espejo de 12 vistas duplicadas |
-| Nómina/finanzas | RPCs PostgreSQL + puerta /api/cash-closures/* (F6d: TODAS las escrituras de turno) | CashReportView 3.546 + /api/cash-report 775 (duplicación de F7) · cash-service quedó de SOLO LECTURA (F6d) |
+| Nómina/finanzas | RPCs PostgreSQL + puertas del dominio: /api/cash-closures/* (F6d: TODAS las escrituras de turno) + **puerta src/server/finanzas (F7: TODA la familia /api/cash-report/* — 6 rutas como adaptadores delgados, canManageStore uniforme, cliente de sesión con RLS; fin del service_role artesanal de payment-totals)** · cash-service de SOLO LECTURA (F6d) · fórmula del esperado única en lib/cash-report/summary.ts (fórmula paralela muerta computeExpectedCash retirada por F7) |
 | Costos | lib/cost-engine (server) | lib/ipv (Dexie local, 23 archivos) |
 
 ## 6. Cómo reproducir este mapa
