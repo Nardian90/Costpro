@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { withRole } from '@/lib/auth-middleware';
+import { rateLimit } from '@/lib/rate-limit';
 import { withTracing } from '@/lib/observability';
 import { createHash } from 'crypto';
 import fs from 'fs';
@@ -25,6 +26,11 @@ export const dynamic = 'force-dynamic';
  *    (el modelo nunca miente sobre su propia frescura).
  *  - El modelo es una PROYECCIÓN de solo lectura: no muta OPEN-ITEMS, el
  *    registro de riesgos ni el roadmap.
+ *  - Límite estándar de lecturas por usuario (hallazgo Codex 2026-12-23): cada
+ *    GET ejecuta las consultas de perfil/membresía del guardián de rol y
+ *    relee + re-hashea las 11 fuentes canónicas; sin límite, un reintento en
+ *    bucle o una sesión filtrada multiplicaría ese trabajo. Mismo límite por
+ *    usuario que `/api/system-health` (rateLimit distribuido, fail-open).
  */
 
 const MODEL_PATH = 'src/generated/engineering-control-model.json';
@@ -64,7 +70,18 @@ function loadModel(): EngineeringControlResponse | null {
   return response.success ? response.data : null;
 }
 
-const handler = withRole('admin', async (_req: NextRequest) => {
+const handler = withRole('admin', async (_req: NextRequest, session) => {
+  // Límite estándar de lecturas por usuario (hallazgo Codex 2026-12-23):
+  // mismo patrón que /api/system-health, ANTES del trabajo de cada petición
+  // (perfil/membresía ya verificados por withRole + relectura/re-hash de las
+  // 11 fuentes canónicas). Por usuario: 30 peticiones / 60 s (fail-open).
+  const { allowed } = await rateLimit(`engineering-control:${session.user.id}`);
+  if (!allowed) {
+    return NextResponse.json(
+      { error: 'Too many requests', message: 'Límite de lecturas alcanzado; reintentar en unos segundos.' },
+      { status: 429 }
+    );
+  }
   const payload = loadModel();
   if (!payload) {
     return NextResponse.json(

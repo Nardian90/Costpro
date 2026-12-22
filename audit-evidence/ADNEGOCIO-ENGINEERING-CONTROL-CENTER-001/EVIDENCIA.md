@@ -323,3 +323,39 @@ preexistente V2.12.25) · 0 secretos en el diff.
 El estado Vercel del commit de esta corrección queda registrado en la tabla
 cronológica de despliegues de la descripción del PR #1902 (verificado por
 API, no por suposición).
+
+---
+
+## 12. Revisión Codex del head `44d5c5376` y corrección del hallazgo de rate limit (2026-12-23)
+
+La revisión solicitada con `@codex review` se completó sobre `44d5c5376`
+(review 6468503596, 2026-12-22T21:10:17Z) con **un hallazgo P2 nuevo** en
+`route.ts`:
+
+> **«Add a rate limit to the model endpoint»**: cada GET ejecuta las
+> consultas de perfil/membresía de `withRole` y relee + re-hashea las 11
+> fuentes canónicas sin límite por usuario; a diferencia de
+> `/api/system-health`, el endpoint no tenía el límite estándar de lecturas.
+
+### Corrección
+
+- `route.ts`: `rateLimit('engineering-control:${session.user.id}')` ANTES de
+  `loadModel()` — misma convención exacta que `/api/system-health` (rateLimit
+  distribuido de `src/lib/rate-limit.ts`: 30 peticiones / 60 s por usuario,
+  fail-open por defecto). Agotado → **429** con cuerpo
+  `{ error: 'Too many requests' }`, sin ejecutar el trabajo.
+
+### Pruebas de regresión (reproducen el defecto original)
+
+| Prueba | Qué reproduce |
+|---|---|
+| `engineering-control-route.test.ts` 8 | Antes: ningún GET tenía límite; ahora el limitador agotado → 429 ANTES de releer/re-hashear, sin servir el modelo, con clave por usuario (`engineering-control:u1`) |
+| `engineering-control-route.test.ts` 8b | Con límite disponible la petición prosigue y la clave sigue siendo por usuario |
+
+Suite del centro de control tras la corrección: **100/100 PASS** (9 ficheros) ·
+`tsc --noEmit` 0 errores · ESLint 0 errores · gates locales 6/6 PASS
+(ts-checks, writers, SEC-003, BOLA, contract-static, audit-gate) ·
+`model:check` OK · 0 secretos en el diff.
+
+El estado Vercel del commit de esta corrección queda registrado en la tabla
+cronológica de despliegues de la descripción del PR #1902.

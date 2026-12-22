@@ -14,6 +14,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
  *      fuente modificada → staleSources; fuente no legible → unverifiable;
  *      ambas simultáneas → ambos estados; todas correctas → listas vacías.
  *   5. Solo lectura: ninguna escritura a BD ni a fuentes.
+ *   6. Límite estándar de lecturas por usuario (hallazgo Codex 2026-12-23):
+ *      misma convención que /api/system-health; agotado → 429 ANTES de releer
+ *      y re-hashear las fuentes.
  */
 
 /** Contenido íntegro de la fuente canónica en el momento de la generación. */
@@ -95,6 +98,14 @@ vi.mock('@/lib/observability', () => ({
   withTracing: (fn: any) => fn,
 }));
 
+vi.mock('@/lib/rate-limit', () => ({
+  rateLimit: async (identifier: string) => {
+    (globalThis as any).__rlLastKey = identifier;
+    const allowed = (globalThis as any).__rlAllowed !== false;
+    return { allowed, remaining: allowed ? 29 : 0, resetAt: new Date() };
+  },
+}));
+
 vi.mock('fs', () => {
   const modelJson = JSON.stringify(MODEL);
   // JSON válido que NO valida el esquema (meta ausente → Zod falla).
@@ -153,6 +164,8 @@ describe('API /api/system/engineering-control', () => {
     fsState.modelInvalid = false;
     fsState.sourceOverride.clear();
     fsState.sourceUnreadable.clear();
+    (globalThis as any).__rlAllowed = true;
+    (globalThis as any).__rlLastKey = '';
   });
 
   it('1. Gate de rol admin (misma guardia que /api/intelligence)', async () => {
@@ -266,5 +279,28 @@ describe('API /api/system/engineering-control', () => {
     const body = await response.json();
     expect(body.freshness.staleSources).toEqual([{ path: 'docs/governance/QUALITY-BASELINE.md' }]);
     expect(body.freshness.unverifiable).toEqual([]);
+  });
+
+  it('8. Límite estándar de lecturas por usuario (hallazgo Codex 2026-12-23): agotado → 429 ANTES de releer/re-hashear las fuentes', async () => {
+    // Reproduce el defecto original: cada GET ejecutaba el trabajo completo
+    // (consultas de rol + relectura y sha256 de las 11 fuentes) sin límite
+    // por usuario; un reintento en bucle o sesión filtrada lo multiplicaba.
+    (globalThis as any).__rlAllowed = false;
+    const response = (await (GET as unknown as (req: unknown) => Promise<any>)({} as never)) as any;
+    expect(response.status).toBe(429);
+    const body = await response.json();
+    expect(body.error).toBe('Too many requests');
+    // Misma convención que /api/system-health: clave por ID de usuario.
+    expect((globalThis as any).__rlLastKey).toBe('engineering-control:u1');
+    // Al denegar por límite NO se sirve el modelo (el trabajo no se ejecuta).
+    expect(body.model).toBeUndefined();
+  });
+
+  it('8b. Con límite disponible la petición prosigue y la clave del limitador sigue siendo por usuario', async () => {
+    const response = (await (GET as unknown as (req: unknown) => Promise<any>)({} as never)) as any;
+    expect(response.status).toBe(200);
+    expect((globalThis as any).__rlLastKey).toBe('engineering-control:u1');
+    const body = await response.json();
+    expect(body.model.meta.sourceCommit).toBe(MODEL.meta.sourceCommit);
   });
 });
