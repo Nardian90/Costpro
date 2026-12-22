@@ -359,3 +359,56 @@ Suite del centro de control tras la corrección: **100/100 PASS** (9 ficheros) �
 
 El estado Vercel del commit de esta corrección queda registrado en la tabla
 cronológica de despliegues de la descripción del PR #1902.
+
+---
+
+## 13. Revisión Codex del head `36e151708` y corrección del hallazgo del chequeo en CI (2026-12-23)
+
+La revisión solicitada con `@codex review` se completó sobre `36e151708`
+(review 6468882779, 2026-12-22T21:34:43Z) con **un hallazgo P2 nuevo** sobre
+`package.json`:
+
+> **«Run the generated-model check in CI»**: al cambiar `map-model.ts` o
+> `history.ts` hay que regenerar el JSON commiteado, pero esos ficheros NO
+> están entre las fuentes hasheadas en runtime (`SOURCE_PATHS`): una
+> proyección vieja puede seguir reportando frescura verde. `model:check`
+> solo estaba declarado en package.json — ningún workflow lo ejecutaba y
+> ningún test comparaba el modelo generado con el artefacto commiteado.
+
+### Corrección
+
+- **NUEVO `src/__tests__/lib/engineering-control/model-sync.test.ts`**:
+  regenera el modelo EN MEMORIA (fuentes + constantes actuales del generador)
+  y lo compara con el artefacto commiteado (misma lógica que `model:check`;
+  sin procedencia volátil). Cableado en CI a través de la suite, que corre en
+  el workflow «Test Coverage» (`bun run test:coverage`) → un JSON desactualizado
+  NO puede pasar CI inadvertidamente. Elección deliberada: NO se modifica
+  `.github/workflows` (la rama del propietario R36 mantiene cambios paralelos
+  sobre `ci.yml` y este PR no debe chocar con ellos); el chequeo es un test
+  más de la batería que CI ya ejecuta.
+- Comparación con FALLO RÁPIDO y punto de divergencia legible (un
+  `expect(a).toBe(b)` sobre serializados de ~152 KB hace que el runner intente
+  un diff gigante y se cuelgue — verificado durante el desarrollo de esta
+  corrección).
+
+### Prueba de regresión (reproduce el defecto original)
+
+Editado `map-model.ts` (título de un componente del `COMPONENT_SEEDS`) SIN
+regenerar el JSON → el test falla en ~1 s señalando el offset exacto y el
+contenido divergente:
+
+```
+Error: El modelo commiteado está DESACTUALIZADO respecto a la generación
+(difieren desde el offset 4445/152400; longitudes 152413 vs 152400).
+Regenerar con "bun run model:generate".
+Generado:   …"title":"POS, ventas y catálogo de venta (DRIFT-TEST)"…
+Commiteado: …"title":"POS, ventas y catálogo de venta"…
+```
+
+Antes de esta corrección ese mismo escenario dejaba la frescura VERDE (el
+runtime solo hashea SOURCE_PATHS, no las constantes del generador). Con el
+test, la suite (y por tanto CI vía Test Coverage) lo detecta.
+
+Suite del centro de control tras la corrección: **102/102 PASS** (10 ficheros,
+incluido el nuevo) · `tsc --noEmit` 0 errores · ESLint 0 errores · 0 secretos
+en el diff.
