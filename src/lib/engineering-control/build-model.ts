@@ -472,11 +472,20 @@ export function buildEngineeringControlModel(options: BuildModelOptions = {}): E
   return validated.data;
 }
 
-/** Serialización canónica estable (claves ordenadas) para --check. */
+/**
+ * Serialización canónica estable (claves ordenadas) para --check.
+ * Se excluyen los campos de PROCEDENCIA volátil (meta.generatedAt y
+ * meta.sourceCommit): el SHA del commit solo puede registrarse ANTES de
+ * commitear el propio artefacto, por lo que compararlo haría imposible que
+ * el JSON commiteado coincida con su propio commit. El --check compara el
+ * CONTENIDO derivado de las fuentes, que es lo que debe estar sincronizado.
+ */
 export function serializeModelForComparison(model: EngineeringControlModel): string {
   const { meta, ...rest } = model;
-  // meta.generatedAt cambia en cada generación: se excluye de la comparación.
-  const comparable = { ...rest, meta: { ...meta, generatedAt: 'EXCLUDED' } };
+  const comparable = {
+    ...rest,
+    meta: { ...meta, generatedAt: 'EXCLUDED', sourceCommit: 'EXCLUDED' },
+  };
   return JSON.stringify(sortKeys(comparable));
 }
 
