@@ -66,8 +66,14 @@ bunx vitest run src/__tests__/api/cash-report-adjustments-disabled.test.ts
 src TS 1.353 · TSX 872 · total 2.225 · rutas API 330 · migraciones 683 (última: 20261219120000_cp_sys001_enable_rls_four_tables.sql)
 test files src 623 · specs E2E 110 · casos unit declarados 8.126 · casos E2E declarados 1.013
 service_role: 50 archivos bajo src/app/api · 12 en src/server · createClient inline 23
-commits 6.234 · deps 130+26 dev · MD 1.479 · worklogs 62 · TODO/FIXME en src: 172 archivos
+commits 6.234 · deps 130+26 dev · MD 1.494 árbol Git (1.479 visibles a `rg` — ver §9) · worklogs 62 · TODO/FIXME en src: 172 archivos
 ```
+
+> **Corrección 002:** la cifra «MD 1.479» que se publicó aquí originalmente era la salida de
+> `rg --files -g '**/*.md'`, que NO es el censo completo del árbol (ver §9): omite 2 archivos de
+> `.github/` (directorio oculto) y 13 bajo `audit-evidence/20260828/download/` (patrón
+> `download/` de `.gitignore` aplicado por rg aunque están versionados). El total del árbol en
+> `d982c8ce0` es **1.494 MD**.
 
 ## 6. Inventario documental (script de la misión `doc_inventory.py`)
 
@@ -96,3 +102,78 @@ URL con token embebido y contraseña de BD — prefijos definidos en el prompt d
   el hit histórico preexistente audit-evidence/20260911-…/03-remote-refs.txt, que es
   el secreto YA versionado que motivó OI-007 — no añadido por esta misión)
 ```
+
+## 9. Reconciliación del censo documental (RECONCILIATION-002, 2026-12-22)
+
+**Discrepancia detectada por el propietario:** el CSV tiene 1.501 filas de datos
+(1.494 `.md` + 6 `.json` + 1 `.yaml`), pero DOCUMENTATION-MAP e INFORME declaraban
+«1.479 Markdown + 7 JSON/YAML». Reconciliación reproducible:
+
+```
+# Inventario original (árbol completo pre-misión):
+git ls-tree -r d982c8ce0 --name-only | grep -c '\.md$'      → 1494
+git ls-tree -r d982c8ce0 --name-only | wc -l              → 10740 (total archivos)
+
+# ¿El CSV incluye los documentos nuevos de la misión? NO — verificación por rutas:
+# docs/README.md, docs/governance/*.md (7), expediente de la misión (2 MD + CSV),
+# worklog/22122026-documentation-governance-001.md → NINGUNO aparece en el CSV
+# (el CSV se generó con el worktree limpio en d982c8ce, antes de crearlos)
+
+# La cifra «1.479» (quality_baseline_metrics.py §5) era otro alcance:
+rg --files -g '**/*.md' -g '!node_modules' -g '!.next' | wc -l   → 1479
+# rg omite por defecto: (a) directorios ocultos (.github/, 2 MD) y
+# (b) rutas que casan con .gitignore AUNQUE estén versionadas: el patrón «download/»
+# excluye 13 MD bajo audit-evidence/20260828/download/… (git check-ignore los
+# reporta como no ignorados porque están en el índice; rg aplica el patrón igualmente)
+comm -23 <(git ls-tree -r d982c8ce0 --name-only | grep '\.md$' | sort) \
+         <(rg --files -g '**/*.md' | sort) | wc -l                → 15
+# (2 de .github/ + 13 de audit-evidence/20260828/download/) — diferencia exacta 1494-1479
+
+# Inventario de la rama del PR (misión 001 + reconciliación 002):
+git ls-tree -r <HEAD-rama> --name-only | grep -c '\.md$'          → 1506
+# = 1494 + 11 MD nuevos (misión 001) + 1 MD nuevo (worklog reconciliación 002)
+```
+
+**Conclusión:** el CSV siempre fue el censo PRE-misión (1.494 MD + 7 JSON/YAML = 1.501);
+la cifra «1.479» provenía de un método con alcance menor y se había mezclado con el total
+del censo en DOCUMENTATION-MAP, INFORME y worklog 001 (aritmética imposible: 1.479+7≠1.501).
+Cifras definitivas: **censo pre-misión 1.501 · documentos nuevos misión 001: 11 MD + 1 CSV
+(+2 MD modificados) · rama final: 1.506 MD + 7 = 1.513 documentos** (+1 CSV, no contado
+como documento). Los 7 JSON/YAML nunca discrepan (6 .json gobernanza + docs/openapi.yaml).
+
+## 10. R-35 — verificación segura sin exponer la clave (RECONCILIATION-002, 2026-12-22)
+
+Método: solo conteos y booleanos; el valor de la clave NO se reproduce en ningún artefacto.
+
+```
+# (a) Exposición histórica versionada (confirmada):
+patrón AIzaSy[0-9A-Za-z_-]{10,} en audit-evidence/20260911-rem-po-1-recovery/raws/
+03-remote-refs.txt → presente = true · coincidencias: 1 · longitud del hit: 39 caracteres
+# historial del archivo: introducido por el commit 0b7e726fc (expediente rem-po-1, 2026-09-11)
+
+# (b) Existencia ACTUAL de la rama remota (2026-12-22, API refs/heads):
+GET /repos/Nardian90/Costpro/git/refs/heads → 1.589 ramas
+ramas cuyo nombre casa con el patrón de clave Google → 1 (EXISTE: sí)
+
+# (c) NO verificable desde esta misión (requiere usar la clave o la consola del propietario):
+#     - validez/actividad actual de la clave
+#     - revocación efectiva
+#     - restricciones de uso configuradas en Google Cloud
+# El trabajo previo NO demuestra que la clave siga activa; tampoco que esté revocada.
+```
+
+## 11. R-23/R-24/R-34 — caracterización de las 3 migraciones stream-ahead (RECONCILIATION-002)
+
+Lectura de las cabeceras diagnósticas de cada migración en `supabase/migrations/` (`d982c8ce0`):
+
+| Riesgo | Migración | ¿En stream? | ¿Aplicada a prod? | ¿El cambio ya vive fuera de banda? | Divergencia del ledger | Efecto funcional esperado al aplicar §11g |
+|---|---|---|---|---|---|---|
+| R-23 | `20261217120000_cp_inv007_conversion_factor_positive_guard.sql` | SÍ | NO (pendiente §11g) | SÍ — guard vivo desde ≤2026-08-28 (snapshot:997/2502) | Paquete SIN_APLICAR | **No-op funcional** (DO block idempotente; versión reproducible del guard) |
+| R-24 | `20261218130000_cp_inv004_reservation_expiry_scheduler.sql` | SÍ | NO (pendiente §11g) | NO — ningún `cron.schedule` existe jamás en el stream; regla INV-004 MUERTA en prod | Paquete SIN_APLICAR | **ACTIVACIÓN FUNCIONAL REAL** (pg_cron horario libera reservas ACTIVE >24 h; docs PENDIENTE → fail-closed de confirm_transfer) |
+| R-34 | `20261219120000_cp_sys001_enable_rls_four_tables.sql` | SÍ | NO (pendiente §11g) | SÍ — RLS ya ON en las 4 tablas (medido en aislada espejo del baseline; 3 policies fuera de banda) | Paquete SIN_APLICAR | **No-op esperado** (versiona estado vivo y 3 policies; patrón R-23) |
+
+**Distinción clave:** las tres comparten la divergencia contable del ledger (presentes en
+stream, no aplicadas por el canal gobernado — última fila aplicada: 118, 2026-12-18), pero NO
+provocan el mismo tipo de divergencia funcional: solo R-24 cambia comportamiento visible.
+Verificación en BD en vivo: PENDIENTE (acceso no autorizado en estas misiones). No se ejecutó
+ninguna migración.

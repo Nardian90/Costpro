@@ -19,7 +19,7 @@
 | Rutas API (`route.ts`) | **330** | `rg --files -g 'src/app/api/**/route.ts'` | MEASURED-LOCAL |
 | Migraciones SQL | **683** | `ls supabase/migrations/*.sql \| wc -l` · última: `20261219120000_cp_sys001_enable_rls_four_tables.sql` | MEASURED-LOCAL |
 | Scripts CI/ops (`scripts/`) | 615 | `rg --files -g 'scripts/**/*.{mjs,js,cjs,ts,py,sh}'` | MEASURED-LOCAL |
-| Documentos Markdown | **1.479** (+7 JSON/YAML de gobernanza) | `rg --files -g '*.md'` · censo completo: `doc_inventory.json` del expediente de esta misión | MEASURED-LOCAL |
+| Documentos Markdown | **1.494** + 7 JSON/YAML de gobernanza (**1.501 censados**) | Censo pre-misión sobre el árbol completo: `git ls-tree -r d982c8ce0 --name-only \| grep '\.md$'` (≈ `doc_inventory.py`, CSV del expediente). Nota de alcance: `rg --files -g '**/*.md'` devuelve **1.479** porque excluye por defecto 2 archivos de `.github/` (directorio oculto) y 13 en `audit-evidence/20260828/download/` (patrón `download/` de `.gitignore` aplicado por rg aunque los archivos están versionados) — reconciliación completa en EVIDENCIA-METRICAS §9 | MEASURED-LOCAL |
 | Worklogs | 62 | `ls worklog/*.md` | MEASURED-LOCAL |
 | Commits totales | 6.234 | `git rev-list --count HEAD` | MEASURED-LOCAL |
 | Dependencias directas / dev | 130 / 26 | `package.json` | MEASURED-LOCAL |
@@ -80,7 +80,7 @@
 | OPEN | 12 | 8 AUTO + 3 HUMAN (R-13, R-28, R-38) + 1 HYBRID (R-35) |
 | SOLVED (pendientes de verificación) | 3 | R-23/R-24/R-34 — **migraciones stream-ahead pendientes §11g** |
 | ACCEPTED | 1 | R-31 (churn de funciones) |
-| **Total** | **39** | 20 sondas automatizadas; riesgo P1 más alto abierto: R-36 (VERIFIED) |
+| **Total** | **39** | 20 sondas automatizadas. **Sin riesgos P1 abiertos**: el único P1 del registro (R-36, branch protection) está VERIFIED; los OPEN de mayor prioridad son P2 (R-13, R-21, R-33, R-35) |
 
 ## 7. Infraestructura de verificación
 
@@ -99,6 +99,10 @@
 3. **Censo de casos de test = declaraciones**, no ejecuciones (método explícito arriba).
 4. Los conteos `rg` incluyen comentarios salvo indicación (método citado por fila).
 5. Vercel READY certifica `next build` (con type-check), no la suite de tests.
+6. **Alcance de enumeración:** los conteos con `rg --files` omiten por defecto directorios ocultos y
+   rutas que casan con `.gitignore` (aunque estén versionadas); el censo documental completo usa
+   el árbol Git. Ambas cifras se citan con su método (ver §1 y EVIDENCIA-METRICAS §9) y NO se
+   mezclan.
 
 ---
 

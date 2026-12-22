@@ -32,8 +32,10 @@ API y fetch autenticado con URL efímera).
 
 ## Fase 1 — Inventario documental (medido)
 
-Censo programático completo (`doc_inventory.py`): **1.501 documentos (1.479 .md + 7 json/yaml
-de gobernanza), 13,6 MB**; matriz con ruta/dominio/categoría/título/bytes/último commit en
+Censo programático completo (`doc_inventory.py`): **1.501 documentos (1.494 .md + 7 json/yaml
+de gobernanza), 13,6 MB** — censo del árbol pre-misión (corregido por RECONCILIATION-002: la
+versión original de este worklog decía «1.479 .md», que era el alcance visible de `rg`, no el
+árbol completo; ver addenda). Matriz con ruta/dominio/categoría/título/bytes/último commit en
 `docs/audits/ADNEGOCIO-DOCUMENTATION-GOVERNANCE-AND-PRODUCT-READINESS-001/INVENTARIO-CENSO.csv`.
 Clasificación: CANÓNICO ~33 · ACTIVO ~120 · HISTÓRICO ~1.297 · REFERENCIAL ~10 · SIN_CLASIFICAR 41
 (incrustados en src/, sin contradicciones detectadas). Ningún documento movido ni borrado.
@@ -72,14 +74,16 @@ Hallazgos documentales:
 
 Creados (contenido resumido; detalle en el expediente):
 `docs/governance/README.md` (centro de control) · `PRODUCT-STATUS.md` · `OPEN-ITEMS.md`
-(30 ítems activos: 0 P0 · 1 P1 · 11 P2 · 18 P3; 10 WAITING_OWNER; cada ficha con 16 campos e
-evidencia) · `PRODUCT-READINESS.md` (9 dimensiones, dictamen **READY WITH CONDITIONS** con 5
-condiciones) · `QUALITY-BASELINE.md` (métricas con fecha/SHA/método/limitaciones) ·
-`DOCUMENTATION-MAP.md` (fuente de verdad por dominio) · `DOC-GOVERNANCE.md` (procedimiento
-permanente de gobierno documental) · `docs/README.md` (índice) · README raíz (sección «Centro
-de control»; badge 9.2/10 retirado → badge Status enlazado al dictamen) · ROADMAP actualizado
-(F7 → FUSIONADA EN MAIN en panel §2 y §3.4; §3.8 estado v2.36; recomendación 2026-12-22;
-historial) · expediente de misión (INFORME + EVIDENCIA-METRICAS + INVENTARIO-CENSO.csv).
+(29 ítems activos: 0 P0 · 1 P1 · 11 P2 · 17 P3; 10 WAITING_OWNER = 6 decisiones + 4
+autorizaciones/acciones operativas; cada ficha con 16 campos y evidencia — cifras corregidas
+por RECONCILIATION-002, ver addenda) · `PRODUCT-READINESS.md` (9 dimensiones, dictamen
+**READY WITH CONDITIONS** con 5 condiciones) · `QUALITY-BASELINE.md` (métricas con
+fecha/SHA/método/limitaciones) · `DOCUMENTATION-MAP.md` (fuente de verdad por dominio) ·
+`DOC-GOVERNANCE.md` (procedimiento permanente de gobierno documental) · `docs/README.md`
+(índice) · README raíz (sección «Centro de control»; badge 9.2/10 retirado → badge Status
+enlazado al dictamen) · ROADMAP actualizado (F7 → FUSIONADA EN MAIN en panel §2 y §3.4;
+§3.8 estado v2.36; recomendación 2026-12-22; historial) · expediente de misión (INFORME +
+EVIDENCIA-METRICAS + INVENTARIO-CENSO.csv).
 
 ## Fase 4 — Validación local (sin Actions)
 
@@ -93,8 +97,9 @@ historial) · expediente de misión (INFORME + EVIDENCIA-METRICAS + INVENTARIO-C
 ## Fase 5 — Resultado medible
 
 - Punto de entrada documental único: README raíz → `docs/governance/README.md` → dominios (≤2 niveles).
-- Registro central de pendientes: 30 ítems con ID/evidencia/impacto/prioridad/próxima acción;
-  4 ítems nuevos detectados por esta misión (OI-003/OI-025/OI-026/OI-030).
+- Registro central de pendientes: 29 ítems activos + 1 resuelto pendiente de verificación, con
+  ID/evidencia/impacto/prioridad/próxima acción; 4 ítems nuevos detectados por esta misión
+  (OI-003/OI-025/OI-026/OI-030).
 - Dictamen de preparación: READY WITH CONDITIONS (5 condiciones explícitas y verificables).
 - Métricas base re-medidas y fechadas (2026-12-22, `d982c8ce0`).
 - 0 cambios funcionales; diff exclusivamente documental.
@@ -104,3 +109,23 @@ historial) · expediente de misión (INFORME + EVIDENCIA-METRICAS + INVENTARIO-C
 - Rama `docs/documentation-governance-product-readiness-001` · PR documental contra main ·
   **sin merge** (regla de la misión). CI del PR: arrancará en fallo de infraestructura (R-38)
   — limitación registrada, no funcional.
+
+---
+
+## Addenda (2026-12-22 · ADNEGOCIO-DOCUMENTATION-GOVERNANCE-RECONCILIATION-002)
+
+Correcciones aplicadas sobre este mismo PR (#1900) antes del merge, para mantener la
+consistencia del expediente (el worklog original se escribió antes de la reconciliación):
+
+1. **Censo:** «1.479 .md» corregido a **1.494 .md** (árbol Git completo en `d982c8ce0`). La
+   cifra original era el alcance de `rg --files` (omite `.github/` y
+   `audit-evidence/**/download/`; 15 archivos versionados). El CSV (1.501 filas) siempre fue
+   el censo pre-misión. Inventario final de la rama: 1.506 MD + 7 = 1.513.
+2. **OPEN-ITEMS:** «30 ítems activos / 18 P3» corregido a **29 activos / 17 P3** (el ítem 30
+   era OI-030, ya RESOLVED_PENDING_VERIFICATION); WAITING_OWNER reclasificado (6 decisiones +
+   4 acciones/autorizaciones operativas). Reconciliado además: OI-002 (tipos de divergencia
+   por migración), OI-003 (mecánica de la sonda R-33), OI-007 (rama remota con la clave aún
+   existente; validez de la clave no verificable por el agente).
+
+Evidencia y método completos: `EVIDENCIA-METRICAS.md` §9-§11 del expediente y worklog
+`22122026-documentation-governance-reconciliation-002.md`.

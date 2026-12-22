@@ -53,18 +53,23 @@ Detalle completo y priorizado en [OPEN-ITEMS.md](./OPEN-ITEMS.md). Lo esencial:
 3. **Funciones visibles rotas a la espera de decisión del propietario**: alta de claves IA
    (503 estable — §4.3.9) y cambio de plan/impuestos vía RLS (42501 — §4.3.10). Mitigadas por
    las puertas F6a con autorización server-side.
-4. **Deuda de decisión del propietario**: 10 ítems WAITING_OWNER (ver tabla ejecutiva de
-   OPEN-ITEMS): fila 104, R-33 (definición de «pagado»), R-13 (vales), R-28, R-35 (rotación de
-   credenciales — incluye una clave Google API expuesta como nombre de rama), F16, limpieza
-   pick3_*, §4.3.9/§4.3.10.
+4. **Cola del propietario — 10 ítems WAITING_OWNER** (ver tabla ejecutiva de OPEN-ITEMS; no
+   son 10 «decisiones»): **6 decisiones** (OI-004 §4.3.9, OI-005 §4.3.10, OI-017/R-33
+   definición de «pagado», OI-019/R-13 vales, OI-020/R-28 snapshot, OI-029 limpieza `pick3_*`)
+   y **4 acciones o autorizaciones operativas** (OI-001 billing de Actions, OI-002 ventana §11g,
+   OI-007 revocar la clave Google expuesta — incluye la clave como nombre de rama remota que
+   **sigue existiendo hoy**, OI-018 autorizar M2 de la fila 104). Además, F16 (OI-016) está
+   BLOCKED a la espera del análisis contable del propietario.
 5. **Bug de integridad documentado**: trigger `prevent_cash_closure_edit` hace no-op todo
    DELETE sobre `cash_closures` (exige migración §11g).
 6. **Deuda medida de mantenibilidad** (F12–F15): 59 archivos huérfanos ≈10.052 líneas; espejo
    WhatsApp/Telegram 5.180 líneas duplicadas; dependencias sin uso; i18n/fetch pendientes de
    medir. Prioridad P3.
-7. **Ciclo diario de riesgos en rojo técnico**: `risk-scan --strict` exit 1 (drift de sonda
-   R-33 tras F7 + cola AUTO R-30/R-32) — la herramienta no distingue falso positivo de
-   regresión hasta actualizarla (OI-003).
+7. **Ciclo diario de riesgos en rojo técnico**: `risk-scan --strict` exit 1 — cola de 5 riesgos
+   sondeados abiertos (R-30/R-32/R-33/R-35/R-36-local), de los cuales R-33 es un **falso positivo
+   estructural** (drift de sonda tras F7: el INSERT legítimo vive ahora en el servicio de dominio
+   — OI-003) y R-35 responde a la exposición histórica versionada (OI-007). Corregir la sonda es
+   tarea técnica separada y no garantiza por sí sola el verde (ver OI-003).
 
 ## 4. Cómo se opera y se gobierna
 

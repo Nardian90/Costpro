@@ -6,6 +6,9 @@
 > define las iniciativas; aquí se registra su estado real y su próximo paso accionable.
 >
 > **Fotografía:** 2026-12-22 · SHA `d982c8ce0` (`origin/main`) · Registro de riesgos v2.36.
+> Reconciliado por `ADNEGOCIO-DOCUMENTATION-GOVERNANCE-RECONCILIATION-002` (2026-12-22, PR #1900):
+> cifras del censo, totales de la vista ejecutiva y fichas OI-002/OI-003/OI-007 verificadas
+> contra el árbol y las evidencias.
 > Riesgos formales: la fuente de verdad sigue siendo
 > [RISK-REGISTER.md](../quality/business-rules/RISK-REGISTER.md) (39 riesgos); aquí solo se
 > **referencian** con su estado y prioridad de acción.
@@ -16,20 +19,33 @@
 
 | Indicador | Valor |
 |---|---|
-| **Elementos activos** | **30** |
+| **Elementos activos** | **29** (verificados fila a fila en la tabla §2; reconciliación 002)
 | P0 — Crítica | **0** |
 | P1 — Alta | **1** (OI-001) |
 | P2 — Media | **11** |
-| P3 — Baja | **18** |
+| P3 — Baja | **17** |
 | Bloqueados (BLOCKED) | 1 (OI-016 — exige análisis contable del propietario) |
-| Pendientes de decisión del propietario (WAITING_OWNER) | **10** (OI-001, OI-002, OI-004, OI-005, OI-007, OI-017, OI-018, OI-019, OI-020, OI-029) |
+| Pendientes del propietario (WAITING_OWNER) | **10** — **6 decisiones** de producto/técnicas (OI-004, OI-005, OI-017, OI-019, OI-020, OI-029) + **4 acciones o autorizaciones operativas** (OI-001, OI-002, OI-007, OI-018) |
 | Riesgos aceptados (referenciados, no ítems activos) | R-31 (churn de funciones) · filas 73/100 del ledger · `NEXT_PUBLIC_USE_V2_*` (ver [§2](#2-tabla-priorizada)) |
 | Resueltos pendientes de verificación | 1 en este registro (OI-030, corregido por esta misión) + 3 riesgos SOLVED del registro (R-23/R-24/R-34 → ver OI-002) |
 
 **Lectura honesta:** no existe ningún bloqueo que impida operar el producto en producción hoy.
 El mayor riesgo real es de **proceso**: sin CI verificable (OI-001/R-38) ningún cambio futuro
-puede validarse en remoto, y la deuda de decisión del propietario (10 ítems) congela funciones
-visibles para el usuario (claves IA, impuestos, vales, definición de «pagado»).
+puede validarse en remoto, y la cola del propietario (10 ítems: 6 decisiones + 4 acciones
+operativas) congela funciones visibles para el usuario (claves IA, impuestos, vales,
+definición de «pagado»).
+
+**Clasificación de lo que espera al propietario** (detalle en cada ficha):
+- **Decisiones de negocio/técnicas con opciones** (6): OI-004 (ACL claves IA), OI-005 (ACL
+  impuestos/plan), OI-017 (definición de «pagado» A/B), OI-019 (política de vales), OI-020
+  (enfoque de snapshot base), OI-029 (limpieza `pick3_*`).
+- **Autorizaciones/acciones operativas** (4): OI-001 (revisar billing/cuota de Actions),
+  OI-002 (autorizar ventana §11g — la ejecución es de ingeniería), OI-007 (revocar/rotar la
+  clave expuesta y decidir limpieza), OI-018 (autorizar migración M2).
+- **Acciones de ingeniería ejecutables** (sin decisión pendiente): OI-003, OI-006, OI-008–OI-015,
+  OI-021–OI-028 (cola AUTO y misiones por dominio).
+- **Riesgos aceptados** (referenciados, sin ítem activo): ver §4.
+- **Bloqueos externos**: OI-016 (análisis contable pendiente) y OI-001 (plataforma GitHub).
 
 ---
 
@@ -100,11 +116,14 @@ visibles para el usuario (claves IA, impuestos, vales, definición de «pagado»
 | Estado | WAITING_OWNER (ventana §11g) |
 | Severidad / Prioridad | MEDIA-ALTA / P2 |
 | Dominio | Base de datos / Producción |
-| Descripción | Tres riesgos en estado **SOLVED (no VERIFIED)**: sus migraciones están fusionadas en `main` pero **pendientes de aplicación productiva §11g**: R-23 `20261217000000…` (CHECK `conversion_factor`, guard ya vivo fuera de banda), R-24 `20261218130000` (cron de liberación de reservas vencidas — al aplicarse, libera reservas de 24 h con documento PENDIENTE), R-34 `20261219120000` (ENABLE RLS en `roles`, `tax_configurations`, `bulk_confirmation_tokens`, `idempotency_keys`; consistente byte a byte con el estado vivo). |
-| Impacto | La BD de producción diverge del stream de migraciones (rompe la fidelidad 7/7 alcanzada el 2026-12-16); el comportamiento diseñado de INV-004 (reservas vencidas) no opera; el invariante RLS de las 4 tablas queda sin versionar/auditar. |
-| Evidencia | `risk-register.json` v2.36: entradas R-23/R-24/R-34 (`status=SOLVED`, evidencia «aplicación §11g pendiente del canal gobernado, paquete SIN_APLICAR +1»); migraciones presentes en `supabase/migrations/` (verificado en `d982c8ce0`); última aplicación §11g documentada: fila 118 (R-21 LOTE 2, 2026-12-18). |
-| Solución esperada | Ventana §11g del propietario: aplicar los 3 paquetes por el canal gobernado (Management API), registrar filas de ledger y re-ejecutar `ledger-sync-check`. |
-| Criterios de aceptación | Ledger con filas nuevas §11g; fidelidad 7/7 restaurada (0 divergencias); R-23/R-24/R-34 → VERIFIED en el registro. |
+| Descripción | Tres riesgos en estado **SOLVED (no VERIFIED)**: sus migraciones están en el stream de `main` pero **pendientes de aplicación productiva §11g**. **Las tres NO representan el mismo tipo de divergencia** (reconciliación 002, lectura de las cabeceras diagnósticas de cada migración):
+• **R-23** `20261217000000` — el guard de `conversion_factor > 0` **ya vive en producción FUERA DE BANDA** (snapshot 2026-08-28:997/2502); la migración lo versiona con DO block idempotente (normalización NULL/≤0→1 + SET NOT NULL/DEFAULT + ADD CONSTRAINT mismo nombre/def). Aplicación esperada como **no-op funcional**: convergencia de reproducibilidad y auditoría.
+• **R-24** `20261218130000` — la regla INV-004 existe como DISEÑO pero está MUERTA en producción (ningún `cron.schedule` aparece jamás en el stream); la migración agenda el pg_cron horario `release_expired_reservations`. Su aplicación es una **ACTIVACIÓN FUNCIONAL REAL**: libera reservas ACTIVE >24 h y desbloquea stock; los documentos PENDIENTE asociados quedarán en fail-closed de `confirm_transfer` (por diseño).
+• **R-34** `20261219120000` — RLS **ya habilitado en vivo** en las 4 tablas (medido en aislada, espejo del baseline); la migración versiona el estado + 3 policies fuera de banda (tax_configurations ya estaba versionada; idempotency_keys sigue default-deny sin policies). Aplicación esperada **NO-OP** (patrón R-23). |
+| Impacto | La BD de producción diverge del stream de migraciones (ledger con paquete SIN_APLICAR; rompe la fidelidad 7/7 alcanzada el 2026-12-16) — divergencia **contable/de gobernanza** en los tres casos. Solo R-24 cambia comportamiento funcional visible al aplicarse (desbloqueo de stock reservado). R-23/R-34 mantienen invariantes vivos NO reproducibles desde la cadena versionada (riesgo de re-provisión). |
+| Evidencia | `risk-register.json` v2.36: entradas R-23/R-24/R-34 (`status=SOLVED`, evidencia «aplicación §11g pendiente del canal gobernado, paquete SIN_APLICAR +1»); migraciones presentes en `supabase/migrations/` (verificado en `d982c8ce0`); última aplicación §11g documentada: fila 118 (R-21 LOTE 2, 2026-12-18). Reconciliación 002: lectura de las 3 migraciones y su clasificación por tipo de divergencia ([EVIDENCIA-METRICAS §11](../audits/ADNEGOCIO-DOCUMENTATION-GOVERNANCE-AND-PRODUCT-READINESS-001/EVIDENCIA-METRICAS.md)). **Verificación en BD en vivo: PENDIENTE** (no autorizada en estas misiones; el estado vivo citado proviene de mediciones fechadas: snapshot 2026-08-28 y aislada CostproE2E 2026-12). |
+| Solución esperada | Ventana §11g del propietario: aplicar los 3 paquetes por el canal gobernado (Management API) con verificación PRE/POST, registrar filas de ledger y re-ejecutar `ledger-sync-check`; para R-24, informar al propietario del efecto funcional esperado ANTES de aplicar (liberación de reservas expiradas). **No ejecutar ninguna migración fuera del canal §11g ni sin autorización expresa.** |
+| Criterios de aceptación | Ledger con filas nuevas §11g; fidelidad 7/7 restaurada (0 divergencias) verificada en vivo; R-23/R-24/R-34 → VERIFIED en el registro con evidencia de aplicación. |
 | Dependencias | OI-001 no bloquea la aplicación (§11g es canal directo), pero sin CI no hay verificación de regresión previa. |
 | Responsable | Propietario (autorización) · ingeniería (ejecución). |
 | Próxima acción | Incluir los 3 paquetes en la siguiente ventana §11g. |
@@ -119,15 +138,15 @@ visibles para el usuario (claves IA, impuestos, vales, definición de «pagado»
 | Estado | OPEN (nuevo, detectado por esta misión) |
 | Severidad / Prioridad | MEDIA / P2 |
 | Dominio | Ciclo diario de riesgos |
-| Descripción | La sonda R-33 de `scripts/quality/risk-scan.mjs` (línea 493) declara como «fallback documentado» de escrituras TS sobre `payment_transactions` el archivo `src/app/api/cash-report/adjustments/route.ts`. F7 (PR #1897, merge 2026-12-22) movió ese INSERT al servicio `src/server/finanzas/service.ts:1039`; la sonda ahora reporta «writers TS directos fuera del fallback documentado» y `risk-scan --strict` sale con **exit 1** (regla: cualquier riesgo sondeado aún abierto falla el estricto). |
-| Impacto | El ciclo diario de riesgos (que arranca con `risk-scan --strict`) queda en rojo y no distingue este falso positivo de mantenimiento de una regresión real; la cola AUTO se degrada. |
-| Evidencia | MEASURED-LOCAL 2026-12-22 sobre `d982c8ce0`: `node scripts/quality/risk-scan.mjs --strict` → exit 1 con `risk_still_open` para R-30/R-32/R-33/R-35/R-36; nota de R-33: «writers TS directos…: src/server/finanzas/service.ts». El INSERT es el ajuste extraordinario legítimo movido por F7 (ver `service.ts:1030-1050`). |
+| Descripción | La sonda R-33 de `scripts/quality/risk-scan.mjs` (líneas 452–517; fallback declarado en la línea 495) enumera los archivos TS/TSX que combinan `from('payment_transactions')` con `.insert(`/`.upsert(` y tolera **uno solo** como «fallback documentado»: `src/app/api/cash-report/adjustments/route.ts`. F7 (PR #1897, merge 2026-12-22) movió el INSERT legítimo del ajuste extraordinario a `src/server/finanzas/service.ts:1038-1039` (`ref_type='adjustment'` con idempotency_key); la ruta ya no escribe (solo queda el comentario de la línea 27). Resultado: la sonda reporta «writers TS directos fuera del fallback documentado: src/server/finanzas/service.ts» y `--strict` sale con **exit 1**. Es un **falso positivo estructural de detección** (drift de la sonda tras un refactor legítimo), NO una regresión del producto: el writer es el mismo ajuste extraordinario, ahora en la capa de servicio. El riesgo de FONDO de R-33 (tres definiciones de «pagado» coexistentes) sigue abierto y es independiente de la sonda (ver OI-017). |
+| Impacto | El ciclo diario de riesgos (que arranca con `risk-scan --strict`) queda en rojo y no distingue por sí solo este falso positivo de una regresión real; la cola AUTO se degrada. **No afecta al producto en producción.** |
+| Evidencia | MEASURED-LOCAL 2026-12-22 sobre `d982c8ce0`: `node scripts/quality/risk-scan.mjs --strict` → exit 1 con `risk_still_open` para **R-30, R-32, R-33, R-35 y R-36-local** (no solo R-33); nota de R-33: «writers TS directos…: src/server/finanzas/service.ts». Lectura del código reconciliada (002): sonda en `risk-scan.mjs:452-517`; INSERT legítimo en `service.ts:1038-1039`; `route.ts` sin escrituras (comentario l.27). |
 | Reproducción | `node scripts/quality/risk-scan.mjs --strict; echo $?` → 1. |
-| Solución esperada | Actualizar la sonda: el fallback documentado pasa a ser el servicio de dominio (o generalizar a la pareja ruta/servicio de la familia cash-report); re-ejecutar estricto → verde. |
-| Criterios de aceptación | `risk-scan --strict` exit 0 con la misma población de riesgos (o documentando los abiertos reales R-30/R-32/R-35 en la cola AUTO). |
+| Solución esperada | **Tarea técnica separada** (requiere modificar código de la sonda — fuera del alcance de una misión documental): actualizar el fallback documentado al servicio de dominio (o generalizar a la pareja ruta/servicio de la familia cash-report). Sin allowlists artificiales, sin suprimir riesgos reales y sin cambiar la semántica fail-closed. **Corregir R-33 NO garantiza por sí solo `--strict` exit 0**: la cola incluye R-30, R-32, R-35 (exposición histórica versionada) y R-36-local (verificación remota del PAT: 403). |
+| Criterios de aceptación | (1) La sonda R-33 reconoce la ubicación legítima del writer tras F7 (servicio de dominio) manteniendo la detección de writers NO legítimos. (2) Los riesgos reales siguen visibles: R-30/R-32/R-35 y el R-33 de fondo (OI-017) no quedan enmascarados por la corrección. (3) El resultado de `--strict` se interpreta según el modelo de riesgo vigente: rojo = cola de riesgos sondeados abiertos por atender (incluye R-35 mientras la exposición histórica siga versionada), no necesariamente una regresión del producto. |
 | Dependencias | Ninguna; compatible con OI-027/OI-028 (misma cola). |
 | Responsable | Ingeniería (misiones de código; fuera del alcance de una misión documental). |
-| Próxima acción | Misión corta de mantenimiento del ciclo: sonda R-33 + R-30 (doc) + R-32 (warning) en un PR. |
+| Próxima acción | Misión técnica corta de mantenimiento del ciclo (código, separada de esta misión documental): sonda R-33 + R-30 (doc) + R-32 (warning) en un PR. |
 | Última verificación | 2026-12-22 · `d982c8ce0` |
 | Referencias | Expediente [ADNEGOCIO-DOCUMENTATION-GOVERNANCE-AND-PRODUCT-READINESS-001](../audits/ADNEGOCIO-DOCUMENTATION-GOVERNANCE-AND-PRODUCT-READINESS-001/INFORME.md) |
 
@@ -197,15 +216,19 @@ visibles para el usuario (claves IA, impuestos, vales, definición de «pagado»
 | Estado | WAITING_OWNER (riesgo OPEN, clase HYBRID) |
 | Severidad / Prioridad | ALTA / P2 |
 | Dominio | Gestión de secretos |
-| Descripción | R-35: credenciales de larga vida (PAT, service_role, access token) sin calendario de rotación. La sonda de secretos detecta un secreto real versionado: `audit-evidence/20260911-rem-po-1-recovery/raws/03-remote-refs.txt` contiene un nombre de rama igual a una **clave de API de Google** (`refs/heads/AIzaSy…`, capturada de `git ls-remote` el 2026-09-11) — la clave quedó expuesta como nombre de rama del remoto y persiste en el historial del repo. `.env` correctamente ignorado. |
-| Impacto | Clave viva potencialmente comprometida (sigue accesible vía la rama del remoto y el archivo de evidencia); riesgo de abuso de cuota de los servicios de IA. |
-| Evidencia | MEASURED-LOCAL 2026-12-22: sonda R-35 de `risk-scan.mjs` → `secret_hits=[audit-evidence/.../03-remote-refs.txt]`; verificación de patrones en el archivo (contenido NO reproducido). |
-| Solución esperada | (1) Rotar la clave de Google (propietario); (2) decidir limpieza del nombre de rama remoto y del archivo de evidencia; (3) calendario de rotación de credenciales de larga vida. |
-| Criterios de aceptación | Sonda R-35 sin hits de secretos reales; clave rotada y revocada la anterior. |
-| Dependencias | Propietario (rotación); OI-001 no lo bloquea. |
+| Descripción | R-35: credenciales de larga vida (PAT, service_role, access token) sin calendario de rotación. La sonda de secretos detecta un secreto real versionado: `audit-evidence/20260911-rem-po-1-recovery/raws/03-remote-refs.txt` contiene un nombre de rama igual a una **clave de API de Google** (`refs/heads/AIzaSy…`, capturada de `git ls-remote` el 2026-09-11) — la clave quedó expuesta como nombre de rama del remoto y persiste en el historial del repo. `.env` correctamente ignorado. **Reconciliación 002 (2026-12-22) — qué se pudo verificar y qué no (clave NO reproducida en ningún artefacto):**
+• **VERIFICADO — exposición histórica confirmada:** el patrón de clave Google sigue presente en el archivo de evidencia versionado (1 coincidencia de 39 caracteres, commit `0b7e726fc`, expediente 20260911).
+• **VERIFICADO — la rama remota con ese nombre SIGUE EXISTIENDO hoy:** consulta de refs vía API el 2026-12-22: 1 de 1.589 ramas de `refs/heads` coincide con el patrón (nombre no reproducido aquí).
+• **NO VERIFICABLE en esta misión — validez/actividad actual de la clave:** comprobarla requeriría usarla (no autorizado); el trabajo previo NO demuestra que siga activa, ni tampoco que esté revocada.
+• **NO VERIFICABLE — revocación efectiva y restricciones de uso:** solo visibles por el propietario en Google Cloud Console. |
+| Impacto | Clave potencialmente comprometida mientras el propietario no la revoque: la exposición es triple y persistente (refs del remoto + archivo de evidencia versionado + historial Git). Riesgo de abuso de cuota de los servicios de IA. No se oculta ni se rebaja este estado para mejorar ningún dictamen. |
+| Evidencia | MEASURED-LOCAL 2026-12-22: sonda R-35 de `risk-scan.mjs` → `secret_hits=[audit-evidence/.../03-remote-refs.txt]`; verificación de patrón en el archivo (contenido NO reproducido). VERIFIED-GITHUB 2026-12-22 (reconciliación 002): `GET /repos/…/git/refs/heads` → 1.589 ramas, 1 con patrón de clave Google (existencia: SÍ). Método completo sin exponer el valor: [EVIDENCIA-METRICAS §10](../audits/ADNEGOCIO-DOCUMENTATION-GOVERNANCE-AND-PRODUCT-READINESS-001/EVIDENCIA-METRICAS.md). |
+| Solución esperada | (1) **Propietario:** revocar la clave expuesta en Google Cloud Console y crear una nueva si se usa (la revocación NO se ejecuta por iniciativa del agente); (2) propietario decide el borrado de la rama remota residual y el tratamiento del archivo de evidencia (enmascaramiento con redacción anotada — sin reescribir historial Git); (3) calendario de rotación de credenciales de larga vida. |
+| Criterios de aceptación | Credencial anterior revocada (verificado por el propietario en la consola); exposición histórica tratada (rama eliminada y/o evidencia enmascarada según decisión del propietario); sonda R-35 sin hits de secretos reales. |
+| Dependencias | Propietario (revocación y decisiones); OI-001 no lo bloquea. |
 | Responsable | Propietario. |
-| Próxima acción | Rotar la clave Google API y evaluar eliminación de la rama remota con ese nombre. |
-| Última verificación | 2026-12-22 · `d982c8ce0` (sonda local) |
+| Próxima acción | Propietario: revocar la clave Google API en Google Cloud Console y evaluar la eliminación de la rama remota con ese nombre + enmascaramiento del expediente. |
+| Última verificación | 2026-12-22 · refs remotas + patrón en evidencia (reconciliación 002); validez de la clave: NO VERIFICADA |
 | Referencias | [RISK-REGISTER.md](../quality/business-rules/RISK-REGISTER.md) R-35 |
 
 ### OI-011 · F11 — higiene del contrato BD
@@ -622,3 +645,4 @@ visibles para el usuario (claves IA, impuestos, vales, definición de «pagado»
 | Fecha | Cambio | Evidencia |
 |---|---|---|
 | 2026-12-22 | Creación del registro (30 ítems activos + 1 resuelto por la misión) a partir de ROADMAP, registro de riesgos v2.36, sondas locales y API GitHub. Detectados nuevos: OI-003 (drift sonda R-33), OI-025 (worklog ausente), OI-026 (cita de run), OI-030 (badge). | Misión `ADNEGOCIO-DOCUMENTATION-GOVERNANCE-AND-PRODUCT-READINESS-001`, SHA `d982c8ce0` |
+| 2026-12-22 | **Reconciliación 002:** totales corregidos (29 ítems activos, no 30: P3 = 17, no 18; el ítem 30 del recuento anterior era OI-030 ya RESOLVED_PENDING_VERIFICATION) y WAITING_OWNER reclasificado (6 decisiones + 4 acciones/autorizaciones operativas — no son 10 «decisiones»); OI-002 diferenciado por tipo de divergencia (R-23 versionado de estado vivo / R-24 activación funcional / R-34 versionado no-op) con verificación en vivo pendiente; OI-003 precisado (mecánica de la sonda, falso positivo separado del riesgo de fondo OI-017, corrección = tarea técnica independiente, `--strict` rojo por cola R-30/R-32/R-33/R-35/R-36-local); OI-007 actualizado: rama remota con la clave como nombre VERIFICADA existente hoy (1/1.589 refs, valor no reproducido); validez de la clave NO verificable por el agente. | Misión `ADNEGOCIO-DOCUMENTATION-GOVERNANCE-RECONCILIATION-002`, PR #1900 |

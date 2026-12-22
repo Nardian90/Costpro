@@ -28,8 +28,15 @@ el checkout principal del propietario en R36 NO fue tocado).
 
 **Método:** censo programático completo (`scripts` de la misión: `doc_inventory.py`) con:
 ruta, dominio, categoría preliminar, título (primer encabezado), bytes y último commit
-(fecha/SHA/asunto). Resultado: **1.501 documentos (1.479 MD + 7 JSON/YAML de gobernanza) ·
-13,6 MB**. Matriz completa en [INVENTARIO-CENSO.csv](./INVENTARIO-CENSO.csv).
+(fecha/SHA/asunto). Resultado: **1.501 documentos (1.494 MD + 7 JSON/YAML de gobernanza) ·
+13,6 MB** — censo del árbol PRE-misión (`main@d982c8ce`, generado antes de crear los documentos
+de esta misión). Matriz completa en [INVENTARIO-CENSO.csv](./INVENTARIO-CENSO.csv).
+**Corrección 002:** este expediente y la primera versión del centro de control declaraban
+«1.501 documentos (1.479 MD + 7 JSON/YAML)», mezclando dos alcances: 1.479 corresponde a la
+enumeración visible para `rg --files` (excluye `.github/` y `audit-evidence/**/download/`,
+15 archivos versionados), mientras que el censo completo del árbol Git es **1.494 MD**.
+Inventario de la rama del PR: 1.506 MD + 7 = **1.513** (+11 MD misión 001, +1 worklog
+reconciliación 002). Reconciliación reproducible en [EVIDENCIA-METRICAS.md §9](./EVIDENCIA-METRICAS.md).
 
 **Distribución por dominio:** Evidencias de auditoría 728 · Auditorías históricas (docs/audits)
 505 · Base de conocimiento 74 · Worklogs 62 · Docs incrustados/otros 41 · Operación 12 ·
@@ -102,7 +109,7 @@ Ver [EVIDENCIA-METRICAS.md](./EVIDENCIA-METRICAS.md) (comandos + salidas) y
 |---|---|
 | `docs/governance/README.md` | Centro de control (navegación ≤2 niveles) |
 | `docs/governance/PRODUCT-STATUS.md` | Estado ejecutivo con evidencias clasificadas |
-| `docs/governance/OPEN-ITEMS.md` | Registro central: 30 ítems activos + 1 resuelto, 16 campos por ficha |
+| `docs/governance/OPEN-ITEMS.md` | Registro central: 29 ítems activos + 1 resuelto pendiente de verificación, 16 campos por ficha |
 | `docs/governance/PRODUCT-READINESS.md` | 9 dimensiones + dictamen **READY WITH CONDITIONS** (ISO 25010 como referencia, sin certificación) |
 | `docs/governance/QUALITY-BASELINE.md` | Métricas con fecha/SHA/método/alcance/exclusiones/limitaciones |
 | `docs/governance/DOCUMENTATION-MAP.md` | Fuente de verdad por dominio + censo por categoría |
@@ -150,3 +157,33 @@ OI-027), ningún código funcional/migración/producción.
 (3) misión corta: sonda R-33 + doc R-30 + warning R-32 + worklog retrospectivo OI-025.
 Después: F8 o F9 (autónomas, P3). Justificación: sin CI (R-38) y con el ciclo `--strict` en
 rojo, la capacidad de verificación del producto está degradada — es el mayor riesgo real.
+
+## 10. Adenda — Reconciliación (`ADNEGOCIO-DOCUMENTATION-GOVERNANCE-RECONCILIATION-002`, 2026-12-22)
+
+Misión documental de corrección sobre el mismo PR #1900 (mismo expediente, sin PR paralelo).
+Inconsistencias corregidas y evidencias en [EVIDENCIA-METRICAS.md](./EVIDENCIA-METRICAS.md) §9-§11:
+
+1. **Censo:** «1.479 MD» era un alcance `rg` (excluye `.github/` y 13 archivos bajo
+   `audit-evidence/20260828/download/` ignorados por patrón pese a versionados); censo real
+   pre-misión **1.494 MD + 7 = 1.501**; rama del PR **1.513**. El CSV siempre fue el censo
+   pre-misión (no contiene los documentos nuevos de la misión).
+2. **Vista ejecutiva de OPEN-ITEMS:** 30→**29 activos** (el ítem 30 era OI-030 ya resuelto
+   pendiente de verificación; P3 18→17); WAITING_OWNER reclasificado: 6 decisiones + 4
+   acciones/autorizaciones operativas.
+3. **OI-002 (R-23/R-24/R-34):** diferenciados por tipo de divergencia — R-23 versiona un guard
+   ya vivo (no-op esperado), R-24 activa funcionalmente el liberador de reservas (única con
+   efecto funcional visible), R-34 versiona RLS ya habilitado (no-op esperado); verificación
+   en BD en vivo marcada PENDIENTE.
+4. **OI-003 (sonda R-33):** mecánica precisada (fallback único en `risk-scan.mjs:495`);
+   falso positivo estructural separado del riesgo de fondo (OI-017); la corrección de la
+   sonda queda como tarea técnica independiente y NO garantiza `--strict` exit 0 (cola
+   R-30/R-32/R-35/R-36-local).
+5. **OI-007 (R-35):** rama remota con la clave como nombre verificada EXISTENTE hoy
+   (1/1.589 refs, 2026-12-22; valor no reproducido); validez/revocación de la clave NO
+   verificables por el agente; riesgo OPEN sin adelantar estado.
+6. **QUALITY-BASELINE:** cifra MD corregida (1.494 con método) y contradicción R-36
+   corregida (está VERIFIED; no hay P1 abiertos; OPEN máximos = P2).
+
+Sin cambios funcionales: 0 código, 0 migraciones, 0 §11g, 0 ejecuciones de Actions (R-38).
+Validación local completa (enlaces, cifras, CSV, secretos sobre el diff) — ver §11 del
+worklog de la reconciliación.

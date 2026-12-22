@@ -1,10 +1,15 @@
 # DOCUMENTATION-MAP — Mapa de documentación y fuentes de verdad
 
 > Dónde vive la verdad de cada dominio y qué papel juega cada documento.
-> Fotografía: 2026-12-22 · censo completo: **1.479 MD + 7 JSON/YAML de gobernanza**
+> Censo pre-misión (main@d982c8ce): **1.494 MD + 7 JSON/YAML de gobernanza = 1.501 documentos**
 > (13,6 MB) — matriz completa en
 > [`INVENTARIO-CENSO.csv`](../audits/ADNEGOCIO-DOCUMENTATION-GOVERNANCE-AND-PRODUCT-READINESS-001/INVENTARIO-CENSO.csv)
+> (generado ANTES de crear los documentos de esta misión; no incluye los 12 nuevos del PR #1900)
 > y análisis en el [expediente de la misión](../audits/ADNEGOCIO-DOCUMENTATION-GOVERNANCE-AND-PRODUCT-READINESS-001/INFORME.md).
+> Inventario de la rama del PR: **1.506 MD + 7 = 1.513** (censo 1.501 + 11 MD de la misión 001 +
+> 1 worklog de la reconciliación 002; método reproducible en EVIDENCIA-METRICAS §9).
+> Nota de alcance: la cifra «1.479 MD» usada en versiones previas de este mapa correspondía al
+> subconjunto visible para `rg` (excluye `.github/` y `audit-evidence/**/download/`), no al censo completo.
 
 ---
 
@@ -23,12 +28,12 @@
 | **Operación** | `docs/OPERATIONS/` (9 docs: límites Supabase, presupuesto, cambios en producción, superficie destructiva, medir logs, agentes, bypass, regla no-banco-de-pruebas) + `docs/OPERACION_ENTORNO_LOCAL.md` + `docs/BACKUP_RESTORE_FINAL.md` | `BACKUP_RESTORE_INVENTORY_TRUTH_MODEL.md`/`_RISK_REVIEW.md` = diseño (ACTIVO); `deploy/` = configs |
 | **Migraciones / BD** | `supabase/migrations/*.sql` (683) + expedientes `APLICACION_MIGRACION_*_PRODUCCION.md` + `docs/MIGRATION-HISTORY-RECONCILIATION-v2.24.1.md` | Ledger de BD = fuente de verdad de lo APLICADO (§11g) |
 | **Arquitectura interna (vistas/grafo)** | `knowledge/architecture/` (grafo + métricas) + `docs/architecture/VIEW_REGISTRY.md` + `docs/mapa_vistas.md` | `knowledge/help/` (73) = ayuda in-app (ACTIVO, Diátaxis) |
-| **Worklogs** | `worklog/` (62, cronológico, 1 por misión) — registro histórico inmutable | No reescribir; hueco conocido: misión 2026-12-22 (OI-025) |
+| **Worklogs** | `worklog/` (62 al censo pre-misión; 64 en la rama del PR: +worklog de la misión 001 y +worklog de la reconciliación 002) — registro histórico inmutable | No reescribir; hueco conocido: misión 2026-12-22 (OI-025) |
 | **Auditorías** | `docs/audits/` (505 MD, ~350 expedientes) = HISTÓRICO por expediente | `audit-evidence/` (728) = evidencia cruda inmutable |
 | **UX** | `docs/ux/` (planes y auditorías) | Evidencia de pilotos: `audit-evidence/responsive-*` |
 | **Guías de producto** | `docs/guides/CATALOGO_MAESTRO_PRODUCTOS.md` | `docs/fc-mvp/`, `docs/sales-dashboard/` = por área |
 
-## 2. Inventario por categoría documental (censo 2026-12-22)
+## 2. Inventario por categoría documental (censo pre-misión 2026-12-22, main@d982c8ce)
 
 | Categoría | Nº (aprox.) | Definición operativa |
 |---|---|---|
