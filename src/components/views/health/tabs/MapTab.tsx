@@ -201,6 +201,15 @@ export const MapTab: React.FC<MapTabProps> = ({ model, onOpenFinding }) => {
                         const item = itemsById.get(id);
                         return item?.active && (item.priority === 'P1' || item.priority === 'P2');
                       });
+                      // Corrección hallazgo Codex (2026-12-23, «Count only
+                      // active findings in map badges»): el enlace del OI al
+                      // componente es estático, así que un OI que pasó a estado
+                      // inactivo (RESOLVED_PENDING_VERIFICATION, CLOSED_VERIFIED,
+                      // DEFERRED, ACCEPTED_RISK) sigue listado en
+                      // component.openItems — NO cuenta como abierto.
+                      const activeOpenCount = component.openItems.filter(
+                        (id) => itemsById.get(id)?.active
+                      ).length;
                       return (
                         <button
                           key={component.id}
@@ -221,14 +230,14 @@ export const MapTab: React.FC<MapTabProps> = ({ model, onOpenFinding }) => {
                             {component.domain}
                             {component.domainState ? ` · ${component.domainState}` : ''}
                           </p>
-                          {(component.openItems.length > 0 || component.risks.length > 0) && (
+                          {(activeOpenCount > 0 || component.risks.length > 0) && (
                             <p className="mt-1.5 text-[10px] font-semibold text-muted-foreground/80">
-                              {component.openItems.length > 0 && (
+                              {activeOpenCount > 0 && (
                                 <span className={cn(hasHighPriority && 'text-red-600 dark:text-red-400')}>
-                                  {component.openItems.length} ítem(s) abierto(s)
+                                  {activeOpenCount} ítem(s) abierto(s)
                                 </span>
                               )}
-                              {component.openItems.length > 0 && component.risks.length > 0 && ' · '}
+                              {activeOpenCount > 0 && component.risks.length > 0 && ' · '}
                               {component.risks.length > 0 && <span>{component.risks.join(' · ')}</span>}
                             </p>
                           )}
@@ -303,7 +312,12 @@ interface MapSidePanelProps {
 function MapSidePanel({ component, itemsById, riskById, onClose, onOpenFinding }: MapSidePanelProps) {
   if (!component) return null;
   const health = HEALTH_STYLE[component.health];
-  const activeItems = component.openItems.map((id) => itemsById.get(id)).filter((i): i is OpenItem => Boolean(i));
+  // Corrección hallazgo Codex (2026-12-23): solo hallazgos ACTIVOS se listan
+  // como abiertos — un OI resuelto/verificado/diferido/aceptado que siga
+  // enlazado estáticamente NO se reporta como problema abierto.
+  const activeItems = component.openItems
+    .map((id) => itemsById.get(id))
+    .filter((i): i is OpenItem => Boolean(i && i.active));
 
   return (
     <aside

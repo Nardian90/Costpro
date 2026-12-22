@@ -252,3 +252,78 @@ describe('Simulador — clasificación P0–P3 (corrección hallazgo Codex 2026-
     expect(within(panel).queryByText(/\+\d+%/)).toBeNull();
   });
 });
+
+describe('Mapa — solo hallazgos ACTIVOS en badges y panel (corrección hallazgo Codex 2026-12-23)', () => {
+  // El enlace OI↔componente es estático (component.openItems): un OI que pasa
+  // a estado inactivo (RESOLVED_PENDING_VERIFICATION, CLOSED_VERIFIED,
+  // DEFERRED, ACCEPTED_RISK) sigue enlazado. Reproduce el defecto original:
+  // el badge contaba TODOS los enlaces como «ítem(s) abierto(s)» y el panel
+  // lateral listaba los inactivos sin comprobar item.active.
+  const templateItem = model.openItems.find((i) => i.active && i.status === 'OPEN')!;
+  const mkItem = (id: string, active: boolean, status: OpenItem['status']): OpenItem => ({
+    ...JSON.parse(JSON.stringify(templateItem)),
+    id,
+    title: `Fixture mapa ${id}`,
+    status,
+    active,
+    affectedDimensions: [],
+    mapComponents: [],
+  });
+  const activeOI = mkItem('OI-9A0', true, 'OPEN');
+  const resolvedOI = mkItem('OI-9R0', false, 'RESOLVED_PENDING_VERIFICATION');
+
+  it('14. El badge del componente cuenta SOLO hallazgos activos (un OI resuelto NO se reporta como abierto)', () => {
+    const base = model.map.components[0];
+    const syntheticComponent = {
+      ...JSON.parse(JSON.stringify(base)),
+      id: 'exp-fixture-activos',
+      title: 'Fixture Solo Activos',
+      openItems: [activeOI.id, resolvedOI.id],
+    };
+    const syntheticModel = {
+      ...model,
+      openItems: [...model.openItems, activeOI, resolvedOI],
+      map: { ...model.map, components: [...model.map.components, syntheticComponent] },
+    };
+    render(
+      <MapTab
+        model={{ model: syntheticModel, freshness: { staleSources: [], unverifiable: [] } }}
+        onOpenFinding={vi.fn()}
+      />
+    );
+    // Con el defecto: «2 ítem(s) abierto(s)» (contaba el OI resuelto).
+    // Corregido: solo el activo → «1 ítem(s) abierto(s)».
+    const card = screen.getByRole('button', { name: /Fixture Solo Activos/i });
+    expect(within(card).getByText('1 ítem(s) abierto(s)')).toBeInTheDocument();
+    expect(within(card).queryByText('2 ítem(s) abierto(s)')).toBeNull();
+    // El modelo real NO fue mutado por la fixture.
+    expect(model.map.components.find((c) => c.id === 'exp-fixture-activos')).toBeUndefined();
+  });
+
+  it('15. El panel lateral NO lista hallazgos inactivos como abiertos', () => {
+    const base = model.map.components[0];
+    const syntheticComponent = {
+      ...JSON.parse(JSON.stringify(base)),
+      id: 'exp-fixture-panel',
+      title: 'Fixture Panel Activos',
+      // Solo un OI RESUELTO enlazado: no hay problemas abiertos que listar.
+      openItems: [resolvedOI.id],
+    };
+    const syntheticModel = {
+      ...model,
+      openItems: [...model.openItems, resolvedOI],
+      map: { ...model.map, components: [...model.map.components, syntheticComponent] },
+    };
+    render(
+      <MapTab
+        model={{ model: syntheticModel, freshness: { staleSources: [], unverifiable: [] } }}
+        onOpenFinding={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Fixture Panel Activos/i }));
+    const panel = screen.getByRole('complementary', { name: /Detalle de/i });
+    // Sin ítems abiertos vinculados: el OI resuelto NO aparece listado.
+    expect(within(panel).getByText('Sin ítems abiertos vinculados.')).toBeInTheDocument();
+    expect(within(panel).queryByText(resolvedOI.id)).toBeNull();
+  });
+});

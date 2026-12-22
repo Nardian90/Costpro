@@ -412,3 +412,40 @@ test, la suite (y por tanto CI vía Test Coverage) lo detecta.
 Suite del centro de control tras la corrección: **102/102 PASS** (10 ficheros,
 incluido el nuevo) · `tsc --noEmit` 0 errores · ESLint 0 errores · 0 secretos
 en el diff.
+
+---
+
+## 14. Revisión Codex del head `051c4f238` y corrección del conteo de hallazgos activos en el mapa (2026-12-23)
+
+La revisión solicitada con `@codex review` se completó sobre `051c4f238`
+(review 6469213160, 2026-12-22T21:55:18Z) con **un hallazgo P2 nuevo** en
+`MapTab.tsx`:
+
+> **«Count only active findings in map badges»**: el enlace OI↔componente es
+> estático (`component.openItems`), así que un OI pasado a estado inactivo
+> (RESOLVED_PENDING_VERIFICATION, CLOSED_VERIFIED, DEFERRED, ACCEPTED_RISK)
+> seguía contado por el badge como «ítem abierto» y el panel lateral listaba
+> los enlaces sin comprobar `item.active`.
+
+### Corrección
+
+- Badge de la tarjeta: cuenta SOLO los OIs enlazados con `item.active`
+  (`activeOpenCount`); el bloque de badge/riesgos usa ese conteo.
+- `MapSidePanel`: `activeItems` ahora filtra por `item.active` (los OIs
+  resueltos no se listan como problemas abiertos; un componente con solo OIs
+  resueltos muestra «Sin ítems abiertos vinculados»).
+- Coherente con la semántica del resto de la superficie: `hasHighPriority` ya
+  comprobaba `active`, `computeComponentHealth` solo degrada por OIs activos y
+  el simulador solo selecciona activos (`isScenarioEligible`).
+
+### Pruebas de regresión (reproducen el defecto original, fixtures sintéticas)
+
+| Prueba | Qué reproduce |
+|---|---|
+| `health-map-scenario.test.tsx` 14 | Componente con un OI ACTIVO + un OI RESUELTO enlazados: el badge muestra «1 ítem(s) abierto(s)» (con el defecto mostraba 2) |
+| `health-map-scenario.test.tsx` 15 | Componente con SOLO un OI resuelto enlazado: el panel lateral muestra «Sin ítems abiertos vinculados.» y no lista el OI resuelto |
+
+Suite del centro de control tras la corrección: **104/104 PASS** (10 ficheros) ·
+`tsc --noEmit` 0 errores · ESLint 0 errores (4 avisos V2.12.25 preexistentes
+de botones crudos en MapTab, deuda incremental del códigobase) · 0 secretos
+en el diff.
