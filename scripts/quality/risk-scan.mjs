@@ -580,6 +580,43 @@ const probes = {
       return { open: true, note: "verificacion remota fallo: " + e.message.slice(0, 120) };
     }
   },
+  "R-37": () => {
+    // OPS-003 — heap explícito del TypeCheck de CI (cierre 2026-12-21).
+    // Cerrado por reconciliación con el fix ya vivo en main vía otra ruta
+    // (fc313a962 + 21eb6ed01 #1896 + a23f20c44 #1898 — «ADNEGOCIO-PR-CI-
+    // RECOVERY-001», contenido idéntico al head del PR #1895, cerrado como
+    // superseded). Sonda conservadora (§9): exige heap >=4096 EN el paso
+    // TypeCheck de ci.yml (no en cualquier parte del workflow, y no basta con
+    // que lo lleve el paso build). Si desaparece, el OOM del runner (exit 134
+    // «Reached heap limit», 5× el 2026-12-20 en PR #1894) vuelve y el riesgo
+    // se considera abierto.
+    const problems = [];
+    const ci = read(path.join(REPO, ".github/workflows/ci.yml"));
+    if (!ci) {
+      problems.push(".github/workflows/ci.yml ausente");
+    } else {
+      const lines = ci.split("\n");
+      const start = lines.findIndex((l) => /-\s*name:\s*TypeCheck\b/.test(l));
+      if (start < 0) {
+        problems.push("paso TypeCheck no encontrado en ci.yml");
+      } else {
+        let end = start + 1;
+        while (end < lines.length && !/^\s*-\s*name:/.test(lines[end])) end++;
+        const block = lines.slice(start, end).join("\n");
+        const runLine = block.split("\n").find((l) => /\brun:/.test(l)) ?? "";
+        const m = runLine.match(/--max-old-space-size=(\d+)/);
+        if (!/NODE_OPTIONS/.test(runLine)) {
+          problems.push("paso TypeCheck sin NODE_OPTIONS (run: '" + runLine.trim().slice(0, 120) + "')");
+        } else if (!m || parseInt(m[1], 10) < 4096) {
+          problems.push("paso TypeCheck con heap <4096 (--max-old-space-size=" + (m ? m[1] : "ausente") + ")");
+        }
+      }
+    }
+    return {
+      open: problems.length > 0,
+      note: problems.length ? problems.join("; ") : "ci.yml: el paso TypeCheck lleva NODE_OPTIONS con heap >=4096 (pin R-37; valor idéntico al del paso build)",
+    };
+  },
 };
 
 // ---------------------------------------------------------------- higiene general

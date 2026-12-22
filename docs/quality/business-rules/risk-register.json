@@ -1,6 +1,6 @@
 {
- "version": "2.35",
- "updated": "2026-12-20",
+ "version": "2.36",
+ "updated": "2026-12-21",
  "managed_by": "CICLO-DIARIO-RISK-LOOP",
  "docs": {
   "human_view": "docs/quality/business-rules/RISK-REGISTER.md",
@@ -711,19 +711,38 @@
    "rule": "OPS-003",
    "severity": "ALTO",
    "klass": "AUTO",
-   "status": "OPEN",
+   "status": "VERIFIED",
    "priority": "P3",
    "owner": "agente-diario",
-   "last_action": "2026-12-20",
+   "last_action": "2026-12-21",
    "evidence": [
-    "PR #1894 (docs-only, head 6960e3a5a): 3 intentos CONSECUTIVOS del job TypeCheck con OOM — exit 134 «Reached heap limit Allocation failed - JavaScript heap out of memory» (attempts 1-3, 2026-12-20 14:27-14:47Z; logs de jobs 156250589564 y 156255508292; sin «error TS» en el log — el proceso muere por memoria, no por errores de tipos)",
-    ".github/workflows/ci.yml:50 ejecuta «bunx tsc --noEmit» SIN NODE_OPTIONS, mientras la linea :104 del MISMO workflow ya usa NODE_OPTIONS=\"--max-old-space-size=4096\" para bun run build; el expediente F10 (worklog/19122026-sec-f10-csrf-ratelimit-001.md, commiteado) documenta heap 7GB para tsc en local (OOM del sandbox documentado el 2026-12-19)",
-    "main sano: la ultima CI de main (run 50535890438, 2026-12-19 20:27Z, post-merge #1893) es success — el OOM es varianza del runner al limite de heap (la memoria de tsc crece con el repo: 8.234 tests, cientos de ficheros), no regresion de codigo (el diff del PR es docs + risk-scan.mjs, sin TS)"
+    "fix EN MAIN SIN PR del ciclo: el ci.yml de main (5be745858) lleva el paso TypeCheck con NODE_OPTIONS=\"--max-old-space-size=4096\" (medido con git show); llegó vía commits fc313a962 (tras el merge de #1894) + 21eb6ed01 (#1896) + a23f20c44 (#1898), todos «fix(ci): recuperar checks — heap de tsc (R-37), permisos pull-requests y timeout de Test Coverage (ADNEGOCIO-PR-CI-RECOVERY-001)»",
+    "contenido IDÉNTICO al head c2c78c176 del PR #1895 (git diff origin/main c2c78c176 -- .github/workflows = VACÍO; el PR llevaba además el mismo commit de recuperación 94fd8ccfa y un retrigger de Vercel) → PR #1895 CERRADO como superseded (2026-12-21) para no fusionar ruido; su CI fue la validación funcional del fix: run 50691558962 (2026-12-20 22:56Z) SUCCESS — TypeCheck con heap PASA (615 test files), Security Audit SUCCESS, E2E Aislado SUCCESS en 94fd8ccfa (run 50679483048)",
+    "sonda R-37 (§9) en risk-scan.mjs: exige heap >=4096 EN el paso TypeCheck de ci.yml (no basta con que lo lleve el paso build) — risk_still_open=false (20 sondas)",
+    "sin §11g pendiente: cambio de YAML de workflow vivo en main (no migración de BD); la verificación EN VIVO de main queda referida al retorno de Actions (nuevo R-38: fallos de arranque sistemáticos desde 2026-12-20 ~23:59Z)"
    ],
-   "note": "Propuesta EXACTA (fix de 1 linea, .github/workflows/ci.yml:50): «run: NODE_OPTIONS=\"--max-old-space-size=4096\" bunx tsc --noEmit» — el mismo valor que ya usa el paso build (:104); alternativo conservador: 6144. Klass AUTO: fix mecanico sin riesgo de negocio; para eventos pull_request el workflow se lee del merge ref, asi que el PR del fix se auto-aplica. NO se ejecuta hoy (2026-12-20) por conflicto de interes: el PR del ciclo (#1894) necesita CI verde y tocar el propio gate desde la rama que lo necesita es duda razonable (S6: dejar PR abierto y anotar). Candidato natural al FIFO del siguiente dia (ALTO P3, last_action 2026-12-20). Mientras tanto: re-runs de jobs fallidos (protocolo de dias previos); los fallos de TypeCheck con exit 134 en PRs de docs son de esta clase."
+   "note": "Cerrado 2026-12-21 por reconciliación con el fix ya fusionado en main por otra ruta (precedente R-05/R-06/R-22). Verificación funcional: CI de #1895 SUCCESS con el heap (TypeCheck 3 intentos sin OOM el 12-20 + run 50691558962 SUCCESS). Residual: si el heap se retira, la sonda R-37 reabre la señal."
+  },
+  {
+   "id": "R-38",
+   "title": "Fallos de arranque sistematicos de GitHub Actions en main y programados (0 pasos, ~8s) desde 2026-12-20 23:59Z",
+   "rule": "OPS-003",
+   "severity": "ALTO",
+   "klass": "HUMAN",
+   "status": "OPEN",
+   "priority": "P3",
+   "owner": "propietario",
+   "last_action": "2026-12-21",
+   "evidence": [
+    "5+ runs con la MISMA firma: CI main 50697846486 (head c4aba6111, 23:59:13Z), 50697899200 (e2a6748c5, 23:59:46Z) y 50698310635 (5be745858, 00:03:32Z; re-run attempt 2 incluido) + Test Coverage 50698310631 + programados 50725369334 (Exchange rates capture, 04:03:49Z) y 50731160811 (Daily AI System Audit, 04:53:02Z) — TODOS jobs con 0 pasos ejecutados y ~8-10s de duración (clase startup_failure; logs inexistentes — descarga da HTTP 404 BlobNotFound)",
+    "frontera exacta: última actividad VERDE 22:56-22:57Z en ramas de PR con el YAML IDÉNTICO al de main (#1895: run 50691558962 CI SUCCESS; #1897: CI + Security CI Gate SUCCESS) → el YAML de los workflows es válido; primer rojo 23:59:13Z con head c4aba6111 = merge docs-only de #1894 (sin tocar workflows)",
+    "re-run de jobs fallidos (protocolo de días previos) NO decae hoy: attempt 2 de 50698310635 reprodujo la firma 0 pasos (14:07Z)",
+    "afecta TODOS los tipos de workflow y eventos (push a main + schedule) ⇒ condición de cuenta/infra de Actions (billing/límite de minutos o incidente de plataforma), NO del código del repo"
+   ],
+   "note": "Bloquea §6: ningún merge con checks rojos ⇒ los PRs en cola (p. ej. el bookkeeping del ciclo) quedan ABIERTOS hasta el retorno de CI verde. Acción del propietario: revisar Settings→Actions (billing/spending limit, minutos del plan) y status.github.com; el agente re-ejecuta a diario (rerun-failed-jobs) y fusiona la cola cuando decaiga. La sonda R-37 (sonda de ci.yml) permanece verde: este riesgo es de PLATAFORMA, no de contenido."
   }
  ],
- "generated": "2026-12-19 (cierre post-merge del ciclo diario — R-34 versionado de ENABLE RLS en 4 tablas → SOLVED, NO VERIFIED; paquete SIN_APLICAR +3)",
+ "generated": "2026-12-21 (ciclo diario de riesgos — R-37 VERIFIED por reconciliación del fix ya vivo en main + sonda; R-38 NUEVO: startup failures de Actions)",
  "movements": [
   {
    "date": "2026-12-18",
@@ -796,6 +815,12 @@
    "version": "2.35",
    "riesgo": "R-37 (OPS-003) — NUEVO",
    "resumen": "R-37 NUEVO con evidencia medida: TypeCheck de CI (ci.yml:50, bunx tsc --noEmit sin NODE_OPTIONS) en el limite de heap del runner — 3 intentos consecutivos exit 134 en PR #1894 (docs-only) el 2026-12-20; main sano (ultima CI de main success 2026-12-19 20:27Z); el expediente F10 ya documentaba heap 7GB para tsc. Propuesta exacta de 1 linea (NODE_OPTIONS=--max-old-space-size=4096 en el paso TypeCheck, valor ya usado por build :104) — NO ejecutada hoy por conflicto de interes con el PR del ciclo; clasificado ALTO P3 AUTO, candidato al FIFO del siguiente dia. Abiertos 11->12 (AUTO 8->9)."
+  },
+  {
+   "fecha": "2026-12-21",
+   "version": "2.36",
+   "riesgo": "R-37 (OPS-003) → VERIFIED · R-38 (OPS-003) NUEVO",
+   "resumen": "Riesgo principal del día R-37 (ALTO P3 AUTO, last_action 2026-12-20; R-21/R-33 siguen bloqueadas — §6 fila 3 / decisión del propietario). Cierre por RECONCILIACIÓN con evidencia externa (precedente R-05/R-06/R-22): el fix del heap del TypeCheck YA ESTÁ EN MAIN por otra ruta — commits fc313a962 (tras el merge de #1894) + 21eb6ed01 (#1896) + a23f20c44 (#1898), todos «fix(ci): recuperar checks — heap de tsc (R-37)… (ADNEGOCIO-PR-CI-RECOVERY-001)»; el ci.yml de main es IDÉNTICO al head c2c78c176 del PR #1895 (diff de workflows vacío) ⇒ #1895 cerrado como SUPERSEDED (su CI run 50691558962 del 12-20 fue SUCCESS y validó funcionalmente el fix: TypeCheck con heap 615 test files, Security Audit y E2E SUCCESS). Sonda R-37 nueva (§9, conservadora: heap >=4096 EN el paso TypeCheck, no basta el paso build) → risk_still_open=false (20 sondas). Sin §11g (YAML de workflow vivo en main). Registro v2.36 (MD+JSON mismo commit, rama docs/risk-reconcile-20261221). Hallazgo de medio ciclo — R-38 (OPS-003) NUEVO, ALTO P3 HUMAN: desde 2026-12-20 ~23:59Z TODOS los workflows de main (CI/Test Coverage/Security Audit en 3 pushes) y los programados (Exchange rates 04:03Z, Daily AI Audit 04:53Z) fallan con 0 pasos ejecutados en ~8s (startup_failure; logs BlobNotFound); frontera verde exacta 22:56-22:57Z en PRs con YAML idéntico; re-run attempt 2 sin decaer ⇒ condición de cuenta/infra de Actions (billing/límite o incidente), NO código. Bloquea §6 (nada se fusiona con checks rojos) — decisión del propietario; el agente re-ejecuta a diario."
   }
  ]
 }
