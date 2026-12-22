@@ -1,6 +1,6 @@
 {
- "version": "2.36",
- "updated": "2026-12-21",
+ "version": "2.37",
+ "updated": "2026-12-22",
  "managed_by": "CICLO-DIARIO-RISK-LOOP",
  "docs": {
   "human_view": "docs/quality/business-rules/RISK-REGISTER.md",
@@ -414,13 +414,18 @@
    "rule": "SEC-001",
    "severity": "MEDIO",
    "klass": "AUTO",
-   "status": "OPEN",
+   "status": "IN_REVIEW",
    "priority": "P3",
    "owner": "agente-diario",
-   "last_action": "2026-11-30",
+   "last_action": "2026-12-22",
    "evidence": [
     "20260726000001:149",
-    "20261030143000"
+    "20261030143000",
+    "PR #1901 (rama fix/risk-20-20261222 desde main d982c8ce0): migración 20261222120000_cp_sec001_audit_whitelist_null_safe.sql — transmutación del CHECK a forma null-safe (store_id IS NOT NULL OR table_name <> ALL (store_scoped)); 14 tablas store-scoped conocidas conservan enforcement idéntico al vivo; estrictamente más permisiva (nunca rechaza una inserción que hoy pasa); idempotente (re-aplicación = NO-OP) + guards fail-closed de existencia y forma; SIN tocar writers ni RLS ni grants (§6 fila 2: SEC-001 no está en el bloque certificado FIN-*/POS-001/INV-003/005/PUR-001)",
+    "batería REAL aislada 13/13 (scripts/r20/validate-r20.mjs, BD CostproE2E — nunca producción): MAT-1 products+store_id NULL → RECHAZADA 23514 (enforcement idéntico); MAT-2 tabla nueva global+NULL → ACEPTADA (el fix: fin de la pérdida 23514); MAT-3 legal_incidents+NULL → ACEPTADA (whitelist histórica intacta); MAT-4 transactions+store_id real → ACEPTADA (flujo normal); IDEM-1 re-aplicación = NO-OP; RESTORE-1/2 constraint original restaurado byte-idéntico; SCRUB-1 cero residuos",
+    "replay manifest regenerado y verificado: node scripts/e2e/build-migrations-replay.mjs --check → MATCH (sin deriva, +20261222120000)",
+    "sonda R-20 nueva en scripts/quality/risk-scan.mjs (§9 conservadora: forma <> ALL + centinelas de la lista store_scoped con comillas dobladas + guards fail-closed/idempotencia + última def viva = 20261222120000) → risk_still_open=false (21 sondas)",
+    "escaneo de secretos del diff (github_pat_, sb_secret_, sbp_, sb_publishable_, eyJhbGciOi, contraseña BD): 0 coincidencias"
    ]
   },
   {
@@ -732,17 +737,19 @@
    "status": "OPEN",
    "priority": "P3",
    "owner": "propietario",
-   "last_action": "2026-12-21",
+   "last_action": "2026-12-22",
    "evidence": [
     "5+ runs con la MISMA firma: CI main 50697846486 (head c4aba6111, 23:59:13Z), 50697899200 (e2a6748c5, 23:59:46Z) y 50698310635 (5be745858, 00:03:32Z; re-run attempt 2 incluido) + Test Coverage 50698310631 + programados 50725369334 (Exchange rates capture, 04:03:49Z) y 50731160811 (Daily AI System Audit, 04:53:02Z) — TODOS jobs con 0 pasos ejecutados y ~8-10s de duración (clase startup_failure; logs inexistentes — descarga da HTTP 404 BlobNotFound)",
     "frontera exacta: última actividad VERDE 22:56-22:57Z en ramas de PR con el YAML IDÉNTICO al de main (#1895: run 50691558962 CI SUCCESS; #1897: CI + Security CI Gate SUCCESS) → el YAML de los workflows es válido; primer rojo 23:59:13Z con head c4aba6111 = merge docs-only de #1894 (sin tocar workflows)",
     "re-run de jobs fallidos (protocolo de días previos) NO decae hoy: attempt 2 de 50698310635 reprodujo la firma 0 pasos (14:07Z)",
-    "afecta TODOS los tipos de workflow y eventos (push a main + schedule) ⇒ condición de cuenta/infra de Actions (billing/límite de minutos o incidente de plataforma), NO del código del repo"
+    "afecta TODOS los tipos de workflow y eventos (push a main + schedule) ⇒ condición de cuenta/infra de Actions (billing/límite de minutos o incidente de plataforma), NO del código del repo",
+    "2026-12-22 la firma PERSISTE: CI 51061073470 + Test Coverage 51061073595 (head d982c8ce0, 12:46:32Z) y CI 51060998321 + Test Coverage 51060998252 + Security CI Gate 51060998084 (head 1a66c87e1, 12:46:09Z) — jobs con 0 pasos y ~8s; programados 50982883840 (Exchange rates, 05:39:11Z) y 50987463635 (Daily AI System Audit, 06:09:09Z) — misma clase startup_failure",
+    "2026-12-22: el propietario fusionó manualmente #1899 (registro v2.36 → main d982c8ce0, 08:46 EDT) y #1897 (ADNEGOCIO-ARCH-GW-F7 → main 1a66c87e1) CON checks rojos (R-38 persistente) — prerrogativa del propietario; el agente NO fuerza merges con checks rojos (§6) y mantiene su cola (#1901) ABIERTA hasta CI verde"
    ],
    "note": "Bloquea §6: ningún merge con checks rojos ⇒ los PRs en cola (p. ej. el bookkeeping del ciclo) quedan ABIERTOS hasta el retorno de CI verde. Acción del propietario: revisar Settings→Actions (billing/spending limit, minutos del plan) y status.github.com; el agente re-ejecuta a diario (rerun-failed-jobs) y fusiona la cola cuando decaiga. La sonda R-37 (sonda de ci.yml) permanece verde: este riesgo es de PLATAFORMA, no de contenido."
   }
  ],
- "generated": "2026-12-21 (ciclo diario de riesgos — R-37 VERIFIED por reconciliación del fix ya vivo en main + sonda; R-38 NUEVO: startup failures de Actions)",
+ "generated": "2026-12-22 (ciclo diario de riesgos — R-20 (SEC-001) → IN_REVIEW: migración 20261222120000 whitelist null-safe de audit_logs + batería aislada 13/13 + sonda nueva (21); R-38 persiste con evidencia del 12-22)",
  "movements": [
   {
    "date": "2026-12-18",
@@ -821,6 +828,12 @@
    "version": "2.36",
    "riesgo": "R-37 (OPS-003) → VERIFIED · R-38 (OPS-003) NUEVO",
    "resumen": "Riesgo principal del día R-37 (ALTO P3 AUTO, last_action 2026-12-20; R-21/R-33 siguen bloqueadas — §6 fila 3 / decisión del propietario). Cierre por RECONCILIACIÓN con evidencia externa (precedente R-05/R-06/R-22): el fix del heap del TypeCheck YA ESTÁ EN MAIN por otra ruta — commits fc313a962 (tras el merge de #1894) + 21eb6ed01 (#1896) + a23f20c44 (#1898), todos «fix(ci): recuperar checks — heap de tsc (R-37)… (ADNEGOCIO-PR-CI-RECOVERY-001)»; el ci.yml de main es IDÉNTICO al head c2c78c176 del PR #1895 (diff de workflows vacío) ⇒ #1895 cerrado como SUPERSEDED (su CI run 50691558962 del 12-20 fue SUCCESS y validó funcionalmente el fix: TypeCheck con heap 615 test files, Security Audit y E2E SUCCESS). Sonda R-37 nueva (§9, conservadora: heap >=4096 EN el paso TypeCheck, no basta el paso build) → risk_still_open=false (20 sondas). Sin §11g (YAML de workflow vivo en main). Registro v2.36 (MD+JSON mismo commit, rama docs/risk-reconcile-20261221). Hallazgo de medio ciclo — R-38 (OPS-003) NUEVO, ALTO P3 HUMAN: desde 2026-12-20 ~23:59Z TODOS los workflows de main (CI/Test Coverage/Security Audit en 3 pushes) y los programados (Exchange rates 04:03Z, Daily AI Audit 04:53Z) fallan con 0 pasos ejecutados en ~8s (startup_failure; logs BlobNotFound); frontera verde exacta 22:56-22:57Z en PRs con YAML idéntico; re-run attempt 2 sin decaer ⇒ condición de cuenta/infra de Actions (billing/límite o incidente), NO código. Bloquea §6 (nada se fusiona con checks rojos) — decisión del propietario; el agente re-ejecuta a diario."
+  },
+  {
+   "fecha": "2026-12-22",
+   "version": "2.37",
+   "riesgo": "R-20 (SEC-001) → IN_REVIEW",
+   "resumen": "Riesgo principal del día R-20 (MEDIO P3 AUTO, last_action 2026-11-30) por FIFO: R-21 (ALTO P2) residual §6 fila 3 (escritores certificados FIN/INV/PUR), R-33 (ALTO P2) bloqueada por decisión del propietario, R-14b (MEDIO P3) bloqueada §6 fila 3 (FIN-004 ∈ FIN-*) → R-20 encabeza. Reconciliación: IN_REVIEW 0; #1899 y #1897 fusionados por el propietario a las 08:46 EDT del 12-22 (registro v2.36 ya en main d982c8ce0) con checks rojos (R-38 persistente); sin migraciones nuevas desde 20261219120000 (paquete §11g SIN_APLICAR +3 sin cambios). Fix: migración 20261222120000_cp_sec001_audit_whitelist_null_safe.sql — el CHECK audit_logs_store_id_check pasa de whitelist fija (= ANY con 7 tablas, extendida manualmente 3+ veces) a forma null-safe (<> ALL con 14 tablas store-scoped conocidas): las store-scoped conservan enforcement idéntico, las tablas nuevas nunca más rechazadas (fin de la pérdida silenciosa de auditoría por 23514). Batería REAL aislada 13/13 (scripts/r20/validate-r20.mjs, CostproE2E: matriz de comportamiento + idempotencia + restauración byte-idéntica + cero residuos); replay manifest MATCH; sonda R-20 nueva verde (21 sondas); escaneo de secretos 0. PR #1901 (fix/risk-20-20261222). Registro v2.37 (MD+JSON mismo commit). R-38: la firma persiste el 12-22 (runs 51061073470/51061073595/51060998321/51060998252/51060998084 en los merges d982c8ce0/1a66c87e1 + programados 50982883840/50987463635) — decisión del propietario pendiente (billing/spending limit de Actions o incidente)."
   }
  ]
 }

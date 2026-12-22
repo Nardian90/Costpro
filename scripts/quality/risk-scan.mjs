@@ -617,6 +617,41 @@ const probes = {
       note: problems.length ? problems.join("; ") : "ci.yml: el paso TypeCheck lleva NODE_OPTIONS con heap >=4096 (pin R-37; valor idéntico al del paso build)",
     };
   },
+  "R-20": () => {
+    // SEC-001 — whitelist de audit_logs null-safe. CERRADO 2026-12-22
+    // (migración 20261222120000; batería aislada 13/13 en scripts/r20/).
+    // Conservadora (§9: un falso «resuelto» es peor que un «abierto» sin
+    // señal): enciende si la migración desaparece de main, si la forma
+    // null-safe se mutila (vuelve a whitelist fija), si los guards
+    // fail-closed o la idempotencia se quitan, o si una migración posterior
+    // re-define audit_logs_store_id_check con otra forma (regresión).
+    const migFile = path.join(REPO, "supabase/migrations/20261222120000_cp_sec001_audit_whitelist_null_safe.sql");
+    const problems = [];
+    let mig = null;
+    try { mig = read(migFile); } catch { /* ignore */ }
+    if (!mig) problems.push("migración 20261222120000 ausente");
+    else {
+      if (!mig.includes("<> ALL (ARRAY[")) problems.push("forma null-safe ausente (<> ALL)");
+      // la lista se construye en PL/pgSQL con comillas dobladas: centinelas de la
+      // lista store_scoped (primera, del medio y última entrada)
+      for (const sent of ["products''::text", "stock_movements''::text", "store_cost_templates''::text"]) {
+        if (!mig.includes(sent)) problems.push(`lista store_scoped incompleta (${sent})`);
+      }
+      if (mig.includes("'master_products'::text")) problems.push("whitelist histórica aún presente en la nueva def");
+      if (!mig.includes("audit_logs_store_id_check no existe")) problems.push("guard fail-closed de existencia ausente");
+      if (!mig.includes("forma inesperada del constraint")) problems.push("guard fail-closed de forma ausente");
+      if (!mig.includes("CP-SEC-001-R20-VERIFY")) problems.push("verificación post fail-closed ausente");
+      if (!mig.includes("forma null-safe ya instalada")) problems.push("guard de idempotencia (NO-OP) ausente");
+    }
+    // la migración debe ser la ÚLTIMA que define audit_logs_store_id_check (viva)
+    const dir = path.join(REPO, "supabase/migrations");
+    const latest = exists(dir) ? readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()
+      .filter((f) => (read(path.join(dir, f)) ?? "").includes("ADD CONSTRAINT audit_logs_store_id_check")).pop() : null;
+    if (latest !== "20261222120000_cp_sec001_audit_whitelist_null_safe.sql") problems.push(`la def viva de audit_logs_store_id_check NO es la null-safe de R-20 (última: ${latest})`);
+    return { open: problems.length > 0, note: problems.length
+      ? `PROBLEMAS: ${problems.join("; ")}`
+      : "whitelist de audit_logs null-safe OK: store-scoped conocidas exigen store_id, tablas nuevas nunca rechazadas (fin de la pérdida 23514); guards fail-closed e idempotencia intactos" };
+  },
 };
 
 // ---------------------------------------------------------------- higiene general
