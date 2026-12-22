@@ -931,12 +931,12 @@ export const NAVIGATION_SECTIONS: NavEntry[] = [
       {
         id: 'health',
         label: 'Salud',
-        description: 'Estado comprobado de COSTPRO bajo demanda: comprobaciones de API, base de datos y sesión, fuentes de conocimiento y documentación.',
+        description: 'Centro de control de ingeniería de ADNegocio: salud en vivo (API/BD/sesión), mapa del producto por capas, hallazgos priorizados con simulador de escenarios y roadmap de misiones.',
         icon: HeartPulse,
         type: 'item',
         navClass: 'admin',
         roles: ['admin'],
-        keywords: ['salud', 'status', 'salud plataforma', 'diagnóstico', 'comprobaciones', 'latencia'],
+        keywords: ['salud', 'status', 'salud plataforma', 'diagnóstico', 'comprobaciones', 'latencia', 'ingeniería', 'mapa del producto', 'hallazgos', 'riesgos', 'roadmap', 'misiones'],
       },
       {
         id: 'usage-monitoring',

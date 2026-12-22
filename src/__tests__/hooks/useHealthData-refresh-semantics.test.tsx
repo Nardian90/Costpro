@@ -210,28 +210,14 @@ describe('useHealthData — Refrescar núcleo', () => {
     }
   });
 
-  it('8. Carga del grafo bajo demanda (?include=graph) con guardia in-flight propia', async () => {
+  it('8. El grafo de conocimiento se retiró de la navegación de Salud: el hook ya NO expone loadGraph (pestaña Conocimiento eliminada; el contrato de /api/intelligence con ?include=graph NO cambia para sus otros consumidores)', async () => {
     fetchMock.mockResolvedValue(okResponse(fixture()));
     const { result } = renderHook(() => useHealthData());
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(fetchMock).toHaveBeenCalledTimes(1);
-
-    const graphPayload = fixture({ knowledgeGraph: { nodes: [{ id: 'n1' }], links: [] } });
-    fetchMock.mockResolvedValueOnce(okResponse(graphPayload));
-
-    await act(async () => {
-      await result.current.loadGraph();
-    });
-
-    const [url] = fetchMock.mock.calls[1];
-    expect(url).toBe('/api/intelligence?include=graph');
-    expect(result.current.graphData?.nodes.length).toBe(1);
-    expect(result.current.graphError).toBeNull();
-
-    // Segunda llamada: ya hay grafo en memoria → sin solicitud redundante.
-    await act(async () => {
-      await result.current.loadGraph();
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    // El hook del centro de control ya no cablea el grafo.
+    expect('loadGraph' in result.current).toBe(false);
+    expect('graphData' in result.current).toBe(false);
+    expect('graphError' in result.current).toBe(false);
   });
 });

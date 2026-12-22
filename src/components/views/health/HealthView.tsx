@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useHealthData } from './hooks/useHealthData';
+import { useEngineeringModel } from './hooks/useEngineeringModel';
 import { HealthLayout } from './HealthLayout';
 import { ViewLoadingSplash } from '@/components/ui/ViewLoadingSplash';
 import { AlertCircle, RefreshCw, WifiOff } from 'lucide-react';
@@ -16,11 +17,9 @@ export default function HealthView() {
     isRefreshing,
     refreshState,
     dataStale,
-    loadGraph,
-    graphData,
-    graphLoading,
-    graphError,
   } = useHealthData();
+
+  const { data: modelData, loadState: modelLoadState, error: modelError, refetch: refetchModel } = useEngineeringModel();
 
   // Carga inicial: sin datos todavía → splash.
   if (loading && !data) {
@@ -37,7 +36,9 @@ export default function HealthView() {
   }
 
   // Con datos: si un refresco posterior falla, HealthLayout conserva los datos
-  // anteriores y muestra el error (no se reemplaza la pantalla).
+  // anteriores y muestra el error (no se reemplaza la pantalla). El modelo de
+  // ingeniería se sirve aparte: si no carga, las pestañas de ingeniería lo
+  // declaran sin derribar las comprobaciones operativas.
   return (
     <HealthLayout
       data={data}
@@ -47,10 +48,9 @@ export default function HealthView() {
       dataStale={dataStale}
       error={error}
       lastRefresh={lastRefresh}
-      graphData={graphData}
-      graphLoading={graphLoading}
-      graphError={graphError}
-      onLoadGraph={loadGraph}
+      model={modelData}
+      modelError={modelLoadState === 'error' ? modelError : null}
+      onModelRefresh={refetchModel}
     />
   );
 }

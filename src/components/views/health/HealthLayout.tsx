@@ -1,26 +1,26 @@
+'use client';
+
 import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Activity, Database, Book, RefreshCw, AlertTriangle } from 'lucide-react';
-import { OverviewTab } from './tabs/OverviewTab';
-import { KnowledgeTab } from './tabs/KnowledgeTab';
-import { DocumentationTab } from './tabs/DocumentationTab';
+import { Activity, Map, ClipboardList, Milestone, RefreshCw, AlertTriangle } from 'lucide-react';
+import { ResumenTab } from './tabs/ResumenTab';
+import { MapTab } from './tabs/MapTab';
+import { FindingsTab } from './tabs/FindingsTab';
+import { RoadmapTab } from './tabs/RoadmapTab';
 import { HealthData, RefreshState } from './hooks/useHealthData';
+import type { EngineeringControlResponse } from '@/lib/engineering-control/schema';
 import { cn } from '@/lib/utils';
 
 /**
- * SALUD — Layout compacto (rediseño 2026-10-24, FASE C).
+ * ADNEGOCIO-ENGINEERING-CONTROL-CENTER-001 — SALUD (centro de control).
  *
- * Cabecera de dos líneas:
- *  1) Título + estado general comprobado (N/M comprobaciones) + Refrescar núcleo.
- *  2) Indicadores compactos: versión real, tiempo de respuesta del endpoint
- *     (procesamiento total de la solicitud, incluye la comprobación de BD),
- *     latencia BD (medida interna de la misma operación) y última
- *     comprobación con su estado de datos.
+ * Cuatro pestañas primarias (AC-02): RESUMEN · MAPA · HALLAZGOS · ROADMAP.
+ * Se eliminan Conocimiento y Documentación (AC-03): el explorador duplicaba
+ * el Centro de Ayuda y el grafo no aporta la función de control; el contrato
+ * de /api/intelligence se conserva intacto para sus consumidores.
  *
- * Eliminados por obsoletos o sin fuente real (FASE A): eslogan «Observabilidad
- * y Evolución Autónoma», v9.0.0 inventado (la versión real viene de la API),
- * RAM/CPU/uptime del host, «Integridad 100%» sin comprobaciones y el footer
- * decorativo.
+ * La navegación cruzada (mapa/roadmap → hallazgo) se orquesta aquí con pestaña
+ * controlada + foco de ítem.
  */
 
 interface HealthLayoutProps {
@@ -31,10 +31,9 @@ interface HealthLayoutProps {
   dataStale: boolean;
   error: string | null;
   lastRefresh: Date | null;
-  graphData: HealthData['knowledgeGraph'] | null;
-  graphLoading: boolean;
-  graphError: string | null;
-  onLoadGraph: () => void;
+  model: EngineeringControlResponse | null;
+  modelError: string | null;
+  onModelRefresh: () => void;
 }
 
 /** Etiqueta honesta del estado de datos según la semántica de FASE D. */
@@ -54,10 +53,9 @@ export const HealthLayout: React.FC<HealthLayoutProps> = ({
   dataStale,
   error,
   lastRefresh,
-  graphData,
-  graphLoading,
-  graphError,
-  onLoadGraph,
+  model,
+  modelError,
+  onModelRefresh,
 }) => {
   const summary = data.checkSummary;
   const db = data.checks.database;
@@ -65,7 +63,6 @@ export const HealthLayout: React.FC<HealthLayoutProps> = ({
   const allOk = summary.status === 'ok' && summary.failed === 0;
 
   const dataState = dataStateLabel(refreshState, dataStale);
-
   const lastCheckText = lastRefresh ? lastRefresh.toLocaleTimeString('es-CU') : '—';
 
   const toneClasses: Record<string, string> = {
@@ -77,18 +74,38 @@ export const HealthLayout: React.FC<HealthLayoutProps> = ({
 
   const showAlert = dataStale || refreshState === 'failed' || summary.failed > 0;
 
+  // Navegación cruzada: componente/misión → hallazgo concreto.
+  const [activeTab, setActiveTab] = React.useState('resumen');
+  const [findingFocus, setFindingFocus] = React.useState<string | null>(null);
+
+  const openFinding = React.useCallback((itemId: string) => {
+    setFindingFocus(itemId);
+    setActiveTab('hallazgos');
+  }, []);
+
+  const TABS = [
+    { id: 'resumen', label: 'Resumen', icon: Activity },
+    { id: 'mapa', label: 'Mapa', icon: Map },
+    { id: 'hallazgos', label: 'Hallazgos', icon: ClipboardList },
+    { id: 'roadmap', label: 'Roadmap', icon: Milestone },
+  ];
+
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground overflow-hidden font-sans selection:bg-primary/20">
       {/* HEADER COMPACTO — 2 líneas */}
       <header className="px-4 sm:px-6 py-4 border-b border-border/30 bg-card/20 backdrop-blur-md">
-        {/* Línea 1: título + estado comprobado + acción */}
+        {/* Línea 1: título + estados + acción */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight leading-none truncate">Salud del Sistema</h1>
+            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight leading-none truncate">
+              Salud del Sistema
+            </h1>
             <span
               className={cn(
                 'shrink-0 inline-flex items-center gap-2 px-3 py-1 rounded-full border text-[10px] font-black uppercase tracking-widest',
-                allOk ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' : 'bg-amber-500/10 border-amber-500/20 text-amber-500'
+                allOk
+                  ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500'
+                  : 'bg-amber-500/10 border-amber-500/20 text-amber-500'
               )}
             >
               <span className={cn('w-2 h-2 rounded-full', allOk ? 'bg-emerald-500' : 'bg-amber-500')} />
@@ -96,6 +113,15 @@ export const HealthLayout: React.FC<HealthLayoutProps> = ({
               <span className="opacity-60">·</span>
               <span>{summary.passed}/{summary.total} comprobaciones</span>
             </span>
+            {model && (
+              <span
+                className="shrink-0 hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border/40 bg-muted/20 font-mono text-[10px] text-muted-foreground"
+                title={`Modelo de ingeniería: fotografía ${model.model.snapshot.date} @ ${model.model.snapshot.sha.slice(0, 10)} · generado sobre ${model.model.meta.sourceCommit.slice(0, 10)}`}
+              >
+                <Milestone className="w-3 h-3" aria-hidden />
+                {model.model.snapshot.sha.slice(0, 10)} · {model.model.snapshot.date}
+              </span>
+            )}
           </div>
 
           <button
@@ -127,6 +153,15 @@ export const HealthLayout: React.FC<HealthLayoutProps> = ({
             Última comprobación: <span className="text-foreground font-black">{lastCheckText}</span>
           </span>
           <span className={cn('font-black', toneClasses[dataState.tone])}>{dataState.text}</span>
+          {modelError && (
+            <button
+              onClick={onModelRefresh}
+              className="inline-flex items-center gap-1.5 text-amber-500 hover:underline"
+              title={modelError}
+            >
+              Modelo de ingeniería no disponible — reintentar
+            </button>
+          )}
         </div>
 
         {/* Alerta visible solo si hay un fallo que requiere atención */}
@@ -158,20 +193,16 @@ export const HealthLayout: React.FC<HealthLayoutProps> = ({
         )}
       </header>
 
-      {/* CONTENIDO — solo Panorama, Conocimiento y Documentación */}
+      {/* CONTENIDO — Resumen, Mapa, Hallazgos y Roadmap */}
       <main className="flex-1 px-4 sm:px-6 py-6 overflow-auto no-scrollbar bg-background">
-        <Tabs defaultValue="overview" className="w-full">
-          <div className="sticky top-0 z-50 mb-6 bg-background/80 backdrop-blur-xl border border-border/30 rounded-2xl p-1.5 shadow-sm max-w-6xl mx-auto">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <div className="sticky top-0 z-40 mb-6 bg-background/80 backdrop-blur-xl border border-border/30 rounded-2xl p-1.5 shadow-sm max-w-6xl mx-auto">
             <TabsList className="flex flex-row w-full items-center justify-start gap-1.5 bg-transparent p-0 no-scrollbar">
-              {[
-                { id: 'overview', label: 'Panorama', icon: Activity },
-                { id: 'knowledge', label: 'Conocimiento', icon: Database },
-                { id: 'documentation', label: 'Documentación', icon: Book },
-              ].map((tab) => (
+              {TABS.map((tab) => (
                 <TabsTrigger
                   key={tab.id}
                   value={tab.id}
-                  className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 sm:px-6 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg sm:flex-1"
+                  className="inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 sm:px-5 sm:flex-1 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg"
                 >
                   <tab.icon className="size-3.5 shrink-0" />
                   <span>{tab.label}</span>
@@ -180,15 +211,42 @@ export const HealthLayout: React.FC<HealthLayoutProps> = ({
             </TabsList>
           </div>
 
-          <div className="max-w-6xl mx-auto">
-            <TabsContent value="overview" className="mt-0 focus-visible:outline-none ring-0 border-none outline-none">
-              <OverviewTab data={data} refreshState={refreshState} dataStale={dataStale} lastRefresh={lastRefresh} />
+          <div className="max-w-6xl mx-auto pb-24">
+            <TabsContent value="resumen" className="mt-0 focus-visible:outline-none ring-0 border-none outline-none">
+              <ResumenTab
+                data={data}
+                refreshState={refreshState}
+                dataStale={dataStale}
+                lastRefresh={lastRefresh}
+                onRefresh={onRefresh}
+                isRefreshing={isRefreshing}
+                model={model}
+              />
             </TabsContent>
-            <TabsContent value="knowledge" className="mt-0 focus-visible:outline-none ring-0 border-none outline-none">
-              <KnowledgeTab data={data} graphData={graphData} graphLoading={graphLoading} graphError={graphError} onLoadGraph={onLoadGraph} />
+            <TabsContent value="mapa" className="mt-0 focus-visible:outline-none ring-0 border-none outline-none">
+              {model ? (
+                <MapTab model={model} onOpenFinding={openFinding} />
+              ) : (
+                <ModelUnavailable onRetry={onModelRefresh} error={modelError} />
+              )}
             </TabsContent>
-            <TabsContent value="documentation" className="mt-0 focus-visible:outline-none ring-0 border-none outline-none">
-              <DocumentationTab data={data} />
+            <TabsContent value="hallazgos" className="mt-0 focus-visible:outline-none ring-0 border-none outline-none">
+              {model ? (
+                <FindingsTab
+                  model={model}
+                  focusItemId={findingFocus}
+                  onFocusHandled={() => setFindingFocus(null)}
+                />
+              ) : (
+                <ModelUnavailable onRetry={onModelRefresh} error={modelError} />
+              )}
+            </TabsContent>
+            <TabsContent value="roadmap" className="mt-0 focus-visible:outline-none ring-0 border-none outline-none">
+              {model ? (
+                <RoadmapTab model={model} onOpenFinding={openFinding} />
+              ) : (
+                <ModelUnavailable onRetry={onModelRefresh} error={modelError} />
+              )}
             </TabsContent>
           </div>
         </Tabs>
@@ -196,3 +254,21 @@ export const HealthLayout: React.FC<HealthLayoutProps> = ({
     </div>
   );
 };
+
+function ModelUnavailable({ onRetry, error }: { onRetry: () => void; error: string | null }) {
+  return (
+    <div className="rounded-2xl border border-amber-500/25 bg-amber-500/5 p-6 text-center space-y-3">
+      <p className="text-[11px] text-amber-600 dark:text-amber-400 leading-relaxed">
+        El modelo de ingeniería no está disponible ahora mismo
+        {error ? ` (${error})` : ''}. Esta pestaña depende de la proyección de los documentos canónicos.
+      </p>
+      <button
+        onClick={onRetry}
+        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-widest shadow hover:scale-[1.02] active:scale-95 transition-all"
+      >
+        <RefreshCw className="w-3.5 h-3.5" />
+        Reintentar
+      </button>
+    </div>
+  );
+}
