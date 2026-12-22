@@ -22,13 +22,16 @@ import { computeComponentHealth } from '@/lib/engineering-control/map-model';
 import type { ComponentSeed } from '@/lib/engineering-control/map-model';
 import type { OpenItem } from '@/lib/engineering-control/schema';
 
-function makeItem(overrides: Partial<OpenItem> & Pick<OpenItem, 'id' | 'priority' | 'status'>): OpenItem {
+function makeItem(
+  overrides: Pick<OpenItem, 'id' | 'priority' | 'status'> & Partial<Pick<OpenItem, 'active'>>
+): OpenItem {
+  const { id, priority, status, active = true } = overrides;
   return {
-    id: overrides.id,
-    title: `Fixture sintética ${overrides.id}`,
+    id,
+    title: `Fixture sintética ${id}`,
     type: 'TEST / fixture',
-    priority: overrides.priority,
-    status: overrides.status,
+    priority,
+    status,
     domainRaw: 'Calidad y pruebas',
     category: 'quality_testing',
     impact: '—',
@@ -39,9 +42,8 @@ function makeItem(overrides: Partial<OpenItem> & Pick<OpenItem, 'id' | 'priority
     referencedRisks: [],
     affectedDimensions: [],
     mapComponents: [],
-    active: true,
+    active,
     source: { doc: 'docs/governance/OPEN-ITEMS.md', section: 'fixture sintética de test (no canónica)' },
-    ...overrides,
   };
 }
 
