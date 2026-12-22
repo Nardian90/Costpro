@@ -1,26 +1,28 @@
 import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Activity, Database, Book, RefreshCw, AlertTriangle } from 'lucide-react';
-import { OverviewTab } from './tabs/OverviewTab';
-import { KnowledgeTab } from './tabs/KnowledgeTab';
-import { DocumentationTab } from './tabs/DocumentationTab';
+import { Activity, Layers, Search, Route, RefreshCw, AlertTriangle } from 'lucide-react';
+import { ResumenTab } from './tabs/ResumenTab';
+import { MapTab } from './tabs/MapTab';
+import { FindingsTab } from './tabs/FindingsTab';
+import { RoadmapTab } from './tabs/RoadmapTab';
 import { HealthData, RefreshState } from './hooks/useHealthData';
+import { ReadModelUnavailable } from './components/ControlSignals';
 import { cn } from '@/lib/utils';
 
 /**
- * SALUD — Layout compacto (rediseño 2026-10-24, FASE C).
+ * CENTRO DE CONTROL DE INGENIERÍA — Layout (ADNEGOCIO-ENGINEERING-CONTROL-CENTER-001).
  *
- * Cabecera de dos líneas:
- *  1) Título + estado general comprobado (N/M comprobaciones) + Refrescar núcleo.
- *  2) Indicadores compactos: versión real, tiempo de respuesta del endpoint
- *     (procesamiento total de la solicitud, incluye la comprobación de BD),
- *     latencia BD (medida interna de la misma operación) y última
- *     comprobación con su estado de datos.
+ * Evolución del layout compacto 2026-10-24: la cabecera conserva el estado
+ * comprobado en vivo (N/M) y sus indicadores honestos; el contenido pasa de
+ * tres pestañas (Panorama/Conocimiento/Documentación) a CUATRO:
  *
- * Eliminados por obsoletos o sin fuente real (FASE A): eslogan «Observabilidad
- * y Evolución Autónoma», v9.0.0 inventado (la versión real viene de la API),
- * RAM/CPU/uptime del host, «Integridad 100%» sin comprobaciones y el footer
- * decorativo.
+ *   RESUMEN  — comprobaciones en vivo + estado canónico del producto.
+ *   MAPA     — mapa del producto en cinco capas (métricas citadas).
+ *   HALLAZGOS— registro priorizado de pendientes + riesgos.
+ *   ROADMAP  — panel maestro con vocabulario estricto + simulación de solo lectura.
+ *
+ * Las pestañas documentales dependen del read model (instantánea estática); si
+ * no está disponible muestran «No disponible» en lugar de datos supuestos.
  */
 
 interface HealthLayoutProps {
@@ -31,10 +33,6 @@ interface HealthLayoutProps {
   dataStale: boolean;
   error: string | null;
   lastRefresh: Date | null;
-  graphData: HealthData['knowledgeGraph'] | null;
-  graphLoading: boolean;
-  graphError: string | null;
-  onLoadGraph: () => void;
 }
 
 /** Etiqueta honesta del estado de datos según la semántica de FASE D. */
@@ -54,10 +52,6 @@ export const HealthLayout: React.FC<HealthLayoutProps> = ({
   dataStale,
   error,
   lastRefresh,
-  graphData,
-  graphLoading,
-  graphError,
-  onLoadGraph,
 }) => {
   const summary = data.checkSummary;
   const db = data.checks.database;
@@ -77,6 +71,8 @@ export const HealthLayout: React.FC<HealthLayoutProps> = ({
 
   const showAlert = dataStale || refreshState === 'failed' || summary.failed > 0;
 
+  const controlCenter = data.controlCenter;
+
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground overflow-hidden font-sans selection:bg-primary/20">
       {/* HEADER COMPACTO — 2 líneas */}
@@ -84,14 +80,21 @@ export const HealthLayout: React.FC<HealthLayoutProps> = ({
         {/* Línea 1: título + estado comprobado + acción */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight leading-none truncate">Salud del Sistema</h1>
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-2xl font-black uppercase tracking-tight leading-none truncate">Centro de Control de Ingeniería</h1>
+              <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground truncate">
+                Salud del sistema · estado del producto · evidencia documental
+              </p>
+            </div>
             <span
               className={cn(
                 'shrink-0 inline-flex items-center gap-2 px-3 py-1 rounded-full border text-[10px] font-black uppercase tracking-widest',
-                allOk ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' : 'bg-amber-500/10 border-amber-500/20 text-amber-500'
+                allOk
+                  ? 'bg-[var(--signal-ok-bg)] border-[var(--signal-ok-border)] text-emerald-600 dark:text-emerald-400'
+                  : 'bg-amber-500/10 border-amber-500/20 text-amber-500'
               )}
             >
-              <span className={cn('w-2 h-2 rounded-full', allOk ? 'bg-emerald-500' : 'bg-amber-500')} />
+              <span className={cn('w-2 h-2 rounded-full', allOk ? 'bg-[var(--signal-ok)]' : 'bg-amber-500')} />
               {allOk ? 'Operativo' : 'Degradado'}
               <span className="opacity-60">·</span>
               <span>{summary.passed}/{summary.total} comprobaciones</span>
@@ -116,16 +119,23 @@ export const HealthLayout: React.FC<HealthLayoutProps> = ({
           <span
             title="Tiempo total de procesamiento de esta solicitud (incluye la comprobación de BD); no se suma con la latencia de BD."
           >
-            <span className={cn('w-1.5 h-1.5 rounded-full inline-block', api.status === 'ok' ? 'bg-emerald-500' : 'bg-destructive')} />
+            <span className={cn('w-1.5 h-1.5 rounded-full inline-block', api.status === 'ok' ? 'bg-[var(--signal-ok)]' : 'bg-destructive')} />
             {' '}Respuesta del endpoint {api.latencyMs != null ? `${api.latencyMs} ms` : '—'}
           </span>
           <span className="flex items-center gap-1.5">
-            <span className={cn('w-1.5 h-1.5 rounded-full', db.status === 'ok' ? 'bg-emerald-500' : 'bg-destructive')} />
+            <span className={cn('w-1.5 h-1.5 rounded-full', db.status === 'ok' ? 'bg-[var(--signal-ok)]' : 'bg-destructive')} />
             BD {db.status === 'ok' ? `${db.latencyMs ?? '—'} ms` : 'Sin conectar'}
           </span>
           <span>
             Última comprobación: <span className="text-foreground font-black">{lastCheckText}</span>
           </span>
+          {controlCenter && (
+            <span
+              title={`Instantánea documental generada desde los documentos canónicos (fotografía ${controlCenter.source.fotografia}, SHA ${controlCenter.source.sha})`}
+            >
+              Fotografía: <span className="text-foreground font-black">{controlCenter.source.fotografia}</span>
+            </span>
+          )}
           <span className={cn('font-black', toneClasses[dataState.tone])}>{dataState.text}</span>
         </div>
 
@@ -158,15 +168,16 @@ export const HealthLayout: React.FC<HealthLayoutProps> = ({
         )}
       </header>
 
-      {/* CONTENIDO — solo Panorama, Conocimiento y Documentación */}
+      {/* CONTENIDO — Resumen · Mapa · Hallazgos · Roadmap */}
       <main className="flex-1 px-4 sm:px-6 py-6 overflow-auto no-scrollbar bg-background">
-        <Tabs defaultValue="overview" className="w-full">
+        <Tabs defaultValue="resumen" className="w-full">
           <div className="sticky top-0 z-50 mb-6 bg-background/80 backdrop-blur-xl border border-border/30 rounded-2xl p-1.5 shadow-sm max-w-6xl mx-auto">
             <TabsList className="flex flex-row w-full items-center justify-start gap-1.5 bg-transparent p-0 no-scrollbar">
               {[
-                { id: 'overview', label: 'Panorama', icon: Activity },
-                { id: 'knowledge', label: 'Conocimiento', icon: Database },
-                { id: 'documentation', label: 'Documentación', icon: Book },
+                { id: 'resumen', label: 'Resumen', icon: Activity },
+                { id: 'mapa', label: 'Mapa', icon: Layers },
+                { id: 'hallazgos', label: 'Hallazgos', icon: Search },
+                { id: 'roadmap', label: 'Roadmap', icon: Route },
               ].map((tab) => (
                 <TabsTrigger
                   key={tab.id}
@@ -181,14 +192,17 @@ export const HealthLayout: React.FC<HealthLayoutProps> = ({
           </div>
 
           <div className="max-w-6xl mx-auto">
-            <TabsContent value="overview" className="mt-0 focus-visible:outline-none ring-0 border-none outline-none">
-              <OverviewTab data={data} refreshState={refreshState} dataStale={dataStale} lastRefresh={lastRefresh} />
+            <TabsContent value="resumen" className="mt-0 focus-visible:outline-none ring-0 border-none outline-none">
+              <ResumenTab data={data} refreshState={refreshState} dataStale={dataStale} lastRefresh={lastRefresh} />
             </TabsContent>
-            <TabsContent value="knowledge" className="mt-0 focus-visible:outline-none ring-0 border-none outline-none">
-              <KnowledgeTab data={data} graphData={graphData} graphLoading={graphLoading} graphError={graphError} onLoadGraph={onLoadGraph} />
+            <TabsContent value="mapa" className="mt-0 focus-visible:outline-none ring-0 border-none outline-none">
+              {controlCenter ? <MapTab controlCenter={controlCenter} /> : <ReadModelUnavailable status={data.controlCenterStatus} />}
             </TabsContent>
-            <TabsContent value="documentation" className="mt-0 focus-visible:outline-none ring-0 border-none outline-none">
-              <DocumentationTab data={data} />
+            <TabsContent value="hallazgos" className="mt-0 focus-visible:outline-none ring-0 border-none outline-none">
+              {controlCenter ? <FindingsTab controlCenter={controlCenter} /> : <ReadModelUnavailable status={data.controlCenterStatus} />}
+            </TabsContent>
+            <TabsContent value="roadmap" className="mt-0 focus-visible:outline-none ring-0 border-none outline-none">
+              {controlCenter ? <RoadmapTab controlCenter={controlCenter} /> : <ReadModelUnavailable status={data.controlCenterStatus} />}
             </TabsContent>
           </div>
         </Tabs>

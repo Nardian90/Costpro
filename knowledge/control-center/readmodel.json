@@ -1,0 +1,1512 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "fotografia": "2026-12-22",
+    "sha": "d982c8ce0",
+    "riskRegisterVersion": "2.36",
+    "generatedBy": "scripts/quality/generate-control-center-readmodel.mjs",
+    "docs": [
+      "docs/governance/PRODUCT-STATUS.md",
+      "docs/governance/OPEN-ITEMS.md",
+      "docs/governance/PRODUCT-READINESS.md",
+      "docs/governance/QUALITY-BASELINE.md",
+      "docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/ROADMAP.md",
+      "docs/quality/business-rules/risk-register.json",
+      "docs/architecture/view-registry.json",
+      "knowledge/architecture/system_architecture.json"
+    ]
+  },
+  "product": {
+    "name": "ADNegocio (CostPro)",
+    "tagline": "POS multi-tienda y gestión de costos con finanzas contables",
+    "scale": [
+      {
+        "label": "Archivos TS/TSX en src/",
+        "value": "2.225",
+        "evidenceClass": "MEASURED-LOCAL",
+        "source": "docs/governance/PRODUCT-STATUS.md §1"
+      },
+      {
+        "label": "Rutas API",
+        "value": "330",
+        "evidenceClass": "MEASURED-LOCAL",
+        "source": "docs/governance/PRODUCT-STATUS.md §1"
+      },
+      {
+        "label": "Archivos de tests unitarios",
+        "value": null,
+        "evidenceClass": "MEASURED-LOCAL",
+        "source": "docs/governance/PRODUCT-STATUS.md §1"
+      },
+      {
+        "label": "Specs E2E",
+        "value": null,
+        "evidenceClass": "MEASURED-LOCAL",
+        "source": "docs/governance/PRODUCT-STATUS.md §1"
+      },
+      {
+        "label": "Migraciones SQL",
+        "value": null,
+        "evidenceClass": "MEASURED-LOCAL",
+        "source": "docs/governance/PRODUCT-STATUS.md §1"
+      },
+      {
+        "label": "Commits",
+        "value": null,
+        "evidenceClass": "MEASURED-LOCAL",
+        "source": "docs/governance/PRODUCT-STATUS.md §1"
+      }
+    ],
+    "demonstrated": [
+      {
+        "capability": "Despliegue de producción sobre main",
+        "state": "✅ VERIFIED-GITHUB",
+        "evidence": "Vercel producción READY en d982c8ce (dpl_2Y53mw, 2026-12-22); build exitoso con type-check activo (ignoreBuildErrors solo con PERF_AUDIT_BUILD=1)"
+      },
+      {
+        "capability": "Seguridad P1 (OLA 1)",
+        "state": "✅ VERIFIED",
+        "evidence": "F1 BOLA cross-store, F2 idempotency_registry, F3 audit_events, D14 rutas alternativas: aplicadas y verificadas en producción (ledger filas 101-103; merges #1813/#1816/#1817)"
+      },
+      {
+        "capability": "Integridad financiera (OLA 2, F5)",
+        "state": "✅ VERIFIED",
+        "evidence": "8 operaciones §11g (2026-12-14); backfill CxC 1.072/1.072; FAC-0009 intacto; R-07/08/09/16/19 → VERIFIED"
+      },
+      {
+        "capability": "Fidelidad BD producción↔stream",
+        "state": "✅ VERIFIED (con 3 paquetes pendientes, ver §3)",
+        "evidence": "verify-e2e-fidelity FULL 7/7, 0 divergencias (2026-12-16, tras R-17 fila 117); hoy existen 3 migraciones stream-ahead (R-23/R-24/R-34) pendientes §11g"
+      },
+      {
+        "capability": "Gateways de dominio (OLA 3)",
+        "state": "✅ VERIFIED (F6a–F6e, F7)",
+        "evidence": "Puertas por dominio (config, catálogo, mensajería, caja) + F7 Finanzas (#1897, merge 2026-12-22); línea base UI-Supabase 438 → 277 puntos (gate local PASS 2026-12-22); paridad financiera F7 con 12 fixtures dorados"
+      },
+      {
+        "capability": "CSRF + rate limiting (F10)",
+        "state": "✅ VERIFIED",
+        "evidence": "Cobertura 220/223 escrituras (3 exclusiones justificadas) + 66 claves evadibles corregidas + checks 6/7 fail-closed del gate TS (gate local PASS 2026-12-22)"
+      },
+      {
+        "capability": "Contrato de seguridad estático",
+        "state": "✅ MEASURED-LOCAL",
+        "evidence": "security-contract-test-static: 238/238 migraciones representadas, 0 divergencias bloqueantes (2026-12-22)"
+      },
+      {
+        "capability": "Auditoría de dependencias",
+        "state": "✅ MEASURED-LOCAL",
+        "evidence": "audit-gate: 0 critical/0 high, 3 moderadas no bloqueantes (glob, minimatch ×2) (2026-12-22)"
+      },
+      {
+        "capability": "Backups con restauración REAL",
+        "state": "✅ VERIFIED (bajo demanda)",
+        "evidence": "Volcados lógicos con restauración probada en instancia aislada (13/13, 17/17, 18/18 conteos idénticos + DOWN drill) en F5/R-12/R-17; copia cifrada al propietario (2026-12-15/16)"
+      },
+      {
+        "capability": "Contrato 503 del ajuste extraordinario",
+        "state": "✅ MEASURED-LOCAL",
+        "evidence": "Batería cash-report-adjustments-disabled.test.ts 13/13 PASS sobre main (2026-12-22)"
+      },
+      {
+        "capability": "ESLint sin errores",
+        "state": "✅ MEASURED-LOCAL",
+        "evidence": "0 errores (1.717 warnings — deuda, ver OPEN-ITEMS OI-022)"
+      },
+      {
+        "capability": "Registro de riesgos consistente",
+        "state": "✅ MEASURED-LOCAL",
+        "evidence": "risk-scan: esquema + MD↔JSON consistentes, 39 riesgos, 20 sondas (2026-12-22)"
+      }
+    ]
+  },
+  "openItems": {
+    "executive": {
+      "activos": 29,
+      "p0": 0,
+      "p1": 1,
+      "p2": 11,
+      "p3": 17,
+      "blocked": 1,
+      "waitingOwner": {
+        "total": 10,
+        "decisions": 6,
+        "actions": 4
+      }
+    },
+    "honestReading": "no existe ningún bloqueo que impida operar el producto en producción hoy. El mayor riesgo real es de proceso: sin CI verificable (OI-001/R-38) ningún cambio futuro puede validarse en remoto, y la cola del propietario (10 ítems: 6 decisiones + 4 acciones operativas) congela funciones visibles para el usuario (claves IA, impuestos, vales, definición de «pagado»).",
+    "items": [
+      {
+        "id": "OI-001",
+        "title": "GitHub Actions en fallo de arranque total (R-38) — cuota/cuenta",
+        "priority": "P1",
+        "domain": "OPS",
+        "state": "WAITING_OWNER",
+        "impact": "Sin CI verificable en remoto",
+        "nextAction": "Propietario: revisar billing/cuota de Actions",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-001",
+          "R-38"
+        ]
+      },
+      {
+        "id": "OI-002",
+        "title": "3 migraciones stream-ahead sin aplicar §11g (R-23/R-24/R-34)",
+        "priority": "P2",
+        "domain": "OPS",
+        "state": "WAITING_OWNER",
+        "impact": "Producción diverge del stream",
+        "nextAction": "Ventana §11g y aplicación gobernada",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-002",
+          "R-23",
+          "R-24",
+          "R-34"
+        ]
+      },
+      {
+        "id": "OI-003",
+        "title": "risk-scan --strict en rojo tras merge F7 (drift de sonda R-33)",
+        "priority": "P2",
+        "domain": "CALIDAD",
+        "state": "OPEN",
+        "impact": "Ciclo diario de riesgos degradado",
+        "nextAction": "Actualizar fallback de la sonda al nuevo servicio",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-003",
+          "R-33"
+        ]
+      },
+      {
+        "id": "OI-004",
+        "title": "Alta de claves IA rota: save_ai_api_key ininvocable (§4.3.9)",
+        "priority": "P2",
+        "domain": "SEGURIDAD/PRODUCTO",
+        "state": "WAITING_OWNER",
+        "impact": "Función visible del usuario en 503",
+        "nextAction": "Propietario: restaurar EXECUTE o aprobar wrapper",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-004"
+        ]
+      },
+      {
+        "id": "OI-005",
+        "title": "RLS-UPDATE de tax_configurations/store_exchange_rates roto (§4.3.10)",
+        "priority": "P2",
+        "domain": "SEGURIDAD/PRODUCTO",
+        "state": "WAITING_OWNER",
+        "impact": "Cambio de plan/impuestos falla 42501",
+        "nextAction": "Propietario: restaurar EXECUTE has_store_role_as o refactorizar políticas",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-005"
+        ]
+      },
+      {
+        "id": "OI-006",
+        "title": "prevent_cash_closure_edit convierte DELETE en no-op silencioso",
+        "priority": "P2",
+        "domain": "BUG (BD)",
+        "state": "OPEN",
+        "impact": "Integridad: borrados «exitosos» sin efecto",
+        "nextAction": "Migración de trigger (ventana §11g)",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-006"
+        ]
+      },
+      {
+        "id": "OI-007",
+        "title": "Credenciales sin rotar; clave Google API expuesta como nombre de rama (R-35)",
+        "priority": "P2",
+        "domain": "SEGURIDAD",
+        "state": "WAITING_OWNER",
+        "impact": "Clave viva en historial/evidencia",
+        "nextAction": "Rotar credenciales de larga vida",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-007",
+          "R-35"
+        ]
+      },
+      {
+        "id": "OI-011",
+        "title": "F11 — higiene BD: 3 funciones deprecated, drift ×3, grants del ajustador",
+        "priority": "P2",
+        "domain": "BD",
+        "state": "OPEN",
+        "impact": "Superficie y deuda de BD",
+        "nextAction": "1-2 migraciones + decisión cancel_transfer",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-011"
+        ]
+      },
+      {
+        "id": "OI-017",
+        "title": "R-33 — 3 definiciones de «pagado» coexistentes",
+        "priority": "P2",
+        "domain": "PRODUCTO/ARCH",
+        "state": "WAITING_OWNER",
+        "impact": "Incoherencia potencial de informes",
+        "nextAction": "Propietario: opción A o B",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-017",
+          "R-33"
+        ]
+      },
+      {
+        "id": "OI-018",
+        "title": "Fila 104 del ledger: rectificación bloqueada por CHECK de 64 hex",
+        "priority": "P2",
+        "domain": "BD",
+        "state": "WAITING_OWNER",
+        "impact": "Ledger con 1 hash no reconciliable",
+        "nextAction": "Autorizar ampliación del CHECK (M2)",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-018"
+        ]
+      },
+      {
+        "id": "OI-019",
+        "title": "R-13 — vale de salida en 1 paso sin aprobación",
+        "priority": "P2",
+        "domain": "PRODUCTO/SEGURIDAD",
+        "state": "WAITING_OWNER",
+        "impact": "Riesgo de negocio en salidas de inventario",
+        "nextAction": "Propietario: política de aprobación",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-019",
+          "R-13"
+        ]
+      },
+      {
+        "id": "OI-021",
+        "title": "R-21 LOTE 2 — completar primitiva de autoría (SEC-002)",
+        "priority": "P2",
+        "domain": "SEGURIDAD/ARCH",
+        "state": "OPEN",
+        "impact": "Allowlist sin mínimos",
+        "nextAction": "Migraciones L2 (parte tras R-28)",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-021",
+          "R-21",
+          "R-28"
+        ]
+      },
+      {
+        "id": "OI-008",
+        "title": "F8 — rutas service-role artesanales (67 según B-2; 50 archivos hoy)",
+        "priority": "P3",
+        "domain": "ARCH",
+        "state": "OPEN",
+        "impact": "Lecturas sin RLS como barrera final",
+        "nextAction": "Normalización por dominio",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-008"
+        ]
+      },
+      {
+        "id": "OI-009",
+        "title": "F9 — validación de entrada y errores uniformes",
+        "priority": "P3",
+        "domain": "ARCH/CALIDAD",
+        "state": "OPEN",
+        "impact": "Contratos API inconsistentes",
+        "nextAction": "Helper central parse+error-map",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-009"
+        ]
+      },
+      {
+        "id": "OI-010",
+        "title": "F6a-2 — 2 escrituras directas en user-service.ts:92/125",
+        "priority": "P3",
+        "domain": "ARCH",
+        "state": "OPEN",
+        "impact": "Última escritura UI→tabla fuera de puerta",
+        "nextAction": "Migrar a puerta existente",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-010"
+        ]
+      },
+      {
+        "id": "OI-012",
+        "title": "F12 — 59 archivos huérfanos ≈10.052 líneas + 14 shadcn sin uso",
+        "priority": "P3",
+        "domain": "DEUDA",
+        "state": "OPEN",
+        "impact": "Mantenibilidad",
+        "nextAction": "3 lotes con re-verificación",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-012"
+        ]
+      },
+      {
+        "id": "OI-013",
+        "title": "F13 — duplicación estructural WhatsApp/Telegram (5.180 líneas)",
+        "priority": "P3",
+        "domain": "DEUDA",
+        "state": "OPEN",
+        "impact": "Doble mantenimiento",
+        "nextAction": "Consolidar tras F6c ✓",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-013"
+        ]
+      },
+      {
+        "id": "OI-014",
+        "title": "F14 — dependencias sin uso (4 gráficos, 2 XLSX+2 CSV, 8 @types)",
+        "priority": "P3",
+        "domain": "DEUDA",
+        "state": "OPEN",
+        "impact": "Bundle y riesgo de supply-chain",
+        "nextAction": "Uninstall + bundle-gate",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-014"
+        ]
+      },
+      {
+        "id": "OI-015",
+        "title": "F15 — i18n 27% claves sin consumidor + 101 fetch sin abort (P4 roadmap)",
+        "priority": "P3",
+        "domain": "DEUDA",
+        "state": "OPEN",
+        "impact": "Rendimiento cliente y ruido",
+        "nextAction": "Medir impacto real antes de tocar",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-015"
+        ]
+      },
+      {
+        "id": "OI-016",
+        "title": "F16 — PT001 rama de sobrepago (decisión contable)",
+        "priority": "P3",
+        "domain": "ARCH",
+        "state": "BLOCKED",
+        "impact": "Rama muerta con reglas contables",
+        "nextAction": "Análisis contable del propietario",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-016"
+        ]
+      },
+      {
+        "id": "OI-020",
+        "title": "R-28 — esquema base fuera de migraciones (P4 roadmap)",
+        "priority": "P3",
+        "domain": "BD",
+        "state": "WAITING_OWNER",
+        "impact": "Drift prod documentado",
+        "nextAction": "Propietario: snapshot canónico",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-020",
+          "R-28"
+        ]
+      },
+      {
+        "id": "OI-022",
+        "title": "ESLint: 1.717 warnings (0 errores)",
+        "priority": "P3",
+        "domain": "CALIDAD",
+        "state": "OPEN",
+        "impact": "Ruido que oculta señales",
+        "nextAction": "Presupuesto decreciente por lote",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-022"
+        ]
+      },
+      {
+        "id": "OI-023",
+        "title": "Responsive/UX: 10 frentes medidos pendientes + verificación física",
+        "priority": "P3",
+        "domain": "UX",
+        "state": "OPEN",
+        "impact": "Experiencia en áreas secundarias",
+        "nextAction": "Pilotos siguientes del diagnóstico",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-023"
+        ]
+      },
+      {
+        "id": "OI-024",
+        "title": "H-08 — rutas whatsapp de solo lectura con cliente anon",
+        "priority": "P3",
+        "domain": "SEGURIDAD",
+        "state": "OPEN",
+        "impact": "Lecturas sin sesión (documentado)",
+        "nextAction": "Incluir en puerta de mensajería",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-024"
+        ]
+      },
+      {
+        "id": "OI-025",
+        "title": "Worklog ausente de la misión de estabilización 2026-12-22",
+        "priority": "P3",
+        "domain": "DOC",
+        "state": "OPEN",
+        "impact": "Hueco de trazabilidad cronológica",
+        "nextAction": "Redactar worklog retrospectivo con evidencia",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-025"
+        ]
+      },
+      {
+        "id": "OI-026",
+        "title": "Registro v2.36 cita run erróneo (E2E en vez de CI)",
+        "priority": "P3",
+        "domain": "DOC",
+        "state": "OPEN",
+        "impact": "Evidencia citada no corresponde",
+        "nextAction": "Corregir cita en el próximo ciclo",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-026"
+        ]
+      },
+      {
+        "id": "OI-027",
+        "title": "R-30 — docs/branch-protection.md obsoleto (80% vs 50/40/40/45)",
+        "priority": "P3",
+        "domain": "DOC",
+        "state": "OPEN",
+        "impact": "Documentación engañosa de protección",
+        "nextAction": "Actualizar doc (cola AUTO del ciclo)",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-027",
+          "R-30"
+        ]
+      },
+      {
+        "id": "OI-028",
+        "title": "R-32 — 1 warning fail-silent en withAuth",
+        "priority": "P3",
+        "domain": "CALIDAD",
+        "state": "OPEN",
+        "impact": "Degradación silenciosa de auth",
+        "nextAction": "Remediar warning (cola AUTO)",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-028",
+          "R-32"
+        ]
+      },
+      {
+        "id": "OI-029",
+        "title": "Limpieza de esquema de objetos pick3_* (decisión técnica separada)",
+        "priority": "P3",
+        "domain": "BD",
+        "state": "WAITING_OWNER",
+        "impact": "Esquema con tablas huérfanas",
+        "nextAction": "Propietario: decidir limpieza",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-029"
+        ]
+      },
+      {
+        "id": "OI-030",
+        "title": "Badge README «Architecture Integrity 9.2/10» sin método",
+        "priority": "NA",
+        "domain": "DOC",
+        "state": "RESOLVED_PENDING_VERIFICATION",
+        "impact": "Autoevaluación sin evidencia vigente",
+        "nextAction": "Verificar este PR (elimina el badge)",
+        "refs": [
+          "docs/governance/OPEN-ITEMS.md#oi-030"
+        ]
+      }
+    ]
+  },
+  "readiness": {
+    "verdict": "READY WITH CONDITIONS",
+    "dimensionSummary": "VERIFIED ×2 · PARTIALLY_VERIFIED ×8 · NOT_VERIFIED ×0 · NOT_ASSESSED ×0",
+    "dimensions": [
+      {
+        "id": "A",
+        "name": "Producto y funcionalidad",
+        "criterion": "14 dominios funcionales inventariados (METRICS 2026-12-09); flujos financieros verificados en producción (F5 §11g, 8 operaciones, backfill CxC 1.072/1.072); multi-tienda y roles verificados; máquinas de estado certificadas (CP-BRA-001)",
+        "state": "PARTIALLY_VERIFIED",
+        "gap": "Alta de claves IA rota (§4.3.9); plan/impuestos vía RLS roto (§4.3.10); definición de «pagado» ×3 (R-33)",
+        "openItems": "OI-004, OI-005, OI-017"
+      },
+      {
+        "id": "A.2",
+        "name": "Funcionalidades vs. verificación",
+        "criterion": "Paridad financiera F7 con 12 fixtures dorados (pre/post refactor byte a byte); contratos de reglas de negocio (DOC-001 10/10, PUR-001)",
+        "state": "VERIFIED (lo listado)",
+        "gap": "Verificación de PRODUCTO completo (recorridos de usuario end-to-end por dominio) no re-ejecutada tras merges del 2026-12-22",
+        "openItems": "—"
+      },
+      {
+        "id": "B",
+        "name": "Arquitectura y mantenibilidad",
+        "criterion": "Puertas de dominio (F6a–F6e, F7): 10 dominios tras puerta; línea base UI-Supabase 438→277; contratos tipados (Zod) en puertas nuevas; DATA-ACCESS-MAP/DOMAIN-MATRIX canónicos",
+        "state": "PARTIALLY_VERIFIED",
+        "gap": "F8 (service-role artesanal), F9 (contratos/errores), F6a-2 residual; deuda medida F12 (59 huérfanos ≈10.052 líneas), F13 (5.180 duplicadas), F14 (deps sin uso)",
+        "openItems": "OI-008–OI-015"
+      },
+      {
+        "id": "C",
+        "name": "Seguridad",
+        "criterion": "OLA 1 cerrada y verificada en producción; F10 CSRF/RL 220/223 escrituras + 66 claves evadibles corregidas + checks fail-closed 6/7; RLS certificado por fingerprint (238/238 en contrato estático); BOLA 12/12; audit-gate 0 critical/high; service_role solo…",
+        "state": "PARTIALLY_VERIFIED",
+        "gap": "R-35 credenciales sin rotar (clave Google API expuesta como nombre de rama remota que sigue existiendo — validez actual no verificable sin el propietario); 3 migraciones §11g pendientes (R-34 RLS de 4 tablas en stream);…",
+        "openItems": "OI-002, OI-007, OI-021, OI-024"
+      },
+      {
+        "id": "D",
+        "name": "Calidad y pruebas",
+        "criterion": "623 archivos de test, 8.126 casos declarados, 110 specs E2E; última ejecución verde CI+TC+E2E 2026-12-20 22:57Z; batería P2 13/13 PASS sobre main actual; gates estáticos 8/8 PASS local",
+        "state": "PARTIALLY_VERIFIED",
+        "gap": "CI sin capacidad de ejecución (R-38): los merges del 2026-12-22 no tienen verificación remota; ESLint 1.717 warnings; flakiness histórica documentada y gestionada (flakes horarios corregidos en F6c/F6e)",
+        "openItems": "OI-001, OI-022"
+      },
+      {
+        "id": "E",
+        "name": "Fiabilidad y rendimiento",
+        "criterion": "Backups con restauración REAL probada (13/13, 17/17, 18/18 + DOWN drill); OOM de tsc resuelto en CI (heap 4096); Sentry+OpenTelemetry instrumentados; server PM2 con healthcheck",
+        "state": "PARTIALLY_VERIFIED",
+        "gap": "Pruebas de rendimiento (k6) no re-ejecutadas en esta fotografía; RPO/RTO no definidos formalmente; 101 fetch sin abort (F15)",
+        "openItems": "OI-015"
+      },
+      {
+        "id": "F",
+        "name": "Experiencia de usuario",
+        "criterion": "5 pilotos responsive CERRADOS con métricas reproducibles (POS tablet, Costeo Dinámico, Estructura de Costo, Fichas nav/tabs); navegación reorganizada; ayuda in-app Diátaxis (73 docs)",
+        "state": "PARTIALLY_VERIFIED",
+        "gap": "10 frentes medidos pendientes; sin verificación en dispositivos físicos (barridos emulados); accesibilidad solo auditada parcialmente (lint a11y existe como script)",
+        "openItems": "OI-023"
+      },
+      {
+        "id": "G",
+        "name": "Operaciones y continuidad",
+        "criterion": "Canal §11g gobernado (PRE/POST fail-closed, ledger, respaldo con restauración); runbooks de migración (APLICACION_MIGRACION_*); checklist de límites Supabase; operación local documentada",
+        "state": "PARTIALLY_VERIFIED",
+        "gap": "R-38 bloquea los programados (exchange-rates, daily-audit) y todo CI; monitoreo/alertas 24×7 no evidenciados; gestión formal de incidentes en curso (data/incidents.json existe; procedimiento completo no verificado)",
+        "openItems": "OI-001, OI-002"
+      },
+      {
+        "id": "H",
+        "name": "Gobernanza y evolución",
+        "criterion": "Roadmap maestro único con estados con evidencia; registro de riesgos con ciclo diario (39 riesgos, 20 sondas); registro de decisiones ratificadas; trazabilidad PR↔ledger↔expediente; estándar CP-BRA-001",
+        "state": "VERIFIED (proceso documentado y en uso)",
+        "gap": "10 ítems pendientes del propietario (6 decisiones + 4 autorizaciones/acciones operativas); ciclo --strict en rojo por cola de sondas (R-30/R-32/R-33/R-35/R-36-local — OI-003); worklog ausente de la misión 2026-12-22",
+        "openItems": "OI-003, OI-025, OI-026"
+      },
+      {
+        "id": "I",
+        "name": "Portabilidad y compatibilidad",
+        "criterion": "Vercel (producción) + Docker/PM2 (self-host) documentados; .env.example completo; Bun lockfile; navegadores objetivos no declarados formalmente",
+        "state": "PARTIALLY_VERIFIED",
+        "gap": "Matriz de navegadores/dispositivos NO documentada; solo evidencia empírica de uso en producción",
+        "openItems": "—"
+      }
+    ],
+    "conditions": [
+      {
+        "id": 1,
+        "condition": "CI de Actions operativo y verde sobre main",
+        "item": "OI-001",
+        "verifiableWhen": "Runs SUCCESS en main"
+      },
+      {
+        "id": 2,
+        "condition": "3 paquetes §11g aplicados; fidelidad 7/7",
+        "item": "OI-002",
+        "verifiableWhen": "ledger-sync-check 0 divergencias"
+      },
+      {
+        "id": 3,
+        "condition": "Decisiones ACL (claves IA, impuestos/plan) ejecutadas",
+        "item": "OI-004/OI-005",
+        "verifiableWhen": "alta de clave IA E2E + update de impuestos OK"
+      },
+      {
+        "id": 4,
+        "condition": "Rotación de credenciales de larga vida (incluye clave Google expuesta)",
+        "item": "OI-007",
+        "verifiableWhen": "sonda R-35 sin hits reales"
+      },
+      {
+        "id": 5,
+        "condition": "Ciclo diario --strict en verde",
+        "item": "OI-003/OI-027/OI-028 (+ sonda R-35 mientras la exposición histórica siga versionada — ver condición 4)",
+        "verifiableWhen": "risk-scan --strict exit 0"
+      }
+    ]
+  },
+  "roadmap": {
+    "vocabulary": [
+      {
+        "state": "COMPLETADA_VERIFICADA_PROD",
+        "meaning": "Merge en main Y aplicación/verificación en la BD productiva (§11g o equivalente) con sondas en vivo"
+      },
+      {
+        "state": "COMPLETADA_EN_CODIGO",
+        "meaning": "PR fusionado a main pero SIN aplicar a producción todavía (aparece como SIN_APLICAR en ledger-sync-check o efecto ausente en vivo)"
+      },
+      {
+        "state": "PARCIAL",
+        "meaning": "Parte del objetivo entregado y verificado; parte pendiente (el campo «trabajo restante» es vinculante)"
+      },
+      {
+        "state": "EN_CURSO",
+        "meaning": "Trabajo activo con PR abierto o misión en ejecución"
+      },
+      {
+        "state": "PENDIENTE",
+        "meaning": "Definida, sin empezar"
+      },
+      {
+        "state": "BLOQUEADA",
+        "meaning": "No puede avanzar sin una decisión/autorización expresa del propietario o sin resolver la limitación que la bloquea"
+      },
+      {
+        "state": "DEUDA_HISTORICA_ACEPTADA",
+        "meaning": "Divergencia o vacío preexistente, documentado y aceptado como está"
+      }
+    ],
+    "missions": [
+      {
+        "id": "m01",
+        "area": "Seguridad P1",
+        "mission": "ARCH-SEC-F1 — BOLA cross-store en 2 rutas API",
+        "state": "COMPLETADA_VERIFICADA_PROD",
+        "stateOriginal": "COMPLETADA Y VERIFICADA EN PRODUCCIÓN",
+        "evidence": "PR #1816 merge cfe4e3db5 (2026-12-11); E2E de denegación 403",
+        "remaining": "",
+        "priority": "",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": true,
+          "migration": "aplicada",
+          "verifiedInProd": true
+        }
+      },
+      {
+        "id": "m02",
+        "area": "Seguridad P1",
+        "mission": "ARCH-SEC-F2 — lectura cross-store idempotency_registry",
+        "state": "COMPLETADA_VERIFICADA_PROD",
+        "stateOriginal": "COMPLETADA Y VERIFICADA EN PRODUCCIÓN",
+        "evidence": "Migración 20261210120000, ledger fila 102; anon→42501 re-verificado en el cierre",
+        "remaining": "",
+        "priority": "",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": true,
+          "migration": "aplicada",
+          "verifiedInProd": true
+        }
+      },
+      {
+        "id": "m03",
+        "area": "Seguridad P1",
+        "mission": "ARCH-SEC-F3 — limpieza audit_events",
+        "state": "COMPLETADA_VERIFICADA_PROD",
+        "stateOriginal": "COMPLETADA Y VERIFICADA EN PRODUCCIÓN",
+        "evidence": "Migración 20261210130000, fila 101; PR #1813 b778170d6; RLS+anon 42501 re-verificados",
+        "remaining": "",
+        "priority": "",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": true,
+          "migration": "aplicada",
+          "verifiedInProd": true
+        }
+      },
+      {
+        "id": "m04",
+        "area": "Seguridad P1",
+        "mission": "ARCH-SEC-D14 — rutas alternativas D1-D4 (Servicios Recibidos)",
+        "state": "COMPLETADA_VERIFICADA_PROD",
+        "stateOriginal": "COMPLETADA Y VERIFICADA EN PRODUCCIÓN",
+        "evidence": "Migración 20261211120000, fila 103; PR #1817 4d58e55e97; 11 superficies certificadas en vivo",
+        "remaining": "",
+        "priority": "",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": true,
+          "migration": "aplicada",
+          "verifiedInProd": true
+        }
+      },
+      {
+        "id": "m05",
+        "area": "Fidelidad E2E",
+        "mission": "ARCH-E2E-F4 — fidelidad BD aislada (H-04)",
+        "state": "COMPLETADA_VERIFICADA_PROD",
+        "stateOriginal": "COMPLETADA Y VERIFICADA EN PRODUCCIÓN",
+        "evidence": "PR #1821 d73a8efb4; FULL 7/7 en su cierre (682 idénticas)",
+        "remaining": "",
+        "priority": "",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": true,
+          "migration": "aplicada",
+          "verifiedInProd": true
+        }
+      },
+      {
+        "id": "m06",
+        "area": "Finanzas",
+        "mission": "ARCH-FIN-F5 — 8 operaciones §11g (vales/CxC/receipts/R-08/R-09/R-16/R-19)",
+        "state": "COMPLETADA_VERIFICADA_PROD",
+        "stateOriginal": "COMPLETADA Y VERIFICADA EN PRODUCCIÓN",
+        "evidence": "§11g 2026-12-14; ledger filas 104, 106-112; backfill CxC 1.072/1.072; R-07/08/09/16/19 VERIFIED; FAC-0009 intacto",
+        "remaining": "",
+        "priority": "",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": true,
+          "migration": "aplicada",
+          "verifiedInProd": true
+        }
+      },
+      {
+        "id": "m07",
+        "area": "Seguridad",
+        "mission": "R-21 (SEC-002) LOTE 1 — primitiva de autoría en 2 RPC",
+        "state": "COMPLETADA_VERIFICADA_PROD",
+        "stateOriginal": "COMPLETADA Y VERIFICADA EN PRODUCCIÓN (LOTE 1)",
+        "evidence": "§11g 2026-12-14; fila 113; POST 17/17 con autorización en vivo; allowlist 119→117",
+        "remaining": "LOTE 2 aplicado en producción §11g y verificado en vivo 2026-12-18 (ledger fila 118; POST 20/20 en vivo; fidelidad 7/7; allowlist 117→116); 6 escritores §6 fila 3; ~8 predicados actor explícito; 3 baseline-only tras R-28 (R-21 sigue OPEN)",
+        "priority": "P2",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": true,
+          "migration": "aplicada",
+          "verifiedInProd": true
+        }
+      },
+      {
+        "id": "m08",
+        "area": "Documentos",
+        "mission": "R-12 (DOC-001) — validador cubre received_services / issue_slips / cash_flow_documents / purchase_orders (M1 + cierre residual)",
+        "state": "COMPLETADA_VERIFICADA_PROD",
+        "stateOriginal": "CERRADA COMPLETA — VERIFICADA EN PRODUCCIÓN (R-12 → VERIFIED)",
+        "evidence": "M1: §11g 2026-12-16 13:02 UTC, fila 115 (POST 19/19). Cierre: §11g 2026-12-16 16:47 UTC, fila 116 (sha256 7ae3fee9…; PRE 15/15 · POST 12/12 con rechazo en vivo sent→draft; batería 49/49 + M1 32/32; DOC-001 CUMPLE 10/10; expediente §8 + audit-evidence/r12-po-rollout-20261216/)",
+        "remaining": "— (sonda R-12 verde 10/10)",
+        "priority": "",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": true,
+          "migration": "aplicada",
+          "verifiedInProd": true
+        }
+      },
+      {
+        "id": "m09",
+        "area": "Reportes",
+        "mission": "R-33 — mapa canónico de las 3 definiciones de «pagado»",
+        "state": "PARCIAL",
+        "stateOriginal": "PARCIAL",
+        "evidence": "Expediente 2026-12-14 (censo medido); sonda R-33 con 5 señales validadas ±",
+        "remaining": "Decisión del propietario A (consolidar) / B (batería de paridad)",
+        "priority": "P2",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": null,
+          "migration": "desconocida",
+          "verifiedInProd": false
+        }
+      },
+      {
+        "id": "m10",
+        "area": "Ledger",
+        "mission": "Mecanismo de rectificación append-only (20261215120000)",
+        "state": "COMPLETADA_VERIFICADA_PROD",
+        "stateOriginal": "COMPLETADA Y VERIFICADA EN PRODUCCIÓN",
+        "evidence": "§11g 2026-12-15, fila 114 (sha256 161cb0bd… == archivo de main); verificación de catálogo 15/15 (2 tablas RLS deny-all, 4 triggers, 5 índices, 4 CHECKs) — 2026-12-16",
+        "remaining": "",
+        "priority": "",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": true,
+          "migration": "aplicada",
+          "verifiedInProd": true
+        }
+      },
+      {
+        "id": "m11",
+        "area": "Ledger",
+        "mission": "Rectificación de hashes filas 22 y 25",
+        "state": "COMPLETADA_VERIFICADA_PROD",
+        "stateOriginal": "COMPLETADA Y VERIFICADA EN PRODUCCIÓN",
+        "evidence": "INSERT §11g 2026-12-15 14:06 UTC; ledger-sync-check 2026-12-16: MATCH_RECONCILED ×2 (94 MATCH · 2 MATCH_RECONCILED)",
+        "remaining": "",
+        "priority": "",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": true,
+          "migration": "aplicada",
+          "verifiedInProd": true
+        }
+      },
+      {
+        "id": "m12",
+        "area": "Ledger",
+        "mission": "Rectificación de hash fila 104",
+        "state": "BLOQUEADA",
+        "stateOriginal": "BLOQUEADA POR LIMITACIÓN TÉCNICA DEL MECANISMO",
+        "evidence": "Autorización RECTAUTH-20261215-104-1 creada y sin usar; INSERT transaccional RECHAZADO por CHECK rectifications_sha256_format (^[0-9a-f]{64}$): el hash almacenado real mide 65 caracteres (error de transcripción con carácter INSERTADO — prefijo 16 hex correcto, cola desviada); rollback limpio…",
+        "remaining": "Migración futura que admita el valor real (ampliar el CHECK, p. ej. ^[0-9a-f]{64,}$ acotado) + re-batería + nueva autorización §11g",
+        "priority": "P2",
+        "gates": {
+          "mergedInMain": false,
+          "deployedReady": null,
+          "migration": "desconocida",
+          "verifiedInProd": null
+        }
+      },
+      {
+        "id": "m13",
+        "area": "Ledger",
+        "mission": "Filas 73 y 100 del ledger",
+        "state": "DEUDA_HISTORICA_ACEPTADA",
+        "stateOriginal": "DEUDA HISTÓRICA ACEPTADA (divergencias legítimas, NO rectificables por diseño)",
+        "evidence": "Expediente ADNEGOCIO-LEDGER-HASH-RECONCILIATION-001 §1.5; HASH_MISMATCH permanente y documentado en ledger-sync-check",
+        "remaining": "Gobernanza documental opcional (decisión separada del propietario)",
+        "priority": "",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": null,
+          "migration": "desconocida",
+          "verifiedInProd": false
+        }
+      },
+      {
+        "id": "m14",
+        "area": "Ledger",
+        "mission": "7 FICHERO_DESCONOCIDO",
+        "state": "DEUDA_HISTORICA_ACEPTADA",
+        "stateOriginal": "DEUDA HISTÓRICA ACEPTADA",
+        "evidence": "CP-MASTER-001-G*/log-unif; clasificación byte a byte conservada en ledger-sync-check",
+        "remaining": "",
+        "priority": "",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": null,
+          "migration": "desconocida",
+          "verifiedInProd": false
+        }
+      },
+      {
+        "id": "m15",
+        "area": "Gateways",
+        "mission": "PILOT-007 (bulk precios) / PILOT-008 / PILOT-009 / PILOT-010",
+        "state": "COMPLETADA_VERIFICADA_PROD",
+        "stateOriginal": "COMPLETADAS Y VERIFICADAS EN PRODUCCIÓN",
+        "evidence": "PRs #1798/#1801, #1802/#1803, #1808/#1809, #1810; migración 20261209000000 fila 97 §11g; línea base UI-Supabase 438→293",
+        "remaining": "",
+        "priority": "",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": true,
+          "migration": "aplicada",
+          "verifiedInProd": true
+        }
+      },
+      {
+        "id": "m16",
+        "area": "Gateways",
+        "mission": "ARCH-GW-F6 — retirar las 39 escrituras directas UI→tabla (F6a-F6e)",
+        "state": "PARCIAL",
+        "stateOriginal": "PARCIAL — F6a, F6b, F6c, F6d y F6e COMPLETADAS EN CÓDIGO (2026-12-18/19)",
+        "evidence": "M5/ADNEGOCIO-GW-F6A-001 (PR #1876): puerta /api/store-config/* (plan/impuestos/claves IA) + SettingsView 100% migrada + orchestrator por RPC certificado; gate UI-Supabase 293→283; hallazgo: 3 writes históricos de los que 2 estaban ROTOS en producción (enum plan divergente + RLS has_store_role_as…",
+        "remaining": "F6a-2 (user-service.ts:92/125); 2 decisiones del propietario (EXECUTE save_ai_api_key y has_store_role_as — §4.3.9/§4.3.10). F6e RESUELTA (2026-12-19): retirada INTEGRAL de pick3 por decisión del propietario (reconteo 26→7; ver M9)",
+        "priority": "P2",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": null,
+          "migration": "desconocida",
+          "verifiedInProd": false
+        }
+      },
+      {
+        "id": "m17",
+        "area": "Gateways",
+        "mission": "ARCH-GW-F7 — servicio de dominio finanzas",
+        "state": "COMPLETADA_EN_CODIGO",
+        "stateOriginal": "FUSIONADA EN MAIN (merge PR #1897 1a66c87e1, 2026-12-22 12:46 UTC; incluye fix P2 Codex del contrato 503 FEATURE_DISABLED — commit 8c98f572b)",
+        "evidence": "PR #1897 (commit 9607daf67 sobre 783c0aaf0); paridad financiera byte a byte (12 fixtures dorados pre/post); worklog 20122026-gw-f7-finance-service-001.md; fix P2 verificado local 13/13 (batería cash-report-adjustments-disabled, 2026-12-22)",
+        "remaining": "CI del merge NO ejecutable (R-38: arranque de Actions roto desde 2026-12-20 ~23:59Z; compensación documentada: Vercel producción READY sobre d982c8ce0 + gates estáticos locales 8/8 PASS); drift de sonda R-33 post-F7 → OPEN-ITEMS OI-003",
+        "priority": "P3",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": true,
+          "migration": "pendiente",
+          "verifiedInProd": false
+        }
+      },
+      {
+        "id": "m18",
+        "area": "Gateways",
+        "mission": "ARCH-GW-F8 — normalizar 67 rutas service-role",
+        "state": "PENDIENTE",
+        "stateOriginal": "PENDIENTE",
+        "evidence": "B-2 §6 (H-06)",
+        "remaining": "Por dominio (stores, commissions, product-cost-sheets, fin config)",
+        "priority": "P3",
+        "gates": {
+          "mergedInMain": false,
+          "deployedReady": null,
+          "migration": "desconocida",
+          "verifiedInProd": null
+        }
+      },
+      {
+        "id": "m19",
+        "area": "Contratos",
+        "mission": "ARCH-CTR-F9 — validación y errores uniformes",
+        "state": "PENDIENTE",
+        "stateOriginal": "PENDIENTE",
+        "evidence": "H-11 (B-2 §3/§5)",
+        "remaining": "Helper central parse+error-map, gradual por dominio",
+        "priority": "P3",
+        "gates": {
+          "mergedInMain": false,
+          "deployedReady": null,
+          "migration": "desconocida",
+          "verifiedInProd": null
+        }
+      },
+      {
+        "id": "m20",
+        "area": "BD",
+        "mission": "ARCH-BD-F11 — higiene del contrato BD",
+        "state": "PENDIENTE",
+        "stateOriginal": "PENDIENTE",
+        "evidence": "H-15/H-14/H-07; DATABASE-SECURITY §4.2/§5",
+        "remaining": "1-2 migraciones + decisiones de producto (cancel_transfer /2 vs /3)",
+        "priority": "P2",
+        "gates": {
+          "mergedInMain": false,
+          "deployedReady": null,
+          "migration": "desconocida",
+          "verifiedInProd": null
+        }
+      },
+      {
+        "id": "m21",
+        "area": "Mantenibilidad",
+        "mission": "ARCH-MNT-F12 — código muerto frontend",
+        "state": "PENDIENTE",
+        "stateOriginal": "PENDIENTE (deuda medida)",
+        "evidence": "B-4 §4: 59 archivos ≈10.052 líneas huérfanas; 14 shadcn sin uso",
+        "remaining": "3 lotes con re-verificación por borrado",
+        "priority": "P3",
+        "gates": {
+          "mergedInMain": false,
+          "deployedReady": null,
+          "migration": "desconocida",
+          "verifiedInProd": null
+        }
+      },
+      {
+        "id": "m22",
+        "area": "Mantenibilidad",
+        "mission": "ARCH-MNT-F13 — duplicación estructural",
+        "state": "PENDIENTE",
+        "stateOriginal": "PENDIENTE",
+        "evidence": "B-4 §3: espejo WhatsApp/Telegram 5.180 líneas",
+        "remaining": "Después de F6c",
+        "priority": "P3",
+        "gates": {
+          "mergedInMain": false,
+          "deployedReady": null,
+          "migration": "desconocida",
+          "verifiedInProd": null
+        }
+      },
+      {
+        "id": "m23",
+        "area": "Mantenibilidad",
+        "mission": "ARCH-MNT-F14 — dependencias sin uso",
+        "state": "PENDIENTE",
+        "stateOriginal": "PENDIENTE (candidata «misión de un día»)",
+        "evidence": "H-19: 4 sistemas de gráficos (2 sin uso), 2 XLSX+2 CSV, 8 @types runtime",
+        "remaining": "Uninstall + bundle-gate",
+        "priority": "P3",
+        "gates": {
+          "mergedInMain": false,
+          "deployedReady": null,
+          "migration": "desconocida",
+          "verifiedInProd": null
+        }
+      },
+      {
+        "id": "m24",
+        "area": "Mantenibilidad",
+        "mission": "ARCH-MNT-F15 — i18n y rendimiento cliente",
+        "state": "PENDIENTE",
+        "stateOriginal": "PENDIENTE (POTENCIAL — medir antes)",
+        "evidence": "H-20 (27% claves sin consumidor; 30+ strings hardcodeados) + H-21 (101 fetch sin abort)",
+        "remaining": "Medir impacto real antes de tocar",
+        "priority": "P4",
+        "gates": {
+          "mergedInMain": false,
+          "deployedReady": null,
+          "migration": "desconocida",
+          "verifiedInProd": null
+        }
+      },
+      {
+        "id": "m25",
+        "area": "Mantenibilidad",
+        "mission": "ARCH-MNT-F16 — invariante D1 (PT001 rama muerta)",
+        "state": "BLOQUEADA",
+        "stateOriginal": "BLOQUEADA POR DECISIÓN DEL PROPIETARIO",
+        "evidence": "Expediente PTXXX D1; reglas contables",
+        "remaining": "Análisis contable + decisión de producto",
+        "priority": "P3",
+        "gates": {
+          "mergedInMain": false,
+          "deployedReady": null,
+          "migration": "desconocida",
+          "verifiedInProd": null
+        }
+      },
+      {
+        "id": "m26",
+        "area": "Responsive & UX",
+        "mission": "Diagnóstico inicial",
+        "state": "COMPLETADA",
+        "stateOriginal": "COMPLETADA",
+        "evidence": "PR #1831 1a3c9c850 (2026-12-13)",
+        "remaining": "",
+        "priority": "",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": null,
+          "migration": "desconocida",
+          "verifiedInProd": false
+        }
+      },
+      {
+        "id": "m27",
+        "area": "Responsive & UX",
+        "mission": "POS tablet 768–1023 (#1834)",
+        "state": "COMPLETADA",
+        "stateOriginal": "COMPLETADA (merge 552a36c92)",
+        "evidence": "Tiles 138px→219px; precios cortados 12/12→0/12; grids consistente 3↔1→2/2 @768",
+        "remaining": "",
+        "priority": "",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": null,
+          "migration": "desconocida",
+          "verifiedInProd": false
+        }
+      },
+      {
+        "id": "m28",
+        "area": "Responsive & UX",
+        "mission": "Costeo Dinámico (#1841 + cierre #1842)",
+        "state": "COMPLETADA",
+        "stateOriginal": "COMPLETADA (merge e2564b247)",
+        "evidence": "Jerarquía de columnas: decisión (margen/precio) siempre visible sin scroll @360–1366",
+        "remaining": "",
+        "priority": "",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": null,
+          "migration": "desconocida",
+          "verifiedInProd": false
+        }
+      },
+      {
+        "id": "m29",
+        "area": "Responsive & UX",
+        "mission": "Estructura de Costo (#1846 + cierre #1847)",
+        "state": "COMPLETADA",
+        "stateOriginal": "COMPLETADA (merge 4c4170f98)",
+        "evidence": "Columna Producto sticky; overflow de filtros 64px→0 @360; contenido 1218→865-905px móvil/tablet",
+        "remaining": "",
+        "priority": "",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": null,
+          "migration": "desconocida",
+          "verifiedInProd": false
+        }
+      },
+      {
+        "id": "m30",
+        "area": "Responsive & UX",
+        "mission": "Fichas de Costo — nav principal (#1849 + cierre #1850)",
+        "state": "COMPLETADA",
+        "stateOriginal": "COMPLETADA (merge 502324879)",
+        "evidence": "7/7 controles principales visibles a 360–1920px (antes parcialmente ocultos)",
+        "remaining": "",
+        "priority": "",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": null,
+          "migration": "desconocida",
+          "verifiedInProd": false
+        }
+      },
+      {
+        "id": "m31",
+        "area": "Responsive & UX",
+        "mission": "Fichas de Costo — tabs internas (#1852 + cierre #1853)",
+        "state": "COMPLETADA",
+        "stateOriginal": "COMPLETADA (merge c6005e551)",
+        "evidence": "«Anexos» 379/341/301px oculta→0px @360/390/430; @768 139px clipeados→0 (wrap 2 filas); 32/32 mediciones sin overflowX ni scrollY",
+        "remaining": "",
+        "priority": "",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": null,
+          "migration": "desconocida",
+          "verifiedInProd": false
+        }
+      },
+      {
+        "id": "m32",
+        "area": "Landing",
+        "mission": "ADNEGOCIO-LANDING-CINEMATIC-EXPERIENCE-001",
+        "state": "COMPLETADA_EN_CODIGO",
+        "stateOriginal": "COMPLETADA EN CÓDIGO (PR #1848 fusionado a main)",
+        "evidence": "Merge 9831b5311 (2026-12-15 17:10 UTC); 6/6 checks SUCCESS sobre el merge (TypeCheck+Lint+Unit+Build, TS Security, UI Supabase Gate, Security Audit, Allowlist, Unit & Integration); +1.967/−1 en 89 archivos; 0 migraciones (solo UI/docs/e2e scripts)",
+        "remaining": "Su cierre documental pertenece a su propia misión",
+        "priority": "ajena",
+        "gates": {
+          "mergedInMain": true,
+          "deployedReady": null,
+          "migration": "no_aplica",
+          "verifiedInProd": false
+        }
+      },
+      {
+        "id": "m33",
+        "area": "Riesgos",
+        "mission": "Ciclo diario de riesgos (RISK-OPERATING-MODEL, cron 555207)",
+        "state": "EN_CURSO",
+        "stateOriginal": "EN CURSO (permanente)",
+        "evidence": "Registro v2.19: 19 VERIFIED · 17 OPEN (14 AUTO · 2 HUMAN: R-13, R-28 · 1 HYBRID: R-35) · 1 ACCEPTED; risk-scan --strict 18/18 ok (2026-12-16)",
+        "remaining": "Continuidad del ciclo; decisiones humanas R-13/R-28/R-35",
+        "priority": "continuo",
+        "gates": {
+          "mergedInMain": null,
+          "deployedReady": null,
+          "migration": "desconocida",
+          "verifiedInProd": null
+        }
+      }
+    ]
+  },
+  "risks": {
+    "registerVersion": "2.36",
+    "total": 39,
+    "byStatus": {
+      "VERIFIED": 23,
+      "OPEN": 12,
+      "SOLVED": 3,
+      "ACCEPTED": 1
+    },
+    "open": [
+      {
+        "id": "R-13",
+        "title": "Vale de salida directo en 1 paso sin aprobacion",
+        "status": "OPEN",
+        "priority": "P2",
+        "klass": "HUMAN",
+        "owner": "propietario"
+      },
+      {
+        "id": "R-14b",
+        "title": "Asimetria idempotencia: fin_post_payment_annulment no marca status='reversed' del asiento original",
+        "status": "OPEN",
+        "priority": "P3",
+        "klass": "AUTO",
+        "owner": "agente-diario"
+      },
+      {
+        "id": "R-20",
+        "title": "Whitelist de audit_logs puede rechazar inserts con store_id NULL de tablas nuevas",
+        "status": "OPEN",
+        "priority": "P3",
+        "klass": "AUTO",
+        "owner": "agente-diario"
+      },
+      {
+        "id": "R-21",
+        "title": "Funciones SECURITY DEFINER sin primitiva de auth propia (barrido por lotes SEC-002)",
+        "status": "OPEN",
+        "priority": "P2",
+        "klass": "AUTO",
+        "owner": "agente-diario"
+      },
+      {
+        "id": "R-27",
+        "title": "Split-brain realtime/cron: cron de auto-publish sin scheduler activo",
+        "status": "OPEN",
+        "priority": "P4",
+        "klass": "AUTO",
+        "owner": "agente-diario"
+      },
+      {
+        "id": "R-28",
+        "title": "Esquema base fuera de migraciones + drift prod documentado",
+        "status": "OPEN",
+        "priority": "P4",
+        "klass": "HUMAN",
+        "owner": "propietario"
+      },
+      {
+        "id": "R-29",
+        "title": "Fragilidad PostgREST por claves condicionales de firma (p_customer_ci/p_payment_components)",
+        "status": "OPEN",
+        "priority": "P4",
+        "klass": "AUTO",
+        "owner": "agente-diario"
+      },
+      {
+        "id": "R-30",
+        "title": "docs/branch-protection.md obsoleto (cobre >=80% vs umbrales reales 50/40/40/45; describe proteccion que no existe)",
+        "status": "OPEN",
+        "priority": "P4",
+        "klass": "AUTO",
+        "owner": "agente-diario"
+      },
+      {
+        "id": "R-32",
+        "title": "withAuth degrada con warning de consola si falta service_role",
+        "status": "OPEN",
+        "priority": "P4",
+        "klass": "AUTO",
+        "owner": "agente-diario"
+      },
+      {
+        "id": "R-33",
+        "title": "Tres definiciones coexistentes de 'pagado' (columna, calculador TS, SQL Reporte Entrega)",
+        "status": "OPEN",
+        "priority": "P2",
+        "klass": "AUTO",
+        "owner": "agente-diario"
+      },
+      {
+        "id": "R-35",
+        "title": "NUEVO: credenciales de larga vida (PAT, service_role, access token) sin calendario de rotacion ni revocacion de emergencia documentada",
+        "status": "OPEN",
+        "priority": "P2",
+        "klass": "HYBRID",
+        "owner": "propietario"
+      },
+      {
+        "id": "R-38",
+        "title": "Fallos de arranque sistematicos de GitHub Actions en main y programados (0 pasos, ~8s) desde 2026-12-20 23:59Z",
+        "status": "OPEN",
+        "priority": "P3",
+        "klass": "HUMAN",
+        "owner": "propietario"
+      }
+    ],
+    "strictScanNote": "cola de 5 riesgos sondeados aún abiertos (R-30/R-32/R-33/R-35/R-36-local) — ver OPEN-ITEMS OI-003/OI-027/OI-028"
+  },
+  "quality": {
+    "gates": [
+      {
+        "label": "TS security checks (incl. CSRF/rate-limit checks 6+7)",
+        "value": "PASS",
+        "evidenceClass": "MEASURED-LOCAL",
+        "source": "docs/governance/QUALITY-BASELINE.md §4"
+      },
+      {
+        "label": "Writers Supabase declarados",
+        "value": "PASS — 382/615 archivos: 124 guard producción + 91 guard E2E + 169 excepciones",
+        "evidenceClass": "MEASURED-LOCAL",
+        "source": "docs/governance/QUALITY-BASELINE.md §4"
+      },
+      {
+        "label": "Rutas con auth (SEC-003)",
+        "value": "PASS — cobertura completa (4 públicas documentadas)",
+        "evidenceClass": "MEASURED-LOCAL",
+        "source": "docs/governance/QUALITY-BASELINE.md §4"
+      },
+      {
+        "label": "BOLA guards",
+        "value": "PASS — 12/12 endpoints",
+        "evidenceClass": "MEASURED-LOCAL",
+        "source": "docs/governance/QUALITY-BASELINE.md §4"
+      },
+      {
+        "label": "Contrato estático BD↔migraciones",
+        "value": "PASS — 238/238 representadas; 0 divergencias bloqueantes; 3 warnings MEDIUM/LOW",
+        "evidenceClass": "MEASURED-LOCAL",
+        "source": "docs/governance/QUALITY-BASELINE.md §4"
+      },
+      {
+        "label": "Audit de dependencias",
+        "value": "PASS — 0 critical/0 high; 3 MODERATE (glob GHSA-qxr8-q827-836c; minimatch GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4)",
+        "evidenceClass": "MEASURED-LOCAL",
+        "source": "docs/governance/QUALITY-BASELINE.md §4"
+      },
+      {
+        "label": "UI-Supabase (accesos directos UI→tabla)",
+        "value": "PASS — línea base 277 puntos en 101 archivos (207 población protegida + 70 UI-alcanzables R1; 163 call + 14 call-unclassified + 9…",
+        "evidenceClass": "MEASURED-LOCAL",
+        "source": "docs/governance/QUALITY-BASELINE.md §4"
+      },
+      {
+        "label": "Risk scan (ciclo diario)",
+        "value": "Esquema+consistencia OK; 39 riesgos; 20 sondas. --strict exit 1: cola de 5 riesgos sondeados aún abiertos (R-30/R-32/R-33/R-35/R-36-local)…",
+        "evidenceClass": "MEASURED-LOCAL",
+        "source": "docs/governance/QUALITY-BASELINE.md §4"
+      }
+    ],
+    "suiteNote": "No re-ejecutada en esta fotografía"
+  },
+  "mapa": {
+    "layers": [
+      {
+        "id": 1,
+        "name": "Superficie pública",
+        "tagline": "Lo que ve el mundo antes de entrar",
+        "description": "Landing de ADNegocio y páginas legales. La misión cinematográfica se fusionó a main sin migraciones de BD.",
+        "metrics": [
+          {
+            "label": "Misión cinematográfica",
+            "value": "COMPLETADA EN CÓDIGO",
+            "evidenceClass": "VERIFIED-REPO",
+            "source": "docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/ROADMAP.md §2"
+          },
+          {
+            "label": "Migraciones de BD requeridas por la misión",
+            "value": "0",
+            "evidenceClass": "VERIFIED-REPO",
+            "source": "docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/ROADMAP.md §2"
+          }
+        ],
+        "sourceDocs": [
+          "docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/ROADMAP.md"
+        ]
+      },
+      {
+        "id": 2,
+        "name": "Producto",
+        "tagline": "Vistas y módulos que opera el negocio",
+        "description": "Vistas del terminal POS, finanzas, inventario, reportes y ayuda in-app registradas en el mapa canónico de vistas.",
+        "metrics": [
+          {
+            "label": "Vistas registradas",
+            "value": 56,
+            "evidenceClass": "MEASURED-LOCAL",
+            "source": "docs/architecture/view-registry.json (totalViews)"
+          },
+          {
+            "label": "Dominios funcionales inventariados",
+            "value": 14,
+            "evidenceClass": "MEASURED-LOCAL",
+            "source": "PRODUCT-READINESS §2 (dimensión A)"
+          },
+          {
+            "label": "Specs E2E",
+            "value": null,
+            "evidenceClass": "MEASURED-LOCAL",
+            "source": "docs/governance/PRODUCT-STATUS.md §1"
+          }
+        ],
+        "sourceDocs": [
+          "docs/architecture/view-registry.json",
+          "docs/governance/PRODUCT-STATUS.md"
+        ]
+      },
+      {
+        "id": 3,
+        "name": "API y contratos",
+        "tagline": "Rutas, puertas de dominio y validación",
+        "description": "Rutas API tras puertas de dominio (F6a–F7) con contratos tipados; línea base UI-Supabase medida por el gate.",
+        "metrics": [
+          {
+            "label": "Rutas API",
+            "value": "330",
+            "evidenceClass": "MEASURED-LOCAL",
+            "source": "docs/governance/PRODUCT-STATUS.md §1"
+          },
+          {
+            "label": "Dominios tras puerta",
+            "value": 10,
+            "evidenceClass": "MEASURED-LOCAL",
+            "source": "PRODUCT-READINESS §2 (dimensión B)"
+          },
+          {
+            "label": "Línea base UI-Supabase (puntos)",
+            "value": "277",
+            "evidenceClass": "MEASURED-LOCAL",
+            "source": "docs/governance/QUALITY-BASELINE.md §4",
+            "note": "438 (pre-pilotos) → 277 (hoy), según ROADMAP §5 y medición local"
+          }
+        ],
+        "sourceDocs": [
+          "docs/governance/QUALITY-BASELINE.md",
+          "docs/governance/PRODUCT-READINESS.md"
+        ]
+      },
+      {
+        "id": 4,
+        "name": "Datos y seguridad",
+        "tagline": "Postgres, RLS y el canal gobernado §11g",
+        "description": "Migraciones versionadas, RLS certificada por fingerprint y cambios a producción por el canal gobernado con ledger.",
+        "metrics": [
+          {
+            "label": "Migraciones SQL",
+            "value": null,
+            "evidenceClass": "MEASURED-LOCAL",
+            "source": "docs/governance/PRODUCT-STATUS.md §1"
+          },
+          {
+            "label": "Migraciones en el contrato estático",
+            "value": "238/238",
+            "evidenceClass": "MEASURED-LOCAL",
+            "source": "docs/governance/QUALITY-BASELINE.md §4"
+          },
+          {
+            "label": "Riesgos del registro (VERIFIED)",
+            "value": "23/39",
+            "evidenceClass": "MEASURED-LOCAL",
+            "source": "docs/quality/business-rules/risk-register.json"
+          }
+        ],
+        "sourceDocs": [
+          "docs/governance/QUALITY-BASELINE.md",
+          "docs/quality/business-rules/risk-register.json"
+        ]
+      },
+      {
+        "id": 5,
+        "name": "Gobernanza e ingeniería",
+        "tagline": "Reglas, riesgos, pruebas y decisiones",
+        "description": "Centro de control documental, registro de riesgos con ciclo diario, estándar CP-BRA-001 y suite de verificación.",
+        "metrics": [
+          {
+            "label": "Archivos de test",
+            "value": 623,
+            "evidenceClass": "MEASURED-LOCAL",
+            "source": "PRODUCT-READINESS §2 (dimensión D)"
+          },
+          {
+            "label": "Casos declarados (unit)",
+            "value": "8.126",
+            "evidenceClass": "MEASURED-LOCAL",
+            "source": "PRODUCT-READINESS §2 (dimensión D)",
+            "note": "Censo estático de declaraciones, no ejecuciones"
+          },
+          {
+            "label": "ESLint",
+            "value": "0 errores / 1.717 warnings",
+            "evidenceClass": "MEASURED-LOCAL",
+            "source": "docs/governance/QUALITY-BASELINE.md §3"
+          },
+          {
+            "label": "Ejecución completa de la suite",
+            "value": null,
+            "evidenceClass": "NOT-ASSESSED",
+            "source": "docs/governance/QUALITY-BASELINE.md §2",
+            "note": "No re-ejecutada en esta fotografía — baseline pendiente"
+          }
+        ],
+        "sourceDocs": [
+          "docs/governance/QUALITY-BASELINE.md",
+          "docs/governance/PRODUCT-READINESS.md"
+        ]
+      }
+    ]
+  }
+}

@@ -1,23 +1,21 @@
 import React from 'react';
 import { MetricCard } from '../components/MetricCard';
-import { StatusBadge } from '../components/StatusBadge';
-import { ShieldCheck, Database, Book, CheckCircle2, XCircle, Clock, HelpCircle, Server, Activity, UserCheck } from 'lucide-react';
-import { HealthData, RefreshState } from '../hooks/useHealthData';
+import { SignalChip, SignalDot } from '../components/ControlSignals';
+import { ShieldCheck, Database, CheckCircle2, XCircle, Clock, HelpCircle, Server, Activity, UserCheck, Gauge, ListChecks } from 'lucide-react';
+import type { HealthData, RefreshState } from '../hooks/useHealthData';
 import { cn } from '@/lib/utils';
 
 /**
- * SALUD — Panorama (rediseño 2026-10-24).
+ * CENTRO DE CONTROL — RESUMEN (ADNEGOCIO-ENGINEERING-CONTROL-CENTER-001).
  *
- * Solo métricas con fuente identificada y significado operativo:
- *  - Comprobaciones ejecutadas (API, BD, sesión) con latencia y timestamp.
- *  - Fuentes de conocimiento leídas y archivos Markdown enumerados (recuento real).
- *  - Estado de datos: cuándo se comprobó y si el resultado es actual,
- *    parcial o de una lectura anterior.
- *  - Lo que NO está disponible se declara explícitamente («No disponible»),
- *    en lugar de exhibir métricas decorativas del host (FASE A).
+ * Hereda el contrato honesto del Panorama 2026-10-24: solo métricas con fuente
+ * identificada y significado operativo; lo que no está disponible se declara.
+ * Se añade el estado canónico del producto (dictamen, bloqueo principal y cola
+ * del propietario) proyectado desde el read model documental — con su
+ * fotografía y SHA, nunca como «tiempo real».
  */
 
-interface OverviewTabProps {
+interface ResumenTabProps {
   data: HealthData;
   refreshState: RefreshState;
   dataStale: boolean;
@@ -33,8 +31,11 @@ const formatTime = (iso: string | undefined): string => {
   }
 };
 
-export const OverviewTab: React.FC<OverviewTabProps> = ({ data, refreshState, dataStale, lastRefresh }) => {
-  const { checks, checkSummary, sourcesSummary, docsSummary, app } = data;
+export const ResumenTab: React.FC<ResumenTabProps> = ({ data, refreshState, dataStale, lastRefresh }) => {
+  const { checks, checkSummary, sourcesSummary, app } = data;
+  const controlCenter = data.controlCenter ?? null;
+  const oi = controlCenter?.openItems ?? null;
+  const readiness = controlCenter?.readiness ?? null;
   const failedChecks = Object.values(checks).filter((c) => c.status !== 'ok');
   const allOk = failedChecks.length === 0;
 
@@ -56,7 +57,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ data, refreshState, da
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       {/* Indicadores comprobados */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
         <MetricCard
           title="Comprobaciones"
           value={`${checkSummary.passed}/${checkSummary.total}`}
@@ -74,11 +75,18 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ data, refreshState, da
           progress={(sourcesSummary.ok / Math.max(1, sourcesSummary.total)) * 100}
         />
         <MetricCard
-          title="Archivos Markdown disponibles"
-          value={docsSummary.count}
-          subtitle="Recuento real de archivos .md en las rutas declaradas por la API"
-          icon={Book}
-          color="primary"
+          title="Dictamen de preparación"
+          value={readiness ? readiness.verdict : 'No disponible'}
+          subtitle={controlCenter ? `Fotografía ${controlCenter.source.fotografia} · SHA ${controlCenter.source.sha.slice(0, 9)}` : 'Sin read model documental en este despliegue'}
+          icon={Gauge}
+          color={readiness ? 'primary' : 'warning'}
+        />
+        <MetricCard
+          title="Pendientes activos (OI)"
+          value={oi ? String(oi.executive.activos) : 'No disponible'}
+          subtitle={oi ? `P1: ${oi.executive.p1} · P2: ${oi.executive.p2} · P3: ${oi.executive.p3} · Espera del propietario: ${oi.executive.waitingOwner.total}` : 'Sin read model documental en este despliegue'}
+          icon={ListChecks}
+          color={oi ? (oi.executive.p1 > 0 ? 'warning' : 'primary') : 'warning'}
         />
       </div>
 
@@ -106,7 +114,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ data, refreshState, da
                   <Icon className="w-4 h-4 text-primary" />
                   {check.name}
                 </span>
-                <StatusBadge status={check.status === 'ok' ? 'success' : 'destructive'} label={check.status === 'ok' ? 'Ok' : 'Falló'} />
+                <SignalChip tone={check.status === 'ok' ? 'ok' : 'danger'}>{check.status === 'ok' ? 'Ok' : 'Falló'}</SignalChip>
               </div>
               <div className="text-[10px] font-semibold text-muted-foreground leading-relaxed">
                 {check.latencyMs != null && <div>{latencyLabel}: {check.latencyMs} ms</div>}
@@ -135,6 +143,58 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ data, refreshState, da
         </p>
       </section>
 
+      {/* Estado canónico del producto (proyección documental, no tiempo real) */}
+      {controlCenter && oi && readiness ? (
+        <section className="rounded-2xl bg-card border border-border/50 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 className="text-xs font-black uppercase tracking-tight">Estado del producto (fotografía documental)</h2>
+            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+              {controlCenter.source.fotografia} · SHA {controlCenter.source.sha} · registro de riesgos v{controlCenter.source.riskRegisterVersion}
+            </span>
+          </div>
+          <ul className="space-y-2 text-[11px] font-semibold text-muted-foreground leading-relaxed">
+            <li className="flex items-start gap-2">
+              <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 shrink-0 text-emerald-500" />
+              <span>
+                Dictamen de preparación: <span className="text-foreground font-black">{readiness.verdict}</span> — {readiness.dimensionSummary}.
+              </span>
+            </li>
+            {controlCenter.product.demonstrated.slice(0, 4).map((cap) => (
+              <li key={cap.capability} className="flex items-start gap-2">
+                <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 shrink-0 text-emerald-500" />
+                <span>
+                  {cap.capability}: <span className="text-foreground font-black">{cap.state}</span> — {cap.evidence}
+                </span>
+              </li>
+            ))}
+            <li className="flex items-start gap-2">
+              <SignalDot tone="warn" className="mt-1.5" />
+              <span>
+                Pendientes activos: <span className="text-foreground font-black">{oi.executive.activos}</span> ({oi.executive.p1} P1 · {oi.executive.p2} P2 · {oi.executive.p3} P3) — {oi.executive.waitingOwner.total} esperan al propietario ({oi.executive.waitingOwner.decisions} decisiones + {oi.executive.waitingOwner.actions} acciones), {oi.executive.blocked} bloqueado.
+              </span>
+            </li>
+            <li className="flex items-start gap-2">
+              <SignalDot tone="idle" className="mt-1.5" />
+              <span className="opacity-80">
+                Lectura honesta del registro: {oi.honestReading}
+              </span>
+            </li>
+          </ul>
+        </section>
+      ) : (
+        <section className="rounded-2xl bg-card border border-border/50 p-5">
+          <div className="flex items-start gap-3">
+            <HelpCircle className="w-4 h-4 mt-0.5 shrink-0 text-muted-foreground" />
+            <p className="text-[11px] font-semibold text-muted-foreground leading-relaxed">
+              <span className="font-black uppercase tracking-widest text-foreground">Estado del producto: No disponible.</span>{' '}
+              El read model documental no está disponible en este despliegue; las comprobaciones en vivo de arriba siguen
+              siendo reales. Los detalles por pestaña (Mapa, Hallazgos, Roadmap) requieren el artefacto
+              knowledge/control-center/readmodel.json.
+            </p>
+          </div>
+        </section>
+      )}
+
       {/* Qué se sabe del sistema y qué no */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <section className="lg:col-span-7 rounded-2xl bg-card border border-border/50 p-5">
@@ -144,11 +204,11 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({ data, refreshState, da
           </h2>
           <ul className="space-y-2 text-[11px] font-semibold text-muted-foreground leading-relaxed">
             <li>· Versión de la aplicación: <span className="text-foreground font-black">v{app.version}</span> (entorno: {app.environment}).</li>
-            <li>· Endpoint de salud ({'/api/intelligence'}) operativo y con sesión de administrador validada.</li>
+            <li>· Endpoint del centro de control ({'/api/intelligence'}) operativo y con sesión de administrador validada.</li>
             <li>· Conectividad a la base de datos verificada con una consulta de solo lectura.</li>
             <li>· {sourcesSummary.ok} de {sourcesSummary.total} fuentes de conocimiento leídas correctamente en el servidor.</li>
-            <li>· {docsSummary.count} archivos Markdown enumerados en la pestaña Documentación (listado real del sistema de archivos; no hay indexación).</li>
-            <li className="opacity-70">Los datos se obtienen en el momento de cada comprobación; no hay series históricas ni seguimiento continuo.</li>
+            <li>· Read model documental: {data.controlCenterStatus === 'ok' ? 'presente y validado contra el contrato Zod' : 'no disponible (fail-closed)'}.</li>
+            <li className="opacity-70">Los datos se obtienen en el momento de cada comprobación; la sección documental es una fotografía estática del repositorio (fotografía {controlCenter?.source.fotografia ?? '—'}), no una lectura en vivo.</li>
           </ul>
         </section>
 

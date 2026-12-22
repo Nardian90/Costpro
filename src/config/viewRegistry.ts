@@ -111,8 +111,8 @@ export const VIEW_REGISTRY: ViewRegistryItem[] = [
   {
     id: "health",
     route: "/?view=health",
-    description: "Panel de salud del sistema, métricas de infraestructura y Release Gate (MRI).",
-    actions: ["check_status", "export_mri"]
+    description: "Centro de Control de Ingeniería: salud del sistema en vivo y observatorio documental del producto (Resumen, Mapa de 5 capas, Hallazgos y Roadmap con evidencia).",
+    actions: ["check_status", "view_readiness"]
   },
   {
     id: "settings",

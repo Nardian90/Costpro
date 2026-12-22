@@ -16,17 +16,13 @@ export default function HealthView() {
     isRefreshing,
     refreshState,
     dataStale,
-    loadGraph,
-    graphData,
-    graphLoading,
-    graphError,
   } = useHealthData();
 
   // Carga inicial: sin datos todavía → splash.
   if (loading && !data) {
     return (
       <div className="h-screen w-full bg-background">
-        <ViewLoadingSplash label="SALUD DEL SISTEMA" showTips={false} />
+        <ViewLoadingSplash label="CENTRO DE CONTROL DE INGENIERÍA" showTips={false} />
       </div>
     );
   }
@@ -47,10 +43,6 @@ export default function HealthView() {
       dataStale={dataStale}
       error={error}
       lastRefresh={lastRefresh}
-      graphData={graphData}
-      graphLoading={graphLoading}
-      graphError={graphError}
-      onLoadGraph={loadGraph}
     />
   );
 }

@@ -1400,26 +1400,21 @@ Detects exchange rate data from Banco Central de Cuba.
     get: {
       tags: ['Other'],
       operationId: 'getIntelligence',
-      summary: 'Ejecuta las comprobaciones de salud del sistema (vista «Sistema → Salud»)',
+      summary: 'Ejecuta las comprobaciones de salud del sistema y sirve el read model del centro de control (vista «SISTEMA → Salud»)',
       description:
         'Admin only (withRole). Ejecuta comprobaciones reales en el momento de la solicitud: tiempo total de respuesta del endpoint ' +
         '(procesamiento completo del handler, INCLUYE la comprobación de BD — no es latencia de red pura; la latencia de BD es una ' +
         'medida interna de la misma operación y no debe sumarse), conectividad a BD (head-count de solo lectura sobre `stores`, sin ' +
         'filas devueltas; errores traducidos a categorías públicas sin detalles internos) y sesión validada por el middleware. ' +
-        'Además: estado de las fuentes de conocimiento (existencia/lectura/mtime reales), listado de archivos .md encontrados en las ' +
-        'rutas documentales declaradas (recuento real del sistema de archivos, SIN indexación) y versión real de la aplicación ' +
-        '(package.json). El grafo de conocimiento (404 KB) solo se incluye con `?include=graph`. No hay métricas almacenadas: cada ' +
-        'dato se comprueba bajo demanda.',
+        'Además: estado de las fuentes de conocimiento (existencia/lectura/mtime reales), versión real de la aplicación (package.json) ' +
+        'y el READ MODEL DEL CENTRO DE CONTROL: instantánea estática tipada (validada con Zod contra el contrato del centro de ' +
+        'control) generada en build/mantenimiento desde los documentos canónicos — estado del producto, mapa de 5 capas, hallazgos ' +
+        'y roadmap con vocabulario de estados y puertas de evidencia. Si el artefacto falta o no supera la validación, ' +
+        '`controlCenter` es null con `controlCenterStatus` missing/invalid (fail-closed; la UI declara «No disponible»). ' +
+        'Retirado por la misión del centro de control: listado de archivos .md y grafo de conocimiento (?include=graph). ' +
+        'No hay métricas almacenadas: cada dato se comprueba bajo demanda.',
       security: [{ bearerAuth: [] }, { cookieAuth: [] }],
-      parameters: [
-        {
-          name: 'include',
-          in: 'query',
-          required: false,
-          schema: { type: 'string', enum: ['graph'] },
-          description: 'Incluye `knowledgeGraph` (nodos y enlaces de la instantánea estática) en la respuesta.',
-        },
-      ],
+      parameters: [],
       responses: {
         '200': {
           description: 'Resultado de las comprobaciones de salud ejecutadas',
@@ -1470,22 +1465,17 @@ Detects exchange rate data from Banco Central de Cuba.
                   contentSummary: {
                     type: 'object',
                     nullable: true,
-                    description: 'Resumen del contenido de las instantáneas estáticas (componentes, capas, vistas, flujos, grafo).',
+                    description: 'Resumen del contenido de las instantáneas estáticas (componentes, capas, vistas de aplicación).',
                   },
-                  docsList: {
-                    type: 'array',
-                    items: { type: 'string' },
-                    description: 'Rutas relativas de los archivos .md encontrados en las rutas documentales declaradas (listado del sistema de archivos, sin indexación).',
-                  },
-                  docsSummary: {
-                    type: 'object',
-                    description: 'Recuento real de archivos Markdown disponibles (coincide con docsList.length); no representa un objetivo ni una capacidad indexada.',
-                    properties: { count: { type: 'integer' } },
-                  },
-                  knowledgeGraph: {
+                  controlCenter: {
                     type: 'object',
                     nullable: true,
-                    description: 'Solo con ?include=graph: nodos y enlaces de la instantánea estática del repositorio.',
+                    description: 'Read model documental del centro de control (validado con Zod): estado del producto, dictamen de preparación, open items, riesgos, roadmap con vocabulario de estados y puertas de evidencia, mapa de 5 capas. Null si el artefacto no está disponible.',
+                  },
+                  controlCenterStatus: {
+                    type: 'string',
+                    enum: ['ok', 'missing', 'invalid'],
+                    description: 'Estado del artefacto documental: ok (servido y validado), missing (ausente en el despliegue), invalid (no supera el contrato Zod).',
                   },
                 },
               },

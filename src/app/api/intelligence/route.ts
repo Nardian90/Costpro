@@ -1,14 +1,16 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { withRole } from '@/lib/auth-middleware';
 import { withTracing } from '@/lib/observability';
 import { getSupabaseAdminClient } from '@/lib/supabase-admin';
+import { ControlCenterReadModelSchema, type ControlCenterReadModel } from '@/lib/control-center/schema';
 import fs from 'fs';
 import path from 'path';
 
 export const dynamic = 'force-dynamic';
 
 /**
- * SALUD — API honesta (rediseño 2026-10-24, misión «Sistema → Salud»).
+ * CENTRO DE CONTROL DE INGENIERÍA — API honesta (ADNEGOCIO-ENGINEERING-CONTROL-CENTER-001;
+ * evolución de la misión «Sistema → Salud» 2026-10-24).
  *
  * Semántica de cada comprobación (FASE D — documentación interna):
  *
@@ -18,7 +20,7 @@ export const dynamic = 'force-dynamic';
  * | database          | head-count de SOLO LECTURA sobre `stores`    | Instantáneo | Carga de vista + refresco | Sin error y < 5 s              | status 'error' + detalle    |
  * | auth              | Sesión admin validada por `withRole`         | Instantáneo | Cada solicitud            | Middleware no rechazó          | 401 antes de llegar aquí    |
  * | knowledgeSources  | fs.statSync + JSON.parse por artefacto       | Instantáneo | Carga de vista + refresco | existe + parsea sin errores    | missing / parse_error       |
- * | docsList          | readdirSync recursivo (knowledge/docs, help) | Instantáneo | Carga de vista + refresco | listado sin lanzar excepción   | lista vacía                 |
+ * | controlCenter     | readmodel.json + validación Zod              | Instantáneo | Carga de vista + refresco | existe + valida el contrato    | null (pestañas «No disponible») |
  *
  * - NO hay métricas almacenadas ni agregación temporal: cada dato se obtiene
  *   en el momento de la solicitud. La vista se actualiza SOLO bajo demanda
@@ -39,8 +41,13 @@ export const dynamic = 'force-dynamic';
  *   («conectividad», «autenticación», «tiempo de espera», …) y los
  *   desconocidos reciben un mensaje genérico. En logs solo se registra la
  *   categoría, nunca el texto original.
- * - El grafo de conocimiento (404 KB) solo se incluye con `?include=graph`
- *   para no penalizar cada refresco.
+ * - controlCenter es una INSTANTÁNEA ESTÁTICA generada en build/mantenimiento
+ *   por `scripts/quality/generate-control-center-readmodel.mjs` a partir de los
+ *   documentos canónicos (determinista: sin reloj ni red). Si falta o no pasa
+ *   la validación Zod, se responde `controlCenter: null` y la UI declara
+ *   «No disponible» en las pestañas documentales (fail-closed, sin datos
+ *   parciales ni supuestos). El endpoint ya NO sirve listado de docs ni
+ *   grafo de conocimiento (pestañas Conocimiento/Documentación eliminadas).
  * - Los artefactos de knowledge/ son instantáneas ESTÁTICAS del repositorio:
  *   cambian únicamente con cada despliegue, no en tiempo de ejecución.
  */
@@ -114,6 +121,23 @@ function readJsonFile(relPath: string): { parsed: any | null; parseError: boolea
   } catch {
     return { parsed: null, parseError: true };
   }
+}
+
+/**
+ * Lee y valida el read model del centro de control (instantánea estática).
+ * Fail-closed: artefacto ausente o inválido → null (la UI declara «No
+ * disponible»; jamás se sirven datos parciales ni supuestos).
+ */
+function readControlCenter(): { controlCenter: ControlCenterReadModel | null; controlCenterStatus: 'ok' | 'missing' | 'invalid' } {
+  const { parsed, parseError } = readJsonFile('knowledge/control-center/readmodel.json');
+  if (parseError) return { controlCenter: null, controlCenterStatus: 'invalid' };
+  if (!parsed) return { controlCenter: null, controlCenterStatus: 'missing' };
+  const validated = ControlCenterReadModelSchema.safeParse(parsed);
+  if (!validated.success) {
+    console.warn('[centro-de-control] readmodel.json inválido contra el contrato Zod');
+    return { controlCenter: null, controlCenterStatus: 'invalid' };
+  }
+  return { controlCenter: validated.data, controlCenterStatus: 'ok' };
 }
 
 function readAppVersion(): string {
@@ -251,29 +275,9 @@ async function checkDatabase(): Promise<CheckResult> {
   }
 }
 
-function listMarkdownFilesRecursive(dir: string, base = ''): string[] {
-  const results: string[] = [];
-  try {
-    const fullPath = path.join(/*turbopackIgnore: true*/process.cwd(), dir);
-    if (!fs.existsSync(fullPath)) return results;
-    const entries = fs.readdirSync(fullPath, { withFileTypes: true });
-    for (const entry of entries) {
-      const relPath = base ? `${base}/${entry.name}` : entry.name;
-      if (entry.isDirectory() && !entry.name.startsWith('.')) {
-        results.push(...listMarkdownFilesRecursive(path.join(dir, entry.name), relPath));
-      } else if (entry.name.endsWith('.md')) {
-        results.push(relPath);
-      }
-    }
-  } catch {
-    // Listado best-effort: sin directorio → lista vacía.
-  }
-  return results;
-}
-
 // ─── Main Handler ───────────────────────────────────────────────────────────
 
-const handler = withRole('admin', async (req: NextRequest) => {
+const handler = withRole('admin', async () => {
   const startedAt = Date.now();
 
   // ── Comprobación de BD (real, solo lectura) ──
@@ -334,33 +338,18 @@ const handler = withRole('admin', async (req: NextRequest) => {
   const metrics = knowledgeSources[0].status === 'ok' ? readJsonFile(KNOWLEDGE_SOURCES[0].path).parsed : null;
   const systemArtifact =
     knowledgeSources[2].status === 'ok' ? readJsonFile(KNOWLEDGE_SOURCES[2].path).parsed : null;
-  const knowledgeGraphFile =
-    knowledgeSources[3].status === 'ok' ? readJsonFile(KNOWLEDGE_SOURCES[3].path).parsed : null;
 
-  const workflowNodes: any[] = knowledgeGraphFile?.nodes?.filter((n: any) => n.group === 'workflow') ?? [];
   const appViews: any[] = systemArtifact?.components?.filter((c: any) => c.layer === 'Application') ?? [];
   const contentSummary = metrics
     ? {
         components: metrics?.summary?.total_components ?? metrics?.components?.length ?? 0,
         layers: Object.keys(metrics?.summary?.layer_distribution ?? {}).length,
-        workflows: workflowNodes.length,
-        graphNodes: knowledgeGraphFile?.nodes?.length ?? 0,
-        graphLinks: knowledgeGraphFile?.links?.length ?? knowledgeGraphFile?.edges?.length ?? 0,
         appViews: appViews.length,
       }
     : null;
 
-  // ── Documentación (listado real de archivos .md) ──
-  const docsList = [
-    ...listMarkdownFilesRecursive('knowledge/docs', 'docs'),
-    ...listMarkdownFilesRecursive('knowledge/help', 'help'),
-  ];
-
-  // ── Grafo bajo demanda (?include=graph) — 404 KB, no en cada refresco ──
-  const includeGraph = req.nextUrl?.searchParams?.get('include') === 'graph';
-  const knowledgeGraph = includeGraph && knowledgeGraphFile
-    ? { nodes: knowledgeGraphFile.nodes ?? [], links: knowledgeGraphFile.links ?? knowledgeGraphFile.edges ?? [] }
-    : undefined;
+  // ── Read model del centro de control (instantánea estática + validación Zod) ──
+  const { controlCenter, controlCenterStatus } = readControlCenter();
 
   api.latencyMs = Date.now() - startedAt;
 
@@ -375,9 +364,8 @@ const handler = withRole('admin', async (req: NextRequest) => {
     knowledgeSources,
     sourcesSummary: { total: knowledgeSources.length, ok: sourcesOk, failed: knowledgeSources.length - sourcesOk },
     contentSummary,
-    docsList,
-    docsSummary: { count: docsList.length },
-    ...(knowledgeGraph ? { knowledgeGraph } : {}),
+    controlCenter,
+    controlCenterStatus,
   });
 });
 

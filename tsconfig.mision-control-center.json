@@ -1,0 +1,24 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "src/__tests__/setup.ts",
+    "src/lib/control-center/schema.ts",
+    "src/lib/control-center/scenario.ts",
+    "src/components/views/health/HealthLayout.tsx",
+    "src/components/views/health/HealthView.tsx",
+    "src/components/views/health/hooks/useHealthData.ts",
+    "src/components/views/health/tabs/ResumenTab.tsx",
+    "src/components/views/health/tabs/MapTab.tsx",
+    "src/components/views/health/tabs/FindingsTab.tsx",
+    "src/components/views/health/tabs/RoadmapTab.tsx",
+    "src/components/views/health/components/ControlSignals.tsx",
+    "src/app/api/intelligence/route.ts",
+    "src/__tests__/components/health-view-redesign.test.tsx",
+    "src/__tests__/hooks/useHealthData-refresh-semantics.test.tsx",
+    "src/__tests__/api/intelligence-route-honest-health.test.ts",
+    "src/__tests__/lib/control-center-readmodel.test.ts"
+  ]
+}

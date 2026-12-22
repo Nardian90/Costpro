@@ -1,10 +1,12 @@
 import { useAuthStore } from '@/store';
 import { useState, useEffect, useCallback, useRef } from 'react';
+import type { ControlCenterReadModel } from '@/lib/control-center/schema';
 
 /**
- * SALUD — Datos de la vista (rediseño 2026-10-24).
+ * CENTRO DE CONTROL — Datos de la vista (ADNEGOCIO-ENGINEERING-CONTROL-CENTER-001;
+ * evolución del rediseño 2026-10-24 de «Sistema → Salud»).
  *
- * Semántica de actualización (FASE D, misión «Sistema → Salud»):
+ * Semántica de actualización (FASE D, conservada):
  * - La vista NO se actualiza en tiempo real: se consulta al montar y con el
  *   botón «Refrescar núcleo». No hay auto-intervalo ni caché de cliente
  *   (cache: 'no-store'): cada actualización ejecuta las comprobaciones reales.
@@ -16,12 +18,13 @@ import { useState, useEffect, useCallback, useRef } from 'react';
  *   - refreshState 'failed'     → Sin actualizar: la comprobación no pudo completarse.
  *   - dataStale true            → Datos anteriores: se exhibe la última lectura válida
  *                                 junto con el error de la actualización fallida.
- *   - Un indicador concreto 'No disponible' se resuelve en cada pestaña cuando
- *     la fuente no existe o no está implementada.
  * - Reintentos SOLO en la carga inicial (cuando no hay datos previos); el
  *   refresco manual es de un solo intento para no ocultar la latencia real.
- * - El grafo de conocimiento (404 KB) se obtiene bajo demanda con loadGraph()
- *   (?include=graph), también con guardia in-flight.
+ * - El read model del centro de control llega como instantánea estática en la
+ *   misma respuesta (controlCenter); si no está disponible, las pestañas
+ *   documentales declaran «No disponible» (fail-closed, sin supuestos).
+ * - La carga bajo demanda del grafo de conocimiento (?include=graph) fue
+ *   RETIRADA con la pestaña Conocimiento (misión 001 del centro de control).
  */
 
 // ─── Contrato con /api/intelligence ──────────────────────────────────────────
@@ -47,9 +50,6 @@ export interface KnowledgeSourceInfo {
 export interface ContentSummary {
   components: number;
   layers: number;
-  workflows: number;
-  graphNodes: number;
-  graphLinks: number;
   appViews: number;
 }
 
@@ -65,9 +65,10 @@ export interface HealthData {
   knowledgeSources: KnowledgeSourceInfo[];
   sourcesSummary: { total: number; ok: number; failed: number };
   contentSummary: ContentSummary | null;
-  docsList: string[];
-  docsSummary: { count: number };
-  knowledgeGraph?: { nodes: any[]; links: any[] };
+  /** Read model documental del centro de control; null si no está disponible. */
+  controlCenter: ControlCenterReadModel | null;
+  /** Estado del artefacto documental: ok | missing | invalid. */
+  controlCenterStatus: 'ok' | 'missing' | 'invalid';
 }
 
 export type RefreshState = 'idle' | 'refreshing' | 'ok' | 'partial' | 'failed';
@@ -84,12 +85,7 @@ export function useHealthData() {
   const [refreshState, setRefreshState] = useState<RefreshState>('idle');
   const [dataStale, setDataStale] = useState(false);
 
-  const [graphData, setGraphData] = useState<HealthData['knowledgeGraph'] | null>(null);
-  const [graphLoading, setGraphLoading] = useState(false);
-  const [graphError, setGraphError] = useState<string | null>(null);
-
   const inFlightRef = useRef(false);
-  const graphInFlightRef = useRef(false);
   const retryCountRef = useRef(0);
   const mountedRef = useRef(true);
   const hasDataRef = useRef(false);
@@ -169,36 +165,6 @@ export function useHealthData() {
     fetchData(false).catch(() => undefined);
   }, [fetchData]);
 
-  /** Grafo de conocimiento bajo demanda (?include=graph). */
-  const loadGraph = useCallback(async () => {
-    if (graphInFlightRef.current || graphData) return;
-    graphInFlightRef.current = true;
-    setGraphLoading(true);
-    setGraphError(null);
-    const { token } = useAuthStore.getState();
-    try {
-      const response = await fetch('/api/intelligence?include=graph', {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: 'no-store',
-      });
-      if (!response.ok) {
-        const errorBody = await response.json().catch(() => ({}));
-        throw new Error(errorBody.message || `Error ${response.status}: ${response.statusText}`);
-      }
-      const json = (await response.json()) as HealthData;
-      if (!mountedRef.current) return;
-      if (!json.knowledgeGraph) throw new Error('El grafo de conocimiento no está disponible');
-      setGraphData(json.knowledgeGraph);
-    } catch (err: any) {
-      if (mountedRef.current) {
-        setGraphError(err.message || 'No se pudo cargar el grafo de conocimiento');
-      }
-    } finally {
-      if (mountedRef.current) setGraphLoading(false);
-      graphInFlightRef.current = false;
-    }
-  }, [graphData]);
-
   return {
     data,
     loading,
@@ -208,9 +174,5 @@ export function useHealthData() {
     isRefreshing,
     refreshState,
     dataStale,
-    loadGraph,
-    graphData,
-    graphLoading,
-    graphError,
   };
 }

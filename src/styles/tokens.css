@@ -38,6 +38,24 @@
   --color-danger: #ef4444;
   --color-info: #3b82f6;
 
+  /* ── Señales del Centro de Control (ADNEGOCIO-ENGINEERING-CONTROL-CENTER-001) ──
+     Acentos de estado para puntos, bordes y fondos tenues del centro de
+     control. Para TEXTO se usan los colores semánticos del tema (emerald/amber/
+     destructive) para garantizar contraste en light+dark; estas señales son
+     indicadores visuales, no texto. */
+  --signal-ok: #00FF66;        /* señal verde: operativo / verificado */
+  --signal-ok-bg: rgba(0, 255, 102, 0.10);
+  --signal-ok-border: rgba(0, 255, 102, 0.35);
+  --signal-warn: #FFB020;      /* señal ámbar: parcial / pendiente */
+  --signal-warn-bg: rgba(255, 176, 32, 0.10);
+  --signal-warn-border: rgba(255, 176, 32, 0.35);
+  --signal-danger: #FF3B5C;    /* señal roja: bloqueado / falla */
+  --signal-danger-bg: rgba(255, 59, 92, 0.10);
+  --signal-danger-border: rgba(255, 59, 92, 0.35);
+  --signal-idle: #71717A;      /* señal neutra: sin declarar / deuda */
+  --signal-idle-bg: rgba(113, 113, 122, 0.10);
+  --signal-idle-border: rgba(113, 113, 122, 0.35);
+
   /* ── Spacing Scale ── */
   --space-0: 0;
   --space-0-5: 0.125rem;

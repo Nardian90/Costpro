@@ -15,6 +15,8 @@ import React from 'react';
  *   6. Reintentos automáticos solo en la carga inicial; el refresco manual es de
  *      un intento (la latencia/fallo no se oculta tras reintentos silenciosos).
  *   7. Sin auto-refresh por intervalo: la consulta ocurre al montar y al pulsar.
+ *   8. (Centro de control 001) La carga bajo demanda del grafo fue retirada con
+ *      la pestaña Conocimiento: el hook YA NO expone loadGraph/graphData.
  */
 
 vi.mock('@/store', () => ({
@@ -37,9 +39,9 @@ function fixture(overrides: Partial<HealthData> = {}): HealthData {
     checkSummary: { total: 3, passed: 3, failed: 0, status: 'ok' },
     knowledgeSources: [],
     sourcesSummary: { total: 5, ok: 5, failed: 0 },
-    contentSummary: { components: 725, layers: 8, workflows: 12, graphNodes: 462, graphLinks: 2369, appViews: 40 },
-    docsList: ['docs/guide.md'],
-    docsSummary: { count: 1 },
+    contentSummary: { components: 725, layers: 8, appViews: 40 },
+    controlCenter: null,
+    controlCenterStatus: 'missing',
     ...overrides,
   };
 }
@@ -210,28 +212,18 @@ describe('useHealthData — Refrescar núcleo', () => {
     }
   });
 
-  it('8. Carga del grafo bajo demanda (?include=graph) con guardia in-flight propia', async () => {
+  it('8. La carga bajo demanda del grafo fue RETIRADA con la pestaña Conocimiento (misión 001)', async () => {
     fetchMock.mockResolvedValue(okResponse(fixture()));
     const { result } = renderHook(() => useHealthData());
     await waitFor(() => expect(result.current.loading).toBe(false));
+
+    // El contrato del hook ya no expone grafo de conocimiento ni carga diferida.
+    expect('loadGraph' in result.current).toBe(false);
+    expect('graphData' in result.current).toBe(false);
+    expect('graphLoading' in result.current).toBe(false);
+    expect('graphError' in result.current).toBe(false);
+    // Y solo existió UNA solicitud: la carga inicial (sin ?include=graph).
     expect(fetchMock).toHaveBeenCalledTimes(1);
-
-    const graphPayload = fixture({ knowledgeGraph: { nodes: [{ id: 'n1' }], links: [] } });
-    fetchMock.mockResolvedValueOnce(okResponse(graphPayload));
-
-    await act(async () => {
-      await result.current.loadGraph();
-    });
-
-    const [url] = fetchMock.mock.calls[1];
-    expect(url).toBe('/api/intelligence?include=graph');
-    expect(result.current.graphData?.nodes.length).toBe(1);
-    expect(result.current.graphError).toBeNull();
-
-    // Segunda llamada: ya hay grafo en memoria → sin solicitud redundante.
-    await act(async () => {
-      await result.current.loadGraph();
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/intelligence');
   });
 });

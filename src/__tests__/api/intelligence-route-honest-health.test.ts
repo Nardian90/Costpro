@@ -16,16 +16,102 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
  *   5. Fuentes de conocimiento: estado real de existencia/lectura + mtime;
  *      una fuente ausente o ilegible queda marcada, no oculta.
  *   6. Versión real de package.json (adiós «v9.0.0» inventado).
- *   7. Grafo solo con ?include=graph (el refresco base queda ligero).
- *   8. TIMEOUT: el temporizador se cancela en los tres caminos (éxito rápido,
+ *   7. CENTRO DE CONTROL (001): el read model documental se sirve VALIDADO
+ *      por Zod; ausente → controlCenter null + status 'missing'; ilegible o
+ *      inválido → null + 'invalid' (fail-closed, sin datos parciales).
+ *   8. El contrato RETIRADO (misión 001) ya no existe: ni ?include=graph ni
+ *      docsList/docsSummary/knowledgeGraph en la respuesta.
+ *   9. TIMEOUT: el temporizador se cancela en los tres caminos (éxito rápido,
  *      error rápido, timeout) y un timeout se reporta como fallo, jamás éxito.
- *   9. SANEAMIENTO: el detalle público nunca contiene el mensaje interno
+ *   10. SANEAMIENTO: el detalle público nunca contiene el mensaje interno
  *      (SQL, hosts, puertos, claves); los logs solo registran la categoría.
  */
 
 const { roleGate, dbResult, dbCalls, fsState, FIXTURES, keyFor } = vi.hoisted(() => {
+  // Read model MÍNIMO que pasa el contrato Zod (schemaVersion 1, 5 capas…):
+  // la ruta debe servirlo tal cual cuando el artefacto existe y es válido.
+  const readModel = {
+    schemaVersion: 1,
+    source: {
+      fotografia: '2026-12-22',
+      sha: 'd982c8ce0',
+      riskRegisterVersion: '2.36',
+      generatedBy: 'scripts/quality/generate-control-center-readmodel.mjs',
+      docs: ['docs/governance/PRODUCT-STATUS.md'],
+    },
+    product: {
+      name: 'ADNegocio (CostPro)',
+      tagline: 'POS multi-tienda',
+      scale: [{ label: 'Rutas API', value: 330, evidenceClass: 'MEASURED-LOCAL', source: 'docs/governance/PRODUCT-STATUS.md §1' }],
+      demonstrated: [{ capability: 'Despliegue', state: 'VERIFIED', evidence: 'Vercel READY' }],
+    },
+    openItems: {
+      executive: { activos: 1, p0: 0, p1: 1, p2: 0, p3: 0, blocked: 0, waitingOwner: { total: 1, decisions: 1, actions: 0 } },
+      honestReading: 'Sin bloqueos para operar.',
+      items: [
+        {
+          id: 'OI-001',
+          title: 'GitHub Actions en fallo',
+          priority: 'P1',
+          domain: 'OPS',
+          state: 'WAITING_OWNER',
+          impact: 'Sin CI verificable',
+          nextAction: 'Revisar billing',
+          refs: ['docs/governance/OPEN-ITEMS.md#oi-001'],
+        },
+      ],
+    },
+    readiness: {
+      verdict: 'READY WITH CONDITIONS',
+      dimensionSummary: 'VERIFIED ×2 · PARTIALLY_VERIFIED ×8',
+      dimensions: [
+        { id: 'A', name: 'Producto', criterion: 'Dominios', state: 'PARTIALLY_VERIFIED', gap: 'ACL', openItems: 'OI-004' },
+      ],
+      conditions: [
+        { id: 1, condition: 'CI operativo', item: 'OI-001', verifiableWhen: 'Runs SUCCESS en main' },
+      ],
+    },
+    roadmap: {
+      vocabulary: [{ state: 'PENDIENTE', meaning: 'Definida, sin empezar' }],
+      missions: [
+        {
+          id: 'm01',
+          area: 'Seguridad',
+          mission: 'ARCH-SEC-F1',
+          state: 'COMPLETADA_VERIFICADA_PROD',
+          stateOriginal: 'COMPLETADA Y VERIFICADA EN PRODUCCIÓN',
+          evidence: 'PR #1816',
+          remaining: '',
+          priority: '',
+          gates: { mergedInMain: true, deployedReady: true, migration: 'aplicada', verifiedInProd: true },
+        },
+      ],
+    },
+    risks: {
+      registerVersion: '2.36',
+      total: 39,
+      byStatus: { VERIFIED: 23, OPEN: 12, SOLVED: 3, ACCEPTED: 1 },
+      open: [{ id: 'R-38', title: 'Actions en fallo', status: 'OPEN', priority: 'P2', klass: 'HUMAN', owner: 'propietario' }],
+      strictScanNote: 'Ciclo en rojo por cola de sondas.',
+    },
+    quality: {
+      gates: [{ label: 'Risk scan', value: 'PASS', evidenceClass: 'MEASURED-LOCAL', source: 'docs/governance/QUALITY-BASELINE.md §4' }],
+      suiteNote: 'No re-ejecutada en esta fotografía',
+    },
+    mapa: {
+      layers: [1, 2, 3, 4, 5].map((n) => ({
+        id: n,
+        name: `Capa ${n}`,
+        tagline: 'tagline',
+        description: 'descripción',
+        metrics: [],
+        sourceDocs: ['docs/governance/PRODUCT-STATUS.md'],
+      })),
+    },
+  };
   const FIXTURES: Record<string, string> = {
     'package.json': JSON.stringify({ name: 'costpro', version: '0.2.0' }),
+    'knowledge/control-center/readmodel.json': JSON.stringify(readModel),
     'knowledge/architecture/architecture_metrics.json': JSON.stringify({
       summary: { total_components: 725, total_links: 1200, layer_distribution: { Application: 40, Services: 80 } },
       components: new Array(3).fill({ id: 'c' }),
@@ -232,20 +318,41 @@ describe('GET /api/intelligence — Salud honesta', () => {
     expect(okSource.sizeBytes).toBe(1024);
   });
 
-  it('incluye el grafo SOLO con ?include=graph (refresco base ligero)', async () => {
-    const base = await callRoute(false);
-    expect(base.body.knowledgeGraph).toBeUndefined();
-
-    const withGraph = await callRoute(true);
-    expect(withGraph.body.knowledgeGraph).toBeDefined();
-    expect(withGraph.body.knowledgeGraph.nodes.length).toBe(2);
-    expect(withGraph.body.knowledgeGraph.links.length).toBe(1);
+  it('incluye el read model del centro de control VALIDADO (Zod) cuando el artefacto existe', async () => {
+    const { body } = await callRoute();
+    expect(body.controlCenterStatus).toBe('ok');
+    expect(body.controlCenter).not.toBeNull();
+    expect(body.controlCenter.schemaVersion).toBe(1);
+    expect(body.controlCenter.readiness.verdict).toBe('READY WITH CONDITIONS');
+    expect(body.controlCenter.mapa.layers.length).toBe(5);
   });
 
-  it('lista la documentación real y su recuento', async () => {
+  it('read model ausente → controlCenter null + status «missing» (fail-closed, sin parciales)', async () => {
+    fsState.forceMissing.add('knowledge/control-center/readmodel.json');
     const { body } = await callRoute();
-    expect(body.docsList).toEqual(['docs/guide.md', 'help/help.md']);
-    expect(body.docsSummary.count).toBe(2);
+    expect(body.controlCenter).toBeNull();
+    expect(body.controlCenterStatus).toBe('missing');
+  });
+
+  it('read model ilegible o que no pasa el contrato Zod → null + status «invalid»', async () => {
+    fsState.overrides['knowledge/control-center/readmodel.json'] =
+      JSON.stringify({ schemaVersion: 1, something: 'else' });
+    const { body } = await callRoute();
+    expect(body.controlCenter).toBeNull();
+    expect(body.controlCenterStatus).toBe('invalid');
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringMatching(/readmodel\.json inválido/));
+  });
+
+  it('el contrato RETIRADO ya no existe: ni grafo (?include=graph) ni docsList/docsSummary', async () => {
+    const base = await callRoute(false);
+    expect(base.body).not.toHaveProperty('knowledgeGraph');
+    expect(base.body).not.toHaveProperty('docsList');
+    expect(base.body).not.toHaveProperty('docsSummary');
+
+    // Aunque se pida el grafo (parámetro heredado), la respuesta no lo sirve.
+    const withGraphParam = await callRoute(true);
+    expect(withGraphParam.body).not.toHaveProperty('knowledgeGraph');
+    expect(withGraphParam.body.controlCenterStatus).toBe('ok');
   });
 
   it('el resumen de contenido proviene de las instantáneas estáticas leídas (no de supuestos)', async () => {
@@ -254,10 +361,11 @@ describe('GET /api/intelligence — Salud honesta', () => {
       components: 725,
       layers: 2,
       appViews: 1,
-      workflows: 1,
-      graphNodes: 2,
-      graphLinks: 1,
     });
+    // Los campos del grafo (retirados con la pestaña Conocimiento) ya no existen.
+    expect(body.contentSummary).not.toHaveProperty('workflows');
+    expect(body.contentSummary).not.toHaveProperty('graphNodes');
+    expect(body.contentSummary).not.toHaveProperty('graphLinks');
   });
 });
 

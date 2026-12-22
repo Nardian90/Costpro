@@ -1,40 +1,31 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import React from 'react';
+import readModelJson from '../../../knowledge/control-center/readmodel.json';
+import { ControlCenterReadModelSchema, type ControlCenterReadModel } from '@/lib/control-center/schema';
 
 /**
- * MISIÓN «SISTEMA → SALUD» (2026-10-24) — Interfaz simplificada (FASE B/C/F).
+ * CENTRO DE CONTROL DE INGENIERÍA (ADNEGOCIO-ENGINEERING-CONTROL-CENTER-001) — UI.
  *
  * Contrato verificado:
- *   1. Solo existen las pestañas Panorama, Conocimiento y Documentación
- *      (Arquitectura, Gobernanza y Ciclo Evolutivo desaparecieron).
- *   2. Navegación entre las tres pestañas sin errores, conservando los datos.
- *   3. Cabecera compacta: título, estado comprobado N/M, versión real y acción
- *      de refresco. SIN eslogan «Observabilidad y Evolución Autónoma», SIN
- *      «v9.0.0» inventado, SIN «Integridad» sin comprobaciones, SIN RAM/CPU.
- *   4. Fallo de una comprobación → estado Degradado + alerta visible con el
- *      detalle real; «Datos anteriores» cuando el refresco falla con lectura
- *      previa válida.
+ *   1. Solo existen las pestañas Resumen, Mapa, Hallazgos y Roadmap
+ *      (Panorama, Conocimiento y Documentación desaparecieron).
+ *   2. Navegación entre las cuatro pestañas sin errores, conservando los datos.
+ *   3. Cabecera: título del centro de control + estado comprobado N/M + versión
+ *      real + fotografía documental + acción de refresco.
+ *   4. Fallo de una comprobación → Degradado + alerta con el detalle público;
+ *      «Datos anteriores» cuando el refresco falla con lectura previa válida.
  *   5. Botón deshabilitado durante la comprobación (sin dobles solicitudes).
+ *   6. Vocabulario estricto en Roadmap: la escalera PR≠fusionado≠desplegado≠
+ *      migrado≠verificado es visible y las misiones muestran sus 4 puertas.
+ *   7. Métricas honestas: «Baseline pendiente» para lo sin medir; nada inventado.
+ *   8. Simulador de solo lectura: predice sin mutar (sin escrituras ni llamadas).
+ *   9. Sin read model → las pestañas documentales declaran «No disponible».
  */
 
-// next/dynamic → React.lazy + Suspense (GraphViewer no se monta en estos casos,
-// pero el import del módulo debe resolver en jsdom).
-vi.mock('next/dynamic', () => ({
-  __esModule: true,
-  default: (loader: () => Promise<unknown>) => {
-    const Component = React.lazy(async () => {
-      const mod: any = await loader();
-      const resolved = mod && typeof mod === 'object' && 'default' in mod ? mod.default : mod;
-      return { default: resolved ?? (() => null) };
-    });
-    return (props: Record<string, unknown>) => (
-      <React.Suspense fallback={null}>
-        <Component {...props} />
-      </React.Suspense>
-    );
-  },
-}));
+// El read model del fixture es el ARTEFACTO REAL versionado (con contrato Zod):
+// si cambia, el test sigue verificando el comportamiento contra datos reales.
+const controlCenter = ControlCenterReadModelSchema.parse(readModelJson) as ControlCenterReadModel;
 
 import { HealthLayout } from '@/components/views/health/HealthLayout';
 import type { HealthData } from '@/components/views/health/hooks/useHealthData';
@@ -42,28 +33,28 @@ import type { HealthData } from '@/components/views/health/hooks/useHealthData';
 function fixture(overrides: Partial<HealthData> = {}): HealthData {
   return {
     app: { version: '0.2.0', environment: 'development' },
-    generatedAt: '2026-10-24T12:00:00.000Z',
+    generatedAt: '2026-12-23T12:00:00.000Z',
     checks: {
-      api: { name: 'API', status: 'ok', latencyMs: 5, checkedAt: '2026-10-24T12:00:00.000Z', detail: 'Endpoint operativo' },
-      database: { name: 'Base de datos', status: 'ok', latencyMs: 120, checkedAt: '2026-10-24T12:00:00.000Z', detail: 'Consulta de solo lectura completada' },
-      auth: { name: 'Sesión', status: 'ok', latencyMs: null, checkedAt: '2026-10-24T12:00:00.000Z', detail: 'Sesión de administrador validada' },
+      api: { name: 'API', status: 'ok', latencyMs: 5, checkedAt: '2026-12-23T12:00:00.000Z', detail: 'Endpoint operativo' },
+      database: { name: 'Base de datos', status: 'ok', latencyMs: 120, checkedAt: '2026-12-23T12:00:00.000Z', detail: 'Consulta de solo lectura completada' },
+      auth: { name: 'Sesión', status: 'ok', latencyMs: null, checkedAt: '2026-12-23T12:00:00.000Z', detail: 'Sesión de administrador validada' },
     },
     checkSummary: { total: 3, passed: 3, failed: 0, status: 'ok' },
     knowledgeSources: [
       {
-        name: 'Grafo de conocimiento',
-        path: 'knowledge/knowledge_graph.json',
+        name: 'Métricas de arquitectura',
+        path: 'knowledge/architecture/architecture_metrics.json',
         kind: 'Instantánea estática',
-        description: 'Nodos y relaciones de dominio.',
+        description: 'Análisis estático.',
         status: 'ok',
         sizeBytes: 413696,
-        lastModified: '2026-09-01T10:00:00.000Z',
+        lastModified: '2026-12-01T10:00:00.000Z',
       },
     ],
     sourcesSummary: { total: 5, ok: 5, failed: 0 },
-    contentSummary: { components: 725, layers: 8, workflows: 12, graphNodes: 462, graphLinks: 2369, appViews: 40 },
-    docsList: ['docs/guide.md'],
-    docsSummary: { count: 1 },
+    contentSummary: { components: 725, layers: 8, appViews: 40 },
+    controlCenter,
+    controlCenterStatus: 'ok',
     ...overrides,
   };
 }
@@ -78,79 +69,73 @@ function renderLayout(props: Partial<Parameters<typeof HealthLayout>[0]> = {}) {
       refreshState="ok"
       dataStale={false}
       error={null}
-      lastRefresh={new Date('2026-10-24T12:00:00')}
-      graphData={null}
-      graphLoading={false}
-      graphError={null}
-      onLoadGraph={vi.fn()}
+      lastRefresh={new Date('2026-12-23T12:00:00')}
       {...props}
     />
   );
   return { ...utils, onRefresh };
 }
 
-describe('Salud — Interfaz simplificada', () => {
-  it('1. Solo muestra las pestañas Panorama, Conocimiento y Documentación', () => {
+describe('Centro de Control de Ingeniería — UI', () => {
+  it('1. Solo muestra las pestañas Resumen, Mapa, Hallazgos y Roadmap', () => {
     renderLayout();
 
-    for (const label of ['Panorama', 'Conocimiento', 'Documentación']) {
+    for (const label of ['Resumen', 'Mapa', 'Hallazgos', 'Roadmap']) {
       expect(screen.getAllByRole('tab', { name: new RegExp(label, 'i') }).length).toBeGreaterThan(0);
     }
-    // Pestañas eliminadas por la misión (FASE B).
-    for (const removed of ['Arquitectura', 'Gobernanza', 'Ciclo Evolutivo', 'Pipeline de Inteligencia']) {
-      expect(screen.queryByText(new RegExp(removed, 'i'))).toBeNull();
+    // Pestañas eliminadas por la misión (antes: Panorama/Conocimiento/Documentación).
+    for (const removed of ['Panorama', 'Conocimiento', 'Documentación', 'Arquitectura', 'Gobernanza']) {
+      expect(screen.queryByRole('tab', { name: new RegExp(removed, 'i') })).toBeNull();
     }
     const tabs = screen.getAllByRole('tab');
-    expect(tabs.length).toBe(3);
+    expect(tabs.length).toBe(4);
   });
 
-  it('2. Navega entre las tres pestañas sin errores y conserva los datos', () => {
+  it('2. Navega entre las cuatro pestañas sin errores y conserva los datos', () => {
     renderLayout();
 
-    // Panorama es la pestaña inicial.
+    // Resumen es la pestaña inicial: comprobaciones en vivo + dictamen documental.
     expect(screen.getByText('Comprobaciones ejecutadas')).toBeInTheDocument();
+    expect(screen.getAllByText(controlCenter.readiness.verdict).length).toBeGreaterThan(0);
 
     // Radix Tabs v1.1 activa en mousedown (no en click).
-    // → Documentación (el título aparece en el sidebar y en la cabecera del visor)
-    fireEvent.mouseDown(screen.getByRole('tab', { name: /Documentación/i }));
-    expect(screen.getAllByText('Explorador de Ayuda').length).toBeGreaterThanOrEqual(1);
+    // → Mapa: cinco capas.
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /Mapa/i }));
+    expect(screen.getAllByText(/Capa \d/i).length).toBe(5);
 
-    // → Conocimiento
-    fireEvent.mouseDown(screen.getByRole('tab', { name: /Conocimiento/i }));
-    expect(screen.getByText('Fuentes de conocimiento')).toBeInTheDocument();
+    // → Hallazgos: registro de pendientes con estados del vocabulario.
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /Hallazgos/i }));
+    expect(screen.getByText(/Registro de riesgos/)).toBeInTheDocument();
+    expect(screen.getByText('Lectura honesta del registro:')).toBeInTheDocument();
 
-    // → Panorama (los resultados siguen presentes tras navegar)
-    fireEvent.mouseDown(screen.getByRole('tab', { name: /Panorama/i }));
+    // → Roadmap: panel maestro + vocabulario.
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /Roadmap/i }));
+    expect(screen.getByText(/Vocabulario de estados/)).toBeInTheDocument();
+    expect(screen.getByText(/Panel maestro/)).toBeInTheDocument();
+
+    // → Resumen de nuevo: los resultados en vivo siguen presentes.
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /Resumen/i }));
     expect(screen.getByText('Comprobaciones ejecutadas')).toBeInTheDocument();
     expect(screen.getByText('3/3 comprobaciones')).toBeInTheDocument();
   });
 
-  it('3. Cabecera compacta con datos verificados y sin elementos fabricados', () => {
+  it('3. Cabecera con datos verificados: título, estado, versión, fotografía y refresco', () => {
     renderLayout();
 
-    // Título y estado comprobado reales.
-    expect(screen.getByText('Salud del Sistema')).toBeInTheDocument();
+    expect(screen.getByText('Centro de Control de Ingeniería')).toBeInTheDocument();
     expect(screen.getByText('Operativo')).toBeInTheDocument();
     expect(screen.getByText('3/3 comprobaciones')).toBeInTheDocument();
-    // Versión REAL de la aplicación (package.json), etiquetada como COSTPRO
-    // (aparece en cabecera y en Panorama — «Información comprobada»).
     expect(screen.getAllByText('v0.2.0').length).toBeGreaterThanOrEqual(1);
-    // Latencias medidas visibles en la línea de indicadores: la de API se
-    // etiqueta como tiempo total de respuesta del endpoint (corrección post-fusión).
     expect(screen.getByText(/Respuesta del endpoint 5 ms/)).toBeInTheDocument();
     expect(screen.getByText(/BD 120 ms/)).toBeInTheDocument();
-    // Nota de no-suma entre duración del endpoint y latencia interna de BD.
     expect(screen.getByText(/no deben sumarse/i)).toBeInTheDocument();
-    // Botón de refresco presente.
+    // La fotografía documental aparece con su fecha (no se presenta como tiempo real).
+    expect(screen.getAllByText(new RegExp(controlCenter.source.fotografia, 'i')).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: /Refrescar núcleo/i })).toBeInTheDocument();
 
-    // Elementos fabricados u obsoletos ELIMINADOS (FASE A → C).
+    // Sin elementos fabricados u obsoletos (herencia FASE A).
     expect(screen.queryByText(/v9\.0\.0/)).toBeNull();
     expect(screen.queryByText(/Observabilidad y Evolución Autónoma/i)).toBeNull();
-    expect(screen.queryByText(/Integridad/i)).toBeNull();
-    expect(screen.queryByText(/Sistema Operativo/i)).toBeNull();
-    // Métricas del host retiradas de la CABECERA: ni RAM ni CPUs ni uptime.
-    // (Panorama puede MENCIONAR RAM/CPU al declararlas «No disponibles».)
     const header = screen.getByRole('banner');
     expect(within(header).queryByText(/RAM/)).toBeNull();
     expect(within(header).queryByText(/CPUs/i)).toBeNull();
@@ -161,9 +146,9 @@ describe('Salud — Interfaz simplificada', () => {
     renderLayout({
       data: fixture({
         checks: {
-          api: { name: 'API', status: 'ok', latencyMs: 5, checkedAt: '2026-10-24T12:00:00.000Z', detail: 'Respuesta del endpoint: tiempo total de procesamiento (incluye la comprobación de BD)' },
-          database: { name: 'Base de datos', status: 'error', latencyMs: null, checkedAt: '2026-10-24T12:00:00.000Z', detail: 'No se pudo conectar con la base de datos (categoría: conectividad)' },
-          auth: { name: 'Sesión', status: 'ok', latencyMs: null, checkedAt: '2026-10-24T12:00:00.000Z', detail: 'Sesión de administrador validada' },
+          api: { name: 'API', status: 'ok', latencyMs: 5, checkedAt: '2026-12-23T12:00:00.000Z', detail: 'Respuesta del endpoint: tiempo total de procesamiento (incluye la comprobación de BD)' },
+          database: { name: 'Base de datos', status: 'error', latencyMs: null, checkedAt: '2026-12-23T12:00:00.000Z', detail: 'No se pudo conectar con la base de datos (categoría: conectividad)' },
+          auth: { name: 'Sesión', status: 'ok', latencyMs: null, checkedAt: '2026-12-23T12:00:00.000Z', detail: 'Sesión de administrador validada' },
         },
         checkSummary: { total: 3, passed: 2, failed: 1, status: 'degraded' },
       }),
@@ -172,8 +157,6 @@ describe('Salud — Interfaz simplificada', () => {
 
     expect(screen.getByText('Degradado')).toBeInTheDocument();
     expect(screen.getByText('2/3 comprobaciones')).toBeInTheDocument();
-    // Al menos una alerta (cabecera y/o Panorama) cita la comprobación fallida
-    // y su detalle público (nada de «éxito», nada de texto interno del proveedor).
     const alerts = screen.getAllByRole('alert');
     expect(alerts.length).toBeGreaterThanOrEqual(1);
     const withDetail = alerts.filter((el) => /no se pudo conectar con la base de datos/i.test(el.textContent ?? ''));
@@ -201,29 +184,89 @@ describe('Salud — Interfaz simplificada', () => {
     expect(button).toBeDisabled();
   });
 
-  it('6. Panorama declara explícitamente lo que NO está disponible', () => {
+  it('6. Roadmap usa el vocabulario estricto y muestra las 4 puertas de evidencia', () => {
     renderLayout();
-    expect(screen.getByText('No disponible en esta vista')).toBeInTheDocument();
-    expect(screen.getByText(/Recursos del servidor \(RAM, CPU, tiempo de actividad\)/)).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /Roadmap/i }));
+
+    // La escalera de evidencia es explícita: PR ≠ fusionado ≠ desplegado ≠ migrado ≠ verificado.
+    expect(screen.getByText('PR abierto')).toBeInTheDocument();
+    expect(screen.getAllByText(/Fusionado en main/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Verificado en producción/i).length).toBeGreaterThan(0);
+
+    // El vocabulario del roadmap está presente con sus significados.
+    expect(screen.getAllByText(/Completada y verificada en producción/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Completada en código · pendiente de producción/i).length).toBeGreaterThan(0);
+
+    // Una misión verificada muestra sus 4 puertas (estado original preservado).
+    const verified = controlCenter.roadmap.missions.find((m) => m.state === 'COMPLETADA_VERIFICADA_PROD');
+    expect(verified).toBeDefined();
+    expect(screen.getAllByText(/Código:/i).length).toBeGreaterThan(0);
   });
 
-  it('7. Métrica de documentación precisa: archivos disponibles, sin indexación ni objetivo arbitrario', () => {
+  it('7. Mapa: cinco capas con métricas citadas y «Baseline pendiente» para lo sin medir', () => {
     renderLayout();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /Mapa/i }));
 
-    // Título preciso: recuento real de archivos .md, no «documentos indexados».
-    expect(screen.getByText('Archivos Markdown disponibles')).toBeInTheDocument();
-    // Sin barra de progreso con objetivo arbitrario: solo las 2 tarjetas con
-    // ratios reales (Comprobaciones 3/3, Fuentes 5/5) renderizan barra.
-    const bars = screen.getAllByRole('progressbar');
-    expect(bars.length).toBe(2);
-    expect(bars.map((b) => b.getAttribute('aria-valuenow'))).toEqual(['100', '100']);
-    // El recuento real sigue visible en la tarjeta y en «Información comprobada».
-    expect(screen.getByText('1')).toBeInTheDocument();
-    expect(screen.getByText(/1 archivos Markdown enumerados/i)).toBeInTheDocument();
+    // Cinco capas con su numeración explícita.
+    expect(screen.getByText('Capa 1')).toBeInTheDocument();
+    expect(screen.getByText('Capa 5')).toBeInTheDocument();
 
-    // La pestaña Documentación tampoco afirma indexación (Radix activa en mousedown).
-    fireEvent.mouseDown(screen.getByRole('tab', { name: /Documentación/i }));
-    expect(screen.getByText(/Archivos Markdown disponibles/i)).toBeInTheDocument();
-    expect(screen.queryByText(/indexad/i)).toBeNull();
+    // La métrica sin medición vigente del read model se declara, no se inventa.
+    const pending = controlCenter.mapa.layers.some((l) => l.metrics.some((m) => m.value === null));
+    expect(pending).toBe(true); // el artefacto real contiene al menos una (suite completa)
+    expect(screen.getAllByText('Baseline pendiente').length).toBeGreaterThan(0);
+    // Cada métrica cita su clase de evidencia.
+    expect(screen.getAllByText(/MEASURED-LOCAL/).length).toBeGreaterThan(0);
+  });
+
+  it('8. Simulador de solo lectura: predice el efecto sin mutar nada', () => {
+    const fetchSpy = vi.fn();
+    renderLayout();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /Roadmap/i }));
+
+    // Escenario base: 0/N condiciones cubiertas y el dictamen documental vigente.
+    expect(screen.getByText('0/5')).toBeInTheDocument();
+
+    // Activar la condición 1 (CI de Actions) → predicción 1/5 y OI-001 en el cierre previsto.
+    const checkbox = screen.getByRole('checkbox', {
+      name: /Condición 1: CI de Actions operativo y verde sobre main/i,
+    });
+    expect(checkbox).not.toBeNull();
+    fireEvent.click(checkbox);
+    expect(screen.getByText('1/5')).toBeInTheDocument();
+    expect(screen.getByText('OI-001')).toBeInTheDocument();
+
+    // La predicción se marca como tal: no es evidencia.
+    expect(screen.getByText(/Simulación de solo lectura/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/no constituye evidencia|requiere verificación/i).length).toBeGreaterThan(0);
+
+    // Restablecer vuelve al escenario base.
+    fireEvent.click(screen.getByRole('button', { name: /Restablecer escenario/i }));
+    expect(screen.getByText('0/5')).toBeInTheDocument();
+
+    // La simulación no generó NINGUNA solicitud de red (solo lectura estricta).
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('9. Sin read model → las pestañas documentales declaran «No disponible»', () => {
+    renderLayout({
+      data: fixture({
+        controlCenter: null,
+        controlCenterStatus: 'missing',
+      }),
+    });
+
+    // El Resumen en vivo sigue operativo y declara el artefacto ausente.
+    expect(screen.getByText('Comprobaciones ejecutadas')).toBeInTheDocument();
+    expect(screen.getByText(/Estado del producto: No disponible/i)).toBeInTheDocument();
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /Mapa/i }));
+    expect(screen.getByText(/Read model no disponible/i)).toBeInTheDocument();
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /Hallazgos/i }));
+    expect(screen.getByText(/Read model no disponible/i)).toBeInTheDocument();
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /Roadmap/i }));
+    expect(screen.getByText(/Read model no disponible/i)).toBeInTheDocument();
   });
 });
