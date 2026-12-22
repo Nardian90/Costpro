@@ -55,14 +55,19 @@ export const SOURCE_PATHS = {
   viewRegistry: 'src/config/viewRegistry.ts',
 } as const;
 
-/** Patrones de secreto vetados en el modelo generado (auto-chequeo). */
-const SECRET_PATTERNS = [
-  'github_pat_',
-  'sb_secret_',
-  'sbp_',
-  'sb_publishable__',
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9', // cabecera JWT hardcodeada
-  'AIza',
+/**
+ * Patrones de secreto vetados en el modelo generado (auto-chequeo). Mismo
+ * convenio que scripts/quality/risk-scan.mjs: prefijo + cuantificador de
+ * longitud, de modo que el patrón NO puede coincidir consigo mismo (la lista
+ * de detección no es un secreto).
+ */
+const SECRET_PATTERNS: RegExp[] = [
+  /github_pat_[A-Za-z0-9_]{20,}/,
+  /sb_secret_[A-Za-z0-9_-]{10,}/,
+  /sbp_[A-Za-z0-9_]{20,}/,
+  /sb_publishable__[A-Za-z0-9_]{20,}/,
+  /eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9[A-Za-z0-9._-]{20,}/,
+  /AIza[A-Za-z0-9_-]{20,}/,
 ];
 
 function sha256(content: string): string {
@@ -445,17 +450,13 @@ export function buildEngineeringControlModel(options: BuildModelOptions = {}): E
   };
 
   // ── Auto-chequeo de secretos (fail-closed sobre el JSON serializado) ──
-  // El texto «AIzaSy…» truncado que citan OI-007/R-35 como EVIDENCIA de la
-  // exposición histórica no es una clave: es la descripción documental del
-  // hallazgo. El patrón `AIza` solo se rechaza seguido de más de 20 caracteres
-  // de clave (AIza + sufijo largo), no en la cita truncada.
-  const SECRET_STRICT_PATTERNS = SECRET_PATTERNS.filter((p) => p !== 'AIza');
+  // La cita truncada «AIzaSy…» de OI-007/R-35 (evidencia documental del
+  // hallazgo histórico) NO casa con el patrón: exige 20+ caracteres de clave.
   const serialized = JSON.stringify(modelDraft);
-  const leaked = SECRET_STRICT_PATTERNS.filter((pattern) => serialized.includes(pattern));
-  const leakedGoogleKey = /AIza[A-Za-z0-9_-]{20,}/.exec(serialized);
-  if (leaked.length > 0 || leakedGoogleKey) {
+  const leaked = SECRET_PATTERNS.filter((pattern) => pattern.test(serialized));
+  if (leaked.length > 0) {
     throw new Error(
-      `Auto-chequeo de secretos: patrones detectados en el modelo → ${[...leaked, leakedGoogleKey?.[0] ?? ''].filter(Boolean).join(', ')}`
+      `Auto-chequeo de secretos: patrones detectados en el modelo → ${leaked.map((p) => p.source).join(' | ')}`
     );
   }
   modelDraft.meta.secretScan = { passed: true, patterns: [] };
