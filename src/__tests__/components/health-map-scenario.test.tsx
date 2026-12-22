@@ -22,7 +22,7 @@ import path from 'path';
 
 import { MapTab } from '@/components/views/health/tabs/MapTab';
 import { FindingsTab } from '@/components/views/health/tabs/FindingsTab';
-import { ScenarioPanel, isScenarioEligible } from '@/components/views/health/components/ScenarioPanel';
+import { ScenarioPanel, isScenarioEligible, qualitativeImpact } from '@/components/views/health/components/ScenarioPanel';
 import type { EngineeringControlResponse, OpenItem } from '@/lib/engineering-control/schema';
 import { EngineeringControlModelSchema } from '@/lib/engineering-control/schema';
 
@@ -190,5 +190,65 @@ describe('Simulador de escenarios', () => {
     // Ningún riesgo aparece como ítem de hallazgo con su propio checkbox.
     const riskCheckbox = model.risks[0];
     expect(screen.queryByRole('checkbox', { name: new RegExp(`Incluir ${riskCheckbox.id} en escenario`) })).toBeNull();
+  });
+});
+
+describe('Simulador — clasificación P0–P3 (corrección hallazgo Codex 2026-12-22)', () => {
+  // Fixtures SINTÉTICAS: el registro real NO tiene P0 hoy, por lo que el caso
+  // P0 se construye aquí (clon de un ítem activo real con prioridad P0) sin
+  // modificar las fuentes canónicas ni el modelo commiteado.
+  const templateItem = model.openItems.find((i) => i.active && i.status === 'OPEN')!;
+  const syntheticItem = (id: string, priority: OpenItem['priority']): OpenItem => ({
+    ...JSON.parse(JSON.stringify(templateItem)),
+    id,
+    title: `Fixture sintética ${id} (${priority})`,
+    priority,
+    status: 'OPEN',
+    active: true,
+    dependencies: '',
+    affectedDimensions: [],
+    mapComponents: [],
+  });
+  const PRIORITIES: Array<OpenItem['priority']> = ['P0', 'P1', 'P2', 'P3'];
+
+  it('12. qualitativeImpact clasifica las CUATRO prioridades (P0 = Alto crítico, jamás «Bajo»)', () => {
+    for (const priority of PRIORITIES) {
+      const impact = qualitativeImpact(syntheticItem(`OI-9${priority.slice(1)}0`, priority));
+      if (priority === 'P0') {
+        // Reproduce el fallo original: P0 caía al caso por defecto P3 («Bajo»).
+        expect(impact.level).toBe('Alto');
+        expect(impact.critical).toBe(true);
+        expect(impact.reason).toMatch(/CRÍTICA/i);
+        expect(impact.reason).not.toMatch(/P3 — prioridad baja/);
+      }
+      if (priority === 'P1') {
+        expect(impact.level).toBe('Alto');
+        expect(impact.critical).toBe(false);
+      }
+      if (priority === 'P2') {
+        expect(impact.level).toBe('Medio');
+      }
+      if (priority === 'P3') {
+        expect(impact.level).toBe('Bajo');
+      }
+    }
+  });
+
+  it('13. El panel renderiza un P0 como «Alto — crítico» (fixture sintética, registro intacto)', () => {
+    const before = model.openItems.length;
+    const items = PRIORITIES.map((p, idx) => syntheticItem(`OI-9${idx}0`, p));
+    const syntheticModel = { ...model, openItems: [...model.openItems, ...items] };
+    const selected = new Set(items.map((i) => i.id));
+    render(<ScenarioPanel model={syntheticModel} selectedIds={selected} onReset={vi.fn()} />);
+    // P0 visible como crítico (badge diferenciado + explicación de prioridad crítica).
+    expect(screen.getByText('Alto — crítico')).toBeInTheDocument();
+    expect(screen.getByText(/prioridad CRÍTICA del registro/i)).toBeInTheDocument();
+    // La fixture P3 conserva su clasificación correcta (Bajo) — no arrastrada por P0.
+    expect(screen.getByText('Bajo')).toBeInTheDocument();
+    // El modelo real NO fue mutado por la fixture sintética.
+    expect(model.openItems.length).toBe(before);
+    // No se afirma porcentaje de mejora para P0 (sin método documentado).
+    const panel = screen.getByRole('region', { name: /Escenario hipotético/i });
+    expect(within(panel).queryByText(/\+\d+%/)).toBeNull();
   });
 });

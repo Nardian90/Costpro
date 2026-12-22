@@ -25,6 +25,8 @@ interface ResumenTabProps {
   onRefresh: () => void;
   isRefreshing: boolean;
   model: EngineeringControlResponse | null;
+  /** Última consulta de la API del read model (frescura de la lectura, no de las fuentes). */
+  modelLastSync?: Date | null;
 }
 
 const STATE_LABELS: Record<VerificationState, string> = {
@@ -52,6 +54,16 @@ const formatTime = (iso: string | undefined): string => {
   }
 };
 
+const formatDateTime = (iso: string | undefined): string => {
+  if (!iso) return '—';
+  try {
+    const d = new Date(iso);
+    return `${d.toLocaleDateString('es-CU')} ${d.toLocaleTimeString('es-CU')}`;
+  } catch {
+    return '—';
+  }
+};
+
 export const ResumenTab: React.FC<ResumenTabProps> = ({
   data,
   refreshState,
@@ -60,6 +72,7 @@ export const ResumenTab: React.FC<ResumenTabProps> = ({
   onRefresh,
   isRefreshing,
   model,
+  modelLastSync,
 }) => {
   const { checks, checkSummary, app } = data;
   const allOk = checkSummary.status === 'ok' && checkSummary.failed === 0;
@@ -71,7 +84,11 @@ export const ResumenTab: React.FC<ResumenTabProps> = ({
   ];
 
   const m = model?.model;
-  const stale = model?.freshness.staleSources ?? [];
+  const stale = m ? model.freshness.staleSources : [];
+  const unverifiable = m ? model.freshness.unverifiable : [];
+  // Frescura solo declarable como correcta si TODAS las fuentes esperadas se
+  // pudieron releer y TODAS coinciden con el hash de generación.
+  const freshnessOk = Boolean(m) && stale.length === 0 && unverifiable.length === 0;
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -176,10 +193,10 @@ export const ResumenTab: React.FC<ResumenTabProps> = ({
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
               <FigureCard
                 icon={AlertTriangle}
-                tone="warning"
+                tone={m.executive.p0 > 0 ? 'critical' : 'warning'}
                 value={`${m.executive.totalActive}`}
                 label="Problemas activos"
-                detail={`${m.executive.p1} P1 · ${m.executive.p2} P2 · ${m.executive.p3} P3`}
+                detail={`${m.executive.p0} P0 · ${m.executive.p1} P1 · ${m.executive.p2} P2 · ${m.executive.p3} P3`}
               />
               <FigureCard
                 icon={Radar}
@@ -204,12 +221,56 @@ export const ResumenTab: React.FC<ResumenTabProps> = ({
               />
             </div>
 
-            {/* Aviso de frescura de fuentes */}
+            {/* Avisos de frescura de fuentes (estados DIFERENCIADOS, corrección
+                hallazgo Codex 2026-12-22: desactualizada ≠ no verificable ≠ OK) */}
             {stale.length > 0 && (
-              <div role="alert" className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400 leading-relaxed">
-                Fuentes modificadas después de la última generación del modelo:{' '}
-                {stale.map((s) => s.path).join(', ')}. Regenerar con{' '}
+              <div role="alert" data-testid="freshness-stale" className="mb-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400 leading-relaxed">
+                <span className="font-black uppercase tracking-wider">Fuentes desactualizadas</span> — el archivo existe y
+                se leyó, pero su hash actual no coincide con el de generación:{' '}
+                <span className="font-mono text-[10px]">{stale.map((s) => s.path).join(', ')}</span>. Regenerar con{' '}
                 <code className="font-mono text-[10px]">bun scripts/health/generate-engineering-model.ts</code>.
+              </div>
+            )}
+            {unverifiable.length > 0 && (
+              <div role="alert" data-testid="freshness-unverifiable" className="mb-2.5 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-2.5 text-[11px] font-semibold text-red-600 dark:text-red-400 leading-relaxed">
+                <span className="font-black uppercase tracking-wider">Frescura no verificable</span> — una o más fuentes
+                canónicas no pudieron leerse o verificarse en el servidor:{' '}
+                <span className="font-mono text-[10px]">{unverifiable.map((s) => s.path).join(', ')}</span>. No se afirma que
+                el modelo esté actualizado: no puede comprobarse contra esas fuentes.
+              </div>
+            )}
+            {m && freshnessOk && (
+              <div data-testid="freshness-ok" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-4 py-2 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 leading-relaxed">
+                <span className="inline-flex items-center gap-1.5 font-black uppercase tracking-wider">
+                  <ShieldCheck className="w-3.5 h-3.5" aria-hidden />
+                  Frescura verificada
+                </span>
+                <span className="text-muted-foreground">
+                  las {m.meta.sources.length} fuentes canónicas se releeron y todas coinciden con el hash de generación.
+                </span>
+              </div>
+            )}
+
+            {/* Procedencia diferenciada: fotografía ≠ commit de generación ≠ fecha
+                de generación ≠ última consulta de la API (corrección §5) */}
+            {m && (
+              <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[10px] text-muted-foreground/80 leading-relaxed">
+                <span>
+                  <span className="font-black uppercase tracking-wider">Fotografía documental:</span>{' '}
+                  <span className="font-mono">{m.snapshot.date} · {m.snapshot.sha.slice(0, 10)}</span>
+                </span>
+                <span>
+                  <span className="font-black uppercase tracking-wider">Commit de generación:</span>{' '}
+                  <span className="font-mono" title="SHA completo del commit desde el que se generó el modelo">{m.meta.sourceCommit.slice(0, 10)}</span>
+                </span>
+                <span>
+                  <span className="font-black uppercase tracking-wider">Modelo generado:</span>{' '}
+                  <span className="font-mono">{formatDateTime(m.meta.generatedAt)}</span>
+                </span>
+                <span>
+                  <span className="font-black uppercase tracking-wider">Última consulta API:</span>{' '}
+                  <span className="font-mono">{modelLastSync ? modelLastSync.toLocaleString('es-CU') : '—'}</span>
+                </span>
               </div>
             )}
 
@@ -306,21 +367,27 @@ export const ResumenTab: React.FC<ResumenTabProps> = ({
 
 interface FigureCardProps {
   icon: React.ComponentType<{ className?: string }>;
-  tone: 'ok' | 'warning' | 'info';
+  tone: 'ok' | 'warning' | 'info' | 'critical';
   value: string;
   label: string;
   detail: string;
 }
 
 const FigureCard: React.FC<FigureCardProps> = ({ icon: Icon, tone, value, label, detail }) => (
-  <div className="rounded-xl border border-border/40 bg-card/60 p-4">
+  <div
+    className={cn(
+      'rounded-xl border p-4 bg-card/60',
+      tone === 'critical' && 'border-red-500/40'
+    )}
+  >
     <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
       <Icon
         className={cn(
           'w-3.5 h-3.5',
           tone === 'ok' && 'text-emerald-500',
           tone === 'warning' && 'text-amber-500',
-          tone === 'info' && 'text-primary'
+          tone === 'info' && 'text-primary',
+          tone === 'critical' && 'text-red-500'
         )}
         aria-hidden
       />

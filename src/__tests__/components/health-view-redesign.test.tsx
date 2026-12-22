@@ -67,6 +67,7 @@ function renderLayout(props: Partial<Parameters<typeof HealthLayout>[0]> = {}) {
       model={modelResponse}
       modelError={null}
       onModelRefresh={onModelRefresh}
+      modelLastSync={new Date('2026-12-22T12:05:00')}
       {...props}
     />
   );
@@ -163,7 +164,7 @@ describe('Salud — Centro de control (4 pestañas)', () => {
     }
   });
 
-  it('10. Fuentes desactualizadas → aviso de regeneración visible en Resumen', () => {
+  it('10. Fuentes desactualizadas → aviso «Fuentes desactualizadas» diferenciado en Resumen', () => {
     const staleModel: EngineeringControlResponse = {
       model,
       freshness: {
@@ -172,7 +173,89 @@ describe('Salud — Centro de control (4 pestañas)', () => {
       },
     };
     renderLayout({ model: staleModel });
-    expect(screen.getByRole('alert').textContent).toContain('OPEN-ITEMS.md');
+    const alert = screen.getByTestId('freshness-stale');
+    expect(alert.getAttribute('role')).toBe('alert');
+    expect(alert.textContent).toContain('Fuentes desactualizadas');
+    expect(alert.textContent).toContain('OPEN-ITEMS.md');
+    // Estado diferenciado: NO aparece «Frescura no verificable» ni frescura OK.
+    expect(screen.queryByTestId('freshness-unverifiable')).toBeNull();
+    expect(screen.queryByTestId('freshness-ok')).toBeNull();
+  });
+
+  it('10b. Fuente no verificable → «Frescura no verificable», sin declarar el modelo actualizado', () => {
+    const unverifiableModel: EngineeringControlResponse = {
+      model,
+      freshness: {
+        staleSources: [],
+        unverifiable: [{ path: 'docs/governance/QUALITY-BASELINE.md' }],
+      },
+    };
+    renderLayout({ model: unverifiableModel });
+    const alert = screen.getByTestId('freshness-unverifiable');
+    expect(alert.getAttribute('role')).toBe('alert');
+    expect(alert.textContent).toContain('Frescura no verificable');
+    expect(alert.textContent).toContain('QUALITY-BASELINE.md');
+    // Estado diferenciado: no es «desactualizada» (no se leyó) ni frescura OK.
+    expect(screen.queryByTestId('freshness-stale')).toBeNull();
+    expect(screen.queryByTestId('freshness-ok')).toBeNull();
+  });
+
+  it('10c. Desactualizadas y no verificables simultáneamente → AMBOS avisos visibles', () => {
+    const mixedModel: EngineeringControlResponse = {
+      model,
+      freshness: {
+        staleSources: [{ path: 'docs/governance/OPEN-ITEMS.md' }],
+        unverifiable: [{ path: 'docs/quality/business-rules/risk-register.json' }],
+      },
+    };
+    renderLayout({ model: mixedModel });
+    expect(screen.getByTestId('freshness-stale').textContent).toContain('Fuentes desactualizadas');
+    expect(screen.getByTestId('freshness-unverifiable').textContent).toContain('Frescura no verificable');
+    expect(screen.queryByTestId('freshness-ok')).toBeNull();
+  });
+
+  it('10d. Todas las fuentes comprobadas y coincidentes → «Frescura verificada» (único estado afirmable)', () => {
+    renderLayout(); // modelResponse trae staleSources y unverifiable vacíos.
+    expect(screen.getByTestId('freshness-ok').textContent).toContain('Frescura verificada');
+    expect(screen.queryByTestId('freshness-stale')).toBeNull();
+    expect(screen.queryByTestId('freshness-unverifiable')).toBeNull();
+  });
+
+  it('10e. Procedencia diferenciada: fotografía ≠ commit de generación ≠ fecha de generación ≠ última consulta', () => {
+    renderLayout();
+    const text = document.body.textContent ?? '';
+    // Los CUATRO datos de procedencia están presentes y diferenciados:
+    expect(text).toContain('Fotografía documental');
+    expect(text).toContain(`Commit de generación`);
+    expect(text).toContain('Modelo generado');
+    expect(text).toContain('Última consulta API');
+    // Fotografía documental: fecha + SHA de la foto (d982c8ce0, del README).
+    expect(text).toContain(model.snapshot.date);
+    expect(text).toContain(model.snapshot.sha.slice(0, 10));
+    // SHA del commit desde el que se generó el modelo (0f5c01465e…).
+    expect(text).toContain(model.meta.sourceCommit.slice(0, 10));
+    // El SHA de la fotografía y el del commit de generación son DIFERENTES
+    // (confundirlos sería una afirmación falsa de procedencia).
+    expect(model.snapshot.sha.slice(0, 10)).not.toBe(model.meta.sourceCommit.slice(0, 10));
+  });
+
+  it('10f. Contador P0 visible incluso cuando es cero (sin infravalorar futuros críticos)', () => {
+    // El registro real NO tiene P0 hoy: el Resumen debe mostrar «0 P0» igualmente.
+    expect(model.executive.p0).toBe(0);
+    renderLayout();
+    const detail = screen.getByText(new RegExp(`^${model.executive.p0} P0 · ${model.executive.p1} P1 · ${model.executive.p2} P2 · ${model.executive.p3} P3$`));
+    expect(detail).toBeInTheDocument();
+  });
+
+  it('10g. Con P0 > 0 el Resumen refleja criticidad (fixture sintética, sin tocar fuentes)', () => {
+    const p0Model: EngineeringControlResponse = {
+      model: { ...model, executive: { ...model.executive, p0: 2, totalActive: model.executive.totalActive + 2 } },
+      freshness: { staleSources: [], unverifiable: [] },
+    };
+    renderLayout({ model: p0Model });
+    expect(screen.getByText(/^2 P0 · /)).toBeInTheDocument();
+    // El modelo real no fue mutado por la fixture.
+    expect(model.executive.p0).toBe(0);
   });
 
   it('11. Navegación cruzada desde Hallazgos al abrir un ítem desde otra pestaña', () => {

@@ -648,6 +648,14 @@ export const EDGE_SEEDS: MapEdge[] = [
 /**
  * Regla determinista de salud del componente: la base documentada solo puede
  * degradarse por OIs abiertos vinculados. Nunca sube por ausencia de issues.
+ *
+ * Precedencia (corrección hallazgo Codex 2026-12-22):
+ *   1. BLOCKED → 'unresolved' (semántica de bloqueo conservada SIEMPRE; una
+ *      prioridad no puede «recuperar» la salud de un componente bloqueado).
+ *   2. P0 activo → 'unresolved' (máxima atención: el hallazgo crítico prevalece
+ *      sobre P1 y P2 — un componente con P0+P2 jamás queda como «attention»).
+ *   3. P1/P2 activo → 'attention'.
+ *   4. Solo P3 → deuda documentada (degradación suave del estado base).
  */
 export function computeComponentHealth(
   seed: ComponentSeed,
@@ -657,8 +665,8 @@ export function computeComponentHealth(
   const active = linkedItems.filter((i) => i.active);
   if (active.length === 0) return seed.baseHealth;
   if (active.some((i) => i.status === 'BLOCKED')) return 'unresolved';
-  if (active.some((i) => i.priority === 'P1' || i.priority === 'P2')) return 'attention';
   if (active.some((i) => i.priority === 'P0')) return 'unresolved';
+  if (active.some((i) => i.priority === 'P1' || i.priority === 'P2')) return 'attention';
   // Solo P3 abiertos: el componente funciona con deuda documentada.
   return seed.baseHealth === 'not_assessed' ? 'attention' : 'partially_verified';
 }

@@ -31,15 +31,38 @@ export function isScenarioEligible(item: OpenItem): boolean {
   );
 }
 
-/** Impacto cualitativo determinista, derivado de la prioridad de acción documentada. */
-function qualitativeImpact(item: OpenItem): { level: 'Bajo' | 'Medio' | 'Alto'; reason: string } {
+/**
+ * Impacto cualitativo determinista, derivado de la prioridad de acción documentada.
+ *
+ * Clasificación vinculante (corrección hallazgo Codex 2026-12-22):
+ *   P0 → Alto — crítico (nivel máximo del registro, por encima de P1)
+ *   P1 → Alto · P2 → Medio · P3 → Bajo
+ * P0 se evalúa EXPLÍCITAMENTE y en primer lugar: jamás cae al caso por defecto
+ * de P3, y su explicación deja claro que es prioridad crítica, no deuda baja.
+ */
+export function qualitativeImpact(item: OpenItem): {
+  level: 'Bajo' | 'Medio' | 'Alto';
+  critical: boolean;
+  reason: string;
+} {
+  if (item.priority === 'P0') {
+    return {
+      level: 'Alto',
+      critical: true,
+      reason:
+        'P0 — prioridad CRÍTICA del registro (máxima urgencia, por encima de P1): exige atención inmediata; no es deuda de baja prioridad',
+    };
+  }
   if (item.priority === 'P1') {
-    return { level: 'Alto', reason: 'P1 — prioridad de acción máxima del registro (bloquea la verificación de todo cambio futuro)' };
+    return { level: 'Alto', critical: false, reason: 'P1 — prioridad de acción máxima del registro (bloquea la verificación de todo cambio futuro)' };
   }
   if (item.priority === 'P2') {
-    return { level: 'Medio', reason: 'P2 — prioridad media del registro; impacto funcional o de proceso documentado' };
+    return { level: 'Medio', critical: false, reason: 'P2 — prioridad media del registro; impacto funcional o de proceso documentado' };
   }
-  return { level: 'Bajo', reason: 'P3 — prioridad baja del registro (deuda documentada sin bloqueo operativo)' };
+  if (item.priority === 'P3') {
+    return { level: 'Bajo', critical: false, reason: 'P3 — prioridad baja del registro (deuda documentada sin bloqueo operativo)' };
+  }
+  return { level: 'Bajo', critical: false, reason: 'SIN_PRIORIDAD — el registro no documenta prioridad para este ítem; se trata como deuda documentada' };
 }
 
 export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({ model, selectedIds, onReset }) => {
@@ -214,12 +237,13 @@ export const ScenarioPanel: React.FC<ScenarioPanelProps> = ({ model, selectedIds
                   <span
                     className={cn(
                       'px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider',
-                      impact.level === 'Alto' && 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-                      impact.level === 'Medio' && 'bg-sky-500/15 text-sky-600 dark:text-sky-400',
-                      impact.level === 'Bajo' && 'bg-muted/40 text-muted-foreground'
+                      impact.critical && 'bg-red-500/15 text-red-600 dark:text-red-400',
+                      !impact.critical && impact.level === 'Alto' && 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+                      !impact.critical && impact.level === 'Medio' && 'bg-sky-500/15 text-sky-600 dark:text-sky-400',
+                      !impact.critical && impact.level === 'Bajo' && 'bg-muted/40 text-muted-foreground'
                     )}
                   >
-                    {impact.level}
+                    {impact.critical ? 'Alto — crítico' : impact.level}
                   </span>
                   <span className="text-[10px] text-muted-foreground/70">{impact.reason}</span>
                 </li>

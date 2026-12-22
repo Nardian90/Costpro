@@ -19,7 +19,7 @@ export default function HealthView() {
     dataStale,
   } = useHealthData();
 
-  const { data: modelData, loadState: modelLoadState, error: modelError, refetch: refetchModel } = useEngineeringModel();
+  const { data: modelData, loadState: modelLoadState, error: modelError, refetch: refetchModel, lastSync: modelLastSync } = useEngineeringModel();
 
   // Carga inicial: sin datos todavía → splash.
   if (loading && !data) {
@@ -51,6 +51,7 @@ export default function HealthView() {
       model={modelData}
       modelError={modelLoadState === 'error' ? modelError : null}
       onModelRefresh={refetchModel}
+      modelLastSync={modelLastSync}
     />
   );
 }

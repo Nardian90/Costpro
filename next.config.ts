@@ -73,6 +73,30 @@ const nextConfig: NextConfig = {
     '/api/intelligence': ['./knowledge/**', './docs/architecture_audit.json'],
     '/api/bot/chat': ['./docs/knowledge/**', './knowledge/help/**'],
     '/api/legal/retention': ['./data/**'],
+    // ADNEGOCIO-ENGINEERING-CONTROL-CENTER-001 (hallazgo Codex P2, 2026-12-22):
+    // /api/system/engineering-control lee en runtime (fs.readFileSync +
+    // process.cwd()) el modelo generado y CADA fuente canónica declarada en
+    // SOURCE_PATHS (src/lib/engineering-control/build-model.ts) para re-verificar
+    // su sha256. El tracer no puede resolver esos paths computados → sin estas
+    // entradas las fuentes NO se empaquetan y la frescura devolvería
+    // «unverifiable» en producción en vez de detectar hash desactualizado.
+    // Lista EXACTA (ni directorios completos ni ampliación global): una por
+    // fuente declarada + el artefacto generado. Cualquier fuente nueva en
+    // SOURCE_PATHS debe añadirse aquí junto a su test de trazado.
+    '/api/system/engineering-control': [
+      './src/generated/engineering-control-model.json',
+      './docs/governance/OPEN-ITEMS.md',
+      './docs/governance/PRODUCT-READINESS.md',
+      './docs/governance/QUALITY-BASELINE.md',
+      './docs/governance/PRODUCT-STATUS.md',
+      './docs/governance/README.md',
+      './docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/ROADMAP.md',
+      './docs/quality/business-rules/risk-register.json',
+      './docs/quality/business-rules/RISK-REGISTER.md',
+      './docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/DOMAIN-MATRIX.md',
+      './docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/DATA-ACCESS-MAP.md',
+      './src/config/viewRegistry.ts',
+    ],
   },
   // CP-INFRA-HOBBY-003 (2026-11-19): el tracer de Turbopack no puede resolver
   // los paths computados de src/lib/ai/vercel-provider.ts

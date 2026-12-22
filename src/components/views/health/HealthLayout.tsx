@@ -34,6 +34,8 @@ interface HealthLayoutProps {
   model: EngineeringControlResponse | null;
   modelError: string | null;
   onModelRefresh: () => void;
+  /** Última consulta de la API del read model (para la procedencia del Resumen). */
+  modelLastSync?: Date | null;
 }
 
 /** Etiqueta honesta del estado de datos según la semántica de FASE D. */
@@ -56,6 +58,7 @@ export const HealthLayout: React.FC<HealthLayoutProps> = ({
   model,
   modelError,
   onModelRefresh,
+  modelLastSync,
 }) => {
   const summary = data.checkSummary;
   const db = data.checks.database;
@@ -221,6 +224,7 @@ export const HealthLayout: React.FC<HealthLayoutProps> = ({
                 onRefresh={onRefresh}
                 isRefreshing={isRefreshing}
                 model={model}
+                modelLastSync={modelLastSync}
               />
             </TabsContent>
             <TabsContent value="mapa" className="mt-0 focus-visible:outline-none ring-0 border-none outline-none">
