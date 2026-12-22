@@ -77,6 +77,24 @@ describe('Modelo commiteado — autoconsistencia', () => {
     }
   });
 
+  it('5b. Clasificación de proyección del artefacto commiteado (hallazgo Codex 2026-12-23): 4 solo-hash, 7 derivadas', () => {
+    const model = loadCommittedModel();
+    const hashOnly = model.meta.sources.filter((s) => s.projection === 'hashOnly').map((s) => s.path).sort();
+    expect(hashOnly).toEqual(
+      [
+        'docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/DATA-ACCESS-MAP.md',
+        'docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/DOMAIN-MATRIX.md',
+        'docs/governance/PRODUCT-STATUS.md',
+        'docs/governance/QUALITY-BASELINE.md',
+      ].sort()
+    );
+    // El resto (7) se declaran derivadas del texto y parseadas.
+    expect(model.meta.sources.filter((s) => s.projection === 'derived')).toHaveLength(7);
+    for (const source of model.meta.sources) {
+      expect(source.parsedOk).toBe(source.projection === 'derived');
+    }
+  });
+
   it('6. El historial de misiones solo usa métricas con fuente citada', () => {
     const model = loadCommittedModel();
     for (const entry of model.missionHistory) {

@@ -76,10 +76,22 @@ export const ModelSourceSchema = z.object({
   path: z.string(),
   /** sha256 del contenido en el momento de la generación. */
   sha256: z.string(),
-  /** ¿Se pudo leer y parsear? */
+  /** ¿Se pudo leer y parsear? (false: la fuente solo se lee para hash) */
   parsedOk: z.boolean(),
   /** Error legible si no se pudo parsear (sin contenido del fichero). */
   parseError: z.string().optional(),
+  /**
+   * Cómo entra la fuente al modelo (corrección hallazgo Codex 2026-12-23:
+   * «Keep projected content in sync before marking hashes fresh»):
+   *  - 'derived': el contenido del modelo SE DERIVA de su texto (parseo);
+   *    un hash vigente en runtime certifica que la proyección está al día.
+   *  - 'hashOnly': el modelo solo registra su hash; los valores que representa
+   *    viven en constantes del generador (QUALITY_FIGURES, MISSION_HISTORY,
+   *    COMPONENT_SEEDS…) mantenidas MANUALMENTE — un hash vigente NO
+   *    certifica que esa proyección refleje el texto actual del documento.
+   *    El Resumen nunca afirma «frescura verificada» sobre estas fuentes.
+   */
+  projection: z.enum(['derived', 'hashOnly']),
 });
 export type ModelSource = z.infer<typeof ModelSourceSchema>;
 

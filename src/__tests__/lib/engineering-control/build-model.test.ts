@@ -135,10 +135,11 @@ describe('buildEngineeringControlModel — árbol fixture', () => {
     expect(model.meta.generatedAt).toBe('2026-12-22T00:00:00.000Z');
     expect(model.meta.secretScan.passed).toBe(true);
     expect(model.meta.sources.length).toBe(Object.keys(SOURCE_PATHS).length);
-    // Todas las fuentes registradas con hash y parseadas.
+    // Todas las fuentes registradas con hash y clasificadas por proyección.
     for (const source of model.meta.sources) {
       expect(source.sha256).toMatch(/^[0-9a-f]{64}$/);
-      expect(source.parsedOk).toBe(true);
+      // Solo las 'derived' se leen Y parsean al modelo.
+      expect(source.parsedOk).toBe(source.projection === 'derived');
     }
     // Fotografía del centro de control.
     expect(model.snapshot).toMatchObject({ date: '2026-12-22', sha: 'd982c8ce0' });
@@ -230,5 +231,42 @@ describe('buildEngineeringControlModel — árbol fixture', () => {
     const a = buildEngineeringControlModel({ repoRoot: root, generatedAt: '2026-12-22T00:00:00.000Z' });
     const b = buildEngineeringControlModel({ repoRoot: root, generatedAt: '2099-01-01T00:00:00.000Z' });
     expect(serializeModelForComparison(a)).toBe(serializeModelForComparison(b));
+  });
+
+  it('10. Clasificación de proyección (hallazgo Codex 2026-12-23): EXACTAMENTE las 4 fuentes solo-hash, el resto derivadas del texto', () => {
+    // Reproduce el defecto original: QUALITY-BASELINE/PRODUCT-STATUS/
+    // DOMAIN-MATRIX/DATA-ACCESS-MAP se registraban como «parseadas» y su hash
+    // vigente se presentaba como frescura verificable cuando sus valores
+    // representados viven en constantes manuales (no derivadas del texto).
+    const model = buildEngineeringControlModel({ repoRoot: root, generatedAt: '2026-12-22T00:00:00.000Z' });
+    const byProjection = (p: 'derived' | 'hashOnly') =>
+      model.meta.sources.filter((s) => s.projection === p).map((s) => s.path).sort();
+    expect(byProjection('hashOnly')).toEqual(
+      [
+        'docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/DATA-ACCESS-MAP.md',
+        'docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/DOMAIN-MATRIX.md',
+        'docs/governance/PRODUCT-STATUS.md',
+        'docs/governance/QUALITY-BASELINE.md',
+      ].sort()
+    );
+    expect(byProjection('derived')).toEqual(
+      [
+        'docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/ROADMAP.md',
+        'docs/governance/OPEN-ITEMS.md',
+        'docs/governance/PRODUCT-READINESS.md',
+        'docs/governance/README.md',
+        'docs/quality/business-rules/RISK-REGISTER.md',
+        'docs/quality/business-rules/risk-register.json',
+        'src/config/viewRegistry.ts',
+      ].sort()
+    );
+    // Las solo-hash NO se presentan como parseadas (no se derivan del texto).
+    for (const source of model.meta.sources) {
+      if (source.projection === 'hashOnly') {
+        expect(source.parsedOk).toBe(false);
+      } else {
+        expect(source.parsedOk).toBe(true);
+      }
+    }
   });
 });

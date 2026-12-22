@@ -214,11 +214,54 @@ describe('Salud — Centro de control (4 pestañas)', () => {
     expect(screen.queryByTestId('freshness-ok')).toBeNull();
   });
 
-  it('10d. Todas las fuentes comprobadas y coincidentes → «Frescura verificada» (único estado afirmable)', () => {
+  it('10d. Todas las fuentes comprobadas y coincidentes → «Frescura verificada» ACOTADA a las fuentes proyectadas (hallazgo Codex 2026-12-23)', () => {
     renderLayout(); // modelResponse trae staleSources y unverifiable vacíos.
-    expect(screen.getByTestId('freshness-ok').textContent).toContain('Frescura verificada');
+    const ok = screen.getByTestId('freshness-ok');
+    expect(ok.textContent).toContain('Frescura verificada');
+    // La afirmación queda acotada a las fuentes PROYECTADAS (derivadas del
+    // texto): el modelo real tiene 7 derived + 4 solo-hash. El texto antiguo
+    // («las N fuentes canónicas se releeron y TODAS coinciden») sobreafirmaba:
+    // un hash vigente de una fuente solo-hash NO certifica su proyección manual.
+    expect(ok.textContent).toContain('PROYECTADAS');
+    expect(ok.textContent).toContain('7');
+    expect(ok.textContent).toContain('4 restantes son solo-hash');
+    expect(ok.textContent).not.toMatch(/todas coinciden/);
     expect(screen.queryByTestId('freshness-stale')).toBeNull();
     expect(screen.queryByTestId('freshness-unverifiable')).toBeNull();
+  });
+
+  it('10f. Nota PERMANENTE de fuentes solo-hash: visible con frescura OK y con fuentes desactualizadas, nunca afirma proyección derivada', () => {
+    // Estado OK: la nota sigue visible (un hash vigente de QUALITY-BASELINE/
+    // PRODUCT-STATUS/DOMAIN-MATRIX/DATA-ACCESS-MAP no certifica que las
+    // constantes manuales —QUALITY_FIGURES/MISSION_HISTORY/COMPONENT_SEEDS—
+    // reflejen el documento actual).
+    const okRender = renderLayout();
+    const note = screen.getByTestId('freshness-hashonly');
+    expect(note.textContent).toContain('4 fuentes solo-hash');
+    for (const path of [
+      'docs/governance/QUALITY-BASELINE.md',
+      'docs/governance/PRODUCT-STATUS.md',
+      'docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/DOMAIN-MATRIX.md',
+      'docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/DATA-ACCESS-MAP.md',
+    ]) {
+      expect(note.textContent).toContain(path);
+    }
+    expect(note.textContent).toContain('NO se derivan del texto');
+    expect(note.textContent).toContain('regenerar el modelo Y revisar la proyección');
+    okRender.unmount();
+
+    // Estado desactualizado: la nota permanece (limitación permanente, no un
+    // estado de frescura que desaparezca al regenerar).
+    const staleModel: EngineeringControlResponse = {
+      model,
+      freshness: {
+        staleSources: [{ path: 'docs/governance/OPEN-ITEMS.md' }],
+        unverifiable: [],
+      },
+    };
+    const staleRender = renderLayout({ model: staleModel });
+    expect(screen.getByTestId('freshness-hashonly')).toBeTruthy();
+    staleRender.unmount();
   });
 
   it('10e. Procedencia diferenciada: fotografía ≠ commit de generación ≠ fecha de generación ≠ última consulta', () => {

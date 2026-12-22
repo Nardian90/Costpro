@@ -86,8 +86,16 @@ export const ResumenTab: React.FC<ResumenTabProps> = ({
   const m = model?.model;
   const stale = m ? model.freshness.staleSources : [];
   const unverifiable = m ? model.freshness.unverifiable : [];
+  // Clasificación de proyección (corrección hallazgo Codex 2026-12-23):
+  // 'derived' = el modelo deriva su contenido del texto; 'hashOnly' = solo se
+  // registra el hash (contenido proyectado manualmente en constantes).
+  const hashOnlySources = m ? m.meta.sources.filter((s) => s.projection === 'hashOnly') : [];
+  const derivedCount = m ? m.meta.sources.length - hashOnlySources.length : 0;
   // Frescura solo declarable como correcta si TODAS las fuentes esperadas se
-  // pudieron releer y TODAS coinciden con el hash de generación.
+  // pudieron releer y TODAS coinciden con el hash de generación. La afirmación
+  // «Frescura verificada» queda ACOTADA a las fuentes PROYECTADAS: las
+  // solo-hash pueden tener hash vigente sin que su contenido proyectado
+  // (manual) refleje el documento — la limitación se muestra siempre abajo.
   const freshnessOk = Boolean(m) && stale.length === 0 && unverifiable.length === 0;
 
   return (
@@ -240,14 +248,36 @@ export const ResumenTab: React.FC<ResumenTabProps> = ({
               </div>
             )}
             {m && freshnessOk && (
-              <div data-testid="freshness-ok" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-4 py-2 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 leading-relaxed">
+              <div data-testid="freshness-ok" className="mb-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-4 py-2 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 leading-relaxed">
                 <span className="inline-flex items-center gap-1.5 font-black uppercase tracking-wider">
                   <ShieldCheck className="w-3.5 h-3.5" aria-hidden />
                   Frescura verificada
                 </span>
                 <span className="text-muted-foreground">
-                  las {m.meta.sources.length} fuentes canónicas se releeron y todas coinciden con el hash de generación.
+                  las {derivedCount} fuentes canónicas PROYECTADAS (derivadas del texto) se releeron y coinciden
+                  con el hash de generación
+                  {hashOnlySources.length > 0 &&
+                    `; las ${hashOnlySources.length} restantes son solo-hash: ver nota de proyección manual`}
+                  .
                 </span>
+              </div>
+            )}
+            {/* Nota PERMANENTE de fuentes solo-hash (hallazgo Codex 2026-12-23):
+                visible en cualquier estado de frescura, porque un hash vigente
+                de estas fuentes NO certifica su contenido proyectado. */}
+            {m && hashOnlySources.length > 0 && (
+              <div data-testid="freshness-hashonly" className="mb-4 rounded-xl border border-border/60 bg-muted/20 px-4 py-2 text-[10px] text-muted-foreground leading-relaxed">
+                <span className="font-black uppercase tracking-wider">
+                  Proyección manual — {hashOnlySources.length} fuentes solo-hash
+                </span>{' '}
+                <span className="font-mono text-[9px] break-all">{hashOnlySources.map((s) => s.path).join(' · ')}</span>
+                {' '}: su hash se verifica contra la generación, pero los valores que representan (cifras de
+                calidad, histórico de misiones, semillas del mapa) se mantienen MANUALMENTE en constantes del
+                generador y NO se derivan del texto — un hash vigente no certifica que esa proyección refleje
+                el documento actual. Al editarlas: regenerar el modelo Y revisar la proyección
+                (<code className="font-mono text-[9px]">QUALITY_FIGURES</code> ·{' '}
+                <code className="font-mono text-[9px]">MISSION_HISTORY</code> ·{' '}
+                <code className="font-mono text-[9px]">COMPONENT_SEEDS</code>).
               </div>
             )}
 

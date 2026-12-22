@@ -38,7 +38,7 @@ import {
 } from './map-model';
 import { METRIC_SERIES, MISSION_HISTORY, QUALITY_FIGURES } from './history';
 
-export const GENERATOR_VERSION = 1;
+export const GENERATOR_VERSION = 2;
 
 /** Fuentes canónicas leídas por la generación. */
 export const SOURCE_PATHS = {
@@ -54,6 +54,29 @@ export const SOURCE_PATHS = {
   dataAccessMap: 'docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/DATA-ACCESS-MAP.md',
   viewRegistry: 'src/config/viewRegistry.ts',
 } as const;
+
+/**
+ * Clasificación de proyección de cada fuente (corrección hallazgo Codex
+ * 2026-12-23: «Keep projected content in sync before marking hashes fresh»).
+ *
+ * 'hashOnly' = el modelo NO deriva valores del texto de la fuente; solo
+ * registra su hash para detectar modificaciones sin regenerar. Los valores
+ * que representa viven en constantes mantenidas manualmente:
+ *   - QUALITY-BASELINE.md / PRODUCT-STATUS.md → history.ts
+ *     (METRIC_SERIES, MISSION_HISTORY, QUALITY_FIGURES)
+ *   - DOMAIN-MATRIX.md / DATA-ACCESS-MAP.md → map-model.ts
+ *     (COMPONENT_SEEDS, EDGE_SEEDS)
+ * Un hash vigente de una fuente 'hashOnly' NO certifica que esa proyección
+ * manual siga reflejando el documento: el Resumen la excluye de la afirmación
+ * «Frescura verificada» y muestra la limitación de forma permanente.
+ *
+ * Toda fuente NUEVA debe clasificarse aquí de forma explícita: si el modelo la
+ * parsea y proyecta su contenido, es 'derived' (fuera del set); si solo se
+ * hashea, se añade al set junto a la prueba de clasificación.
+ */
+export const HASH_ONLY_SOURCES: ReadonlySet<keyof typeof SOURCE_PATHS> = new Set<
+  keyof typeof SOURCE_PATHS
+>(['qualityBaseline', 'productStatus', 'domainMatrix', 'dataAccessMap']);
 
 /**
  * Patrones de secreto vetados en el modelo generado (auto-chequeo). Mismo
@@ -422,11 +445,17 @@ export function buildEngineeringControlModel(options: BuildModelOptions = {}): E
       generatedAt,
       sourceCommit,
       generatorVersion: GENERATOR_VERSION,
-      sources: Object.entries(SOURCE_PATHS).map(([key, relPath]) => ({
-        path: relPath,
-        sha256: sha256(sources[key as keyof typeof sources]),
-        parsedOk: true,
-      })),
+      sources: Object.entries(SOURCE_PATHS).map(([key, relPath]) => {
+        const hashOnly = HASH_ONLY_SOURCES.has(key as keyof typeof SOURCE_PATHS);
+        return {
+          path: relPath,
+          sha256: sha256(sources[key as keyof typeof sources]),
+          // Solo las 'derived' se leen Y parsean al modelo; las 'hashOnly'
+          // únicamente se leen para calcular su hash.
+          parsedOk: !hashOnly,
+          projection: (hashOnly ? 'hashOnly' : 'derived') as 'hashOnly' | 'derived',
+        };
+      }),
       // Nota: `patterns` se deja VACÍO aquí para no auto-contener los patrones
       // del chequeo (el escaneo se hace sobre el JSON serializado del draft).
       secretScan: { passed: true, patterns: [] },

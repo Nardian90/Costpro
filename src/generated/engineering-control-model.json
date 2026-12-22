@@ -1,63 +1,74 @@
 {
   "meta": {
-    "generatedAt": "2026-12-22T16:47:58.401Z",
-    "sourceCommit": "0f5c01465edfba68b87b7d17ae5001154f20bcd1",
-    "generatorVersion": 1,
+    "generatedAt": "2026-12-22T21:00:20.228Z",
+    "sourceCommit": "e31baa383aa2da8283af01bed0b53fbb107269d2",
+    "generatorVersion": 2,
     "sources": [
       {
         "path": "docs/governance/OPEN-ITEMS.md",
         "sha256": "6136f261182fda6ca1ea7a64a73224711b641fe9e5b267b1905900823cc7f632",
-        "parsedOk": true
+        "parsedOk": true,
+        "projection": "derived"
       },
       {
         "path": "docs/governance/PRODUCT-READINESS.md",
         "sha256": "4894b6354b1c6a862a4700418263bb2e5131f66def449cf850cf9a64bd47d4fd",
-        "parsedOk": true
+        "parsedOk": true,
+        "projection": "derived"
       },
       {
         "path": "docs/governance/QUALITY-BASELINE.md",
         "sha256": "ab5c9711098892146714839f5d7666356b3296449194d55edbe48ed03704829e",
-        "parsedOk": true
+        "parsedOk": false,
+        "projection": "hashOnly"
       },
       {
         "path": "docs/governance/PRODUCT-STATUS.md",
         "sha256": "842e2eed81d953ed89393bceb7715cda624177f52c462cd083ed2fcab80bad02",
-        "parsedOk": true
+        "parsedOk": false,
+        "projection": "hashOnly"
       },
       {
         "path": "docs/governance/README.md",
         "sha256": "b27befad1a09fee25e7138e2f4d7228d1e63a9a0241ab9efd1ea31687fee70b2",
-        "parsedOk": true
+        "parsedOk": true,
+        "projection": "derived"
       },
       {
         "path": "docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/ROADMAP.md",
         "sha256": "a1be73a0187d0f6e84d4a69728b44f5b72e01ebb9216efb710b29b646ded356b",
-        "parsedOk": true
+        "parsedOk": true,
+        "projection": "derived"
       },
       {
         "path": "docs/quality/business-rules/risk-register.json",
         "sha256": "df0efadd6e565cb82d0b61db74f1d32f78672b6ac577a47bf2226aff933c5ada",
-        "parsedOk": true
+        "parsedOk": true,
+        "projection": "derived"
       },
       {
         "path": "docs/quality/business-rules/RISK-REGISTER.md",
         "sha256": "3a375628854fac12346de408489343396df1c9cbd8584a2cec7c586841f277bc",
-        "parsedOk": true
+        "parsedOk": true,
+        "projection": "derived"
       },
       {
         "path": "docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/DOMAIN-MATRIX.md",
         "sha256": "b84af9c211d47313e8f567fee2589137b6692824ee607d5ebc115a1eb0af7977",
-        "parsedOk": true
+        "parsedOk": false,
+        "projection": "hashOnly"
       },
       {
         "path": "docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/DATA-ACCESS-MAP.md",
         "sha256": "1314e8bf4cf0757f18fc416e13a7de993bb4927c10f60d8c36372905f1582716",
-        "parsedOk": true
+        "parsedOk": false,
+        "projection": "hashOnly"
       },
       {
         "path": "src/config/viewRegistry.ts",
         "sha256": "86b9be8a48328a1a257f0eb5257dfc1289d6126dead9753a07917930996e63c6",
-        "parsedOk": true
+        "parsedOk": true,
+        "projection": "derived"
       }
     ],
     "secretScan": {

@@ -267,3 +267,59 @@ estado previo de la misión.
 Pruebas locales PASS ≠ CI verificada (R-38 lo impide) ≠ integrada en `main`
 (NO: solo el propietario fusiona) ≠ desplegada en producción (NO: el preview
 READY de Vercel es del PR, no de producción) ≠ verificada en producción (NO).
+
+---
+
+## 11. Revisión Codex del head `e31baa383a` y corrección del hallazgo nuevo (2026-12-23)
+
+La revisión solicitada con `@codex review` se completó sobre `e31baa383a`
+(review 6468233672, 2026-12-22T20:51:22Z) con **un hallazgo P2 nuevo** en
+`build-model.ts`:
+
+> **«Keep projected content in sync before marking hashes fresh»**:
+> `QUALITY-BASELINE.md`, `PRODUCT-STATUS.md`, `DOMAIN-MATRIX.md` y
+> `DATA-ACCESS-MAP.md` son fuentes *solo-hash* — sus valores representados
+> viven en constantes manuales (`QUALITY_FIGURES`, `MISSION_HISTORY`,
+> `COMPONENT_SEEDS`) — pero al regenerar tras editarlas el hash avanza y el
+> runtime reporta la fuente como fresca aunque la proyección manual no
+> refleje el texto: el Resumen podía afirmar «Frescura verificada» mostrando
+> datos proyectados obsoletos.
+
+### Corrección
+
+- `schema.ts`: `meta.sources[].projection` obligatorio (`derived` |
+  `hashOnly`) — el modelo declara qué contenido se deriva del texto y qué no.
+- `build-model.ts`: `HASH_ONLY_SOURCES` (exactamente las 4 fuentes) +
+  `parsedOk` coherente (solo las `derived` se declaran parseadas);
+  `GENERATOR_VERSION` 2.
+- `ResumenTab.tsx`: «Frescura verificada» queda ACOTADA a las 7 fuentes
+  PROYECTADAS (derivadas del texto) y añade una nota PERMANENTE de proyección
+  manual para las 4 solo-hash, visible en cualquier estado de frescura.
+- `src/generated/engineering-control-model.json` regenerado (v2: 7 derived +
+  4 hashOnly).
+
+Elección de enfoque: la alternativa (parsear esas 4 fuentes y derivar sus
+valores) exigiría proyectores completos para documentos heterogéneos, fuera
+del alcance de una corrección; la opción elegida — excluirlas de la afirmación
+de frescura y exponer la limitación — resuelve el defecto sin inventar
+proyecciones (fail-closed sobre lo verificable, limitación visible sobre lo
+que no lo es).
+
+### Pruebas de regresión (reproducen el defecto original)
+
+| Prueba | Qué reproduce |
+|---|---|
+| `build-model.test.ts` 10 | Clasificación EXACTA: 4 solo-hash vs 7 derivadas; `parsedOk` coherente (antes TODAS se registraban `parsedOk: true`) |
+| `committed-model.test.ts` 5b | El artefacto commiteado declara la clasificación correcta |
+| `engineering-control-route.test.ts` 7 | La API expone `projection`: una fuente solo-hash ya NO puede parecer «parseada y fresca» |
+| `engineering-control-route.test.ts` 7b | Una solo-hash modificada sin regenerar SIGUE como `stale` (la clasificación no relaja la detección de cambios) |
+| `health-view-redesign.test.tsx` 10d | El banner «Frescura verificada» cuenta solo las PROYECTADAS y no afirma «todas coinciden» |
+| `health-view-redesign.test.tsx` 10f | La nota permanente es visible con frescura OK y con fuentes desactualizadas |
+
+Suite del centro de control tras la corrección: **98/98 PASS** (9 ficheros) ·
+`model:check` OK · `tsc --noEmit` 0 errores · ESLint 0 errores (1 aviso
+preexistente V2.12.25) · 0 secretos en el diff.
+
+El estado Vercel del commit de esta corrección queda registrado en la tabla
+cronológica de despliegues de la descripción del PR #1902 (verificado por
+API, no por suposición).

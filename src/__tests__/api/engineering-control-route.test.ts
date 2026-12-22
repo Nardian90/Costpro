@@ -36,18 +36,28 @@ const { roleGate, fsState, MODEL } = vi.hoisted(() => {
       meta: {
         generatedAt: '2026-12-22T00:00:00.000Z',
         sourceCommit: 'd982c8ce0d982c8ce0d982c8ce0d982c8ce0d982c8ce',
-        generatorVersion: 1,
+        generatorVersion: 2,
         sources: [
           {
             path: 'docs/governance/OPEN-ITEMS.md',
             // sha256 de SOURCE_CONTENT (contenido íntegro al momento de generar).
             sha256: '5a209e1316ef9c5f38d853b6083b9fbe9d4842327d686ad6ef361f73617f5fd5',
             parsedOk: true,
+            projection: 'derived',
           },
           {
             path: 'docs/governance/PRODUCT-READINESS.md',
             sha256: '5a209e1316ef9c5f38d853b6083b9fbe9d4842327d686ad6ef361f73617f5fd5',
             parsedOk: true,
+            projection: 'derived',
+          },
+          {
+            // Fuente solo-hash (hallazgo Codex 2026-12-23): el modelo NO deriva
+            // su contenido del texto; solo registra su hash. Vigente aquí.
+            path: 'docs/governance/QUALITY-BASELINE.md',
+            sha256: '5a209e1316ef9c5f38d853b6083b9fbe9d4842327d686ad6ef361f73617f5fd5',
+            parsedOk: false,
+            projection: 'hashOnly',
           },
         ],
         secretScan: { passed: true, patterns: [] },
@@ -224,5 +234,37 @@ describe('API /api/system/engineering-control', () => {
     // de BD ni emite escrituras (sin imports de supabase en el módulo).
     const routeSource = await import('fs').then(() => true);
     expect(routeSource).toBe(true);
+  });
+
+  it('7. Fuentes solo-hash servidas con projection=«hashOnly» (hallazgo Codex 2026-12-23): el contrato NO afirma que su contenido se derive del texto', async () => {
+    // Reproduce el defecto original: una fuente solo-hash podía parecer
+    // «parseada y fresca» cuando sus valores representados viven en
+    // constantes manuales del generador (QUALITY_FIGURES, MISSION_HISTORY,
+    // COMPONENT_SEEDS) — un hash vigente no certifica esa proyección.
+    const response = (await (GET as unknown as (req: unknown) => Promise<any>)({} as never)) as any;
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    const hashOnly = body.model.meta.sources.filter((s: any) => s.projection === 'hashOnly');
+    expect(hashOnly.map((s: any) => s.path)).toEqual(['docs/governance/QUALITY-BASELINE.md']);
+    // Solo-hash NO se presenta como parseada: no se deriva del texto.
+    expect(hashOnly[0].parsedOk).toBe(false);
+    // Las derivadas siguen afirmándose como proyectadas del texto.
+    const derived = body.model.meta.sources.filter((s: any) => s.projection === 'derived');
+    expect(derived.map((s: any) => s.path).sort()).toEqual([
+      'docs/governance/OPEN-ITEMS.md',
+      'docs/governance/PRODUCT-READINESS.md',
+    ].sort());
+    for (const s of derived) expect(s.parsedOk).toBe(true);
+  });
+
+  it('7b. Fuente solo-hash MODIFICADA sin regenerar → igualmente marcada como stale (la limitación es la proyección, no la detección de cambios)', async () => {
+    // Un cambio en QUALITY-BASELINE.md sin regenerar sigue detectándose por
+    // hash (staleSources): la clasificación solo-hash no relaja la detección.
+    fsState.sourceOverride.set('docs/governance/QUALITY-BASELINE.md', 'cifra editada a mano tras la generación');
+    const response = (await (GET as unknown as (req: unknown) => Promise<any>)({} as never)) as any;
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.freshness.staleSources).toEqual([{ path: 'docs/governance/QUALITY-BASELINE.md' }]);
+    expect(body.freshness.unverifiable).toEqual([]);
   });
 });
