@@ -1,0 +1,461 @@
+{
+ "status": 200,
+ "body": {
+  "totals": {
+   "commissions_total_cup": 500,
+   "balance_cup": -500
+  },
+  "sales": [
+   {
+    "payment_method": "cash",
+    "currency": "CUP",
+    "transaction_count": 3,
+    "total": 16500,
+    "total_cup": 16500
+   },
+   {
+    "payment_method": "cash",
+    "currency": "USD",
+    "transaction_count": 1,
+    "total": 5,
+    "total_cup": 5000
+   },
+   {
+    "payment_method": "transfer",
+    "currency": "CUP",
+    "transaction_count": 1,
+    "total": 500,
+    "total_cup": 500
+   },
+   {
+    "payment_method": "transfer",
+    "currency": "USD",
+    "transaction_count": 1,
+    "total": 40,
+    "total_cup": 40000
+   }
+  ],
+  "payments": [
+   {
+    "payment_method": "cash",
+    "currency": "CUP",
+    "ref_type": "service",
+    "total": 300
+   },
+   {
+    "payment_method": "cash",
+    "currency": "CUP",
+    "ref_type": "receipt",
+    "total": 200
+   },
+   {
+    "payment_method": "cash",
+    "currency": "USD",
+    "ref_type": "service",
+    "total": 10
+   }
+  ],
+  "commissions": [
+   {
+    "payment_method": "cash",
+    "currency": "CUP",
+    "commission_count": 1,
+    "total": 500,
+    "total_cup": 500
+   }
+  ],
+  "adjustments": [
+   {
+    "id": "adj-in-1",
+    "direction": "in",
+    "amount": 200,
+    "note": "Sobre de cambio",
+    "created_by": "user-1",
+    "created_at": "2026-10-24T15:00:00Z"
+   },
+   {
+    "id": "adj-out-1",
+    "direction": "out",
+    "amount": 100,
+    "note": "Faltante documentado",
+    "created_by": "user-1",
+    "created_at": "2026-10-24T16:00:00Z"
+   }
+  ],
+  "sales_split": {
+   "USD": {
+    "cash": 5,
+    "transfer": 40,
+    "zelle": 0,
+    "mixedUnsplit": 0,
+    "total": 45
+   },
+   "CUP": {
+    "cash": 16500,
+    "transfer": 500,
+    "zelle": 0,
+    "mixedUnsplit": 0,
+    "total": 17000
+   }
+  },
+  "cash_flows": [
+   {
+    "id": "cf-in-1",
+    "direction": "in",
+    "amount": 300,
+    "currency": "CUP",
+    "amount_cup": 300,
+    "note": "DOC-CF-001 · fondo",
+    "document_number": "DOC-CF-001",
+    "created_by": "user-1",
+    "created_at": "2026-10-24T09:00:00Z"
+   },
+   {
+    "id": "cf-out-1",
+    "direction": "out",
+    "amount": 50,
+    "currency": "CUP",
+    "amount_cup": 50,
+    "note": "DOC-CF-002 · gasto",
+    "document_number": "DOC-CF-002",
+    "created_by": "user-1",
+    "created_at": "2026-10-24T09:30:00Z"
+   },
+   {
+    "id": "cf-out-2",
+    "direction": "out",
+    "amount": 10,
+    "currency": "USD",
+    "amount_cup": 1000,
+    "note": "DOC-CF-003 · gasto USD",
+    "document_number": "DOC-CF-003",
+    "created_by": "user-1",
+    "created_at": "2026-10-24T09:45:00Z"
+   }
+  ],
+  "refund_rows": [
+   {
+    "id": "rf-1",
+    "payment_method": "cash",
+    "currency": "CUP",
+    "amount": 120,
+    "amount_cup": 120,
+    "devolution_id": "dev-1",
+    "transaction_id": "11111111-1111-4111-8111-111111111111",
+    "note": "Devolución DEV-1",
+    "payment_date": "2026-10-24T17:00:00Z"
+   }
+  ],
+  "sales_rows": [
+   {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "created_at": "2026-10-24T10:00:00Z",
+    "customer_name": "Ana Pérez",
+    "reference": "ref-CUP",
+    "status": "completed",
+    "seller_id": "88888888-8884-4888-8888-888888888888",
+    "source": "ledger",
+    "settlement": null,
+    "buckets": [
+     {
+      "method": "cash",
+      "currency": "USD",
+      "amount": 5,
+      "amount_cup": 5000
+     },
+     {
+      "method": "cash",
+      "currency": "CUP",
+      "amount": 15000,
+      "amount_cup": 15000
+     }
+    ],
+    "tx": {
+     "id": "11111111-1111-4111-8111-111111111111",
+     "cash_amount": 20000,
+     "transfer_amount": 0,
+     "zelle_amount": 0,
+     "sale_currency": "CUP",
+     "sale_exchange_rate": null
+    },
+    "items": [
+     {
+      "transaction_id": "11111111-1111-4111-8111-111111111111",
+      "product_id": "p-1",
+      "product_name": "Producto Uno",
+      "sku": "SKU-1",
+      "quantity": 2,
+      "price_at_sale": 20,
+      "price_at_sale_cup": 20000,
+      "currency": "CUP",
+      "exchange_rate": null,
+      "cash_paid": 20000,
+      "cash_currency": "CUP",
+      "transfer_paid": 0,
+      "transfer_currency": null,
+      "zelle_paid": 0,
+      "zelle_currency": null
+     }
+    ],
+    "payments": [
+     {
+      "payment_method": "cash",
+      "currency": "USD",
+      "amount": 5,
+      "exchange_rate": 1000
+     },
+     {
+      "payment_method": "cash",
+      "currency": "CUP",
+      "amount": 15000,
+      "exchange_rate": 1
+     }
+    ]
+   },
+   {
+    "id": "44444444-4444-8444-8444-444444444444",
+    "created_at": "2026-10-24T11:00:00Z",
+    "customer_name": "Beto Ruiz",
+    "reference": "ref-MIX",
+    "status": "completed",
+    "seller_id": "88888888-8884-4888-8888-888888888888",
+    "source": "reconstruction",
+    "settlement": {
+     "cash_received_cup": 1000,
+     "change_given_cup": 0,
+     "cash_received_usd": 10,
+     "change_given_usd": 2
+    },
+    "buckets": [
+     {
+      "method": "cash",
+      "currency": "CUP",
+      "amount": 1000,
+      "amount_cup": 1000
+     },
+     {
+      "method": "transfer",
+      "currency": "CUP",
+      "amount": 500,
+      "amount_cup": 500
+     }
+    ],
+    "tx": {
+     "id": "44444444-4444-8444-8444-444444444444",
+     "cash_amount": 1000,
+     "transfer_amount": 500,
+     "zelle_amount": 0,
+     "sale_currency": "MIXED",
+     "sale_exchange_rate": 1000
+    },
+    "items": [
+     {
+      "transaction_id": "44444444-4444-8444-8444-444444444444",
+      "product_id": "p-2",
+      "product_name": "Producto Dos",
+      "sku": "SKU-2",
+      "quantity": 1,
+      "price_at_sale": 1.5,
+      "price_at_sale_cup": 1500,
+      "currency": "CUP",
+      "exchange_rate": null,
+      "cash_paid": 1000,
+      "cash_currency": "CUP",
+      "transfer_paid": 500,
+      "transfer_currency": "CUP",
+      "zelle_paid": 0,
+      "zelle_currency": null
+     }
+    ],
+    "payments": [
+     {
+      "payment_method": "cash",
+      "currency": "CUP",
+      "amount": 1000,
+      "exchange_rate": 1
+     },
+     {
+      "payment_method": "transfer",
+      "currency": "CUP",
+      "amount": 500,
+      "exchange_rate": 1
+     }
+    ]
+   },
+   {
+    "id": "33333333-3333-4333-8333-333333333333",
+    "created_at": "2026-10-24T12:00:00Z",
+    "customer_name": "Carla Diaz",
+    "reference": "ref-USD",
+    "status": "completed",
+    "seller_id": "88888888-8884-4888-8888-888888888888",
+    "source": "ledger",
+    "settlement": null,
+    "buckets": [
+     {
+      "method": "transfer",
+      "currency": "USD",
+      "amount": 40,
+      "amount_cup": 40000
+     }
+    ],
+    "tx": {
+     "id": "33333333-3333-4333-8333-333333333333",
+     "cash_amount": 0,
+     "transfer_amount": 40000,
+     "zelle_amount": 0,
+     "sale_currency": "USD",
+     "sale_exchange_rate": 1000
+    },
+    "items": [
+     {
+      "transaction_id": "33333333-3333-4333-8333-333333333333",
+      "product_id": "p-3",
+      "product_name": "Producto Tres",
+      "sku": "SKU-3",
+      "quantity": 1,
+      "price_at_sale": 40,
+      "price_at_sale_cup": 40000,
+      "currency": "USD",
+      "exchange_rate": 1000,
+      "cash_paid": 0,
+      "cash_currency": null,
+      "transfer_paid": 40000,
+      "transfer_currency": "CUP",
+      "zelle_paid": 0,
+      "zelle_currency": null
+     }
+    ],
+    "payments": [
+     {
+      "payment_method": "transfer",
+      "currency": "USD",
+      "amount": 40,
+      "exchange_rate": 1000
+     }
+    ]
+   },
+   {
+    "id": "55555555-5555-4555-8555-555555555555",
+    "created_at": "2026-10-24T13:00:00Z",
+    "customer_name": "Dana Evo",
+    "reference": "ref-NOITEMS",
+    "status": "completed",
+    "source": "no-items",
+    "seller_id": "88888888-8884-4888-8888-888888888888",
+    "settlement": null,
+    "buckets": [
+     {
+      "method": "cash",
+      "currency": "CUP",
+      "amount": 500,
+      "amount_cup": 500
+     }
+    ],
+    "tx": {
+     "id": "55555555-5555-4555-8555-555555555555",
+     "cash_amount": 500,
+     "transfer_amount": 0,
+     "zelle_amount": 0,
+     "sale_currency": "CUP",
+     "sale_exchange_rate": null
+    },
+    "items": [],
+    "payments": []
+   }
+  ],
+  "sales_rows_truncated": false,
+  "sales_equiv_cash_other_cup": 5000,
+  "sales_equiv_voucher_other_cup": 40000,
+  "opening_balance": {
+   "CUP": 1000,
+   "USD": 20
+  },
+  "sales_bills_split": {
+   "USD": 13,
+   "CUP": 16500
+  },
+  "pending_obligations": {
+   "services": [
+    {
+     "id": "svc-1",
+     "service_number": "SR-0001",
+     "reference_doc": "REF-SR-1",
+     "supplier": "Proveedor A",
+     "total_amount": 400,
+     "paid_amount": 100,
+     "balance": 300,
+     "currency": "CUP",
+     "payment_status": "partial"
+    }
+   ],
+   "receipts": [
+    {
+     "id": "rcp-1",
+     "document_number": "RCP-0001",
+     "reference_doc": "REF-RCP-1",
+     "supplier": "Proveedor B",
+     "total_cost": 600,
+     "paid_amount": 200,
+     "balance": 400,
+     "payment_status": "partial"
+    }
+   ]
+  },
+  "servicios_recibidos_por_concepto": {
+   "CUP": [],
+   "USD": []
+  },
+  "cash_breakdown": [
+   {
+    "denom": 1000,
+    "count": 16,
+    "total": 16000
+   },
+   {
+    "denom": 500,
+    "count": 1,
+    "total": 500
+   },
+   {
+    "denom": 200,
+    "count": 1,
+    "total": 200
+   },
+   {
+    "denom": 20,
+    "count": 1,
+    "total": 20
+   },
+   {
+    "denom": 10,
+    "count": 1,
+    "total": 10
+   }
+  ],
+  "cash_balance_cup": 16730,
+  "sales_by_user": [
+   {
+    "seller_id": "88888888-8884-4888-8888-888888888888",
+    "seller_name": "Vendedor Uno",
+    "transaction_count": 4,
+    "total_cup": 62000,
+    "native": [
+     {
+      "currency": "CUP",
+      "total": 17000
+     },
+     {
+      "currency": "USD",
+      "total": 45
+     }
+    ]
+   }
+  ],
+  "sales_by_user_total_cup": 62000,
+  "period": {
+   "start": "2026-10-24T00:00:00Z",
+   "end": "2026-10-24T23:59:59Z"
+  }
+ }
+}

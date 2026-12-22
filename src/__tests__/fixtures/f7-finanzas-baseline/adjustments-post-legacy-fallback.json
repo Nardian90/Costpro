@@ -1,0 +1,21 @@
+{
+ "status": 201,
+ "body": {
+  "adjustment": {
+   "store_id": "store-1",
+   "ref_type": "adjustment",
+   "ref_id": null,
+   "transaction_id": null,
+   "direction": "in",
+   "amount": 200,
+   "payment_method": "cash",
+   "currency": "CUP",
+   "exchange_rate": 1,
+   "payment_date": "2026-10-24T12:00:00+00:00",
+   "notes": "ajuste captura",
+   "paid_by": "user-1",
+   "idempotency_key": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+   "id": "gen-1"
+  }
+ }
+}

@@ -23,7 +23,7 @@ import {
   loadCustomDenoms, saveCustomDenoms,
   validateCustomDenom, addCustomDenom, removeCustomDenom,
   sanitizeCount, denomSubtotal, breakdownTotal, suggestBreakdown,
-  computeExpectedCash, isDateRangeInvalid, isReportStale,
+  isDateRangeInvalid, isReportStale,
   formatDenomValue, formatUsd,
   type CustomDenoms,
 } from '@/components/views/terminal/views/cash/cash-report-core';
@@ -205,30 +205,13 @@ describe('Conteo y totales — subtotal = denominación × cantidad', () => {
     expect(suggestBreakdown(-100, CUP_DEFAULT_DENOMS)).toEqual({});
   });
 
-  it('computeExpectedCash replica la fórmula de /api/cash-report por moneda, sin conversión', () => {
-    const report = {
-      sales: [
-        { payment_method: 'cash', currency: 'CUP', transaction_count: 2, total: 20000 },
-        { payment_method: 'transfer', currency: 'CUP', transaction_count: 1, total: 9000 },
-        { payment_method: 'cash', currency: 'USD', transaction_count: 1, total: 150 },
-      ],
-      payments: [
-        { payment_method: 'cash', currency: 'CUP', ref_type: 'receipt', payment_count: 1, total: 7000 },
-        { payment_method: 'cash', currency: 'USD', ref_type: 'receipt', payment_count: 1, total: 20 },
-      ],
-      commissions: [
-        { payment_method: 'cash', currency: 'CUP', commission_count: 1, total: 3000 },
-      ],
-      production: [
-        { payment_method: 'cash', currency: 'CUP', ref_type: 'work', payment_count: 1, total: 5000 },
-        { payment_method: 'cash', currency: 'USD', ref_type: 'work', payment_count: 1, total: 50 },
-      ],
-    } as unknown as CashReport;
-    // CUP: 20000 + 5000 − 7000 − 3000 = 15000
-    expect(computeExpectedCash(report, 'CUP')).toBe(15000);
-    // USD: 150 + 50 − 20 − 0 = 180 (separado, sin conversión)
-    expect(computeExpectedCash(report, 'USD')).toBe(180);
-  });
+  // F7 (ADNEGOCIO-ARCH-GW-F7-FINANCE-SERVICE-001): el helper computeExpectedCash
+  // (réplica client-side de la fórmula antigua del esperado, sin saldo inicial,
+  // ajustes ni caja) fue RETIRADO como código muerto: importado por
+  // CashReportView y JAMÁS llamado (0 consumidores reales). El esperado por
+  // moneda se calcula SIEMPRE con computeDailySummary (src/lib/cash-report/
+  // summary.ts — fórmula única de pantalla, PDF, Excel y Word), que la API
+  // canoniza en cash_balance_cup. No hay segunda fórmula que testear.
 
   it('formatDenomValue y formatUsd siguen la convención de cada moneda', () => {
     // CUP usa agrupación por locale del runtime (ICU del navegador la trae);

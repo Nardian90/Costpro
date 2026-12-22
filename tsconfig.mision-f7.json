@@ -1,0 +1,48 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ]
+    },
+    "incremental": false
+  },
+  "include": [
+    "src/server/finanzas/**/*.ts",
+    "src/app/api/cash-report/**/*.ts",
+    "src/components/views/terminal/views/cash/CashReportView.tsx",
+    "src/components/views/terminal/views/cash/cash-report-core.ts",
+    "src/components/views/terminal/views/cash/cash-report-pdf.ts",
+    "src/components/views/terminal/views/cash/cash-report-excel.ts",
+    "src/components/views/terminal/views/cash/cash-report-docx.ts",
+    "src/__tests__/server/f7-finanzas-parity.test.ts",
+    "src/__tests__/server/f7-finanzas-security.test.ts",
+    "src/__tests__/unit/cash-report-core.test.ts",
+    "src/__tests__/integration/iteration-11-4.test.ts",
+    "src/__tests__/api/cash-report-route-d4.test.ts",
+    "src/__tests__/api/cash-report-route-saldo-inicial.test.ts",
+    "src/__tests__/api/cash-report-route-sales-rows.test.ts",
+    "src/__tests__/api/cash-report-adjustments-disabled.test.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    ".next"
+  ]
+}

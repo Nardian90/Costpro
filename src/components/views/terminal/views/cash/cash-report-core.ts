@@ -18,7 +18,8 @@
  * Nada de React aquí: todo es testeable sin montar componentes.
  */
 
-import type { CashReport } from '@/types';
+// F7: el import de CashReport (usado solo por computeExpectedCash, retirado)
+// se eliminó con el helper — nada más consumía el tipo en este módulo.
 
 // ── Plantillas PDF ──────────────────────────────────────────────────────────
 export type PdfTemplate = 'estandar' | 'simple' | 'diario';
@@ -236,26 +237,6 @@ export function suggestBreakdown(expected: number, denoms: number[]): Breakdown 
     if (c > 0) { s[d] = String(c); r -= c * d; }
   }
   return s;
-}
-
-// ── Esperado por moneda (misma regla contable que la API, sin tocarla) ──────
-/**
- * Esperado de efectivo por moneda calculado del MISMO reporte con la fórmula
- * de /api/cash-report (route.ts: ventas cash + producción cash − pagos cash −
- * comisiones cash). Para CUP el valor canónico sigue siendo cash_balance_cup
- * (backend); esta función se usa para USD (que la API no expone) y como
- * referencia. Sin conversión cambiaria: cada moneda permanece separada (§5.4).
- */
-export function computeExpectedCash(report: CashReport | null, currency: Currency): number {
-  if (!report) return 0;
-  const sum = (rows: Array<{ payment_method: string; currency: string; total: number }> | undefined) =>
-    (rows || []).filter(r => r.currency === currency).reduce((s, r) => s + Number(r.total || 0), 0);
-  const isCash = (r: { payment_method: string }) => r.payment_method === 'cash';
-  const sales = (report.sales || []).filter(isCash);
-  const production = ((report as unknown as { production?: Array<{ payment_method: string; currency: string; total: number }> }).production || []).filter(isCash);
-  const payments = (report.payments || []).filter(isCash);
-  const commissions = (report.commissions || []).filter(isCash);
-  return sum(sales) + sum(production) - sum(payments) - sum(commissions);
 }
 
 // ── Configuración vs cálculo (§2) ───────────────────────────────────────────

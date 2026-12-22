@@ -73,7 +73,7 @@ import {
   loadWorkingBreakdown, saveWorkingBreakdown, clearWorkingBreakdown,
   validateCustomDenom, addCustomDenom as addCustomDenomTo,
   removeCustomDenom as removeCustomDenomFrom,
-  sanitizeCount, breakdownTotal, suggestBreakdown, computeExpectedCash,
+  sanitizeCount, breakdownTotal, suggestBreakdown,
   isDateRangeInvalid, isReportStale,
   loadHistory, saveHistory, formatUsd, formatDenomValue,
   type PdfTemplate, type PdfOrientation, type Breakdown, type Currency, type CustomDenoms, type SavedBreakdown,

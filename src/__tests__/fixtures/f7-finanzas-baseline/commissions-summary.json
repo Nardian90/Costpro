@@ -1,0 +1,26 @@
+{
+ "status": 200,
+ "body": {
+  "workers": [
+   {
+    "worker_id": "99999999-9999-4999-8999-999999999991",
+    "worker_name": "Luisa Gomez",
+    "ci": "91091208771",
+    "count": 1,
+    "total_amount_cup": 500,
+    "cash_paid": 500,
+    "transfer_paid": 0,
+    "zelle_paid": 0,
+    "periods": [
+     "2026-10-18 → 2026-10-24"
+    ],
+    "last_payment_date": "2026-10-24T18:00:00Z"
+   }
+  ],
+  "total_cup": 500,
+  "total_cash": 500,
+  "total_transfer": 0,
+  "total_zelle": 0,
+  "count": 1
+ }
+}
