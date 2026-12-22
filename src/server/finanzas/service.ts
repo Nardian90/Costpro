@@ -944,6 +944,29 @@ export function parseAdjustmentInput(body: unknown): CashAdjustmentInput {
   return parsed.data;
 }
 
+/**
+ * Disponibilidad del ajuste extraordinario (§8) — ÚNICA construcción del
+ * 503 FEATURE_DISABLED del dominio Finanzas. Dos consumidores, una sola
+ * política (la evaluación del flag vive en feature-flags.ts):
+ *   · registerAdjustment → garantía server-side de la puerta (orden 1):
+ *     la desactivación aplica a TODOS los roles, manipular el frontend no
+ *     sirve. NO eliminar (la ruta no la sustituye).
+ *   · El adaptador HTTP (route) → sonda temprana ANTES de req.json(), para
+ *     que un JSON vacío o malformado con la función desactivada reciba el
+ *     MISMO 503 del contrato histórico §8 y no un 500 de parseo (hallazgo
+ *     P2 de Codex en PR #1897, route.ts:71).
+ */
+export async function assertCashReportExtraordinaryAdjustmentEnabled(): Promise<void> {
+  const { CASH_ADJUSTMENT_DISABLED_MSG, isCashReportExtraordinaryAdjustmentEnabled } = await import('@/lib/feature-flags');
+  if (!isCashReportExtraordinaryAdjustmentEnabled()) {
+    throw new FinanzasError(503, 'FEATURE_DISABLED', CASH_ADJUSTMENT_DISABLED_MSG, {
+      error: CASH_ADJUSTMENT_DISABLED_MSG,
+      code: 'FEATURE_DISABLED',
+      feature: 'cash_report_extraordinary_adjustment',
+    });
+  }
+}
+
 /** POST /api/cash-report/adjustments — registro de ajuste extraordinario.
  *  ORDEN DE CONTROLES (histórico, MISIÓN 2026-10-23 §8 — NO alterar):
  *   1. Flag central (desactivación temporal) → 503 FEATURE_DISABLED — el
@@ -956,17 +979,10 @@ export function parseAdjustmentInput(body: unknown): CashAdjustmentInput {
  *      saldo físico CUP para 'out' + idempotencia, ATÓMICOS en PostgreSQL);
  *      fallback INSERT legado SOLO si el entorno aún no tiene el RPC. */
 export async function registerAdjustment(ctx: FinanzasCtx, body: unknown): Promise<Record<string, unknown>> {
-  // ── 1. Control central ANTES de cualquier lógica. ──
-  // La desactivación es para TODOS los roles (admin incluido): el backend
-  // es la barrera real — deshabilitar botones en el frontend no basta.
-  const { CASH_ADJUSTMENT_DISABLED_MSG, isCashReportExtraordinaryAdjustmentEnabled } = await import('@/lib/feature-flags');
-  if (!isCashReportExtraordinaryAdjustmentEnabled()) {
-    throw new FinanzasError(503, 'FEATURE_DISABLED', CASH_ADJUSTMENT_DISABLED_MSG, {
-      error: CASH_ADJUSTMENT_DISABLED_MSG,
-      code: 'FEATURE_DISABLED',
-      feature: 'cash_report_extraordinary_adjustment',
-    });
-  }
+  // ── 1. Control central ANTES de cualquier lógica (garantía server-side
+  //       de la puerta — se mantiene aunque la ruta sondee antes: defensa
+  //       en profundidad, una sola fuente de verdad del 503). ──
+  await assertCashReportExtraordinaryAdjustmentEnabled();
 
   // ── 2. Zod (la traducción del error vive en el adaptador HTTP). ──
   const { amount, direction, note, payment_date, idempotency_key } = parseAdjustmentInput(body);

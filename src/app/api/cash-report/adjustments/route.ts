@@ -38,6 +38,9 @@
  * F7 (ADNEGOCIO-ARCH-GW-F7-FINANCE-SERVICE-001): ADAPTADOR HTTP DELGADO — la
  * lógica (flag → rol → tienda → RPC/fallback) vive en la puerta de dominio
  * Finanzas (src/server/finanzas) con el MISMO orden de controles histórico.
+ * El POST sondea la disponibilidad (flag §8) ANTES de parsear el body para
+ * honrar el 503 FEATURE_DISABLED incluso con JSON vacío/malformado — la
+ * garantía definitiva sigue en la puerta (defensa en profundidad).
  * Controles F10 intactos: withSecurity (CSRF + rate limit por usuario).
  */
 import { NextRequest, NextResponse } from 'next/server';
@@ -45,6 +48,7 @@ import { ZodError } from 'zod';
 import { withAuth, AuthenticatedSession } from '@/lib/auth-middleware';
 import { withSecurity } from '@/lib/with-security';
 import {
+  assertCashReportExtraordinaryAdjustmentEnabled,
   finanzasCtx,
   listAdjustments,
   parseAdjustmentListQuery,
@@ -66,8 +70,13 @@ async function getHandler(req: NextRequest, session: AuthenticatedSession) {
 
 async function postHandler(req: NextRequest, session: AuthenticatedSession) {
   try {
-    // El CUERPO crudo viaja a la puerta: el flag central corre ANTES de la
-    // validación Zod (orden histórico §8 — 503 incluso con cuerpo inválido).
+    // §8 — el flag central corre ANTES de parsear el body (hallazgo P2 de
+    // Codex, route.ts:71): con la función desactivada TODO POST responde
+    // 503 FEATURE_DISABLED — incluso con JSON vacío o malformado, igual
+    // que el handler histórico. La MISMA sonda la ejecuta la puerta
+    // (registerAdjustment, orden 1): la garantía server-side no se delega
+    // a la ruta, es defensa en profundidad con una única fuente de verdad.
+    await assertCashReportExtraordinaryAdjustmentEnabled();
     const body = await req.json();
     const payload = await registerAdjustment(finanzasCtx(session), body);
     const isReplay = (payload as { idempotent_replay?: boolean }).idempotent_replay === true;
