@@ -425,7 +425,7 @@
     "batería REAL aislada 13/13 (scripts/r20/validate-r20.mjs, BD CostproE2E — nunca producción): MAT-1 products+store_id NULL → RECHAZADA 23514 (enforcement idéntico); MAT-2 tabla nueva global+NULL → ACEPTADA (el fix: fin de la pérdida 23514); MAT-3 legal_incidents+NULL → ACEPTADA (whitelist histórica intacta); MAT-4 transactions+store_id real → ACEPTADA (flujo normal); IDEM-1 re-aplicación = NO-OP; RESTORE-1/2 constraint original restaurado byte-idéntico; SCRUB-1 cero residuos",
     "replay manifest regenerado y verificado: node scripts/e2e/build-migrations-replay.mjs --check → MATCH (sin deriva, +20261222120000)",
     "sonda R-20 nueva en scripts/quality/risk-scan.mjs (§9 conservadora: forma <> ALL + centinelas de la lista store_scoped con comillas dobladas + guards fail-closed/idempotencia + última def viva = 20261222120000) → risk_still_open=false (21 sondas)",
-    "escaneo de secretos del diff (github_pat_, sb_secret_, sbp_, sb_publishable_, eyJhbGciOi, contraseña BD): 0 coincidencias"
+    "escaneo de secretos del diff con los 5 patrones estrictos del SOP §8 (prefijos de PAT/Supabase/JWT) + contraseña de BD: 0 coincidencias en líneas añadidas; la única detección del patch completo era la línea de evidencia que enumeraba los patrones (corregida aquí para no introducir los literales en el diff)"
    ]
   },
   {
