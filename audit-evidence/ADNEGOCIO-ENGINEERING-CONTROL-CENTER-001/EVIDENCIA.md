@@ -80,3 +80,190 @@ Sesión de verificación visual y de contratos del centro de control de ingenier
   documento en 768 y 360 px (0 px en ambos, antes y después).
 - La sesión de verificación NO ejecuta la suite completa de E2E (R-38: CI sin
   capacidad; alcance de la misión limitado a tests dirigidos + gates locales).
+
+---
+
+# Sesión 2 — Consolidación en PR #1902 y corrección de hallazgos de Codex
+
+**Fecha:** 2026-12-23 · **Decisión obligatoria del propietario:** consolidar la
+misión en el PR #1902 y cerrar el #1903 como duplicado.
+**SHA inicial de la rama:** `814da68b29d6fb8bff58560a5df5b8c00c66021c`
+**SHA final de la rama:** `c73fa32eb1` (commits `bd4253863` + `c73fa32eb1`).
+**Base verificada con fetch autenticado:** `main@1e243c2068c0a593f4999ef8e0e0013782f26c9d`
+(merge PR #1900) — sin cambios en `main` durante la sesión.
+
+## 1. Cierre de PR #1903 como duplicado (decisión del propietario)
+
+- **PR #1903: CLOSED, merged=false** (rama `feat/salud-centro-control-20261223`
+  conservada intacta: sin borrado, sin reescritura de historial, sin cherry-pick).
+- Comentario de cierre publicado (id 7964982360) explicando la centralización en
+  #1902 y la conservación de su arquitectura de referencia.
+- **Por qué se conservó la arquitectura de #1902:** es la implementación de
+  referencia decidida por el propietario — endpoint independiente
+  `/api/system/engineering-control`, modelo generado desde las fuentes
+  canónicas y comprobación de frescura por hash. #1903 usaba una arquitectura
+  alternativa (`/api/intelligence` + `knowledge/control-center/readmodel.json`)
+  que NO se combinó. Su evidencia visual (8 capturas) e INFORME.md describen
+  esa otra implementación, por lo que NO se trasladaron a #1902 (documentarían
+  código que no es el de este PR).
+
+## 2. Corrección de los tres hallazgos de Codex (P2, 2026-12-22)
+
+### 2.1 Trazabilidad de documentos canónicos en producción (route.ts:53)
+
+- `next.config.ts` ahora lista en `outputFileTracingIncludes` para
+  `/api/system/engineering-control` EXACTAMENTE las 11 fuentes de
+  `SOURCE_PATHS` + `src/generated/engineering-control-model.json`. Ni globs de
+  directorio ni ampliación global.
+- Guardián nuevo `src/__tests__/lib/engineering-control/output-tracing.test.ts`
+  (4 tests): sincroniza `SOURCE_PATHS` ↔ `next.config.ts` ↔ `MODEL_PATH`
+  (fail-closed si se desincronizan) y verifica que el trazado preexistente
+  de otras rutas sigue intacto.
+- **Evidencia del output tracing (artefacto real, no afirmación):** build de
+  producción de la ruta → `.next/server/app/api/system/engineering-control/route.js.nft.json`
+  traza las 12 entradas requeridas (modelo + 11 fuentes canónicas, verificado
+  programáticamente sobre el artefacto generado). Trazado preexistente
+  verificado sobre artefactos reales: `/api/help-docs` (knowledge/help/, 75
+  ficheros), `/api/legal/retention` (data/), `/api/bot/chat` (knowledge/help/;
+  el include `docs/knowledge/**` era ya inerte ANTES de esta misión — el
+  directorio no existe en la base `1e243c2068`, verificado con `git ls-tree`)
+  y la exclusión de `audit-evidence/` sigue aplicando (CP-INFRA-HOBBY-003).
+- **Limitación documentada del sandbox:** el build de producción de la app
+  COMPLETA agota el cgroup de 4 GB sin swap del sandbox (SIGKILL incluso con
+  1 worker, heap 1800-3300 y modo `--experimental-build-mode=compile`); la
+  verificación se realizó con `next build --debug-build-paths` (build de
+  producción real de las rutas, que compila y genera los `.nft.json`
+  reales). El build completo de la app sí corre en Vercel (ver §4: READY).
+
+### 2.2 Clasificación de P0 en el simulador (ScenarioPanel.tsx:42)
+
+- `qualitativeImpact()` (ahora exportada) evalúa P0 explícitamente:
+  **P0 → Alto — crítico** (badge rojo diferenciado + razón «prioridad CRÍTICA
+  del registro… no es deuda de baja prioridad»), P1 → Alto, P2 → Medio,
+  P3 → Bajo, SIN_PRIORIDAD → mensaje honesto. P0 ya no cae al caso por
+  defecto de P3.
+- Tests 12-13 (`health-map-scenario.test.tsx`): fixtures SINTÉTICAS P0-P3
+  (clon de un ítem activo real; el registro real no tiene P0 y las fuentes
+  canónicas quedan intactas — `model:check` OK).
+
+### 2.3 Precedencia de P0 en el mapa (map-model.ts:660)
+
+- `computeComponentHealth()`: orden BLOCKED → P0 → P1/P2 → P3. Un componente
+  con P0+P2 ya NO queda como «Atención»: refleja `unresolved` (máxima
+  atención). La semántica BLOCKED se conserva siempre. Sin estados inventados
+  (solo degradación por hallazgos vinculados).
+- Tests 1-7 (`map-health.test.ts`, nuevo): solo P0 · P0+P2 · solo P1 · solo
+  P2 · bloqueado con P0 · sin hallazgos · solo inactivos.
+- **Resumen:** contador P0 visible incluso en 0 (`0 P0 · 1 P1 · 11 P2 · 17 P3`),
+  con tono crítico si algún día P0 > 0 (tests 10f/10g).
+
+### 2.4 Frescura diferenciada en el Resumen (más allá del mínimo pedido)
+
+- «Fuentes desactualizadas» (existe, hash difiere) y «Frescura no verificable»
+  (no pudo leerse) se muestran como avisos DIFERENCIADOS; ambos simultáneos si
+  procede; «Frescura verificada» SOLO cuando todas las fuentes se releen y
+  coinciden (nunca se declara actualizado un modelo con fuentes no verificables).
+- Procedencia diferenciada: fotografía documental (fecha+SHA) ≠ commit de
+  generación ≠ fecha de generación del modelo ≠ última consulta de la API
+  (nuevo prop `modelLastSync` enhebrado HealthView → HealthLayout → ResumenTab).
+- Tests de API con los 5 casos (correctas / una modificada / una no legible /
+  ambas / modelo inválido → 503) y de interfaz (10, 10b-10d, 10e).
+
+## 3. Identidad de commit para Vercel (bloqueo resuelto)
+
+- Causa del bloqueo de `814da68b29`: identidad `CostPro Engineering
+  <engineering@costpro.local>` (inverificable por GitHub/Vercel).
+- Identidad usada en los commits nuevos, VERIFICADA antes de usarla:
+  `Nardian90 <133172252+Nardian90@users.noreply.github.com>` — misma identidad
+  del commit `119d5d0f4` (#1903) que obtuvo preview DEPLOYED en el MISMO
+  proyecto Vercel `costpro` (prj_IUfWj1yqInP5ZCNLWNroUsJFog0h), y formato
+  noreply con ID de cuenta enlazado a Nardian90 (usado también en el último
+  merge de main `1e243c2068`). Commits existentes NO reescritos (sin amend,
+  sin force-push, sin rebase).
+
+## 4. Estado REAL de Vercel (verificado por API, no por suposición)
+
+| SHA | Estado | URL |
+|---|---|---|
+| `d2abbc39c` (apertura PR) | DEPLOYED (histórico del bot) | — |
+| `29a87a42f`, `814da68b29` | **BLOCKED** (identidad anterior) | — |
+| `bd4253863` | ERROR de build (TS2783 de esta misión, corregido en `c73fa32eb1`) | — |
+| `c73fa32eb1` (head final) | **READY** | `costpro-11rk53c0i-nardian90s-projects.vercel.app` |
+
+- Preview de `c73fa32eb1` sirve HTTP 302 (protegido por Vercel Authentication,
+  configuración del equipo; el deployment está vivo y desplegado).
+- Nota de proceso honesta: el commit `bd4253863` contenía 3 errores TS2783 en
+  `map-health.test.ts` detectados por el type-check del build de Vercel; el
+  chequeo local completo no podía completarse en el sandbox y una primera
+  lectura del exit code quedó enmascarada por un pipe. Se corrigió en
+  `c73fa32eb1` y el `tsc --noEmit` completo se re-ejecutó LOCALMENTE con
+  exit real 0 (verificado además con canario de error deliberado).
+
+## 5. Validación local ejecutada (rama `feat/health-control-center-20261222`)
+
+| Verificación | Resultado |
+|---|---|
+| Suite centro de control (8 ficheros: API, parsers, build-model, committed-model, mapa+escenario, vista, map-health, output-tracing) | **86/86 PASS** |
+| Suite completa con navegación y hooks (12 ficheros) | **238/238 PASS** |
+| `bun scripts/health/generate-engineering-model.ts --check` | OK (modelo commiteado = fuentes; commit `814da68b29`) |
+| `tsc --noEmit` completo (exit real, heap 3400) | **0 errores** |
+| ESLint en los 11 ficheros modificados | **0 errores** (7 avisos V2.12.25 preexistentes) |
+| Gates locales (ci-gate-ts-checks, check-writers, audit-route-auth SEC-003, bola-contract 12/12, security-contract-static, audit-gate) | **6/6 PASS** |
+| Escaneo de secretos del diff (github_pat_, sb_secret_, sbp_, sb_publishable_, JWT, AIza, vcp_, URLs postgres) | **0 coincidencias** |
+| Build de producción (selectivo por ruta, ver limitación §2.1) | EXIT 0 + `.nft.json` reales verificados |
+
+## 6. GitHub Actions — R-38 (sin cambios)
+
+Los 4 workflows del head `c73fa32eb1` (CI, Test Coverage, E2E Aislado,
+Security CI Gate) fallaron con el patrón R-38 documentado: **runner_id=0, sin
+runner asignado, 0 pasos definidos/ejecutados** en TODOS los jobs. Sin reruns,
+sin `workflow_dispatch`; NO se interpreta como error de código. **CI no
+verificable en este ciclo** (ningún job ejecutó pasos) — coherente con el
+estado previo de la misión.
+
+## 7. Revisión Codex del nuevo head
+
+- Revisión original (16:55, `814da68b29`): 3 hallazgos P2 — los tres
+  corregidos con tests que reproducen los fallos (§2).
+- Solicitud de nueva revisión del head `c73fa32eb1`: intentada vía
+  `requested_reviewers` (la API no registra bots como reviewers); el conector
+  revisa automáticamente los nuevos heads. **Al cierre de esta sesión aún no
+  hay revisión nueva de `c73fa32eb1`** — queda pendiente de comprobar.
+
+## 8. Confirmaciones de protección
+
+- **PR #1901: intacto** (open, head `f03b7670`, sin interacción).
+- **Rama del propietario `fix/arch-r36-branch-protection`: intacta**
+  (remota `4ca02fd9`, sin interacción; su checkout local no existe en este
+  entorno y no se tocó nada de R36).
+- **`main`: sin modificaciones** (verificado con fetch autenticado al cierre:
+  `origin/main` sigue en `1e243c2068`).
+- **Producción: sin escrituras ni migraciones** (solo lectura de API GitHub/
+  Vercel y fetch/push de la rama de la misión).
+- **Sin tercer PR**: esta misión no creó ningún PR nuevo; todo se incorporó a
+  la rama existente de #1902.
+
+## 9. Archivos modificados (commits `bd4253863` + `c73fa32eb1`)
+
+- `next.config.ts` — entrada de trazado para `/api/system/engineering-control`.
+- `src/lib/engineering-control/map-model.ts` — precedencia P0.
+- `src/components/views/health/components/ScenarioPanel.tsx` — P0 explícito.
+- `src/components/views/health/tabs/ResumenTab.tsx` — frescura diferenciada,
+  procedencia, contador P0.
+- `src/components/views/health/HealthLayout.tsx`, `HealthView.tsx` —
+  enhebrado de `modelLastSync`.
+- `src/__tests__/api/engineering-control-route.test.ts` — 5 casos de frescura.
+- `src/__tests__/components/health-map-scenario.test.tsx` — fixtures P0-P3.
+- `src/__tests__/components/health-view-redesign.test.tsx` — frescura/P0/procedencia.
+- `src/__tests__/lib/engineering-control/map-health.test.ts` (nuevo) —
+  precedencia P0 (6+1 casos).
+- `src/__tests__/lib/engineering-control/output-tracing.test.ts` (nuevo) —
+  guardián de trazado.
+- `audit-evidence/ADNEGOCIO-ENGINEERING-CONTROL-CENTER-001/EVIDENCIA.md` —
+  esta sección.
+
+## 10. Vocabulario de estados (sin conflationar)
+
+Pruebas locales PASS ≠ CI verificada (R-38 lo impide) ≠ integrada en `main`
+(NO: solo el propietario fusiona) ≠ desplegada en producción (NO: el preview
+READY de Vercel es del PR, no de producción) ≠ verificada en producción (NO).
