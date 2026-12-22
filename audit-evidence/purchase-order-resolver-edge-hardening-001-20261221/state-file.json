@@ -1,0 +1,35 @@
+{
+  "mision": "ADNEGOCIO — PURCHASE ORDER SUGGESTION RESOLVER EDGE CASE HARDENING 001",
+  "run": "PO-SUGEDGE-20261221-A1",
+  "fecha": "2026-12-21",
+  "base_main_sha": "783c0aaf090d82e257f145f28e0a4620f9476932",
+  "rama": "fix/po-resolver-edge-20261221",
+  "worktree": "/home/z/my-project/worktrees/po-resolver-edge-20261221 (checkout del propietario intacto)",
+  "aislamiento": {
+    "proyecto": "CostproE2E (proyecto aislado lguovmvrozxgssupkwpf, centinela e2e_is_isolated_db=true)",
+    "escrituras_produccion": 0,
+    "verificacion_previa": "check-e2e-config.mjs --target project OK + build-migrations-replay --check MATCH (1275481537b87b7d) + verify-remote-e2e.mjs → «Base aislada PREPARADA» (ref verificado, centinela=true, REST 200)"
+  },
+  "recursos_planificados": [
+    { "tipo": "usuario_admin_de_run", "cantidad": 1, "provisionado_por": "e2e/global-setup.ts → provisionRunEnv()" },
+    { "tipo": "usuarios_demo_de_run", "cantidad": 3, "provisionado_por": "e2e/fixtures/run-env.ts" },
+    { "tipo": "tenant_del_run", "cantidad": 1, "provisionado_por": "e2e/fixtures/run-env.ts" },
+    { "tipo": "tiendas_del_run (A y B)", "cantidad": 2, "provisionado_por": "e2e/fixtures/run-env.ts" },
+    { "tipo": "productos_sembrados_por_test (500 rellenos + 1 objetivo)", "cantidad": 501, "ciclo": "siembra → prueba → limpieza por ids EXACTOS en finally (los 3 tests del spec, secuenciales, workers=1)" },
+    { "tipo": "ordenes_de_compra_por_test_de_UI", "cantidad": 1, "ciclo": "creación real por UI → verificación en BD → borrado por id EXACTO (purchase_order_items + purchase_orders)" }
+  ],
+  "specs_ejecutados": [
+    "e2e/purchase-order-suggest-resolution.spec.ts (3 tests: 2 de #1892 + 1 nuevo EDGE-HARDENING con SKU de 132 caracteres)",
+    "proyecto=creation (E2E_ALLOW_CREATION=1 + E2E_ISOLATION=1) — spec incluido en CREATION_SPECS desde PR #1892"
+  ],
+  "teardown": {
+    "global_teardown": "e2e/global-teardown.ts → teardownRunEnv() (limpieza por ids exactos de los recursos del run)",
+    "guard": "e2e/scripts/data-hygiene-guard.cjs → net-zero obligatorio (net delta = 0)",
+    "notas": "El spec limpia SUS productos y OCs por ids exactos en finally ANTES del teardown oficial; cero limpieza global; cero recursos ajenos tocados."
+  },
+  "notas": [
+    "State-file escrito ANTES del provisioning (requisito de la misión §7).",
+    "El dato de analítica se intercepta como ENTRADA de prueba (patrón de #1892); catálogo, resolutor, puerta, POST y persistencia son 100 % reales.",
+    "Producción (wthkddeleylijmonclxg) PROHIBIDA — guard fail-closed del repo la rechaza."
+  ]
+}

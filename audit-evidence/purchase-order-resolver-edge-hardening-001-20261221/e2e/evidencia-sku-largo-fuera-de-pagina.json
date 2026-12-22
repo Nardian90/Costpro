@@ -1,0 +1,81 @@
+{
+  "run": "E2E-20261220-E4E179",
+  "mision": "PURCHASE-ORDER-SUGGEST-RESOLVER-EDGE-HARDENING-001",
+  "store_id": "2103fc44-bfbd-4760-a1e8-b4cb790966eb",
+  "sku_objetivo": {
+    "valor": "SUGEDGE-LONG-KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK",
+    "longitud": 133,
+    "pos_search_max": 100
+  },
+  "producto_objetivo": {
+    "id": "99cbf2d9-3f61-43bc-9ec8-5f4a0c7046c2",
+    "name": "Z9 SUGCOV Producto Objetivo Lejano",
+    "sku": "SUGEDGE-LONG-KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK",
+    "unit_of_measure": "caja",
+    "posicion": "> 500 (fuera de la primera página)"
+  },
+  "premisa": {
+    "primera_pagina_filas": 500,
+    "objetivo_en_primera_pagina": false,
+    "objetivo_en_offset_500": true
+  },
+  "resolucion_resolutor_real": {
+    "verificado": true,
+    "descriptivos": {
+      "id": "99cbf2d9-3f61-43bc-9ec8-5f4a0c7046c2",
+      "name": "Z9 SUGCOV Producto Objetivo Lejano",
+      "description": "Producto objetivo E2E SUGGEST-CATALOG-COVERAGE-001 (posición > 500)",
+      "sku": "SUGEDGE-LONG-KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK",
+      "barcode": "INT000000019754",
+      "barcode_type": "INTERNAL",
+      "price": 25,
+      "precio_empresa": null,
+      "precio_empresa_currency": null,
+      "cost_price": 7,
+      "price_currency": "CUP",
+      "image_url": null,
+      "category": "E2E",
+      "unit_of_measure": "caja",
+      "supplier": "E2E Run Supplier",
+      "created_at": "2026-12-20T17:30:10.726655+00:00",
+      "updated_at": "2026-12-20T17:30:10.726655+00:00",
+      "stock_current": 0,
+      "cost_average": 7,
+      "min_stock": 1,
+      "store_id": "2103fc44-bfbd-4760-a1e8-b4cb790966eb",
+      "is_active": true,
+      "has_movements": false,
+      "visible_en_tienda": false,
+      "fc_auto_enabled": true,
+      "price_visible": true,
+      "stock_visible": true,
+      "on_promotion": false,
+      "is_service": false,
+      "operational_class": "venta",
+      "product_variants": [],
+      "source": "local",
+      "master_product_id": null
+    },
+    "incompleto": false
+  },
+  "purchase_order": {
+    "id": "0e0fe34c-14a9-4b7a-b6e6-ce34654d72e8",
+    "status": "draft",
+    "total_amount": 300
+  },
+  "items_persistidos": [
+    {
+      "product_id": "99cbf2d9-3f61-43bc-9ec8-5f4a0c7046c2",
+      "quantity_ordered": 30,
+      "unit_cost": 10,
+      "unit_of_measure": "caja",
+      "quantity_received": 0
+    }
+  ],
+  "impacto_inventario": {
+    "inventory_antes": 0,
+    "inventory_despues": 0,
+    "stock_current": 0
+  },
+  "nota_entrada": "La RPC de analítica se interceptó como DATO DE ENTRADA (el run no siembra ventas); catálogo/puerta/resolutor/POST/persistencia 100% reales."
+}

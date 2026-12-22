@@ -1,6 +1,6 @@
 {
- "version": "2.33",
- "updated": "2026-12-19",
+ "version": "2.35",
+ "updated": "2026-12-20",
  "managed_by": "CICLO-DIARIO-RISK-LOOP",
  "docs": {
   "human_view": "docs/quality/business-rules/RISK-REGISTER.md",
@@ -450,14 +450,18 @@
    "rule": "SEC-003",
    "severity": "ALTO",
    "klass": "AUTO",
-   "status": "OPEN",
+   "status": "VERIFIED",
    "priority": "P3",
    "owner": "agente-diario",
-   "last_action": "2026-12-08",
+   "last_action": "2026-12-20",
    "evidence": [
-    "inventario 1-A 4-5"
+    "inventario 1-A 4-5",
+    "2026-12-20 reconciliacion: cierre por evidencia externa fusionada — zod+auth middleware: gates CI fail-closed Check 4/5 (SEC-003, PR #1734; rutas gateway PILOT-004..008 con patron withAuth+zod+rateLimit); CSRF+rate-limit: F10 (PR #1891, merge fbe6075fa, cierre #1893) — escrituras sin CSRF 63->3 y sin rate-limit 29->3, 3 exclusiones justificadas allowlisteadas en el gate (billing/webhook HMAC Stripe, telegram/webhook secret fail-closed, exchange-rates stub 410), claves de limitacion por session.user.id (IP eliminada de 66 archivos, fin de evasion por rotacion XFF), bypass CSRF includes() laxo corregido a sufijo exacto + Sec-Fetch-Site, tenant-limiter sin IP",
+    "dev bypass: guard doble src/lib/auth.ts (ENABLE_DEV_BYPASS==='true' AND NODE_ENV!=='production') + bateria auth-fail-closed (rechaza dev-token-bypass en produccion); ENABLE_DEV_BYPASS=false en el .env del SOP",
+    "Re-verificacion local 2026-12-20 sobre main 783c0aaf0: node scripts/ci-gate-ts-checks.js -> Checks 4-7 PASSED (exit 0); scripts/f10-inventory.cjs -> sin CSRF=3 / sin RL=3 (solo exclusiones justificadas); vitest auth-fail-closed + f10-security-controls 22/22 passed; sonda R-22 nueva en risk-scan.mjs -> risk_still_open=false",
+    "Bateria E2E en BD aislada (criterio VERIFIED del modelo 4): E2E Aislado del PR #1891 8/8 checks SUCCESS (f10-csrf-ratelimit.spec.ts 4/4: 403 INVALID_ORIGIN, no-Origin pasa, 429+Retry-After, 12 rechazos CSRF no agotan cuota; smoke 83 passed; higiene net delta=0) y CI post-merge 6/6 sobre main (cierre #1893, expediente commiteado worklog/19122026-sec-f10-csrf-ratelimit-001.md). Sin aplicacion S11g pendiente: codigo de app vivo en main, no migracion"
    ],
-   "note": "Progreso parcial 2026-11-27: PR #1734 SEC-003 fail-closed con gate CI de autenticacion de rutas (scripts/audit-route-auth.cjs); quedan zod/CSRF/rate-limit. 2026-12-08: las rutas gateway de PILOT-004..008 adoptan patrón withAuth+zod+rateLimit; cobertura repo-wide aún parcial (el SEC-TS gate de CI vigila endpoints sin Zod)."
+   "note": "SOLVED/VERIFIED 2026-12-20 por reconciliacion (modelo 5.3): componentes cerrados por PRs externos fusionados (#1734 SEC-003 fail-closed; PILOT-004..008 withAuth+zod+rateLimit; F10 #1891/#1893 CSRF+rate-limit repo-wide con gate fail-closed Checks 6/7). VERIFIED: bateria E2E aislada F10 commiteada (checks 8/8 PR #1891, CI post-merge 6/6 #1893) + sonda R-22 verde (a partir del PR del ciclo) + gates 4-7 re-ejecutados en vivo 2026-12-20 sobre main 783c0aaf0. Sin aplicacion S11g pendiente: el estado es codigo de app vivo en main, no migracion. La sonda vigila regresion: gate de seguridad TS PASSED integro + guard dev bypass + bateria fail-closed presentes. Residual documentado en el expediente F10 (allowlisteado en el gate, no es defecto): storefront/[slug] GET publico y logs anonimo-capable con limitacion por IP heredada de XFF (sin identidad mejor disponible sin sesion) y GETs mutantes de cron con Bearer de servicio."
   },
   {
    "id": "R-23",
@@ -700,6 +704,23 @@
     "configuracion, limitaciones y comandos reproducibles: docs/quality/business-rules/R-36-BRANCH-PROTECTION-PROPOSAL.md"
    ],
    "note": "AUTO: la sonda remota verifica diariamente que la proteccion siga activa (regresion = HTTP 404). HUMAN (deuda documentada): revision externa de PRs (repo de mantenedor unico, 0 aprobaciones requeridas); rotacion de credenciales de larga vida en R-35. 2026-12-12: proteccion aplicada y verificada; sin bypass (enforce_admins activo, restrictions null); el escape unico es administrativo (editar o desactivar la proteccion, accion registrada en el audit log de GitHub)."
+  },
+  {
+   "id": "R-37",
+   "title": "TypeCheck de CI sin heap explicito (bunx tsc --noEmit): OOM intermitente del runner que bloquea merges",
+   "rule": "OPS-003",
+   "severity": "ALTO",
+   "klass": "AUTO",
+   "status": "OPEN",
+   "priority": "P3",
+   "owner": "agente-diario",
+   "last_action": "2026-12-20",
+   "evidence": [
+    "PR #1894 (docs-only, head 6960e3a5a): 3 intentos CONSECUTIVOS del job TypeCheck con OOM — exit 134 «Reached heap limit Allocation failed - JavaScript heap out of memory» (attempts 1-3, 2026-12-20 14:27-14:47Z; logs de jobs 156250589564 y 156255508292; sin «error TS» en el log — el proceso muere por memoria, no por errores de tipos)",
+    ".github/workflows/ci.yml:50 ejecuta «bunx tsc --noEmit» SIN NODE_OPTIONS, mientras la linea :104 del MISMO workflow ya usa NODE_OPTIONS=\"--max-old-space-size=4096\" para bun run build; el expediente F10 (worklog/19122026-sec-f10-csrf-ratelimit-001.md, commiteado) documenta heap 7GB para tsc en local (OOM del sandbox documentado el 2026-12-19)",
+    "main sano: la ultima CI de main (run 50535890438, 2026-12-19 20:27Z, post-merge #1893) es success — el OOM es varianza del runner al limite de heap (la memoria de tsc crece con el repo: 8.234 tests, cientos de ficheros), no regresion de codigo (el diff del PR es docs + risk-scan.mjs, sin TS)"
+   ],
+   "note": "Propuesta EXACTA (fix de 1 linea, .github/workflows/ci.yml:50): «run: NODE_OPTIONS=\"--max-old-space-size=4096\" bunx tsc --noEmit» — el mismo valor que ya usa el paso build (:104); alternativo conservador: 6144. Klass AUTO: fix mecanico sin riesgo de negocio; para eventos pull_request el workflow se lee del merge ref, asi que el PR del fix se auto-aplica. NO se ejecuta hoy (2026-12-20) por conflicto de interes: el PR del ciclo (#1894) necesita CI verde y tocar el propio gate desde la rama que lo necesita es duda razonable (S6: dejar PR abierto y anotar). Candidato natural al FIFO del siguiente dia (ALTO P3, last_action 2026-12-20). Mientras tanto: re-runs de jobs fallidos (protocolo de dias previos); los fallos de TypeCheck con exit 134 en PRs de docs son de esta clase."
   }
  ],
  "generated": "2026-12-19 (cierre post-merge del ciclo diario — R-34 versionado de ENABLE RLS en 4 tablas → SOLVED, NO VERIFIED; paquete SIN_APLICAR +3)",
@@ -763,6 +784,18 @@
    "version": "2.33",
    "riesgo": "R-34 (SYS-001)",
    "resumen": "R-34 → SOLVED, NO VERIFIED: el PR #1887 (rama fix/risk-34-20261219) salió 10/10 check-runs SUCCESS sobre el head final 1d435658a y fue FUSIONADO a main por el agente según §6 fila 2 (código/migración de riesgo AUTO P3: validación local verde — test estático 9/9, batería aislada 19/19 con NO-OP byte-consistente md5 antes==después, replay 274 MATCH, check-writers 91 — + CI 10/10 SUCCESS + diff sin secretos + SIN reglas CRÍTICAS certificadas tocadas: el diff no contiene CREATE OR REPLACE FUNCTION ni CREATE TRIGGER; is_admin/has_store_access/has_store_role_as intactas). Merge commit c44c4a118. Rama eliminada (HTTP 204). R-34 → SOLVED, NO VERIFIED: la aplicación §11g queda pendiente del canal gobernado (paquete SIN_APLICAR +1: R-34 20261219120000, junto a R-23/R-24) — la aplicación en producción es NO-OP (el estado ya está vivo desde fuera de banda); versiona y audita el mecanismo sin cambiar comportamiento (patrón R-23)."
+  },
+  {
+   "fecha": "2026-12-20",
+   "version": "2.34",
+   "riesgo": "R-22 (SEC-003)",
+   "resumen": "R-22 -> VERIFIED por reconciliacion (modelo 5.3, sin fix nuevo): los 4 componentes quedaron cubiertos por PRs externos ya fusionados — zod+auth = gates CI fail-closed Check 4/5 (SEC-003, PR #1734; PILOT-004..008 withAuth+zod+rateLimit); CSRF+rate-limit = F10 (PR #1891, merge fbe6075fa, cierre #1893): 63->3 escrituras sin CSRF y 29->3 sin rate limiting con 3 exclusiones justificadas allowlisteadas en el propio gate (billing/webhook HMAC Stripe, telegram/webhook secret fail-closed, exchange-rates stub 410), claves por session.user.id (IP fuera de 66 archivos, fin de evasion XFF), bypass CSRF includes() -> sufijo exacto + Sec-Fetch-Site; dev bypass = guard doble en src/lib/auth.ts + bateria auth-fail-closed. Verificacion posterior: E2E aislada F10 (checks 8/8 PR #1891; CI post-merge 6/6 #1893) + re-ejecucion hoy sobre main 783c0aaf0 (gate TS Checks 4-7 PASSED exit 0; inventario F10 sin CSRF=3/sin RL=3; vitest 22/22) + sonda R-22 nueva verde (9). Abiertos 12->11 (AUTO 9->8); VERIFIED 21->22; escaner con 19 sondas. FIFO del dia: R-21 (ALTO P2) residual de mision certificada y R-33 (ALTO P2) bloqueada por decision del propietario -> R-22 ALTO P3 last_action 2026-12-08."
+  },
+  {
+   "fecha": "2026-12-20",
+   "version": "2.35",
+   "riesgo": "R-37 (OPS-003) — NUEVO",
+   "resumen": "R-37 NUEVO con evidencia medida: TypeCheck de CI (ci.yml:50, bunx tsc --noEmit sin NODE_OPTIONS) en el limite de heap del runner — 3 intentos consecutivos exit 134 en PR #1894 (docs-only) el 2026-12-20; main sano (ultima CI de main success 2026-12-19 20:27Z); el expediente F10 ya documentaba heap 7GB para tsc. Propuesta exacta de 1 linea (NODE_OPTIONS=--max-old-space-size=4096 en el paso TypeCheck, valor ya usado por build :104) — NO ejecutada hoy por conflicto de interes con el PR del ciclo; clasificado ALTO P3 AUTO, candidato al FIFO del siguiente dia. Abiertos 11->12 (AUTO 8->9)."
   }
  ]
 }

@@ -514,6 +514,46 @@ const probes = {
     }
     return { open: problems.length > 0, note: problems.length ? problems.join("; ") : `coherencia «pagado» OK: trigger=${lastTrigger ? lastTrigger.f.split("/").pop() : "?"} con 4 ramas; 5 RPCs del motor vivos; 0 writers TS fuera del fallback documentado; calculador CxP netea reversas; get_cash_report=${lastCash ? lastCash.f.split("/").pop() : "?"} con guards ENERVIDA` };
   },
+  "R-22": () => {
+    // SEC-002/SYS-002 — rutas API: zod / auth middleware / CSRF / rate-limit /
+    // dev bypass. Cerrado 2026-12-20 por reconciliación con evidencia externa
+    // fusionada: zod+auth = gates CI Check 4/5 fail-closed (SEC-003, PR #1734);
+    // CSRF+rate-limit = F10 (PR #1891, merge fbe6075fa, cierre #1893): 63→3
+    // escrituras sin CSRF y 29→3 sin rate-limit con 3 exclusiones justificadas
+    // (2 webhooks firmados + stub 410) allowlisteadas en el propio gate;
+    // dev bypass = guard doble en src/lib/auth.ts (opt-in explícito + bloqueo
+    // de producción) + batería auth-fail-closed. Sonda conservadora: ejecuta el
+    // gate de seguridad TS COMPLETO en vivo (checks 4-7) y exige PASSED; además
+    // verifica que el guard dev bypass y la batería siguen presentes. Un falso
+    // «resuelto» es peor que un «abierto» sin señal.
+    const problems = [];
+    const gate = path.join(REPO, "scripts/ci-gate-ts-checks.js");
+    if (!exists(gate)) problems.push("gate de seguridad TS ausente");
+    else {
+      const out = sh("node " + JSON.stringify(gate) + " 2>&1");
+      if (!out || !out.includes("All TypeScript security checks PASSED")) {
+        problems.push("gate de seguridad TS no PASSED (regresión de zod/auth/CSRF/rate-limit)");
+      } else {
+        for (const m of ["Check 4", "Check 5", "Check 6", "Check 7"]) {
+          if (!out.includes(m)) problems.push("gate sin " + m);
+        }
+      }
+    }
+    let auth = null;
+    try { auth = read(path.join(REPO, "src/lib/auth.ts")); } catch { /* ignore */ }
+    if (!auth || !/ENABLE_DEV_BYPASS\s*===\s*['"]true['"]/.test(auth)) {
+      problems.push("guard dev bypass sin opt-in explícito en src/lib/auth.ts");
+    } else if (!/NODE_ENV\s*!==\s*['"]production['"]/.test(auth)) {
+      problems.push("guard dev bypass sin bloqueo de producción");
+    }
+    if (!exists(path.join(REPO, "src/__tests__/integration/auth-fail-closed.test.ts"))) {
+      problems.push("batería auth-fail-closed ausente");
+    }
+    return {
+      open: problems.length > 0,
+      note: problems.length ? problems.join("; ") : "gates TS de seguridad (checks 4-7: zod/auth/CSRF/rate-limit) PASSED en vivo; guard dev bypass (opt-in + no producción) presente; batería auth-fail-closed presente",
+    };
+  },
   "R-35": () => {
     const patterns = [/github_pat_[A-Za-z0-9_]{20,}/, /sb_secret_[A-Za-z0-9_\-]{10,}/, /sbp_[A-Za-z0-9_]{20,}/, /AIzaSy[A-Za-z0-9_\-]{20,}/];
     const hits = [];
