@@ -43,6 +43,13 @@
 --   Caso B2 aplica el mismo pre-chequeo y VALIDATEa el constraint (fallo
 --   visible y sin estado parcial si hay filas violantes latentes); la
 --   verificación post exige convalidated = true.
+-- REV. P2 Codex 14:0xZ («Match the full constraint before returning NO-OP»):
+--   el NO-OP exige coincidencia EXACTA (byte a byte) con el predicado canónico
+--   completo — los chequeos de subcadena aceptarían variantes permisivas
+--   (p. ej. una disyuntiva extra «OR table_name IS NULL») que contienen todos
+--   los marcadores pero relajan la política. Cualquier variante no reconocida
+--   (entradas adicionales, disyuntivas permisivas, formas futuras) ABORTA con
+--   análisis manual: esta migración solo bendice EXACTAMENTE lo que instala.
 --
 -- COMPORTAMIENTO (estados de entrada → acción):
 --   · Forma CANÓNICA LAXA del stream (= ANY, 7 globales, sin guarda):
@@ -103,24 +110,20 @@ BEGIN
   v_canonical := 'CHECK (((store_id IS NOT NULL) OR ((table_name IS NOT NULL) AND (table_name = ANY (ARRAY[''profiles''::text, ''stores''::text, ''system''::text, ''master_products''::text, ''master_parties''::text, ''fin_rule_versions''::text, ''legal_incidents''::text])))))';
   v_loose     := 'CHECK (((store_id IS NOT NULL) OR (table_name = ANY (ARRAY[''profiles''::text, ''stores''::text, ''system''::text, ''master_products''::text, ''master_parties''::text, ''fin_rule_versions''::text, ''legal_incidents''::text]))))';
 
-  -- Caso B: forma endurecida (= ANY + guarda + las 7 globales).
-  -- Tolera superconjuntos futuros que respeten el patrón con guarda.
-  -- B1 (VALIDADO): NO-OP genuino.
-  -- B2 (NOT VALID — hallazgo P2 Codex 13:55Z): la forma coincide pero las
-  --     filas existentes NO están verificadas; NO es un NO-OP: se aplica el
-  --     MISMO pre-chequeo y se VALIDATEa el constraint (fallo visible y sin
-  --     estado parcial si hay filas violantes latentes).
-  IF v_def LIKE '%= ANY (ARRAY[%'
-     AND v_def LIKE '%table_name IS NOT NULL%'
-     AND v_def LIKE '%''profiles''::text%'
-     AND v_def LIKE '%''stores''::text%'
-     AND v_def LIKE '%''system''::text%'
-     AND v_def LIKE '%''master_products''::text%'
-     AND v_def LIKE '%''master_parties''::text%'
-     AND v_def LIKE '%''fin_rule_versions''::text%'
-     AND v_def LIKE '%''legal_incidents''::text%' THEN
+  -- Caso B: coincidencia EXACTA con el predicado canónico endurecido
+  -- (hallazgo P2 Codex 14:0xZ: los chequeos de subcadena aceptarían variantes
+  -- permisivas — p. ej. una disyuntiva extra «OR table_name IS NULL» — que
+  -- contienen todos los marcadores pero relajan la política; solo la
+  -- igualdad byte a byte del predicado COMPLETO demuestra que el estado
+  -- instalado es exactamente el que esta migración garantiza).
+  -- B1 (VALIDADO): NO-OP genuino — idempotencia verdadera.
+  -- B2 (NOT VALID — hallazgo P2 Codex 13:55Z): la forma coincide exactamente
+  --     pero las filas existentes NO están verificadas; NO es un NO-OP: se
+  --     aplica el MISMO pre-chequeo y se VALIDATEa el constraint (fallo
+  --     visible y sin estado parcial si hay filas violantes latentes).
+  IF v_def = v_canonical THEN
     IF v_valid THEN
-      RAISE NOTICE 'CP-SEC-001-R20: whitelist explícita endurecida ya instalada y VALIDADA (guarda NULL + 7 globales) — NO-OP';
+      RAISE NOTICE 'CP-SEC-001-R20: whitelist explícita endurecida ya instalada y VALIDADA (predicado exacto: guarda NULL + 7 globales) — NO-OP';
       RETURN;
     END IF;
     SELECT count(*) INTO v_violations
@@ -177,9 +180,12 @@ BEGIN
             AND v_def LIKE '%''legal_incidents''::text%') THEN
       RAISE EXCEPTION 'CP-SEC-001-R20: forma whitelist INCOMPLETA (falta alguna global histórica) — regresión, requiere análisis manual: %', v_def;
     END IF;
-    -- Caso E: tiene las 7 pero no es la laxa canónica exacta ni la endurecida
-    -- (p. ej. entradas adicionales sin guarda) → endurecimiento manual.
-    RAISE EXCEPTION 'CP-SEC-001-R20: forma whitelist con entradas adicionales o sin guarda NULL — requiere endurecimiento explícito por migración propia: %', v_def;
+    -- Caso E: tiene las 7 pero no coincide EXACTAMENTE ni con la laxa canónica
+    -- ni con la endurecida (entradas adicionales, disyuntivas permisivas —
+    -- p. ej. «OR table_name IS NULL»—, superconjuntos futuros u otra variante):
+    -- esta migración NO bendice variantes que no instaló (hallazgo P2 Codex
+    -- 14:0xZ). Endurecimiento o extensión por migración propia + análisis.
+    RAISE EXCEPTION 'CP-SEC-001-R20: forma whitelist con entradas adicionales, disyuntivas permisivas o variante no reconocida (no coincide EXACTAMENTE con el predicado canónico) — requiere análisis manual y endurecimiento/extensión por migración propia: %', v_def;
   END IF;
 
   -- Caso D-residual / G: forma irreconocible → abortar (fail-closed).
@@ -190,9 +196,11 @@ $r20_global_tables_whitelist$;
 -- ─── Verificación fail-closed post-migración ────────────────────────────────
 DO $r20_verify$
 DECLARE
-  v_def   text;
-  v_valid boolean;
+  v_def        text;
+  v_valid      boolean;
+  v_canonical  text;
 BEGIN
+  v_canonical := 'CHECK (((store_id IS NOT NULL) OR ((table_name IS NOT NULL) AND (table_name = ANY (ARRAY[''profiles''::text, ''stores''::text, ''system''::text, ''master_products''::text, ''master_parties''::text, ''fin_rule_versions''::text, ''legal_incidents''::text])))))';
   SELECT pg_get_constraintdef(oid), convalidated INTO v_def, v_valid
     FROM pg_constraint
    WHERE conrelid = 'public.audit_logs'::regclass
@@ -210,29 +218,13 @@ BEGIN
   IF v_def LIKE '%<> ALL (ARRAY[%' THEN
     RAISE EXCEPTION 'CP-SEC-001-R20-VERIFY: clasificación ABIERTA presente (%) — prohibida por la decisión del propietario', v_def;
   END IF;
-  -- La guarda NULL es obligatoria: (store_id NULL, table_name NULL) debe
-  -- RECHAZARSE (hallazgo P2 de Codex).
-  IF v_def NOT LIKE '%table_name IS NOT NULL%' THEN
-    RAISE EXCEPTION 'CP-SEC-001-R20-VERIFY: guarda table_name IS NOT NULL ausente — el par (NULL, NULL) esquivaría la whitelist: %', v_def;
+  -- Coincidencia EXACTA con el predicado canónico endurecido (hallazgo P2
+  -- Codex 14:0xZ): ninguna variante permisiva ni entrada extra se acepta.
+  -- Cubre: guarda table_name IS NOT NULL (NULL/NULL rechazado), las 7
+  -- globales históricas y la ausencia de centinelas store-scoped.
+  IF v_def <> v_canonical THEN
+    RAISE EXCEPTION 'CP-SEC-001-R20-VERIFY: el predicado NO coincide EXACTAMENTE con el canónico endurecido (guarda NULL + 7 globales) — variante permisiva o incompleta: %', v_def;
   END IF;
-  -- Las 7 globales históricas deben seguir autorizadas (ninguna perdida).
-  IF NOT (v_def LIKE '%= ANY (ARRAY[%'
-          AND v_def LIKE '%''profiles''::text%'
-          AND v_def LIKE '%''stores''::text%'
-          AND v_def LIKE '%''system''::text%'
-          AND v_def LIKE '%''master_products''::text%'
-          AND v_def LIKE '%''master_parties''::text%'
-          AND v_def LIKE '%''fin_rule_versions''::text%'
-          AND v_def LIKE '%''legal_incidents''::text%') THEN
-    RAISE EXCEPTION 'CP-SEC-001-R20-VERIFY: whitelist explícita ausente o incompleta: %', v_def;
-  END IF;
-  -- Centinelas store-scoped de referencia: JAMÁS dentro de la whitelist.
-  IF v_def LIKE '%''products''::text%'
-     OR v_def LIKE '%''transactions''::text%'
-     OR v_def LIKE '%''stock_movements''::text%'
-     OR v_def LIKE '%''store_cost_templates''::text%' THEN
-    RAISE EXCEPTION 'CP-SEC-001-R20-VERIFY: tabla store-scoped de referencia dentro de la whitelist global: %', v_def;
-  END IF;
-  RAISE NOTICE 'CP-SEC-001-R20-VERIFY: whitelist explícita endurecida verificada (guarda NULL + 7 globales, 0 store-scoped)';
+  RAISE NOTICE 'CP-SEC-001-R20-VERIFY: whitelist explícita endurecida verificada (predicado EXACTO: guarda NULL + 7 globales; VALIDADO)';
 END
 $r20_verify$;

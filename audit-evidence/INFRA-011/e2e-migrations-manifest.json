@@ -165,7 +165,7 @@
   "total_considerados": 690,
   "total_incluidos": 275,
   "total_excluidos": 415,
-  "digest": "3fd76750051bec961cb52251125a89723973803481d05b52106ce6d351a1d147",
+  "digest": "34e65806e953ddbd277bfc85c36a35f258459e65647b8e759c8058374c4d4edb",
   "archivos": [
     {
       "nombre": "202401230001_add_get_users_for_encargado.sql",
@@ -6909,14 +6909,14 @@
     },
     {
       "nombre": "20261222120000_cp_sec001_audit_global_tables_whitelist.sql",
-      "bytes": 14730,
-      "sha256_original": "d53f5b9bf19abe4d4ae6bb7844afb2e9fed48b967a3add822bd04852e62b04d6",
+      "bytes": 15150,
+      "sha256_original": "3d454e71543ca88b6dbd6c76bdb443bf8048ce8a46f2f918fdfd0816ae60303d",
       "estado": "incluido",
       "razon": null,
       "timestamp": "20261222",
       "observaciones": [],
       "posicion": 275,
-      "sha256_generado": "d53f5b9bf19abe4d4ae6bb7844afb2e9fed48b967a3add822bd04852e62b04d6"
+      "sha256_generado": "3d454e71543ca88b6dbd6c76bdb443bf8048ce8a46f2f918fdfd0816ae60303d"
     },
     {
       "nombre": "AUDIT_FIXES.md",

@@ -122,7 +122,9 @@ check('STATIC-4', 'migración con guards fail-closed, pre-chequeo, validación y
   mig.includes("LIKE '%<> ALL (ARRAY[%'") &&
   mig.includes('convalidated') &&
   mig.includes('VALIDATE CONSTRAINT audit_logs_store_id_check') &&
-  mig.includes('constraint sin validar (NOT VALID) tras la migración'),
+  mig.includes('constraint sin validar (NOT VALID) tras la migración') &&
+  mig.includes('v_def = v_canonical') &&
+  mig.includes('NO coincide EXACTAMENTE'),
   'marcadores de guards');
 
 // ── PRE: estado vivo del constraint ──
@@ -283,6 +285,27 @@ check('GUARD-4 [caso 9c]', 'forma LAXA con entradas adicionales (sin guarda) →
 const R4 = await q(`ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check;
   ALTER TABLE public.audit_logs ADD CONSTRAINT audit_logs_store_id_check ${LOOSE_DEF};`);
 check('GUARD-4R', 'constraint restaurado tras el guard de entradas adicionales', okStatus(R4.status) && (await readDef()) === LOOSE_DEF, bodyStr(R4));
+
+// ── P2-4 Codex: variante permisiva con TODOS los marcadores → ABORTA ──
+// Una disyuntiva extra «OR table_name IS NULL» contiene cada subcadena que
+// los guards buscan, pero relaja la política: el NO-OP exige coincidencia
+// EXACTA del predicado completo (v_def = v_canonical).
+const PERMISSIVE = "CHECK (((store_id IS NOT NULL) OR (table_name IS NULL) OR ((table_name IS NOT NULL) AND (table_name = ANY (ARRAY['profiles'::text, 'stores'::text, 'system'::text, 'master_products'::text, 'master_parties'::text, 'fin_rule_versions'::text, 'legal_incidents'::text])))))";
+const SETPERM = await q(`ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check;
+  ALTER TABLE public.audit_logs ADD CONSTRAINT audit_logs_store_id_check ${PERMISSIVE};`);
+const permOk = okStatus(SETPERM.status);
+const PERMTEST = permOk ? await q(mig) : { status: 0, body: {} };
+const permAborted = PERMTEST.status !== 200 && bodyStr(PERMTEST).includes('endurecimiento');
+// sondeo de comportamiento: la variante permisiva DEJA pasar NULL/NULL (el hueco)
+const PERMHOLE = permOk ? await q(`BEGIN; ${probeInsert('NULL', 'NULL')}; ROLLBACK; SELECT 1 AS ok;`) : { status: 0, body: {} };
+check('GUARD-5 [P2-4]', 'variante PERMISIVA (disyuntiva extra OR table_name IS NULL) con todos los marcadores → ABORTA (jamás NO-OP por subcadenas)',
+  permOk && permAborted, `${PERMTEST.status} | ${bodyStr(PERMTEST).slice(0, 110)}`);
+check('GUARD-5b [P2-4]', '…y de hecho la variante permisiva DEJA pasar NULL/NULL (el hueco que la coincidencia EXACTA evita bendecir)',
+  permOk && okStatus(PERMHOLE.status) && bodyStr(PERMHOLE).includes('ok'),
+  bodyStr(PERMHOLE).slice(0, 80));
+const R7 = await q(`ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check;
+  ALTER TABLE public.audit_logs ADD CONSTRAINT audit_logs_store_id_check ${LOOSE_DEF};`);
+check('GUARD-5R', 'forma viva LAXA restaurada tras GUARD-5', okStatus(R7.status) && (await readDef()) === LOOSE_DEF, bodyStr(R7));
 
 // ── P2-3 Codex: constraint estructuralmente correcto pero NOT VALID ──
 console.log('── Validación de constraints NOT VALID (P2-3 Codex 13:55Z) ──');

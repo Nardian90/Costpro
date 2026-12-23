@@ -137,6 +137,13 @@ describe('R-20 · política de whitelist EXPLÍCITA de tablas globales (SEC-001)
       expect(MIGRATION).toContain('endurecimiento');
     });
 
+    it('P2-4 Codex: el NO-OP exige coincidencia EXACTA del predicado completo (v_def = v_canonical), no subcadenas', () => {
+      expect(MIGRATION).toContain('v_def = v_canonical');
+      expect(MIGRATION).toContain('NO coincide EXACTAMENTE');
+      // la verificación post también compara el predicado completo
+      expect(MIGRATION.match(/v_def <> v_canonical/g)?.length).toBeGreaterThanOrEqual(1);
+    });
+
     it('P2-3 Codex: un constraint NOT VALID estructuralmente correcto NO es un NO-OP — se VALIDATEa', () => {
       expect(MIGRATION).toContain('convalidated');
       expect(MIGRATION).toContain('VALIDATE CONSTRAINT audit_logs_store_id_check');
@@ -160,11 +167,15 @@ describe('R-20 · política de whitelist EXPLÍCITA de tablas globales (SEC-001)
       expect(MIGRATION).toContain('NO-OP');
     });
 
-    it('la verificación rechaza centinelas store-scoped dentro de la whitelist', () => {
-      expect(MIGRATION).toContain("%''products''::text%");
-      expect(MIGRATION).toContain("%''transactions''::text%");
-      expect(MIGRATION).toContain("%''stock_movements''::text%");
-      expect(MIGRATION).toContain("%''store_cost_templates''::text%");
+    it('la verificación rechaza centinelas store-scoped dentro de la whitelist (por coincidencia EXACTA)', () => {
+      // Desde P2-4 la verificación compara el predicado COMPLETO con
+      // v_canonical: cualquier entrada store-scoped dentro del ARRAY
+      // (p. ej. 'products'::text) hace que v_def <> v_canonical → aborta.
+      const vcan = (MIGRATION.match(/v_canonical\s*:=\s*'(.*)';/) || [])[1] ?? '';
+      for (const sent of ['products', 'transactions', 'stock_movements', 'store_cost_templates', 'sales', 'receipts']) {
+        expect(vcan.includes(`''${sent}''::text`)).toBe(false);
+      }
+      expect(MIGRATION).toContain('v_def <> v_canonical');
     });
   });
 
