@@ -617,6 +617,68 @@ const probes = {
       note: problems.length ? problems.join("; ") : "ci.yml: el paso TypeCheck lleva NODE_OPTIONS con heap >=4096 (pin R-37; valor idéntico al del paso build)",
     };
   },
+  "R-27": () => {
+    // SYS-003 — split-brain realtime/cron del auto-publish (cierre 2026-12-23).
+    // Cerrado por reconciliación (precedente R-05/R-06/R-37): el defecto original
+    // «cron de auto-publish sin scheduler activo (funcionalidad muerta en
+    // silencio); 2 stacks realtime» quedó resuelto por CP-INFRA-002 (2026-10-23,
+    // commit 9982b5f4f, anterior a la creación del registro v1): los crons de
+    // auto-publish salieron de vercel.json, los endpoints quedaron fail-closed
+    // con respuesta EXPLÍCITA 'disabled' (auth SEC-TS-02·H4 + bandera), los
+    // pollers pm2 quedaron comentados y existe runbook de reactivación con el
+    // re-cableado del scheduler documentado (docs/CP-INFRA-002-REACTIVACION.md
+    // §4-§5). El «2 stacks realtime» quedó coherente: WhatsApp = Socket.IO gated
+    // por MESSAGING_REALTIME_ENABLED (server.ts), Telegram = Supabase Realtime.
+    // Sonda conservadora (§9): falla si (a) vercel.json declara un cron cuyo
+    // route.ts no existe (cron muerto de vuelta), (b) un endpoint de auto-publish
+    // pierde su auth fail-closed, su guarda de bandera o la respuesta 'disabled'
+    // (silencio de vuelta), (c) readFlag deja de ser default-false (reactivación
+    // encubierta), (d) server.ts adjunta el Socket.IO de WhatsApp sin guarda.
+    const problems = [];
+    const vercel = read(path.join(REPO, "vercel.json"));
+    if (!vercel) {
+      problems.push("vercel.json ausente");
+    } else {
+      let crons = [];
+      try {
+        crons = JSON.parse(vercel).crons ?? [];
+      } catch {
+        problems.push("vercel.json no parsea como JSON");
+      }
+      for (const c of crons) {
+        const routeFile = path.join(REPO, "src/app", String(c.path).replace(/^\/+/, ""), "route.ts");
+        if (!exists(routeFile)) problems.push("cron de vercel.json sin ruta viva: " + c.path);
+      }
+    }
+    const endpoints = [
+      ["src/app/api/cron/telegram-auto-publish/route.ts", "TELEGRAM_AUTOPUBLISH_ENABLED"],
+      ["src/app/api/cron/whatsapp-auto-publish/route.ts", "WHATSAPP_AUTOPUBLISH_ENABLED"],
+    ];
+    for (const [file, flagName] of endpoints) {
+      const c = read(path.join(REPO, file));
+      if (!c) {
+        problems.push("endpoint de auto-publish ausente: " + file);
+        continue;
+      }
+      if (!/verifyCronAuthorization/.test(c)) problems.push(file + " sin auth fail-closed (verifyCronAuthorization)");
+      if (!new RegExp(flagName).test(c)) problems.push(file + " sin guarda de bandera " + flagName);
+      if (!/status:\s*['"]disabled['"]/.test(c)) problems.push(file + " sin respuesta explícita 'disabled'");
+    }
+    const flags = read(path.join(REPO, "src/lib/messaging-flags.ts"));
+    if (!flags) {
+      problems.push("src/lib/messaging-flags.ts ausente");
+    } else if (!/process\.env\[name\]\s*===\s*'true'/.test(flags)) {
+      problems.push("messaging-flags.ts ya no es default-false (readFlag cambió de semántica)");
+    }
+    const serverTs = read(path.join(REPO, "server.ts"));
+    if (serverTs && !/MESSAGING_REALTIME_ENABLED/.test(serverTs)) {
+      problems.push("server.ts adjunta Socket.IO sin guarda MESSAGING_REALTIME_ENABLED");
+    }
+    return {
+      open: problems.length > 0,
+      note: problems.length ? problems.join("; ") : "vercel.json: todos los crons declarados tienen route.ts vivo; endpoints de auto-publish con auth + guarda de bandera + respuesta 'disabled'; flags default-false (desconexión explícita CP-INFRA-002, commit 9982b5f4f; reactivación documentada en docs/CP-INFRA-002-REACTIVACION.md §4-§5)",
+    };
+  },
 };
 
 // ---------------------------------------------------------------- higiene general
