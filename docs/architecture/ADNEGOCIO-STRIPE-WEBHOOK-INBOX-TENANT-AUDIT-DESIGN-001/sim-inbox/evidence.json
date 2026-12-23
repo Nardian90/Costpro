@@ -1,0 +1,471 @@
+{
+ "todos_OK": true,
+ "escenarios": {
+  "S1 primer evento válido": {
+   "esperado": "1 fila PROCESSED; 1 efecto PLAN_SYNC; 1 fila de auditoría",
+   "observado": {
+    "res": {
+     "worker": "w0",
+     "outcome": "PROCESSED",
+     "event_id": "evt_s1"
+    },
+    "snapshot": {
+     "events": [
+      {
+       "event_id": "evt_s1",
+       "status": "PROCESSED",
+       "attempts": 1,
+       "claimed_by": "w0",
+       "last_error": null
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-1",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798047419.151386
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s1",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    }
+   },
+   "OK": true
+  },
+  "S2 redelivery secuencial": {
+   "esperado": "2ª recepción → already_received (0 filas nuevas); estado SIN cambios extra; auditoría=1",
+   "observado": {
+    "2ª recepción": "already_received",
+    "snapshot": {
+     "events": [
+      {
+       "event_id": "evt_s2",
+       "status": "PROCESSED",
+       "attempts": 1,
+       "claimed_by": "w0",
+       "last_error": null
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-2",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798047419.1523902
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s2",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    }
+   },
+   "OK": true
+  },
+  "S3 dos entregas simultáneas del mismo stripe_event_id": {
+   "esperado": "exactamente 1 recepción 'created' (PK); 1 efecto; 1 auditoría",
+   "observado": {
+    "recepciones": [
+     [
+      1,
+      "created"
+     ],
+     [
+      0,
+      "already_received"
+     ]
+    ],
+    "created_count": 1,
+    "snapshot": {
+     "events": [
+      {
+       "event_id": "evt_s3",
+       "status": "PROCESSED",
+       "attempts": 1,
+       "claimed_by": "w0",
+       "last_error": null
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-3",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798047419.1797059
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s3",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    }
+   },
+   "OK": true
+  },
+  "S4 dos workers reclaman el mismo evento": {
+   "esperado": "exactamente 1 ganador; 1 efecto; attempts=1",
+   "observado": {
+    "claims": [
+     [
+      "claim",
+      1,
+      true
+     ],
+     [
+      "claim",
+      0,
+      false
+     ]
+    ],
+    "snapshot": {
+     "events": [
+      {
+       "event_id": "evt_s4",
+       "status": "PROCESSED",
+       "attempts": 1,
+       "claimed_by": "worker-1",
+       "last_error": null
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-4",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798047419.184487
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s4",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    }
+   },
+   "OK": true
+  },
+  "S5 caída tras persistir el inbox": {
+   "esperado": "evento queda RECEIVED (durable); la recuperación lo procesa 1 vez",
+   "observado": {
+    "antes_recovery": {
+     "events": [
+      {
+       "event_id": "evt_s5",
+       "status": "RECEIVED",
+       "attempts": 0,
+       "claimed_by": null,
+       "last_error": null
+      }
+     ],
+     "tenant_state": [],
+     "effects": [],
+     "biz_audit_rows": 0
+    },
+    "después": {
+     "events": [
+      {
+       "event_id": "evt_s5",
+       "status": "PROCESSED",
+       "attempts": 1,
+       "claimed_by": "recovery",
+       "last_error": null
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-5",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798047419.1909385
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s5",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    },
+    "outcome": "PROCESSED"
+   },
+   "OK": true
+  },
+  "S6 caída durante la transacción (efecto sin confirmar)": {
+   "esperado": "ROLLBACK: sin efectos ni marcaje; recovery procesa 1 vez (efectos=1)",
+   "observado": {
+    "tras_crash": {
+     "events": [
+      {
+       "event_id": "evt_s6",
+       "status": "PROCESSING",
+       "attempts": 1,
+       "claimed_by": "worker-0",
+       "last_error": null
+      }
+     ],
+     "tenant_state": [],
+     "effects": [],
+     "biz_audit_rows": 0
+    },
+    "tras_recovery": {
+     "events": [
+      {
+       "event_id": "evt_s6",
+       "status": "PROCESSED",
+       "attempts": 2,
+       "claimed_by": "recovery",
+       "last_error": null
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-6",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798047421.4956875
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s6",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    },
+    "outcome": "PROCESSED"
+   },
+   "OK": true
+  },
+  "S7 caída tras commit, antes de responder 200": {
+   "esperado": "evento ya PROCESSED; redelivery → already_received; claim → None (sin re-proceso)",
+   "observado": {
+    "tras_crash": {
+     "events": [
+      {
+       "event_id": "evt_s7",
+       "status": "PROCESSED",
+       "attempts": 1,
+       "claimed_by": "worker-0",
+       "last_error": null
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-7",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798047421.5000155
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s7",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    },
+    "redelivery": "already_received",
+    "claim": null,
+    "final": {
+     "events": [
+      {
+       "event_id": "evt_s7",
+       "status": "PROCESSED",
+       "attempts": 1,
+       "claimed_by": "worker-0",
+       "last_error": null
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-7",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798047421.5000155
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s7",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    }
+   },
+   "OK": true
+  },
+  "S8 fallo temporal de PostgreSQL → reintento": {
+   "esperado": "attempts=2; estado PROCESSED; 1 efecto",
+   "observado": {
+    "snapshot": {
+     "events": [
+      {
+       "event_id": "evt_s8",
+       "status": "PROCESSED",
+       "attempts": 2,
+       "claimed_by": "w1",
+       "last_error": null
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-8",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798047421.5025728
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s8",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    }
+   },
+   "OK": true
+  },
+  "S11 evento antiguo tras uno nuevo": {
+   "esperado": "el viejo NO regresa el estado: SKIPPED_STALE, plan_version sigue 5, efecto 0 adicional",
+   "observado": {
+    "outcome_viejo": "SKIPPED_STALE",
+    "estado": {
+     "plan_version": 5,
+     "subscription_status": "active"
+    },
+    "snapshot": {
+     "events": [
+      {
+       "event_id": "evt_s11_new",
+       "status": "PROCESSED",
+       "attempts": 1,
+       "claimed_by": "w0",
+       "last_error": null
+      },
+      {
+       "event_id": "evt_s11_old",
+       "status": "SKIPPED_STALE",
+       "attempts": 1,
+       "claimed_by": "w1",
+       "last_error": "stale_version"
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-11",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 5,
+       "updated_at": 1798047421.5038157
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s11_new",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    }
+   },
+   "OK": true
+  },
+  "S16 re-procesamiento de un evento PROCESSED": {
+   "esperado": "claim → None (estado terminal); sin efectos adicionales",
+   "observado": {
+    "claim": null,
+    "snapshot": {
+     "events": [
+      {
+       "event_id": "evt_s16",
+       "status": "PROCESSED",
+       "attempts": 1,
+       "claimed_by": "w0",
+       "last_error": null
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-16",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798047421.5053768
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s16",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    }
+   },
+   "OK": true
+  },
+  "S18 lease vencido de un proceso interrumpido": {
+   "esperado": "reclamado por recovery tras expirar lease; 1 efecto; attempts=2",
+   "observado": {
+    "claim2": true,
+    "outcome": "PROCESSED",
+    "snapshot": {
+     "events": [
+      {
+       "event_id": "evt_s18",
+       "status": "PROCESSED",
+       "attempts": 2,
+       "claimed_by": "recovery",
+       "last_error": null
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-18",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798047423.8072813
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s18",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    }
+   },
+   "OK": true
+  }
+ }
+}
