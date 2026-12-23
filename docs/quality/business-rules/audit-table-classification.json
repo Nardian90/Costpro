@@ -1,0 +1,442 @@
+{
+  "version": 1,
+  "policy_id": "CP-SEC-001-R20-EXPLICIT",
+  "decision": "Propietario (misión ADNEGOCIO-R20-SEC001-EXPLICIT-AUDIT-SCOPE-001, 2026-12-23): store_id NULL solo para tablas globales EXPLÍCITAMENTE autorizadas; tablas de tienda exigen store_id; desconocidas fallan de forma visible (23514) sin pérdida silenciosa de trazabilidad.",
+  "canonical_migration": "supabase/migrations/20261222120000_cp_sec001_audit_global_tables_whitelist.sql",
+  "check_name": "audit_logs_store_id_check",
+  "semantic_form": "store_id IS NOT NULL OR table_name = ANY (GLOBAL_AUDIT_TABLES)",
+  "global_audit_tables": [
+    "profiles",
+    "stores",
+    "system",
+    "master_products",
+    "master_parties",
+    "fin_rule_versions",
+    "legal_incidents"
+  ],
+  "store_scoped_tables": [
+    "products",
+    "sales",
+    "transactions",
+    "receipts",
+    "stock_movements",
+    "cash_closures",
+    "workers",
+    "commission_payments",
+    "production_orders",
+    "transfers",
+    "inventory_adjustments",
+    "ofertas",
+    "store_cost_templates",
+    "payment_transactions",
+    "cash_flow_documents",
+    "devolutions",
+    "fin_entries",
+    "fin_movements",
+    "fin_opening_balances",
+    "fiscal_closings",
+    "fiscal_period_closures",
+    "inventory",
+    "inventory_reservations",
+    "issue_slips",
+    "master_change_proposals",
+    "material_requests",
+    "party_store_links",
+    "payrolls",
+    "physical_inventories",
+    "production_order_items",
+    "purchase_orders",
+    "receipt_items",
+    "received_services",
+    "store_exchange_rates",
+    "suppliers",
+    "customers",
+    "transfer_approval_rules",
+    "user_store_memberships",
+    "worker_salary_rates",
+    "z_reports",
+    "bot_interactions",
+    "whatsapp_configs"
+  ],
+  "unknown_tables": [
+    "system_metrics",
+    "tenants",
+    "user_store_access"
+  ],
+  "matrix": [
+    {
+      "table_name": "profiles",
+      "classification": "GLOBAL",
+      "store_id_requerido": false,
+      "writer": "supabase/migrations/20240325000000_harden_audit_triggers.sql:11 (trigger, NULL)",
+      "evidencia": "Ciclo de vida de cuentas de usuario a nivel plataforma/organización: trigger audit_profile_changes inserta con store_id NULL literal (20240325000000_harden_audit_triggers.sql:11); 7922 filas NULL reales en BD aislada."
+    },
+    {
+      "table_name": "stores",
+      "classification": "GLOBAL",
+      "store_id_requerido": false,
+      "writer": "supabase/migrations/20240325000000_harden_audit_triggers.sql:129 (audit_store_changes) + src/app/api/stores/[id]/backup/route.ts:120 (TS, NULL)",
+      "evidencia": "Ciclo de vida de tiendas a nivel organización (creación/reset/backup/restore): whitelist original 20260726000001:150; writers TS de backup/restore escriben 'stores' sin store_id (src/app/api/stores/[id]/backup/route.ts:120); 32 filas NULL reales."
+    },
+    {
+      "table_name": "system",
+      "classification": "GLOBAL",
+      "store_id_requerido": false,
+      "writer": "supabase/migrations/20261028100000_cp_catalogo_etapa0_backfill_products_tenant_id.sql:82 (NULL)",
+      "evidencia": "Eventos de plataforma sin entidad de negocio: backfill 20261028100000:82 escribe ('system', NULL); 8 filas NULL reales."
+    },
+    {
+      "table_name": "master_products",
+      "classification": "GLOBAL",
+      "store_id_requerido": false,
+      "writer": "supabase/migrations/20261030143000_cp_catalogo_audit_check_master_products.sql:39",
+      "evidencia": "Identidad de catálogo compartida por la organización: whitelisted en 20261030143000 tras HTTP 400 reproducido en piloto real (ediciones de gobernanza llamaban RPC sin tienda); writers SQL 37."
+    },
+    {
+      "table_name": "master_parties",
+      "classification": "GLOBAL",
+      "store_id_requerido": false,
+      "writer": "supabase/migrations/20261105130100_cp_clasificador_maestro_rpcs.sql:605 (NULL literal)",
+      "evidencia": "Identidad de terceros compartida por la organización: whitelisted en 20261105130000; writer NULL literal en 20261105130100_cp_clasificador_maestro_rpcs.sql:605."
+    },
+    {
+      "table_name": "fin_rule_versions",
+      "classification": "GLOBAL",
+      "store_id_requerido": false,
+      "writer": "supabase/migrations/20261113120600_cp_fin_fix_audit_logs_check.sql:1 (writer v_rule.store_id NULL para reglas globales)",
+      "evidencia": "Versiones de reglas financieras GLOBALES (store_id NULL de la propia regla): whitelisted en 20261113120600 (sin ella no se podía activar/desactivar ninguna regla global); 4 filas NULL reales en aislada."
+    },
+    {
+      "table_name": "legal_incidents",
+      "classification": "GLOBAL",
+      "store_id_requerido": false,
+      "writer": "src/app/api/legal/incidents/route.ts:138",
+      "evidencia": "Reportes de incidentes legales a nivel plataforma: whitelisted en 20261114180500 tras POST /api/legal/incidents → 500 reproducido; TS writer src/app/api/legal/incidents/route.ts:138 sin store_id."
+    },
+    {
+      "table_name": "products",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "src/server/productos/service.ts:274",
+      "evidencia": "Inventario por tienda (products.store_id NOT NULL desde 20260726000001): 41 writers SQL + TS (src/server/productos/service.ts:274 usa row.store_id); backfill 20260726000001:143."
+    },
+    {
+      "table_name": "sales",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20260622000004_void_rpcs_op_date.sql:60",
+      "evidencia": "Venta de una tienda: backfill 20260726000001:143."
+    },
+    {
+      "table_name": "transactions",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "src/app/api/pos/checkout/route.ts:476",
+      "evidencia": "Transacción de una tienda: 100 writers SQL; 87 filas con store en aislada; writers TS usan d.store_id (pos/checkout:476)."
+    },
+    {
+      "table_name": "receipts",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20260127_enhance_audit_logs.sql:315",
+      "evidencia": "Recibo de una tienda (store_id NOT NULL desde 20260726000001): 36 writers."
+    },
+    {
+      "table_name": "stock_movements",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20260318_harden_audit_logging.sql:45",
+      "evidencia": "Movimiento de stock de una tienda: backfill :143; writers en recepciones/reconciliación."
+    },
+    {
+      "table_name": "cash_closures",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "src/app/api/cash-closures/declare/route.ts:85",
+      "evidencia": "Cierre de caja de una tienda: trigger trg_audit_cash_closures adjunto; 20 writers SQL + TS declare/open con storeId."
+    },
+    {
+      "table_name": "workers",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "(sin writer activo inventariado; tabla del backfill 20260726000001:143-145 — enforcement por CHECK)",
+      "evidencia": "Trabajador de una tienda: backfill histórico :143; su ciclo se audita vía worker_salary_rates/commission_payments/payrolls."
+    },
+    {
+      "table_name": "commission_payments",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20260809000003_v2_18_3_commission_reversal_trigger.sql:58",
+      "evidencia": "Pago de comisión de una tienda: trigger trg_audit_commission_payments adjunto; 3 writers."
+    },
+    {
+      "table_name": "production_orders",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20260810000002_v2_26_g2_receive_production_output.sql:143",
+      "evidencia": "Orden de producción de una tienda: 21 writers."
+    },
+    {
+      "table_name": "transfers",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20260215_comprehensive_audit_logging.sql:407",
+      "evidencia": "Transferencia ENTRE tiendas: 18 writers (origin/destination store)."
+    },
+    {
+      "table_name": "inventory_adjustments",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20240801_create_process_inventory_adjustment_function.sql:106",
+      "evidencia": "Ajuste de inventario de una tienda: 5 writers."
+    },
+    {
+      "table_name": "ofertas",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "(sin writer activo inventariado; tabla del backfill 20260726000001:143-145 — enforcement por CHECK)",
+      "evidencia": "Oferta de una tienda: backfill histórico :143."
+    },
+    {
+      "table_name": "store_cost_templates",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "(sin writer activo inventariado; tabla del backfill 20260726000001:143-145 — enforcement por CHECK)",
+      "evidencia": "Plantilla de costos de una tienda: backfill histórico :143."
+    },
+    {
+      "table_name": "payment_transactions",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20260808000010_hotfix_audit_payment_transactions_paid_by.sql:20",
+      "evidencia": "Pago de una transacción de tienda: trigger trg_audit_payment_transactions adjunto; hotfixes 20260808000010/11; 1222 filas con store."
+    },
+    {
+      "table_name": "cash_flow_documents",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20261021000001_cash_flow_documents.sql:640",
+      "evidencia": "Documento de flujo de caja de una tienda: 14 writers (create_cash_flow_document)."
+    },
+    {
+      "table_name": "devolutions",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20260726000035_v2_12_3_multi_currency.sql:104",
+      "evidencia": "Devolución de una venta de tienda: 21 writers (create_devolution_v2)."
+    },
+    {
+      "table_name": "fin_entries",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20261113120100_cp_fin_partida_doble_motor.sql:1161",
+      "evidencia": "Asiento financiero de una tienda: 6 writers; 8 filas con store."
+    },
+    {
+      "table_name": "fin_movements",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20261128153300_cp_fin_f4_ledger_append_only.sql:141",
+      "evidencia": "Movimiento financiero de una tienda: 1 writer."
+    },
+    {
+      "table_name": "fin_opening_balances",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20261113120100_cp_fin_partida_doble_motor.sql:951",
+      "evidencia": "Saldo de apertura de una tienda: 3 writers."
+    },
+    {
+      "table_name": "fiscal_closings",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20260809000004_v2_18_4_audit_triggers.sql:131",
+      "evidencia": "Cierre fiscal de una tienda: trigger trg_audit_fiscal_closings adjunto; 2 writers."
+    },
+    {
+      "table_name": "fiscal_period_closures",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20260727000012_v2_12_18_fix_5_residual_is_not_null.sql:315",
+      "evidencia": "Cierre de período fiscal de una tienda: 1 writer."
+    },
+    {
+      "table_name": "inventory",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20260215_comprehensive_audit_logging.sql:354",
+      "evidencia": "Inventario por tienda: 1 writer (ajustes certificados)."
+    },
+    {
+      "table_name": "inventory_reservations",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20260804000001_v2_13_10_fix_release_expired_reservations_cast.sql:48",
+      "evidencia": "Reserva de inventario de una tienda: 2 writers; expiración 20260803000006."
+    },
+    {
+      "table_name": "issue_slips",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20260817000001_vale_salida.sql:371",
+      "evidencia": "Vale de salida de una tienda: 9 writers (create_vale_salida)."
+    },
+    {
+      "table_name": "master_change_proposals",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20261028112100_cp_catalogo_rpcs_ciclo_vida.sql:434",
+      "evidencia": "Propuesta de cambio de catálogo con tienda de origen: 3 writers."
+    },
+    {
+      "table_name": "material_requests",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20261031120000_res11_sc207_solicitud_materiales.sql:439",
+      "evidencia": "Solicitud de materiales de una tienda: 6 writers; 40 filas con store."
+    },
+    {
+      "table_name": "party_store_links",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20261105130100_cp_clasificador_maestro_rpcs.sql:73",
+      "evidencia": "Vínculo tercero↔tienda: 2 writers."
+    },
+    {
+      "table_name": "payrolls",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20261112180000_cp_payrolls_sc406.sql:838",
+      "evidencia": "Nómina de una tienda: 12 writers (create/confirm_payroll); 9 filas."
+    },
+    {
+      "table_name": "physical_inventories",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20261023000000_create_physical_inventory_module.sql:365",
+      "evidencia": "Inventario físico de una tienda: 20 writers."
+    },
+    {
+      "table_name": "production_order_items",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20260810000003_v2_26_g3_withdraw_production_item.sql:115",
+      "evidencia": "Ítem de orden de producción de una tienda: 8 writers."
+    },
+    {
+      "table_name": "purchase_orders",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20260627000002_rpc_transaccionales.sql:74",
+      "evidencia": "Orden de compra de una tienda: 7 writers (create_purchase_order)."
+    },
+    {
+      "table_name": "receipt_items",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20260810000020_pr2_migracion_b_schema.sql:503",
+      "evidencia": "Ítem de recibo de una tienda: 2 writers."
+    },
+    {
+      "table_name": "received_services",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20260809000005_v2_25_g5_create_received_service_v2.sql:103",
+      "evidencia": "Servicio recibido de una tienda: 22 writers; 18 filas."
+    },
+    {
+      "table_name": "store_exchange_rates",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "src/app/api/store-rates/route.ts:154",
+      "evidencia": "Tasa de cambio de una tienda: TS src/app/api/store-rates/route.ts:154 con storeId; 3 filas."
+    },
+    {
+      "table_name": "suppliers",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20261126160000_cpbra_r15_supplier_dedup_guard.sql:136",
+      "evidencia": "Proveedor local de una tienda: CASE dinámico 20261124120400:207; create_supplier_local."
+    },
+    {
+      "table_name": "customers",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20261124120400_cp_ops_enervida_parties_consolidation.sql:207 (CASE dinámico 'suppliers'/'customers')",
+      "evidencia": "Cliente local de una tienda: CASE dinámico 20261124120400:207 (consolidación de terceros Enervida); par semántico de suppliers."
+    },
+    {
+      "table_name": "transfer_approval_rules",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20260727000012_v2_12_18_fix_5_residual_is_not_null.sql:255",
+      "evidencia": "Regla de aprobación de transferencias por tienda: 1 writer."
+    },
+    {
+      "table_name": "user_store_memberships",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20260127_enhance_audit_logs.sql:53",
+      "evidencia": "Membresía usuario↔tienda: trigger trg_sec026_membership_audit adjunto; 4 writers; 172 filas con store."
+    },
+    {
+      "table_name": "worker_salary_rates",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20261112180000_cp_payrolls_sc406.sql:478",
+      "evidencia": "Tarifa salarial de un trabajador de tienda: 2 writers; 6 filas."
+    },
+    {
+      "table_name": "z_reports",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "supabase/migrations/20260810000002_v2_19_2_z_reports.sql:168",
+      "evidencia": "Reporte Z de una tienda: 4 writers."
+    },
+    {
+      "table_name": "bot_interactions",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "src/services/bot-service.ts:223",
+      "evidencia": "Interacción del bot de IA en una tienda: TS src/services/bot-service.ts:223 con storeId."
+    },
+    {
+      "table_name": "whatsapp_configs",
+      "classification": "STORE_SCOPED",
+      "store_id_requerido": true,
+      "writer": "src/app/api/whatsapp/config/route.ts:57",
+      "evidencia": "Configuración de WhatsApp de una tienda: TS src/app/api/whatsapp/config/route.ts:57 con storeId."
+    },
+    {
+      "table_name": "system_metrics",
+      "classification": "UNKNOWN",
+      "store_id_requerido": true,
+      "writer": "src/lib/observability/health-alerts.ts:16 (from('audit_logs').insert con table_name='system_metrics', SIN store_id)",
+      "evidencia": "INSERT falla 23514 bajo la whitelist vigente y el writer traga el error (console.error) — pérdida silenciosa ACTUAL y documentada (caso real del defecto R-20). Clasificación GLOBAL pendiente de decisión expresa del propietario; mientras tanto NO recibe permiso para NULL."
+    },
+    {
+      "table_name": "tenants",
+      "classification": "UNKNOWN",
+      "store_id_requerido": true,
+      "writer": "src/app/api/billing/webhook/route.ts:86 (from('audit_logs').insert con table_name='tenants', SIN store_id; evento STRIPE_WEBHOOK)",
+      "evidencia": "INSERT falla 23514 bajo la whitelist vigente sin captura de error — pérdida silenciosa ACTUAL y documentada. Semántica de facturación a nivel organización; clasificación pendiente de decisión expresa del propietario."
+    },
+    {
+      "table_name": "user_store_access",
+      "classification": "UNKNOWN",
+      "store_id_requerido": true,
+      "writer": "función latente audit_store_access_changes (20240325000000:210/219) inserta ('user_store_access', SIN columna store_id)",
+      "evidencia": "LATENTE: el trigger trigger_audit_store_access_changes (20260118:68) quedó desadjunto y la tabla user_store_access no existe en el stream actual (fue sustituida por user_store_memberships). Si se re-adjuntara, fallaría 23514 de forma visible. Sin clasificación: no recibe permiso para NULL."
+    }
+  ],
+  "how_to_register_new_global_table": [
+    "1. Clasificar la tabla con evidencia (writer real + semántica demostrada de nivel organización/plataforma) y añadir la fila a este registro (matrix + global_audit_tables).",
+    "2. Escribir una migración PROPIA (timestamp mayor que 20261222120000) que añada el literal a la lista explícita del CHECK audit_logs_store_id_check, con guards fail-closed e idempotencia, siguiendo el patrón de 20261114180500.",
+    "3. Probar positivo (tabla + NULL aceptada) y negativo (una tabla aún desconocida sigue rechazada 23514) en la batería scripts/r20/validate-r20.mjs y en el test estático src/__tests__/migrations/r20-audit-global-whitelist-migration.test.ts (ambos comparan este registro con el SQL: cualquier divergencia rompe la validación).",
+    "4. La sonda R-20 de scripts/quality/risk-scan.mjs detecta divergencias registro↔SQL y la reaparición de la clasificación abierta."
+  ],
+  "notes": [
+    "Sin clasificación = sin permiso para NULL (fail-closed). La clasificación UNKNOWN NO es permiso: documenta escritores latentes o rotos cuyo fix exige decisión expresa.",
+    "El defecto de atribución de writers (p. ej. src/app/api/sync/discard/route.ts:101 puede enviar table_name='transactions' con d.storeId null) es ámbito propio del writer y NO relaja la política: el CHECK sigue exigiendo store_id para transactions."
+  ]
+}

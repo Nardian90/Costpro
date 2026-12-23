@@ -1,0 +1,149 @@
+/**
+ * r20-audit-global-whitelist-migration.test.ts — ADNEGOCIO-R20-SEC001-EXPLICIT-AUDIT-SCOPE-001
+ *
+ * Contrato ESTÁTICO de la política de clasificación explícita de audit_logs
+ * (decisión del propietario, 2026-12-23):
+ *  · Forma semántica instalada: store_id IS NOT NULL OR table_name = ANY
+ *    (GLOBAL_AUDIT_TABLES) — autorización EXPLÍCITA, NO la clasificación
+ *    abierta del candidato retirado (<> ALL store_scoped), que concedía NULL
+ *    por defecto a tablas desconocidas.
+ *  · Las 7 tablas globales históricas (profiles, stores, system,
+ *    master_products, master_parties, fin_rule_versions, legal_incidents)
+ *    deben seguir autorizadas — ninguna perdida.
+ *  · El registro de clasificación (audit-table-classification.json) y el SQL
+ *    deben contener EXACTAMENTE la misma lista GLOBAL: una tabla nueva no
+ *    puede entrar como GLOBAL sin tocar ambas fuentes a la vez (divergencia
+ *    = fallo de CI).
+ *  · Guards fail-closed: constraint ausente / forma irreconocible / whitelist
+ *    incompleta → EXCEPTION; idempotencia (NO-OP) y autocuración de la forma
+ *    abierta presentes.
+ */
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const MIGRATION_PATH = 'supabase/migrations/20261222120000_cp_sec001_audit_global_tables_whitelist.sql';
+const RETIRED_PATH = 'supabase/migrations/20261222120000_cp_sec001_audit_whitelist_null_safe.sql';
+const REGISTRY_PATH = 'docs/quality/business-rules/audit-table-classification.json';
+
+const MIGRATION = readFileSync(resolve(process.cwd(), MIGRATION_PATH), 'utf8');
+const REGISTRY = JSON.parse(readFileSync(resolve(process.cwd(), REGISTRY_PATH), 'utf8'));
+
+const GLOBAL_HISTORICAS = [
+  'profiles', 'stores', 'system', 'master_products',
+  'master_parties', 'fin_rule_versions', 'legal_incidents',
+] as const;
+
+function readMaybe(p: string): string | null {
+  try { return readFileSync(resolve(process.cwd(), p), 'utf8'); } catch { return null; }
+}
+
+function sqlGlobalList(): string[] {
+  const vcan = (MIGRATION.match(/v_canonical\s*:=\s*'(.*)';/) || [])[1] ?? '';
+  return [...new Set([...vcan.matchAll(/''([a-z_][a-z0-9_]*)''::text/g)].map((m) => m[1]))].sort();
+}
+
+describe('R-20 · política de whitelist EXPLÍCITA de tablas globales (SEC-001)', () => {
+  describe('forma instalada: autorización explícita, nunca clasificación abierta', () => {
+    it('v_canonical usa = ANY (whitelist explícita) y NO contiene la forma abierta <> ALL', () => {
+      const vcan = (MIGRATION.match(/v_canonical\s*:=\s*'(.*)';/) || [])[1] ?? '';
+      expect(vcan).toContain("table_name = ANY (ARRAY[''profiles''");
+      expect(vcan).not.toContain('<> ALL');
+    });
+
+    it('el candidato null-safe retirado NO está en el stream', () => {
+      expect(readMaybe(RETIRED_PATH)).toBeNull();
+    });
+
+    it('la migración REVIERTE la forma abierta si la encuentra (autocuración)', () => {
+      expect(MIGRATION).toContain("LIKE '%<> ALL (ARRAY[%'");
+    });
+  });
+
+  describe('las 7 globales históricas siguen autorizadas', () => {
+    it('cada global histórica está en la whitelist del SQL', () => {
+      for (const t of GLOBAL_HISTORICAS) {
+        expect(sqlGlobalList()).toContain(t);
+      }
+    });
+
+    it('la whitelist del SQL contiene EXACTAMENTE las 7 globales (sin extras)', () => {
+      expect(sqlGlobalList()).toEqual([...GLOBAL_HISTORICAS].sort());
+    });
+  });
+
+  describe('registro de clasificación ↔ SQL (una sola fuente de verdad)', () => {
+    it('la lista GLOBAL del registro es idéntica a la del SQL (divergencia = fallo)', () => {
+      expect([...REGISTRY.global_audit_tables].sort()).toEqual(sqlGlobalList());
+    });
+
+    it('GLOBAL ∩ STORE_SCOPED = ∅ y las listas no están vacías', () => {
+      expect(REGISTRY.store_scoped_tables.length).toBeGreaterThan(0);
+      for (const t of REGISTRY.global_audit_tables) {
+        expect(REGISTRY.store_scoped_tables).not.toContain(t);
+      }
+    });
+
+    it('la matriz documenta cada clasificación con writer y evidencia', () => {
+      expect(REGISTRY.matrix.length).toBe(
+        REGISTRY.global_audit_tables.length + REGISTRY.store_scoped_tables.length + REGISTRY.unknown_tables.length,
+      );
+      for (const m of REGISTRY.matrix) {
+        expect(['GLOBAL', 'STORE_SCOPED', 'UNKNOWN']).toContain(m.classification);
+        expect(m.writer).toBeTruthy();
+        expect(m.evidencia).toBeTruthy();
+        expect(m.store_id_requerido).toBe(m.classification !== 'GLOBAL');
+      }
+    });
+
+    it('las tablas desconocidas (system_metrics, tenants, user_store_access) NO están autorizadas', () => {
+      for (const t of REGISTRY.unknown_tables) {
+        expect(sqlGlobalList()).not.toContain(t);
+        expect(REGISTRY.global_audit_tables).not.toContain(t);
+      }
+    });
+  });
+
+  describe('guards fail-closed e idempotencia (código, no comentarios)', () => {
+    it('aborta si el constraint no existe', () => {
+      expect(MIGRATION).toContain('audit_logs_store_id_check no existe');
+    });
+
+    it('aborta ante una forma irreconocible', () => {
+      expect(MIGRATION).toContain('forma inesperada del constraint');
+    });
+
+    it('aborta ante una whitelist incompleta (regresión de globales históricas)', () => {
+      expect(MIGRATION).toContain('INCOMPLETA');
+    });
+
+    it('verificación post-migración fail-closed', () => {
+      expect(MIGRATION).toContain('CP-SEC-001-R20-VERIFY');
+      expect(MIGRATION).toContain('clasificación ABIERTA presente');
+    });
+
+    it('NO-OP idempotente sobre estado canónico (tolera superconjuntos futuros)', () => {
+      expect(MIGRATION).toContain('NO-OP');
+    });
+
+    it('la verificación rechaza centinelas store-scoped dentro de la whitelist', () => {
+      expect(MIGRATION).toContain("%''products''::text%");
+      expect(MIGRATION).toContain("%''transactions''::text%");
+      expect(MIGRATION).toContain("%''stock_movements''::text%");
+      expect(MIGRATION).toContain("%''store_cost_templates''::text%");
+    });
+  });
+
+  describe('integridad del stream', () => {
+    it('no modifica writers, RLS ni grants: la migración solo gestiona el CHECK', () => {
+      expect(MIGRATION).not.toMatch(/CREATE OR REPLACE FUNCTION/i);
+      expect(MIGRATION).not.toMatch(/CREATE POLICY/i);
+      expect(MIGRATION).not.toMatch(/^GRANT /im);
+      expect(MIGRATION).not.toMatch(/^REVOKE /im);
+      expect(MIGRATION).not.toMatch(/CREATE TRIGGER/i);
+      expect(MIGRATION).not.toMatch(/INSERT INTO public\.audit_logs/i);
+      expect(MIGRATION).not.toMatch(/UPDATE public\.audit_logs/i);
+      expect(MIGRATION).not.toMatch(/DELETE FROM public\.audit_logs/i);
+    });
+  });
+});
