@@ -2,7 +2,7 @@ import { useAuthStore } from '@/store';
 import { useState, useEffect, useCallback, useRef } from 'react';
 
 /**
- * SALUD — Datos de la vista (rediseño 2026-10-24).
+ * SALUD — Datos de la vista (rediseño 2026-10-24 · centro de control 2026-12-22).
  *
  * Semántica de actualización (FASE D, misión «Sistema → Salud»):
  * - La vista NO se actualiza en tiempo real: se consulta al montar y con el
@@ -20,8 +20,11 @@ import { useState, useEffect, useCallback, useRef } from 'react';
  *     la fuente no existe o no está implementada.
  * - Reintentos SOLO en la carga inicial (cuando no hay datos previos); el
  *   refresco manual es de un solo intento para no ocultar la latencia real.
- * - El grafo de conocimiento (404 KB) se obtiene bajo demanda con loadGraph()
- *   (?include=graph), también con guardia in-flight.
+ * - ADNEGOCIO-ENGINEERING-CONTROL-CENTER-001: el grafo de conocimiento se
+ *   retiró de la navegación de Salud (pestaña Conocimiento eliminada). El
+ *   contrato de /api/intelligence — incluido `?include=graph` — NO cambia:
+ *   sigue disponible para sus consumidores (AI Dashboard, openapi, tests).
+ *   El estado de ingeniería vive en useEngineeringModel (read model).
  */
 
 // ─── Contrato con /api/intelligence ──────────────────────────────────────────
@@ -84,12 +87,7 @@ export function useHealthData() {
   const [refreshState, setRefreshState] = useState<RefreshState>('idle');
   const [dataStale, setDataStale] = useState(false);
 
-  const [graphData, setGraphData] = useState<HealthData['knowledgeGraph'] | null>(null);
-  const [graphLoading, setGraphLoading] = useState(false);
-  const [graphError, setGraphError] = useState<string | null>(null);
-
   const inFlightRef = useRef(false);
-  const graphInFlightRef = useRef(false);
   const retryCountRef = useRef(0);
   const mountedRef = useRef(true);
   const hasDataRef = useRef(false);
@@ -169,36 +167,6 @@ export function useHealthData() {
     fetchData(false).catch(() => undefined);
   }, [fetchData]);
 
-  /** Grafo de conocimiento bajo demanda (?include=graph). */
-  const loadGraph = useCallback(async () => {
-    if (graphInFlightRef.current || graphData) return;
-    graphInFlightRef.current = true;
-    setGraphLoading(true);
-    setGraphError(null);
-    const { token } = useAuthStore.getState();
-    try {
-      const response = await fetch('/api/intelligence?include=graph', {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: 'no-store',
-      });
-      if (!response.ok) {
-        const errorBody = await response.json().catch(() => ({}));
-        throw new Error(errorBody.message || `Error ${response.status}: ${response.statusText}`);
-      }
-      const json = (await response.json()) as HealthData;
-      if (!mountedRef.current) return;
-      if (!json.knowledgeGraph) throw new Error('El grafo de conocimiento no está disponible');
-      setGraphData(json.knowledgeGraph);
-    } catch (err: any) {
-      if (mountedRef.current) {
-        setGraphError(err.message || 'No se pudo cargar el grafo de conocimiento');
-      }
-    } finally {
-      if (mountedRef.current) setGraphLoading(false);
-      graphInFlightRef.current = false;
-    }
-  }, [graphData]);
-
   return {
     data,
     loading,
@@ -208,9 +176,5 @@ export function useHealthData() {
     isRefreshing,
     refreshState,
     dataStale,
-    loadGraph,
-    graphData,
-    graphLoading,
-    graphError,
   };
 }

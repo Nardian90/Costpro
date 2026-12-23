@@ -29,7 +29,9 @@
     "test:e2e:hygiene": "node e2e/scripts/data-hygiene-guard.cjs",
     "test:e2e:hygiene-before": "node e2e/scripts/data-hygiene-guard.cjs --before",
     "test:e2e:probe": "playwright test e2e/data-hygiene-probe.spec.ts",
-    "gate:bundle": "node scripts/bundle-gate/check-bundle-gate.mjs --next-dir .next"
+    "gate:bundle": "node scripts/bundle-gate/check-bundle-gate.mjs --next-dir .next",
+    "model:generate": "bun scripts/health/generate-engineering-model.ts",
+    "model:check": "bun scripts/health/generate-engineering-model.ts --check"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.129",

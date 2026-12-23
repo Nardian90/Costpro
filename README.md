@@ -3,10 +3,29 @@
 **Professional Architecture · AI Integrated · Enterprise Stabilized**
 
 [![CI](https://github.com/Nardian90/Costpro/actions/workflows/ci.yml/badge.svg)](https://github.com/Nardian90/Costpro/actions/workflows/ci.yml)
-[![Architecture Integrity](https://img.shields.io/badge/Architecture_Integrity-9.2/10-green.svg)](docs/audits/)
 [![Documentation Style](https://img.shields.io/badge/Documentation-Di%C3%A1taxis-blue.svg)](knowledge/)
+[![Status](https://img.shields.io/badge/Status-READY_WITH_CONDITIONS-blue)](docs/governance/PRODUCT-READINESS.md)
 
 CostPro is a next-generation Point of Sale (POS) and cost management application designed for seamless operational efficiency, with modules for inventory, cashiers, cost sheets (Res. 148/2023), multistore management, offers, and an AI-powered chatbot.
+
+---
+
+## 🧭 Centro de control del producto
+
+El estado real del producto (qué está demostrado, qué falta, qué riesgos hay, qué decisiones
+esperan al propietario y cuál es el siguiente paso) vive en un único lugar:
+
+➡️ **[docs/governance/ — Centro de Control](docs/governance/README.md)**
+
+| Consulta rápida | Enlace |
+|---|---|
+| Estado ejecutivo del producto | [PRODUCT-STATUS.md](docs/governance/PRODUCT-STATUS.md) |
+| Problemas y acciones pendientes (registro central) | [OPEN-ITEMS.md](docs/governance/OPEN-ITEMS.md) |
+| Preparación del producto (dictamen con evidencias) | [PRODUCT-READINESS.md](docs/governance/PRODUCT-READINESS.md) |
+| Calidad y métricas verificables | [QUALITY-BASELINE.md](docs/governance/QUALITY-BASELINE.md) |
+| Roadmap arquitectónico (F1–F16) | [ROADMAP.md](docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/ROADMAP.md) |
+| Registro de riesgos (39, ciclo diario) | [RISK-REGISTER.md](docs/quality/business-rules/RISK-REGISTER.md) |
+| Decisiones arquitectónicas del propietario | [docs/decisions/](docs/decisions/) |
 
 ---
 
