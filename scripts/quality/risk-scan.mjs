@@ -659,6 +659,7 @@ const probes = {
       if (!mig.includes("INCOMPLETA")) problems.push("guard de regresión (whitelist incompleta) ausente");
       if (!mig.includes("endurecimiento")) problems.push("guard de forma laxa con entradas adicionales ausente");
       if (!mig.includes("CP-SEC-001-R20-PRECHECK")) problems.push("pre-chequeo de filas violantes (P2-2 de Codex) ausente");
+      if (!mig.includes("convalidated") || !mig.includes("VALIDATE CONSTRAINT audit_logs_store_id_check")) problems.push("validación de constraint NOT VALID (P2-3 de Codex) ausente: un NO-OP sobre datos sin verificar reportaría éxito espurio");
       if (!mig.includes("CP-SEC-001-R20-VERIFY")) problems.push("verificación post fail-closed ausente");
       if (!mig.includes("NO-OP")) problems.push("guard de idempotencia (NO-OP) ausente");
       if (!mig.includes("LIKE '%<> ALL (ARRAY[%'")) problems.push("autocuración de la forma abierta ausente");

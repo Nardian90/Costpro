@@ -40,6 +40,8 @@
 //   13 higiene final                    → cero residuos
 //   +  autocuración de forma abierta (limpia) → forma endurecida
 //   +  autocuración con FILAS VIOLANTES  → ABORTA pre-chequeo, sin cambios (P2-2)
+//   +  constraint TIGHT pero NOT VALID (limpio) → VALIDATEa (no es NO-OP) (P2-3)
+//   +  constraint TIGHT NOT VALID con filas violantes latentes → ABORTA (P2-3)
 // + Estáticas de clasificación: SQL ↔ registro (divergencia = FALLO).
 //
 // Cero escrituras fuera de transacciones con ROLLBACK (excepción documentada:
@@ -87,6 +89,8 @@ const OPEN_DEF = "CHECK (((store_id IS NOT NULL) OR (table_name <> ALL (ARRAY['p
 
 const readDef = async () => (await q(`SELECT pg_get_constraintdef(oid) AS def FROM pg_constraint
   WHERE conrelid='public.audit_logs'::regclass AND conname='audit_logs_store_id_check'`)).body?.[0]?.def ?? null;
+const readValid = async () => (await q(`SELECT convalidated AS v FROM pg_constraint
+  WHERE conrelid='public.audit_logs'::regclass AND conname='audit_logs_store_id_check'`)).body?.[0]?.v ?? null;
 
 const mig = readFileSync(MIGRATION, 'utf8');
 const reg = JSON.parse(readFileSync(REGISTRY, 'utf8'));
@@ -108,14 +112,17 @@ const regScoped = reg.store_scoped_tables;
 check('STATIC-3', 'registro: GLOBAL ∩ STORE_SCOPED = ∅ y listas no vacías',
   regScoped.length > 0 && regGlobal.length === 7 && !regGlobal.some((t) => regScoped.includes(t)),
   `scoped=${regScoped.length}`);
-check('STATIC-4', 'migración con guards fail-closed, pre-chequeo e idempotencia (código, no comentarios)',
+check('STATIC-4', 'migración con guards fail-closed, pre-chequeo, validación y idempotencia (código, no comentarios)',
   mig.includes('audit_logs_store_id_check no existe') &&
   mig.includes('forma inesperada del constraint') &&
   mig.includes('INCOMPLETA') &&
   mig.includes('CP-SEC-001-R20-PRECHECK') &&
   mig.includes('CP-SEC-001-R20-VERIFY') &&
   mig.includes('NO-OP') &&
-  mig.includes("LIKE '%<> ALL (ARRAY[%'"),
+  mig.includes("LIKE '%<> ALL (ARRAY[%'") &&
+  mig.includes('convalidated') &&
+  mig.includes('VALIDATE CONSTRAINT audit_logs_store_id_check') &&
+  mig.includes('constraint sin validar (NOT VALID) tras la migración'),
   'marcadores de guards');
 
 // ── PRE: estado vivo del constraint ──
@@ -276,6 +283,48 @@ check('GUARD-4 [caso 9c]', 'forma LAXA con entradas adicionales (sin guarda) →
 const R4 = await q(`ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check;
   ALTER TABLE public.audit_logs ADD CONSTRAINT audit_logs_store_id_check ${LOOSE_DEF};`);
 check('GUARD-4R', 'constraint restaurado tras el guard de entradas adicionales', okStatus(R4.status) && (await readDef()) === LOOSE_DEF, bodyStr(R4));
+
+// ── P2-3 Codex: constraint estructuralmente correcto pero NOT VALID ──
+console.log('── Validación de constraints NOT VALID (P2-3 Codex 13:55Z) ──');
+// VALID-1 (limpio): instalar TIGHT como NOT VALID → la migración NO es NO-OP:
+// aplica el pre-chequeo y VALIDATEa el constraint.
+const SETNV = await q(`ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check;
+  ALTER TABLE public.audit_logs ADD CONSTRAINT audit_logs_store_id_check ${TIGHT_DEF} NOT VALID;`);
+const nvOk = okStatus(SETNV.status) && ((await readDef()) ?? '').includes('NOT VALID');
+const VAL1 = nvOk ? await q(mig) : { status: 0, body: {} };
+const defV1 = await readDef(); const validV1 = await readValid();
+check('VALID-1 [P2-3]', 'constraint TIGHT pero NOT VALID → migración lo VALIDATEa (jamás NO-OP sobre datos sin verificar)',
+  nvOk && okStatus(VAL1.status) && defV1 === TIGHT_DEF && validV1 === true,
+  `${VAL1.status} | def=${defV1} | valid=${validV1}`);
+const R5 = await q(`ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check;
+  ALTER TABLE public.audit_logs ADD CONSTRAINT audit_logs_store_id_check ${LOOSE_DEF};`);
+check('VALID-1R', 'forma viva LAXA restaurada tras VALID-1', okStatus(R5.status) && (await readDef()) === LOOSE_DEF, bodyStr(R5));
+
+// VALID-2 (sucio): filas violantes latentes bajo TIGHT NOT VALID → ABORTA pre-chequeo
+// sin cambios; tras limpiar, la re-aplicación VALIDATEa correctamente.
+const SETOPEN3 = await q(`ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check;
+  ALTER TABLE public.audit_logs ADD CONSTRAINT audit_logs_store_id_check ${OPEN_DEF};`);
+const open3 = okStatus(SETOPEN3.status);
+const badRow3 = open3 ? await q(`${probeInsert(`'${newTable}_latente'`, 'NULL')}`) : { status: 0, body: {} };
+const bad3Ok = open3 && okStatus(badRow3.status);
+const SETNV2 = bad3Ok ? await q(`ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check;
+  ALTER TABLE public.audit_logs ADD CONSTRAINT audit_logs_store_id_check ${TIGHT_DEF} NOT VALID;`) : { status: 0, body: {} };
+const nv2Ok = bad3Ok && okStatus(SETNV2.status); // NOT VALID omite las filas existentes
+const VAL2A = nv2Ok ? await q(mig) : { status: 0, body: {} };
+const defV2a = await readDef();
+check('VALID-2A [P2-3]', 'constraint TIGHT NOT VALID con FILAS VIOLANTES LATENTES → ABORTA pre-chequeo (no reporta éxito)',
+  nv2Ok && VAL2A.status !== 200 && bodyStr(VAL2A).includes('CP-SEC-001-R20-PRECHECK')
+  && (defV2a ?? '').includes('NOT VALID') && (defV2a ?? '').includes('table_name IS NOT NULL'),
+  `${VAL2A.status} | def=${(defV2a ?? '').slice(0, 80)}…`);
+const CLEAN3 = await q(`DELETE FROM public.audit_logs WHERE action='R20_PROBE' AND table_name='${newTable}_latente'`);
+const VAL2B = okStatus(CLEAN3.status) ? await q(mig) : { status: 0, body: {} };
+const validV2 = await readValid();
+check('VALID-2B [P2-3]', 'tras limpiar la fila latente, la re-aplicación VALIDATEa el constraint',
+  okStatus(CLEAN3.status) && okStatus(VAL2B.status) && validV2 === true && (await readDef()) === TIGHT_DEF,
+  `${VAL2B.status} | valid=${validV2}`);
+const R6 = await q(`ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check;
+  ALTER TABLE public.audit_logs ADD CONSTRAINT audit_logs_store_id_check ${LOOSE_DEF};`);
+check('VALID-2R', 'forma viva LAXA restaurada tras VALID-2', okStatus(R6.status) && (await readDef()) === LOOSE_DEF, bodyStr(R6));
 
 // ── Caso 12: restauración final byte-idéntica (estado inicial de la BD) ──
 console.log('── Restauración e higiene ──');

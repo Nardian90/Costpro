@@ -37,6 +37,13 @@
 --   legal_incidents     reportes a nivel plataforma (20261114180500,
 --                       POST /api/legal/incidents 500 reproducido)
 --
+-- REV. P2 Codex 13:55Z («Validate matching constraints before returning
+--   NO-OP»): un constraint estructuralmente correcto pero instalado NOT VALID
+--   NO es un NO-OP válido — las filas existentes quedarían sin verificar. El
+--   Caso B2 aplica el mismo pre-chequeo y VALIDATEa el constraint (fallo
+--   visible y sin estado parcial si hay filas violantes latentes); la
+--   verificación post exige convalidated = true.
+--
 -- COMPORTAMIENTO (estados de entrada → acción):
 --   · Forma CANÓNICA LAXA del stream (= ANY, 7 globales, sin guarda):
 --     PRE-CHEQUEO de filas violantes y ENDURECIMIENTO a la forma con guarda.
@@ -70,11 +77,12 @@
 DO $r20_global_tables_whitelist$
 DECLARE
   v_def        text;
+  v_valid      boolean;
   v_canonical  text;
   v_loose      text;
   v_violations bigint;
 BEGIN
-  SELECT pg_get_constraintdef(oid) INTO v_def
+  SELECT pg_get_constraintdef(oid), convalidated INTO v_def, v_valid
     FROM pg_constraint
    WHERE conrelid = 'public.audit_logs'::regclass
      AND conname = 'audit_logs_store_id_check';
@@ -84,13 +92,24 @@ BEGIN
     RAISE EXCEPTION 'CP-SEC-001-R20: audit_logs_store_id_check no existe — estado inesperado, abortando (fail-closed)';
   END IF;
 
+  -- Normalización: el sufijo NOT VALID no altera la FORMA del constraint
+  -- (pg_get_constraintdef lo incluye); se separa para decidir si hay que
+  -- VALIDAR además de instalar (hallazgo P2 Codex 13:55Z: un constraint
+  -- estructuralmente correcto pero SIN VALIDAR NO es un NO-OP válido).
+  v_def := btrim(regexp_replace(v_def, ' NOT VALID$', ''));
+
   -- Forma endurecida objetivo (con guarda NULL) y forma laxa canónica del
   -- stream (idéntica a la viva producida por 20261114180500).
   v_canonical := 'CHECK (((store_id IS NOT NULL) OR ((table_name IS NOT NULL) AND (table_name = ANY (ARRAY[''profiles''::text, ''stores''::text, ''system''::text, ''master_products''::text, ''master_parties''::text, ''fin_rule_versions''::text, ''legal_incidents''::text])))))';
   v_loose     := 'CHECK (((store_id IS NOT NULL) OR (table_name = ANY (ARRAY[''profiles''::text, ''stores''::text, ''system''::text, ''master_products''::text, ''master_parties''::text, ''fin_rule_versions''::text, ''legal_incidents''::text]))))';
 
-  -- Caso B: forma endurecida (= ANY + guarda + las 7 globales) → NO-OP.
+  -- Caso B: forma endurecida (= ANY + guarda + las 7 globales).
   -- Tolera superconjuntos futuros que respeten el patrón con guarda.
+  -- B1 (VALIDADO): NO-OP genuino.
+  -- B2 (NOT VALID — hallazgo P2 Codex 13:55Z): la forma coincide pero las
+  --     filas existentes NO están verificadas; NO es un NO-OP: se aplica el
+  --     MISMO pre-chequeo y se VALIDATEa el constraint (fallo visible y sin
+  --     estado parcial si hay filas violantes latentes).
   IF v_def LIKE '%= ANY (ARRAY[%'
      AND v_def LIKE '%table_name IS NOT NULL%'
      AND v_def LIKE '%''profiles''::text%'
@@ -100,7 +119,22 @@ BEGIN
      AND v_def LIKE '%''master_parties''::text%'
      AND v_def LIKE '%''fin_rule_versions''::text%'
      AND v_def LIKE '%''legal_incidents''::text%' THEN
-    RAISE NOTICE 'CP-SEC-001-R20: whitelist explícita endurecida ya instalada (guarda NULL + 7 globales) — NO-OP';
+    IF v_valid THEN
+      RAISE NOTICE 'CP-SEC-001-R20: whitelist explícita endurecida ya instalada y VALIDADA (guarda NULL + 7 globales) — NO-OP';
+      RETURN;
+    END IF;
+    SELECT count(*) INTO v_violations
+      FROM public.audit_logs
+     WHERE store_id IS NULL
+       AND (table_name IS NULL
+            OR table_name <> ALL (ARRAY['profiles'::text, 'stores'::text, 'system'::text,
+                                        'master_products'::text, 'master_parties'::text,
+                                        'fin_rule_versions'::text, 'legal_incidents'::text]));
+    IF v_violations > 0 THEN
+      RAISE EXCEPTION 'CP-SEC-001-R20-PRECHECK: % fila(s) de audit_logs tienen store_id NULL con table_name ausente o fuera de la whitelist autorizada (constraint instalado NOT VALID) — requieren limpieza o clasificación expresa del propietario ANTES de validar; abortando sin cambios (fail-closed)', v_violations;
+    END IF;
+    EXECUTE 'ALTER TABLE public.audit_logs VALIDATE CONSTRAINT audit_logs_store_id_check';
+    RAISE NOTICE 'CP-SEC-001-R20: forma endurecida presente pero NOT VALID — constraint VALIDADO (0 filas violantes)';
     RETURN;
   END IF;
 
@@ -156,14 +190,21 @@ $r20_global_tables_whitelist$;
 -- ─── Verificación fail-closed post-migración ────────────────────────────────
 DO $r20_verify$
 DECLARE
-  v_def text;
+  v_def   text;
+  v_valid boolean;
 BEGIN
-  SELECT pg_get_constraintdef(oid) INTO v_def
+  SELECT pg_get_constraintdef(oid), convalidated INTO v_def, v_valid
     FROM pg_constraint
    WHERE conrelid = 'public.audit_logs'::regclass
      AND conname = 'audit_logs_store_id_check';
   IF v_def IS NULL THEN
     RAISE EXCEPTION 'CP-SEC-001-R20-VERIFY: constraint ausente tras la migración';
+  END IF;
+  v_def := btrim(regexp_replace(v_def, ' NOT VALID$', ''));
+  -- Un constraint NO VALIDADO no es un estado final aceptable (hallazgo P2
+  -- Codex 13:55Z): las filas existentes quedarían sin verificar.
+  IF NOT v_valid THEN
+    RAISE EXCEPTION 'CP-SEC-001-R20-VERIFY: constraint sin validar (NOT VALID) tras la migración — las filas existentes no están verificadas contra la whitelist';
   END IF;
   -- La clasificación abierta queda PROHIBIDA en cualquier estado final.
   IF v_def LIKE '%<> ALL (ARRAY[%' THEN

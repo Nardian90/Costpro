@@ -137,6 +137,16 @@ describe('R-20 · política de whitelist EXPLÍCITA de tablas globales (SEC-001)
       expect(MIGRATION).toContain('endurecimiento');
     });
 
+    it('P2-3 Codex: un constraint NOT VALID estructuralmente correcto NO es un NO-OP — se VALIDATEa', () => {
+      expect(MIGRATION).toContain('convalidated');
+      expect(MIGRATION).toContain('VALIDATE CONSTRAINT audit_logs_store_id_check');
+      expect(MIGRATION).toContain('constraint sin validar (NOT VALID) tras la migración');
+      // el pre-chequeo también cubre la ruta de validación (B2)
+      const preIdx = MIGRATION.indexOf('CP-SEC-001-R20-PRECHECK');
+      const valIdx = MIGRATION.indexOf('VALIDATE CONSTRAINT audit_logs_store_id_check');
+      expect(valIdx).toBeGreaterThan(preIdx);
+    });
+
     it('aborta ante una whitelist incompleta (regresión de globales históricas)', () => {
       expect(MIGRATION).toContain('INCOMPLETA');
     });
