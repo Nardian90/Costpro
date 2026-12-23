@@ -124,7 +124,9 @@ check('STATIC-4', 'migración con guards fail-closed, pre-chequeo, validación y
   mig.includes('VALIDATE CONSTRAINT audit_logs_store_id_check') &&
   mig.includes('constraint sin validar (NOT VALID) tras la migración') &&
   mig.includes('v_def = v_canonical') &&
-  mig.includes('NO coincide EXACTAMENTE'),
+  mig.includes('NO coincide EXACTAMENTE') &&
+  mig.includes("v_def = v_open OR v_def = v_loose") &&
+  mig.includes('clasificación ABIERTA con variante no reconocida'),
   'marcadores de guards');
 
 // ── PRE: estado vivo del constraint ──
@@ -285,6 +287,21 @@ check('GUARD-4 [caso 9c]', 'forma LAXA con entradas adicionales (sin guarda) →
 const R4 = await q(`ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check;
   ALTER TABLE public.audit_logs ADD CONSTRAINT audit_logs_store_id_check ${LOOSE_DEF};`);
 check('GUARD-4R', 'constraint restaurado tras el guard de entradas adicionales', okStatus(R4.status) && (await readDef()) === LOOSE_DEF, bodyStr(R4));
+
+// ── P2-5 Codex: forma ABIERTA VARIANTE (<> ALL + disyuntiva extra) → ABORTA ──
+// El swap por subcadena descartaría la condición adicional silenciosamente;
+// la autocuración exige coincidencia EXACTA con v_open.
+const OPENV = "CHECK (((store_id IS NOT NULL) OR (table_name = 'legacy_audit_exempt'::text) OR (table_name <> ALL (ARRAY['products'::text, 'sales'::text, 'transactions'::text, 'receipts'::text, 'stock_movements'::text, 'cash_closures'::text, 'workers'::text, 'commission_payments'::text, 'production_orders'::text, 'transfers'::text, 'inventory_adjustments'::text, 'ofertas'::text, 'store_cost_templates'::text]))))";
+const SETOPENV = await q(`ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check;
+  ALTER TABLE public.audit_logs ADD CONSTRAINT audit_logs_store_id_check ${OPENV};`);
+const openvOk = okStatus(SETOPENV.status);
+const OPENTEST = openvOk ? await q(mig) : { status: 0, body: {} };
+const openvAborted = OPENTEST.status !== 200 && bodyStr(OPENTEST).includes('ABIERTA con variante no reconocida');
+check('GUARD-6 [P2-5]', 'forma ABIERTA VARIANTE (<> ALL + disyuntiva extra) → ABORTA (jamás autocuración por subcadenas)',
+  openvOk && openvAborted, `${OPENTEST.status} | ${bodyStr(OPENTEST).slice(0, 110)}`);
+const R8 = await q(`ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check;
+  ALTER TABLE public.audit_logs ADD CONSTRAINT audit_logs_store_id_check ${LOOSE_DEF};`);
+check('GUARD-6R', 'forma viva LAXA restaurada tras GUARD-6', okStatus(R8.status) && (await readDef()) === LOOSE_DEF, bodyStr(R8));
 
 // ── P2-4 Codex: variante permisiva con TODOS los marcadores → ABORTA ──
 // Una disyuntiva extra «OR table_name IS NULL» contiene cada subcadena que

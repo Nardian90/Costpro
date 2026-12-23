@@ -137,6 +137,24 @@ describe('R-20 · política de whitelist EXPLÍCITA de tablas globales (SEC-001)
       expect(MIGRATION).toContain('endurecimiento');
     });
 
+    it('P2-5 Codex: la AUTOCURACIÓN exige coincidencia EXACTA con el predicado abierto del candidato retirado (v_open)', () => {
+      expect(MIGRATION).toContain("v_def = v_open OR v_def = v_loose");
+      expect(MIGRATION).toContain('clasificación ABIERTA con variante no reconocida');
+      // una def con <> ALL + otra disyuntiva ABORTA (el swap no descarta
+      // condiciones desconocidas silenciosamente)
+      const openIdx = MIGRATION.indexOf("v_def LIKE '%<> ALL (ARRAY[%' THEN\n    RAISE EXCEPTION");
+      expect(openIdx).toBeGreaterThan(-1);
+    });
+
+    it('P1 Codex (3ª ronda): catálogo y matriz de trazabilidad CP-BRA-001 actualizados con SEC-007', () => {
+      const catalog = readFileSync(resolve(process.cwd(), 'docs/quality/business-rules/BUSINESS-RULES-CATALOG.md'), 'utf8');
+      expect(catalog).toContain('### SEC-007 · Alcance de auditoría multi-tenant fail-closed');
+      expect(catalog).toContain('audit-table-classification.json');
+      const matrix = readFileSync(resolve(process.cwd(), 'docs/quality/business-rules/TRACEABILITY-MATRIX.md'), 'utf8');
+      expect(matrix).toContain('TR-SEC-007 (SEC-007) · Alcance de auditoría multi-tenant fail-closed');
+      expect(matrix).toContain('EN REVISIÓN (PR #1901 ABIERTO');
+    });
+
     it('P2-4 Codex: el NO-OP exige coincidencia EXACTA del predicado completo (v_def = v_canonical), no subcadenas', () => {
       expect(MIGRATION).toContain('v_def = v_canonical');
       expect(MIGRATION).toContain('NO coincide EXACTAMENTE');

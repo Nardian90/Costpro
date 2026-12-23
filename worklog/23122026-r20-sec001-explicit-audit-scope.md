@@ -44,6 +44,7 @@
 - **Migración:** `20261222120000_cp_sec001_audit_global_tables_whitelist.sql` SUSTITUYE al candidato `..._audit_whitelist_null_safe.sql` (retirado; misma posición de stream). Sobre la forma laxa viva del stream: **pre-chequeo de filas violantes (0 medidas) y endurecimiento** con la guarda NULL — el único cambio de comportamiento es rechazar (store NULL, table_name NULL), que la política del propietario ya prohíbe; sobre forma endurecida/superconjunto con guarda: NO-OP.
 - **Autocuración:** si encuentra la forma abierta `<> ALL` la revierte a la whitelist explícita — tras el mismo pre-chequeo.
 - **Guards fail-closed:** constraint ausente → EXCEPTION; forma irreconocible → EXCEPTION; whitelist incompleta (global histórica perdida) → EXCEPTION (regresión); forma laxa con entradas adicionales → EXCEPTION (endurecimiento explícito); verificación post exige guarda NULL + 7 globales + 0 centinelas store-scoped; idempotencia NO-OP tolerante con superconjuntos futuros CON guarda.
+- **Revisión Codex 3ª ronda sobre fddf8f61f — P2-5 y P1 resueltos:** P2-5 «Match the full open predicate before autocuring»: la AUTOCURACIÓN exige coincidencia EXACTA con el predicado ABIERTO del candidato retirado (v_open); una def con `<> ALL` MÁS otra disyuntiva ABORTA (GUARD-6) — el swap nunca descarta condiciones desconocidas silenciosamente. P1 «Update the canonical audit-rule traceability»: **SEC-007** añadida al BUSINESS-RULES-CATALOG.md (P+/P−/P=R + evidencia) y fila **TR-SEC-007** (estado EN REVISIÓN) en TRACEABILITY-MATRIX.md — trazabilidad canónica CP-BRA-001 completa.
 - **Revisión Codex 14:0xZ sobre b94bb5182 — P2-4 «Match the full constraint before returning NO-OP» resuelto:** los chequeos de subcadena del NO-OP aceptarían variantes permisivas (p. ej. disyuntiva extra `OR table_name IS NULL`) que contienen todos los marcadores pero dejan pasar NULL/NULL. Corrección: el NO-OP exige **coincidencia EXACTA** (`v_def = v_canonical`) del predicado completo; cualquier variante no reconocida (entradas adicionales, disyuntivas permisivas, superconjuntos futuros) ABORTA con análisis manual — la migración solo bendice EXACTAMENTE lo que instala. Pruebas: GUARD-5/5b.
 - **Revisión Codex 13:55Z sobre a42feb2a2 — P2-3 «Validate matching constraints before returning NO-OP» resuelto:** un constraint estructuralmente correcto pero instalado `NOT VALID` NO es un NO-OP (las filas existentes quedarían sin verificar): el caso B2 aplica el mismo pre-chequeo y `VALIDATE CONSTRAINT` (VALID-1); con filas violantes latentes aborta sin reportar éxito (VALID-2A) y tras limpiar valida (VALID-2B); la verificación post exige `convalidated=true`.
 - **Revisión Codex 13:38Z sobre 61c2d1ad1 — 2 hallazgos P2 resueltos en esta misma misión:**
@@ -51,7 +52,7 @@
   - **P2-2 «Self-heal with existing violations»:** el ADD validante con filas violantes haría rollback del DROP dejando la forma previa instalada. Corrección: PRE-CHEQUEO (`CP-SEC-001-R20-PRECHECK`) ANTES de cualquier swap — aborta visible, sin estado parcial; la limpieza de filas violantes queda como decisión del propietario. Prueba: HEAL-2 (aborta con la forma abierta intacta + fila violante persistente; luego scrub).
 - Sin writers, RLS, grants, triggers ni DML. Cero funciones financieras/POS/inventario/compras/caja tocadas.
 
-## 5. Matriz de pruebas (batería aislada 41/41 — BD CostproE2E)
+## 5. Matriz de pruebas (batería aislada 43/43 — BD CostproE2E)
 
 `scripts/r20/validate-r20.mjs` con `assertIsolatedDb()`, sondas `BEGIN…ROLLBACK`, scrub final:
 
@@ -78,14 +79,15 @@
 | + | **constraint TIGHT NOT VALID limpio (VALID-1, P2-3)** | **VALIDATEa (no es NO-OP)** |
 | + | **NOT VALID con fila violante latente (VALID-2A/2B, P2-3)** | **aborta pre-chequeo; tras limpiar, VALIDATEa** |
 | + | **variante permisiva con todos los marcadores (GUARD-5/5b, P2-4)** | **ABORTA (coincidencia EXACTA); el hueco NULL/NULL era real** |
+| + | **forma ABIERTA VARIANTE, <> ALL + disyuntiva extra (GUARD-6, P2-5)** | **ABORTA (autocuración solo por coincidencia exacta)** |
 | + | estáticas registro↔SQL + guarda (STATIC-1..4) | idénticas |
 
 ## 6. Validaciones (§8)
 
 | Validación | Resultado |
 |---|---|
-| Batería aislada R-20 ampliada (+ casos P1/P2×4 Codex) | **41/41 OK** |
-| Pruebas estáticas SQL (Vitest, CI) | **21/21 OK** (`r20-audit-global-whitelist-migration.test.ts`) |
+| Batería aislada R-20 ampliada (+ casos P1/P2×5 Codex) | **43/43 OK** |
+| Pruebas estáticas SQL (Vitest, CI) | **23/23 OK** (`r20-audit-global-whitelist-migration.test.ts`) |
 | Manifiesto `build-migrations-replay.mjs --check` | **MATCH** (275 tramo, sha256 regenerado==commiteado) |
 | `check-writers` | **OK** (92 isolationProtected; batería r20 declarada — omisión v2.37 corregida) |
 | `risk-scan --probe R-20` | **VERDE** (`risk_still_open=false`, 21 sondas) |
@@ -101,7 +103,7 @@
 
 ## 8. Entregables del commit
 
-`supabase/migrations/20261222120000_cp_sec001_audit_global_tables_whitelist.sql` (nueva) · `..._null_safe.sql` (retirada) · `docs/quality/business-rules/audit-table-classification.json` · `docs/quality/business-rules/AUDIT-TABLE-CLASSIFICATION.md` · `scripts/r20/validate-r20.mjs` (reescrita) · `scripts/quality/risk-scan.mjs` (sonda R-20 reescrita) · `src/__tests__/migrations/r20-audit-global-whitelist-migration.test.ts` · `docs/quality/business-rules/risk-register.json` · `docs/quality/business-rules/RISK-REGISTER.md` · `scripts/lib/writers.manifest.json` · `audit-evidence/INFRA-011/e2e-migrations-manifest.json` (regenerado) · este worklog.
+`supabase/migrations/20261222120000_cp_sec001_audit_global_tables_whitelist.sql` (nueva) · `..._null_safe.sql` (retirada) · `docs/quality/business-rules/audit-table-classification.json` · `docs/quality/business-rules/AUDIT-TABLE-CLASSIFICATION.md` · **SEC-007 en BUSINESS-RULES-CATALOG.md + TR-SEC-007 en TRACEABILITY-MATRIX.md (CP-BRA-001)** · `scripts/r20/validate-r20.mjs` (reescrita) · `scripts/quality/risk-scan.mjs` (sonda R-20 reescrita) · `src/__tests__/migrations/r20-audit-global-whitelist-migration.test.ts` · `docs/quality/business-rules/risk-register.json` · `docs/quality/business-rules/RISK-REGISTER.md` · `scripts/lib/writers.manifest.json` · `audit-evidence/INFRA-011/e2e-migrations-manifest.json` (regenerado) · este worklog.
 
 ## 9. Pendiente del propietario
 

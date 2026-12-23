@@ -661,6 +661,15 @@ const probes = {
       if (!mig.includes("CP-SEC-001-R20-PRECHECK")) problems.push("pre-chequeo de filas violantes (P2-2 de Codex) ausente");
       if (!mig.includes("convalidated") || !mig.includes("VALIDATE CONSTRAINT audit_logs_store_id_check")) problems.push("validación de constraint NOT VALID (P2-3 de Codex) ausente: un NO-OP sobre datos sin verificar reportaría éxito espurio");
       if (!mig.includes("v_def = v_canonical") || !mig.includes("NO coincide EXACTAMENTE")) problems.push("coincidencia EXACTA del predicado (P2-4 de Codex) ausente: el NO-OP por subcadenas bendeciría variantes permisivas (p. ej. disyuntiva extra OR table_name IS NULL)");
+      if (!mig.includes("v_def = v_open OR v_def = v_loose") || !mig.includes("clasificación ABIERTA con variante no reconocida")) problems.push("autocuración por coincidencia EXACTA del predicado abierto (P2-5 de Codex) ausente: el swap por subcadena descartaría condiciones adicionales silenciosamente");
+      try {
+        const cat = read(path.join(REPO, "docs/quality/business-rules/BUSINESS-RULES-CATALOG.md"));
+        if (!cat.includes("### SEC-007")) problems.push("catálogo CP-BRA-001 sin la regla SEC-007 (alcance de auditoría fail-closed)");
+        const tm = read(path.join(REPO, "docs/quality/business-rules/TRACEABILITY-MATRIX.md"));
+        if (!tm.includes("TR-SEC-007")) problems.push("matriz de trazabilidad CP-BRA-001 sin la fila TR-SEC-007");
+      } catch {
+        problems.push("catálogo/matríz CP-BRA-001 ilegibles");
+      }
       if (!mig.includes("CP-SEC-001-R20-VERIFY")) problems.push("verificación post fail-closed ausente");
       if (!mig.includes("NO-OP")) problems.push("guard de idempotencia (NO-OP) ausente");
       if (!mig.includes("LIKE '%<> ALL (ARRAY[%'")) problems.push("autocuración de la forma abierta ausente");

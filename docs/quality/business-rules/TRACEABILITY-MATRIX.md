@@ -198,4 +198,19 @@
 | TR-PRO-001 | PRO | CRÍTICA | ✓ | ✓ | ✓ | VERIFICADA (R-15 remediado vía RPC; UNIQUE opcional) |
 | TR-FIN-009 | FIN/REP | CRÍTICA | ✓ | ✓ | ✓ | CERTIFICADA (caja) |
 
+### TR-SEC-007 (SEC-007) · Alcance de auditoría multi-tenant fail-closed
+| Elemento | Contenido |
+|---|---|
+| Regla | Una entrada en `audit_logs` con `store_id NULL` exige `table_name` perteneciente a la lista EXPLÍCITA de tablas globales autorizadas (y `table_name NOT NULL`); lo desconocido se rechaza de forma visible (23514) |
+| Requisito | Trazabilidad de auditoría multi-tenant sin pérdida silenciosa ni relajación del aislamiento por tienda (R-20 / SEC-001 «la última barrera es la DB») |
+| Entidades | audit_logs (CHECK `audit_logs_store_id_check`); clasificación: 7 GLOBAL + 42 STORE_SCOPED + 3 UNKNOWN |
+| Implementación | `supabase/migrations/20261222120000_cp_sec001_audit_global_tables_whitelist.sql` — `store_id IS NOT NULL OR (table_name IS NOT NULL AND table_name = ANY (GLOBAL_AUDIT_TABLES))`; coincidencia EXACTA para NO-OP y autocuración; pre-chequeo fail-closed de filas violantes antes de cualquier swap; validación de NOT VALID (convalidated); PR #1901 (IN_REVIEW, fusión pendiente del propietario) |
+| Control | Registro machine-readable `audit-table-classification.json` (matriz 52 tablas con writer/evidencia) sincronizado con el SQL por test de CI y sonda R-20 (`risk-scan.mjs`: clasificación abierta, guarda NULL, divergencia registro↔SQL, coincidencia exacta) |
+| P+ | ✓ GLOBAL-ALL 7/7 (globales+NULL aceptadas); MAT-3/4/5/6 (aceptaciones legítimas); batería aislada 43/43 (`scripts/r20/validate-r20.mjs`, CostproE2E) |
+| P− | ✓ MAT-1/2/2b (store-scoped+NULL, desconocida+NULL, NULL/NULL → 23514); SCOPED-ALL 42/42; GUARD-1..6 (constraints ausente/irreconocible/incompleto/extras/permisivo/abierto-variante → aborta) |
+| P=R | ✓ Vitest 21/21 (`r20-audit-global-whitelist-migration.test.ts` — registro↔SQL idénticos, guarda, pre-chequeo, coincidencia exacta) + sonda R-20 verde |
+| Resultado esperado | Una tabla nueva NO puede registrar auditoría sin tienda sin clasificación explícita + migración propia + pruebas; una tabla global nueva debe incorporarse al catálogo autorizado (registro↔SQL) y demostrar su comportamiento |
+| Evidencia | Worklog `23122026-r20-sec001-explicit-audit-scope.md`; RISK-REGISTER v2.38 (R-20 IN_REVIEW); AUDIT-TABLE-CLASSIFICATION.md §4 (procedimiento de alta de tablas globales) |
+| Estado certificación | **EN REVISIÓN (PR #1901 ABIERTO — fusión PROHIBIDA en la misión; decisión del propietario)** — P+/P−/P=R ✓ en aislada; certificación completa tras integración |
+
 **Resumen de certificación de reglas críticas (16 auditadas en profundidad):** 12 VERIFICADAS/CERTIFICADAS · 3 CONDICIONALES · 0 RECHAZADAS (R-01, R-02, R-11 y R-15 remediados en CP-BRA-REMEDIATION-001; queda R-05 abierto — decisión del propietario). El sistema global NO obtiene el sello CERTIFICADO mientras existan reglas críticas RECHAZADAS (ver CERTIFICATION-POLICY.md).

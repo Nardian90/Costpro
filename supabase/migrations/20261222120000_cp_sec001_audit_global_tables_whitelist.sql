@@ -50,6 +50,11 @@
 --   los marcadores pero relajan la política. Cualquier variante no reconocida
 --   (entradas adicionales, disyuntivas permisivas, formas futuras) ABORTA con
 --   análisis manual: esta migración solo bendice EXACTAMENTE lo que instala.
+-- REV. P2 Codex 3ª ronda («Match the full open predicate before autocuring»):
+--   la AUTOCURACIÓN también exige coincidencia EXACTA con el predicado ABIERTO
+--   conocido que el candidato retirado instalaba (v_open): una def con «<> ALL»
+--   MÁS otra disyuntiva no se reemplaza (el swap descartaría silenciosamente
+--   esa condición adicional) — ABORTA con análisis manual.
 --
 -- COMPORTAMIENTO (estados de entrada → acción):
 --   · Forma CANÓNICA LAXA del stream (= ANY, 7 globales, sin guarda):
@@ -87,6 +92,7 @@ DECLARE
   v_valid      boolean;
   v_canonical  text;
   v_loose      text;
+  v_open       text;
   v_violations bigint;
 BEGIN
   SELECT pg_get_constraintdef(oid), convalidated INTO v_def, v_valid
@@ -105,10 +111,13 @@ BEGIN
   -- estructuralmente correcto pero SIN VALIDAR NO es un NO-OP válido).
   v_def := btrim(regexp_replace(v_def, ' NOT VALID$', ''));
 
-  -- Forma endurecida objetivo (con guarda NULL) y forma laxa canónica del
-  -- stream (idéntica a la viva producida por 20261114180500).
+  -- Forma endurecida objetivo (con guarda NULL), forma laxa canónica del
+  -- stream (idéntica a la viva producida por 20261114180500) y forma ABIERTA
+  -- EXACTA que el candidato retirado instalaba (para autocuración con
+  -- coincidencia exacta — rev. P2 3ª ronda).
   v_canonical := 'CHECK (((store_id IS NOT NULL) OR ((table_name IS NOT NULL) AND (table_name = ANY (ARRAY[''profiles''::text, ''stores''::text, ''system''::text, ''master_products''::text, ''master_parties''::text, ''fin_rule_versions''::text, ''legal_incidents''::text])))))';
   v_loose     := 'CHECK (((store_id IS NOT NULL) OR (table_name = ANY (ARRAY[''profiles''::text, ''stores''::text, ''system''::text, ''master_products''::text, ''master_parties''::text, ''fin_rule_versions''::text, ''legal_incidents''::text]))))';
+  v_open      := 'CHECK (((store_id IS NOT NULL) OR (table_name <> ALL (ARRAY[''products''::text, ''sales''::text, ''transactions''::text, ''receipts''::text, ''stock_movements''::text, ''cash_closures''::text, ''workers''::text, ''commission_payments''::text, ''production_orders''::text, ''transfers''::text, ''inventory_adjustments''::text, ''ofertas''::text, ''store_cost_templates''::text]))))';
 
   -- Caso B: coincidencia EXACTA con el predicado canónico endurecido
   -- (hallazgo P2 Codex 14:0xZ: los chequeos de subcadena aceptarían variantes
@@ -141,8 +150,11 @@ BEGIN
     RETURN;
   END IF;
 
-  -- Casos que exigen SWAP: forma abierta (D) o forma laxa canónica exacta (C).
-  IF v_def LIKE '%<> ALL (ARRAY[%' OR v_def = v_loose THEN
+  -- Casos que exigen SWAP: SOLO coincidencia EXACTA con el predicado ABIERTO
+  -- que el candidato retirado instalaba (rev. P2 3ª ronda: una def con «<> ALL»
+  -- MÁS otra disyuntiva NO se autocura — el swap descartaría silenciosamente
+  -- esa condición) o con la forma LAXA canónica exacta del stream.
+  IF v_def = v_open OR v_def = v_loose THEN
     -- PRE-CHEQUEO fail-closed (hallazgo P2 Codex): filas que violarían la
     -- forma objetivo ANTES de tocar el constraint. Si el ADD validante
     -- fallara tras el DROP, el rollback del DO dejaría la forma previa
@@ -161,12 +173,19 @@ BEGIN
 
     EXECUTE 'ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check';
     EXECUTE 'ALTER TABLE public.audit_logs ADD CONSTRAINT audit_logs_store_id_check ' || v_canonical;
-    IF v_def LIKE '%<> ALL (ARRAY[%' THEN
-      RAISE NOTICE 'CP-SEC-001-R20: clasificación ABIERTA (null-safe) revertida y endurecida — whitelist explícita restaurada';
+    IF v_def = v_open THEN
+      RAISE NOTICE 'CP-SEC-001-R20: clasificación ABIERTA (null-safe, predicado exacto del candidato retirado) revertida y endurecida — whitelist explícita restaurada';
     ELSE
       RAISE NOTICE 'CP-SEC-001-R20: whitelist laxa endurecida — guarda table_name IS NOT NULL instalada';
     END IF;
     RETURN;
+  END IF;
+
+  -- Forma ABIERTA VARIANTE (contiene <> ALL pero NO es el predicado exacto del
+  -- candidato retirado — p. ej. disyuntivas adicionales): ABORTA (rev. P2 3ª
+  -- ronda: el swap descartaría silenciosamente condiciones desconocidas).
+  IF v_def LIKE '%<> ALL (ARRAY[%' THEN
+    RAISE EXCEPTION 'CP-SEC-001-R20: clasificación ABIERTA con variante no reconocida (disyuntivas adicionales u otra forma — NO es el predicado exacto del candidato retirado) — el swap descartaría condiciones desconocidas; requiere análisis manual: %', v_def;
   END IF;
 
   -- Caso F: forma whitelist pero con globales históricas PERDIDAS → regresión.
