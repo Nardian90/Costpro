@@ -45,6 +45,7 @@ const state = {
   tenantsUpdate: { error: null as any },
   tenantLookup: { data: null as any, error: null as any },
   auditInsert: { error: null as any },
+  profilesStale: { data: [] as any, error: null as any },
 };
 
 vi.mock('@/lib/supabase-admin', () => ({
@@ -73,6 +74,15 @@ vi.mock('@/lib/supabase-admin', () => ({
         chain.single = async () => ({ data: state.tenantLookup.data, error: state.tenantLookup.error });
         // UPDATE chain propio y awaitable (permite simular su fallo):
         chain.update = () => ({ eq: async () => ({ ...state.tenantsUpdate }) });
+        return chain;
+      }
+      if (table === 'profiles') {
+        const chain: any = {};
+        chain.select = () => chain;
+        chain.eq = () => chain;
+        chain.neq = () => chain;
+        chain.is = () => chain;
+        chain.limit = async () => ({ data: state.profilesStale.data, error: state.profilesStale.error });
         return chain;
       }
       throw new Error(`tabla inesperada en mock admin: ${table}`);
@@ -105,6 +115,7 @@ beforeEach(() => {
   state.tenantsUpdate = { error: null };
   state.tenantLookup = { data: null, error: null };
   state.auditInsert = { error: null };
+  state.profilesStale = { data: [], error: null };
   signatureEvent.value = mkCheckoutEvent('evt_success_1');
   // logger como spy silencioso: permite assertToHaveBeenCalled en todos los
   // casos sin ruido de consola.
@@ -256,6 +267,65 @@ describe('POST /api/billing/webhook — reconciliación del writer de auditoría
     expect(body2).toEqual({ received: true, audit_logged: true });
     expect(rpcCalls).toHaveLength(1); // el reintento NO re-ejecutó el RPC
     expect(auditRows).toHaveLength(1); // idempotencia persistida al final
+  });
+
+  it('hallazgo Codex P2 (2ª ronda) — invoice.paid con caché profiles.plan desactualizado: el RPC NO se omite (reconcilia)', async () => {
+    // Tenant ya activo pero con un perfil desactualizado: el endpoint de
+    // suscripción/cuota lee profiles.plan (src/server/store-config/service.ts:159)
+    // — omitir el RPC dejaría al usuario con un plan obsoleto tras pagar.
+    signatureEvent.value = {
+      id: 'evt_inv_stale_1',
+      type: 'invoice.paid',
+      data: { object: { customer: 'cus_stale' } },
+    };
+    state.tenantLookup = { data: { id: TENANT_ID, plan: 'pro', subscription_status: 'active' }, error: null };
+    state.profilesStale = { data: [{ id: 'profile-stale-1' }], error: null };
+
+    const res = await POST(mkRequest() as any);
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body).toEqual({ received: true, audit_logged: true });
+    // El RPC se ejecutó para reconciliar el caché (fila de user_audit_log
+    // legítima: hizo trabajo real de sincronización).
+    expect(rpcCalls).toHaveLength(1);
+    expect(rpcCalls[0].args.p_tenant_id).toBe(TENANT_ID);
+    expect(rpcCalls[0].args.p_plan).toBe('pro');
+  });
+
+  it('invoice.paid con caché sincronizado: el RPC se omite (sin fila duplicada en user_audit_log)', async () => {
+    signatureEvent.value = {
+      id: 'evt_inv_sync_1',
+      type: 'invoice.paid',
+      data: { object: { customer: 'cus_sync' } },
+    };
+    state.tenantLookup = { data: { id: TENANT_ID, plan: 'pro', subscription_status: 'active' }, error: null };
+    state.profilesStale = { data: [], error: null };
+
+    const res = await POST(mkRequest() as any);
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body).toEqual({ received: true, audit_logged: true });
+    expect(rpcCalls).toHaveLength(0);
+  });
+
+  it('fallo de la consulta del guard de perfiles: NO se omite el RPC (dirección segura)', async () => {
+    signatureEvent.value = {
+      id: 'evt_inv_err_1',
+      type: 'invoice.paid',
+      data: { object: { customer: 'cus_err' } },
+    };
+    state.tenantLookup = { data: { id: TENANT_ID, plan: 'pro', subscription_status: 'active' }, error: null };
+    state.profilesStale = { data: null, error: { message: 'profiles query failed' } };
+
+    const res = await POST(mkRequest() as any);
+    const body = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(body).toEqual({ received: true, audit_logged: true });
+    // Desconocido → el RPC (autoridad) se ejecuta.
+    expect(rpcCalls).toHaveLength(1);
   });
 
   it('fallo de la consulta de deduplicación: advertencia y procesamiento continuado', async () => {

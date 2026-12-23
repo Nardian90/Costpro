@@ -101,6 +101,26 @@ async function postHandler(req: NextRequest) {
       !!e && ((e as { code?: string }).code === 'PGRST116' ||
         /multiple \(or no\) rows|no rows returned/i.test((e as { message?: string }).message ?? ''));
 
+    // Guard auxiliar (rev. Codex P2 2ª ronda, 2026-12-23: «preserve profile-
+    // plan sync when skipping the RPC»): el RPC también sincroniza el caché
+    // profiles.plan (migración 20260806000006:57-60, solo perfiles no
+    // borrados) y ese caché lo leen los endpoints de suscripción/cuota
+    // (src/server/store-config/service.ts:159, Sidebar, vistas de usuarios).
+    // El RPC solo puede omitirse si NINGÚN perfil activo del tenant está
+    // desactualizado respecto al plan objetivo. Best-effort con dirección
+    // segura: ante fallo de la consulta NO se omite (el RPC reconcilia).
+    const profilesPlanInSync = async (tenantId: string, plan: string): Promise<boolean> => {
+      const { data: stale, error } = await supabaseAdmin
+        .from('profiles')
+        .select('id')
+        .eq('tenant_id', tenantId)
+        .neq('plan', plan)
+        .is('deleted_at', null)
+        .limit(1);
+      if (error) return false;
+      return !(stale && stale.length > 0);
+    };
+
     switch (event.type) {
       case 'checkout.session.completed': {
         const session = event.data.object;
@@ -123,7 +143,8 @@ async function postHandler(req: NextRequest) {
             .eq('id', tenantId)
             .single();
           const planAlreadyApplied =
-            !!current && current.plan === plan && current.subscription_status === 'active';
+            !!current && current.plan === plan && current.subscription_status === 'active'
+            && (await profilesPlanInSync(tenantId, plan));
           // El UPDATE de customer_id solo procede con el efecto de plan
           // asentado (aplicado o ya materializado) — como en el flujo
           // original (`if (!rpcError && customerId)`).
@@ -165,7 +186,7 @@ async function postHandler(req: NextRequest) {
           // Guard de idempotencia por estado (rev. Codex P2 2026-12-23): el
           // RPC re-insertaría una fila TENANT_PLAN_UPDATED en user_audit_log
           // aunque el estado ya esté materializado (reintento/repetición).
-          if (tenant.subscription_status === newStatus) {
+          if (tenant.subscription_status === newStatus && (await profilesPlanInSync(tenant.id, tenant.plan))) {
             logger.info('BILLING', 'WEBHOOK_EFFECT_ALREADY_APPLIED', {
               eventId, step: 'managed_update_tenant_plan', tenant_id: tenant.id,
             });
@@ -189,7 +210,8 @@ async function postHandler(req: NextRequest) {
           failEffect('tenants_lookup', lookupError);
         } else if (tenant) {
           // Guard de idempotencia por estado (rev. Codex P2 2026-12-23).
-          if (tenant.plan === 'free' && tenant.subscription_status === 'cancelled') {
+          if (tenant.plan === 'free' && tenant.subscription_status === 'cancelled'
+            && (await profilesPlanInSync(tenant.id, 'free'))) {
             logger.info('BILLING', 'WEBHOOK_EFFECT_ALREADY_APPLIED', {
               eventId, step: 'managed_update_tenant_plan', tenant_id: tenant.id,
             });
@@ -213,7 +235,7 @@ async function postHandler(req: NextRequest) {
           failEffect('tenants_lookup', lookupError);
         } else if (tenant) {
           // Guard de idempotencia por estado (rev. Codex P2 2026-12-23).
-          if (tenant.subscription_status === 'active') {
+          if (tenant.subscription_status === 'active' && (await profilesPlanInSync(tenant.id, tenant.plan))) {
             logger.info('BILLING', 'WEBHOOK_EFFECT_ALREADY_APPLIED', {
               eventId, step: 'managed_update_tenant_plan', tenant_id: tenant.id,
             });
