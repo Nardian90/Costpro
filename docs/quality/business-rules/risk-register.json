@@ -1,6 +1,6 @@
 {
- "version": "2.36",
- "updated": "2026-12-21",
+ "version": "2.38",
+ "updated": "2026-12-23",
  "managed_by": "CICLO-DIARIO-RISK-LOOP",
  "docs": {
   "human_view": "docs/quality/business-rules/RISK-REGISTER.md",
@@ -547,13 +547,19 @@
    "rule": "SYS-003",
    "severity": "MEDIO",
    "klass": "AUTO",
-   "status": "OPEN",
+   "status": "VERIFIED",
    "priority": "P4",
    "owner": "agente-diario",
-   "last_action": "2026-11-30",
+   "last_action": "2026-12-23",
    "evidence": [
-    "vercel.json",
-    "ecosystem comentado"
+    "vercel.json (hallazgo original 2026-11-30); tras CP-INFRA-002 solo queda purge-snapshots 0 3 * * * y las 4 rutas referenciadas existen",
+    "ecosystem.config.js: pollers telegram/whatsapp comentados (CP-INFRA-002) con puntero al runbook",
+    "CP-INFRA-002 commit 9982b5f4f (2026-10-23): crons telegram-auto-publish/whatsapp-auto-publish ELIMINADOS de vercel.json (diff verificado en git)",
+    "src/app/api/cron/telegram-auto-publish/route.ts:47-52 y whatsapp-auto-publish/route.ts:44-48: auth fail-closed SEC-TS-02·H4 (401 sin Bearer CRON_SECRET/x-vercel-signature) + respuesta explícita {status:'disabled', reason:'…CP-INFRA-002…'} salvo bandera — la funcionalidad ya NO muere en silencio",
+    "src/lib/messaging-flags.ts: 4 banderas default-false (readFlag exige env==='true')",
+    "server.ts:73-81: Socket.IO de WhatsApp gated por MESSAGING_REALTIME_ENABLED — «2 stacks realtime» coherente: WhatsApp=Socket.IO gated, Telegram=Supabase Realtime serverless",
+    "docs/CP-INFRA-002-REACTIVACION.md §4-§5: runbook de reactivación con re-cableado del scheduler documentado (cron vercel o poller pm2); pg_cron existente solo para INV-004 (subsistema distinto, 20261218130000)",
+    "sonda R-27 en scripts/quality/risk-scan.mjs (2026-12-23, §9 conservadora): risk_still_open=false; escáner 23 checks / 0 fallos, 21 sondas"
    ]
   },
   {
@@ -737,13 +743,20 @@
     "5+ runs con la MISMA firma: CI main 50697846486 (head c4aba6111, 23:59:13Z), 50697899200 (e2a6748c5, 23:59:46Z) y 50698310635 (5be745858, 00:03:32Z; re-run attempt 2 incluido) + Test Coverage 50698310631 + programados 50725369334 (Exchange rates capture, 04:03:49Z) y 50731160811 (Daily AI System Audit, 04:53:02Z) — TODOS jobs con 0 pasos ejecutados y ~8-10s de duración (clase startup_failure; logs inexistentes — descarga da HTTP 404 BlobNotFound)",
     "frontera exacta: última actividad VERDE 22:56-22:57Z en ramas de PR con el YAML IDÉNTICO al de main (#1895: run 50691558962 CI SUCCESS; #1897: CI + Security CI Gate SUCCESS) → el YAML de los workflows es válido; primer rojo 23:59:13Z con head c4aba6111 = merge docs-only de #1894 (sin tocar workflows)",
     "re-run de jobs fallidos (protocolo de días previos) NO decae hoy: attempt 2 de 50698310635 reprodujo la firma 0 pasos (14:07Z)",
-    "afecta TODOS los tipos de workflow y eventos (push a main + schedule) ⇒ condición de cuenta/infra de Actions (billing/límite de minutos o incidente de plataforma), NO del código del repo"
+    "afecta TODOS los tipos de workflow y eventos (push a main + schedule) ⇒ condición de cuenta/infra de Actions (billing/límite de minutos o incidente de plataforma), NO del código del repo",
+    "2026-12-23: la firma persiste — main f8140bac4 CI 51338393458 + Test Coverage 51338393564 + Security CI Gate 51338393457 (13:00:30Z) y los 5 workflows de ambos heads nuevos de #1901 (61c2d1ad1 13:30:58Z; a42feb2a2 13:48:35Z), todos 0 pasos en ~8s; programados Exchange rates 51250877282 (04:52Z) y Daily AI Audit 51256877800 (05:30Z) con la misma clase; 15+ runs de evidencia en 3 días (12-20 → 12-23) — cuenta/infra de Actions, decisión del propietario pendiente"
    ],
    "note": "Bloquea §6: ningún merge con checks rojos ⇒ los PRs en cola (p. ej. el bookkeeping del ciclo) quedan ABIERTOS hasta el retorno de CI verde. Acción del propietario: revisar Settings→Actions (billing/spending limit, minutos del plan) y status.github.com; el agente re-ejecuta a diario (rerun-failed-jobs) y fusiona la cola cuando decaiga. La sonda R-37 (sonda de ci.yml) permanece verde: este riesgo es de PLATAFORMA, no de contenido."
   }
  ],
- "generated": "2026-12-21 (ciclo diario de riesgos — R-37 VERIFIED por reconciliación del fix ya vivo en main + sonda; R-38 NUEVO: startup failures de Actions)",
+ "generated": "2026-12-23 (ciclo diario de riesgos — R-27 VERIFIED por reconciliación de la desconexión explícita CP-INFRA-002 + sonda verde; v2.37 en vuelo en PR #1901 del propietario; R-38 persiste: startup failures de Actions, 3er día)",
  "movements": [
+  {
+   "date": "2026-12-23",
+   "version_change": "2.36 -> 2.38",
+   "risk": "R-27",
+   "change": "R-27 (SYS-003) VERIFIED por reconciliación (precedente R-05/R-06/R-37): el defecto «cron de auto-publish sin scheduler activo (funcionalidad muerta en silencio); 2 stacks realtime» quedó resuelto por CP-INFRA-002 (2026-10-23, commit 9982b5f4f, anterior al registro v1) — crons eliminados de vercel.json, endpoints fail-closed con respuesta explícita 'disabled' (auth SEC-TS-02·H4 + bandera default-false), Socket.IO de WhatsApp gated (server.ts:73-81), pollers pm2 comentados y runbook de reactivación con scheduler documentado (docs/CP-INFRA-002-REACTIVACION.md §4-§5); sonda R-27 nueva verde (§9 conservadora: crons vivos + auth/guarda/disabled + readFlag default-false + guarda en server.ts); 21 sondas; sin §11g (código/infra ya vivos en main, sin BD). v2.37 está en vuelo en el PR #1901 (R-20, en manos del propietario). R-38 persiste el 12-23 (misma firma startup_failure; 15+ runs en 3 días)."
+  },
   {
    "date": "2026-12-18",
    "version_change": "2.28 -> 2.29",
