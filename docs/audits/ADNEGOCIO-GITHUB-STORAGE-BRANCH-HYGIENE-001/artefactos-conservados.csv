@@ -1,0 +1,6 @@
+id,rama,sha,size_bytes,razon
+16550544717,fix/arch-r36-branch-protection,4ca02fd94810858644c6fde84ea4b5658bd51db3,7054999,rama intocable (R36) — conservacion defensiva
+17324131676,main,90d446b9e3544bae3fe12c21bf0ae84498ca3fe5,7195452,uno de los ultimos 3 informes utiles de main
+17328455562,main,fbe6075fa2674af1846af4e26bf0c958610d7de7,7207638,uno de los ultimos 3 informes utiles de main
+17329217116,main,783c0aaf090d82e257f145f28e0a4620f9476932,7207866,uno de los ultimos 3 informes utiles de main
+17393510342,fix/risk-37-20261220,c2c78c1764c48a9bf24e3a7737a5509857ec5dde,7207061,rama cerrada sin fusionar con actividad <=7d (posible valor/investigacion)
