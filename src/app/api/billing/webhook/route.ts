@@ -108,11 +108,39 @@ async function postHandler(req: NextRequest) {
         const plan = session.metadata?.plan;
         const customerId = session.customer;
         if (tenantId && plan) {
-          const { error: rpcError } = await supabaseAdmin.rpc('managed_update_tenant_plan', {
-            p_tenant_id: tenantId, p_plan: plan, p_subscription_status: 'active', p_caller_id: null,
-          });
-          if (rpcError) failEffect('managed_update_tenant_plan', rpcError);
-          if (!rpcError && customerId) {
+          // Guard de idempotencia por estado (rev. Codex P2 2026-12-23: «evita
+          // duplicar auditorías internas en reintentos parciales»). El RPC no
+          // es idempotente en su conjunto: además de los SET de plan/estado,
+          // inserta una fila TENANT_PLAN_UPDATED en user_audit_log en CADA
+          // llamada. Si el RPC ya materializó el estado objetivo y un fallo
+          // posterior (p. ej. el UPDATE de stripe_customer_id) provocó un 500
+          // con reintento de Stripe, re-ejecutarlo duplicaría ese historial.
+          // El guard es best-effort: ante cualquier fallo del lookup se
+          // ejecuta el RPC (autoridad original del efecto).
+          const { data: current } = await supabaseAdmin
+            .from('tenants')
+            .select('plan, subscription_status')
+            .eq('id', tenantId)
+            .single();
+          const planAlreadyApplied =
+            !!current && current.plan === plan && current.subscription_status === 'active';
+          // El UPDATE de customer_id solo procede con el efecto de plan
+          // asentado (aplicado o ya materializado) — como en el flujo
+          // original (`if (!rpcError && customerId)`).
+          let planEffectSettled = false;
+          if (planAlreadyApplied) {
+            logger.info('BILLING', 'WEBHOOK_EFFECT_ALREADY_APPLIED', {
+              eventId, step: 'managed_update_tenant_plan', tenant_id: tenantId,
+            });
+            planEffectSettled = true;
+          } else {
+            const { error: rpcError } = await supabaseAdmin.rpc('managed_update_tenant_plan', {
+              p_tenant_id: tenantId, p_plan: plan, p_subscription_status: 'active', p_caller_id: null,
+            });
+            if (rpcError) failEffect('managed_update_tenant_plan', rpcError);
+            else planEffectSettled = true;
+          }
+          if (planEffectSettled && customerId) {
             const { error: customerError } = await supabaseAdmin
               .from('tenants')
               .update({ stripe_customer_id: customerId })
@@ -127,17 +155,26 @@ async function postHandler(req: NextRequest) {
         const customerId = subscription.customer;
         const { data: tenant, error: lookupError } = await supabaseAdmin
           .from('tenants')
-          .select('id, plan')
+          .select('id, plan, subscription_status')
           .eq('stripe_customer_id', customerId)
           .single();
         if (lookupError && !isNotFound(lookupError)) {
           failEffect('tenants_lookup', lookupError);
         } else if (tenant) {
           const newStatus = subscription.status === 'active' ? 'active' : subscription.status === 'past_due' ? 'past_due' : 'cancelled';
-          const { error: rpcError } = await supabaseAdmin.rpc('managed_update_tenant_plan', {
-            p_tenant_id: tenant.id, p_plan: tenant.plan, p_subscription_status: newStatus, p_caller_id: null,
-          });
-          if (rpcError) failEffect('managed_update_tenant_plan', rpcError);
+          // Guard de idempotencia por estado (rev. Codex P2 2026-12-23): el
+          // RPC re-insertaría una fila TENANT_PLAN_UPDATED en user_audit_log
+          // aunque el estado ya esté materializado (reintento/repetición).
+          if (tenant.subscription_status === newStatus) {
+            logger.info('BILLING', 'WEBHOOK_EFFECT_ALREADY_APPLIED', {
+              eventId, step: 'managed_update_tenant_plan', tenant_id: tenant.id,
+            });
+          } else {
+            const { error: rpcError } = await supabaseAdmin.rpc('managed_update_tenant_plan', {
+              p_tenant_id: tenant.id, p_plan: tenant.plan, p_subscription_status: newStatus, p_caller_id: null,
+            });
+            if (rpcError) failEffect('managed_update_tenant_plan', rpcError);
+          }
         }
         break;
       }
@@ -145,16 +182,23 @@ async function postHandler(req: NextRequest) {
         const subscription = event.data.object;
         const { data: tenant, error: lookupError } = await supabaseAdmin
           .from('tenants')
-          .select('id')
+          .select('id, plan, subscription_status')
           .eq('stripe_customer_id', subscription.customer)
           .single();
         if (lookupError && !isNotFound(lookupError)) {
           failEffect('tenants_lookup', lookupError);
         } else if (tenant) {
-          const { error: rpcError } = await supabaseAdmin.rpc('managed_update_tenant_plan', {
-            p_tenant_id: tenant.id, p_plan: 'free', p_subscription_status: 'cancelled', p_caller_id: null,
-          });
-          if (rpcError) failEffect('managed_update_tenant_plan', rpcError);
+          // Guard de idempotencia por estado (rev. Codex P2 2026-12-23).
+          if (tenant.plan === 'free' && tenant.subscription_status === 'cancelled') {
+            logger.info('BILLING', 'WEBHOOK_EFFECT_ALREADY_APPLIED', {
+              eventId, step: 'managed_update_tenant_plan', tenant_id: tenant.id,
+            });
+          } else {
+            const { error: rpcError } = await supabaseAdmin.rpc('managed_update_tenant_plan', {
+              p_tenant_id: tenant.id, p_plan: 'free', p_subscription_status: 'cancelled', p_caller_id: null,
+            });
+            if (rpcError) failEffect('managed_update_tenant_plan', rpcError);
+          }
         }
         break;
       }
@@ -162,16 +206,23 @@ async function postHandler(req: NextRequest) {
         const invoice = event.data.object;
         const { data: tenant, error: lookupError } = await supabaseAdmin
           .from('tenants')
-          .select('id, plan')
+          .select('id, plan, subscription_status')
           .eq('stripe_customer_id', invoice.customer)
           .single();
         if (lookupError && !isNotFound(lookupError)) {
           failEffect('tenants_lookup', lookupError);
         } else if (tenant) {
-          const { error: rpcError } = await supabaseAdmin.rpc('managed_update_tenant_plan', {
-            p_tenant_id: tenant.id, p_plan: tenant.plan, p_subscription_status: 'active', p_caller_id: null,
-          });
-          if (rpcError) failEffect('managed_update_tenant_plan', rpcError);
+          // Guard de idempotencia por estado (rev. Codex P2 2026-12-23).
+          if (tenant.subscription_status === 'active') {
+            logger.info('BILLING', 'WEBHOOK_EFFECT_ALREADY_APPLIED', {
+              eventId, step: 'managed_update_tenant_plan', tenant_id: tenant.id,
+            });
+          } else {
+            const { error: rpcError } = await supabaseAdmin.rpc('managed_update_tenant_plan', {
+              p_tenant_id: tenant.id, p_plan: tenant.plan, p_subscription_status: 'active', p_caller_id: null,
+            });
+            if (rpcError) failEffect('managed_update_tenant_plan', rpcError);
+          }
         }
         break;
       }

@@ -71,7 +71,8 @@ vi.mock('@/lib/supabase-admin', () => ({
         chain.select = () => chain;
         chain.eq = () => chain;
         chain.single = async () => ({ data: state.tenantLookup.data, error: state.tenantLookup.error });
-        chain.update = () => chain;
+        // UPDATE chain propio y awaitable (permite simular su fallo):
+        chain.update = () => ({ eq: async () => ({ ...state.tenantsUpdate }) });
         return chain;
       }
       throw new Error(`tabla inesperada en mock admin: ${table}`);
@@ -203,12 +204,19 @@ describe('POST /api/billing/webhook — reconciliación del writer de auditoría
     errSpy.mockRestore();
   });
 
-  it('repetición del evento con auditoría fallida: RPC con argumentos IDÉNTICOS (sin duplicación de negocio)', async () => {
+  it('repetición del evento con auditoría fallida: el guard de estado EVITA re-ejecutar el RPC (sin duplicación de negocio ni de historial)', async () => {
     state.auditInsert = { error: { code: '23514', message: 'check constraint audit_logs_store_id_check' } };
     vi.spyOn(logger, 'error').mockImplementation(() => {});
 
+    // Entrega 1: plan aún no materializado → RPC se ejecuta.
+    state.tenantLookup = { data: { plan: 'free', subscription_status: 'trial' }, error: null };
     const res1 = await POST(mkRequest() as any);
     const body1 = await res1.json();
+
+    // Entrega 2 (duplicado: la auditoría falló ⇒ sin registro de idempotencia):
+    // el guard detecta el estado objetivo YA materializado y OMITE el RPC —
+    // el SET de stripe_customer_id se re-aplica (idempotente, sin error).
+    state.tenantLookup = { data: { plan: 'pro', subscription_status: 'active' }, error: null };
     const res2 = await POST(mkRequest() as any);
     const body2 = await res2.json();
 
@@ -217,14 +225,37 @@ describe('POST /api/billing/webhook — reconciliación del writer de auditoría
     expect(body1.audit_logged).toBe(false);
     expect(body2.audit_logged).toBe(false);
 
-    // La auditoría falló ⇒ no hay registro de idempotencia ⇒ el duplicado se
-    // re-procesa. Seguridad exigida: los efectos re-aplicados son IDENTICOS
-    // (SET idempotente) — ningún efecto de negocio duplicado ni divergente.
-    expect(rpcCalls).toHaveLength(2);
-    expect(rpcCalls[0].args).toEqual(rpcCalls[1].args);
-    expect(rpcCalls[0].fn).toBe(rpcCalls[1].fn);
+    // El RPC se ejecutó UNA sola vez: la repetición no duplica ni el efecto
+    // de negocio ni las filas TENANT_PLAN_UPDATED de user_audit_log que el
+    // RPC inserta en cada llamada (hallazgo Codex P2 de este PR).
+    expect(rpcCalls).toHaveLength(1);
+    expect(rpcCalls[0].fn).toBe('managed_update_tenant_plan');
 
     vi.restoreAllMocks();
+  });
+
+  it('hallazgo Codex P2 — reintento tras fallo parcial (RPC ok, UPDATE falla): 500 y el reintento NO duplica el RPC', async () => {
+    // Entrega 1: guard ve plan sin materializar → RPC OK; el UPDATE de
+    // stripe_customer_id FALLA → 500 (Stripe reintentará).
+    state.tenantLookup = { data: { plan: 'free', subscription_status: 'trial' }, error: null };
+    state.tenantsUpdate = { error: { message: 'connection reset during update' } };
+    const res1 = await POST(mkRequest() as any);
+    expect(res1.status).toBe(500);
+    expect(rpcCalls).toHaveLength(1);
+
+    // Entrega 2 (reintento de Stripe): el guard ve el estado objetivo YA
+    // materializado por el RPC de la entrega 1 → RPC OMITIDO (sin fila
+    // TENANT_PLAN_UPDATED duplicada en user_audit_log); el UPDATE se reintenta
+    // y ahora succeede → auditoría persistida → 200 completo.
+    state.tenantLookup = { data: { plan: 'pro', subscription_status: 'active' }, error: null };
+    state.tenantsUpdate = { error: null };
+    const res2 = await POST(mkRequest() as any);
+    const body2 = await res2.json();
+
+    expect(res2.status).toBe(200);
+    expect(body2).toEqual({ received: true, audit_logged: true });
+    expect(rpcCalls).toHaveLength(1); // el reintento NO re-ejecutó el RPC
+    expect(auditRows).toHaveLength(1); // idempotencia persistida al final
   });
 
   it('fallo de la consulta de deduplicación: advertencia y procesamiento continuado', async () => {
