@@ -103,7 +103,10 @@ Evidencias preservadas (IDs): `17329217116`, `17328455562`, `17324131676` (últi
 
 ## E. Estado final
 
-- Ramas remotas restantes: **197** (196 clasificadas A/C/D/E + la rama nueva del PR #1905).
+- Ramas remotas restantes al momento del snapshot documental: **197** (196 clasificadas A/C/D/E
+  + la rama nueva del PR #1905). *Nota de cierre (2026-12-24): el snapshot se capturó **antes**
+  de crear las ramas de los PR #1906/#1907 de esta misma misión — el estado final real fue
+  **199**. Reconciliación completa en la sección F.*
 - Artefactos restantes: **5 · 34,21 MiB** (meta < 250 MiB cumplida con margen para Packages).
 - Consumo de cuota de cuenta: **sin visibilidad** (billing 403 con el PAT actual) — limitación
   registrada; el consumo de artefactos del repo queda medido directamente por la API.
@@ -111,6 +114,107 @@ Evidencias preservadas (IDs): `17329217116`, `17328455562`, `17324131676` (últi
   #1901/#1904/#1905 apuntando a las mismas ramas; 0 protegidas eliminadas; 0 tags/releases/
   historial tocados; 0 logs de Actions eliminados (solo artefactos regenerables); 0 secretos en
   informes, CSVs o commits (escaneo automatizado en cada diff).
+
+## F. Cierre de trazabilidad — reconciliación post-saneamiento (2026-12-24)
+
+Misión de cierre: **ADNEGOCIO — GITHUB STORAGE HYGIENE POST-CLEANUP RECONCILIATION 001**.
+Sin eliminaciones nuevas: solo verificación read-only, reconciliación de inventarios y esta
+documentación (commits adicionales sobre esta misma rama `docs/worklog-storage-hygiene-20261223`,
+PR #1907 — no se creó ningún PR duplicado).
+
+### F.1 Momento exacto del snapshot documental (197)
+
+Los 4 CSV de `docs/audits/ADNEGOCIO-GITHUB-STORAGE-BRANCH-HYGIENE-001/` y este worklog fueron
+generados en el commit **`22d671ce2578d6b78cf340addfe2cdf451d9c7c7`** (2026-12-23T16:07:41Z,
+rama `docs/worklog-storage-hygiene-20261223`). Conteo del snapshot: 197 conservadas ·
+1.397 eliminadas · 618 artefactos eliminados · 5 conservados. La cifra **197** no incluye las
+dos ramas creadas por esta misma misión minutos después para los PR #1906/#1907; el informe
+final local de la misión ya registraba el total correcto (199). Esta sección cierra esa
+discrepancia documental.
+
+### F.2 Reconciliación en vivo (2026-12-24, paginación completa por API)
+
+| Métrica | Valor |
+|---|---|
+| Ramas remotas vivas (paginación completa: páginas 100+99) | **199** |
+| Filas del snapshot (`ramas-conservadas.csv`) | 197 |
+| Conservadas del snapshot ausentes hoy | **0** |
+| Drift de SHA snapshot vs vivo en las 197 | **0** |
+| Refs nuevas post-snapshot | **2** (ramas head de los PR de esta misión) |
+| Registros de ramas eliminadas reaparecidas | **0** (1.397 verificados ausentes; CSV intacto) |
+| Aritmética | 199 = 197 + 2 − 0 |
+
+Evidencia complementaria de las dos referencias nuevas (nombres sin patrón de credencial,
+SHAs completos para trazabilidad y recuperación):
+
+| Ref | SHA | PR asociado |
+|---|---|---|
+| `chore/ci-retention-coverage-20261223` | `0c222a073d9ccdb5346f35ba62293f11a228061e` | #1906 |
+| `docs/worklog-storage-hygiene-20261223` | `22d671ce2578d6b78cf340addfe2cdf451d9c7c7` | #1907 |
+
+CSV complementario:
+`docs/audits/ADNEGOCIO-GITHUB-STORAGE-BRANCH-HYGIENE-001/ramas-reconciliacion-20261224.csv`.
+Los registros del CSV de 1.397 ramas eliminadas **no se modificaron** (su evidencia es correcta:
+0 reaparecidas en vivo).
+
+### F.3 Verificación de protección (read-only) — limitación documentada
+
+- Reintento 2026-12-24 con el mismo PAT (que sí posee `admin`/`maintain`/`push` sobre el repo):
+  `GET /branches/main/protection`, `GET /rulesets` y `GET /rules/branches/main` devuelven
+  **HTTP 403** con el mensaje *"Upgrade to GitHub Pro or make this repository public to enable
+  this feature."* → la limitación es de **PLAN** (GitHub Free con repo privado), no de scopes
+  del token.
+- El listado paginado de ramas reporta `protected=false` en las **199** refs (incluida `main`).
+- **Interpretación (explícitamente NO verificada):** en un repo privado con plan Free la
+  protección de ramas clásica y los rulesets no están disponibles, por lo que lo más probable
+  es que no exista ningún ruleset que el saneamiento pudiera haber afectado. **No se afirma que
+  "todos los rulesets fueron comprobados"** — la API no permite leerlos.
+- **Acción solicitada al propietario:** comprobar en la interfaz administrativa de GitHub
+  (Settings → Rules → Rulesets y Branches). Si el panel no está disponible por el plan, eso
+  confirma la interpretación anterior.
+
+### F.4 Ref sospechosa (categoría E) — estado y propuesta SIN ejecutar
+
+- Estado 2026-12-24: sigue presente, SHA sin cambios
+  `221dca18c3a2266ff1877ba78dde23f0ca6bf528`, último commit 2026-03-09, NO ancestro de `main`.
+  Su nombre completo no aparece en este worklog, CSVs, PR ni terminal compartido (solo la forma
+  enmascarada `AIzaSy***REDACTED`); el valor nunca se validó contra servicios externos ni se
+  intentó usar.
+- **Propuesta (pendiente de confirmación del propietario; nada ejecutado):**
+  1. El propietario comprueba en Google Cloud Console (IAM → Claves de API) si el valor es una
+     clave real y, si lo es, la **revoca/rota**. Es la mitigación real: el nombre pudo quedar
+     expuesto en eventos/refs y la rotación invalida cualquier uso pasado o futuro del valor.
+  2. Tras la rotación: si el contenido de la rama no se necesita, **eliminar la ref**; si hay
+     que preservar su historial, crear una ref nueva con nombre neutro apuntando al mismo SHA
+     (p. ej. `git push origin 221dca18…:refs/heads/archive/investigacion-20260309`) y después
+     eliminar la ref con nombre de credencial. Renombrar no borra la huella del nombre en
+     eventos históricos ni en clones locales existentes — por eso la rotación va primero.
+  3. Cualquiera de las dos variantes se ejecutará solo cuando el propietario confirme haber
+     gestionado la posible credencial.
+- **Recomendación:** comprobar y rotar en Google Cloud Console aunque se decida eliminar la ref.
+
+### F.5 Prevención — re-verificación 2026-12-24
+
+- `delete_branch_on_merge` = **`true`** (GET /repos re-verificado hoy; sigue activo).
+- PR **#1906** intacto y abierto: diff de 1 línea en `.github/workflows/test-coverage.yml`
+  (`retention-days: 30 → 7` en el paso `coverage-report`), verificado por API hoy. Merge a
+  decisión del propietario.
+- `e2e-isolated.yml` sin cambios; retención general del repo sin cambios; 0 ejecuciones o
+  reruns de workflows durante la reconciliación (los cambios de retención se validarán en la
+  próxima ejecución natural de CI).
+
+### F.6 Estado final verificado (2026-12-24)
+
+- Ramas remotas: **199** (= 197 del snapshot + 2 ramas de los PR #1906/#1907).
+- Artefactos de Actions: **5 · 34,21 MiB** — los mismos 5 IDs conservados por la misión
+  (17329217116, 17328455562, 17324131676, 17393510342, 16550544717); 0 nuevos, 0 expirados;
+  meta < 250 MiB cumplida.
+- `main` = `f8140bac496472ae2907eaf6b24b7e20a9473827` — idéntico al inicio del saneamiento.
+- R36 (`fix/arch-r36-branch-protection`) presente, sha `4ca02fd94810…`.
+- PR abiertos intactos: #1901 (`dd930317…`), #1904 (`f344a60b…`), #1905 (`42c3e84c…`),
+  #1906 (`0c222a07…`), #1907 (`22d671ce…` + el commit de cierre de esta sección — SHA
+  definitivo visible en el PR).
+- **0 eliminaciones en esta misión de cierre.**
 
 ## Riesgos pendientes de decisión del propietario
 
