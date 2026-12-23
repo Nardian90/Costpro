@@ -3,21 +3,27 @@
 -- Misión ADNEGOCIO-R20-SEC001-EXPLICIT-AUDIT-SCOPE-001 · rama fix/risk-20-20261222
 -- ═══════════════════════════════════════════════════════════════════════════
 -- DECISIÓN DEL PROPIETARIO (2026-12-23, §1 de la misión):
---   Una entrada en audit_logs puede tener store_id = NULL ÚNICAMENTE cuando
---   table_name pertenece a una lista EXPLÍCITA y verificada de tablas globales
+--   Una entrada en audit_logs puede tener store_id = NULL únicamente cuando
+--   table_name pertenece a una lista explícita y verificada de tablas globales
 --   autorizadas. Las tablas de tienda exigen store_id. Las tablas nuevas o
---   desconocidas NO obtienen permiso implícito: una clasificación desconocida
---   falla de manera VISIBLE y segura (23514), sin pérdida silenciosa.
+--   desconocidas —INCLUIDO table_name ausente (NULL)— no obtienen permiso
+--   implícito: una clasificación desconocida falla de manera VISIBLE y segura
+--   (23514), sin pérdida silenciosa de trazabilidad.
 --
 -- POLÍTICA INSTALADA (forma semántica):
---     store_id IS NOT NULL OR table_name ∈ GLOBAL_AUDIT_TABLES
---     (autorización explícita — whitelist cerrada)
+--     store_id IS NOT NULL
+--     OR (table_name IS NOT NULL AND table_name ∈ GLOBAL_AUDIT_TABLES)
+-- La guarda table_name IS NOT NULL cierra el hueco de tres valores lógicos:
+-- con la forma laxa (sin guarda), (store_id NULL, table_name NULL) evaluaba a
+-- UNKNOWN y el CHECK lo ACEPTABA — esquivando la whitelist (hallazgo P2 de
+-- Codex 2026-12-23). Con la guarda, un table_name ausente queda fuera de la
+-- lista autorizada por definición (regla 3/5 de la decisión del propietario).
 -- PROHIBIDA la clasificación abierta del candidato original de #1901:
 --     store_id IS NOT NULL OR table_name ∉ STORE_SCOPED_TABLES
 --     (esa forma concede NULL por defecto a todo lo desconocido)
 --
--- GLOBAL_AUDIT_TABLES (7 — cada una con evidencia en el registro de
--- clasificación docs/quality/business-rules/audit-table-classification.json):
+-- GLOBAL_AUDIT_TABLES (7 — evidencia en docs/quality/business-rules/
+-- audit-table-classification.json):
 --   profiles            trigger audit_profile_changes (20240325000000:11 NULL)
 --   stores              ciclo de vida de tienda a nivel organización
 --                       (whitelist original 20260726000001:150)
@@ -31,30 +37,42 @@
 --   legal_incidents     reportes a nivel plataforma (20261114180500,
 --                       POST /api/legal/incidents 500 reproducido)
 --
--- COMPORTAMIENTO:
---   · El CHECK resultante es BYTE-IDÉNTICO al vivo canónico del stream
---     (20260726000001 + 20261030143000 + 20261105130000 + 20261113120600 +
---     20261114180500) ⇒ sobre el stream actual esta migración es NO-OP.
---   · Autocuración: si encuentra la forma ABIERTA null-safe del candidato
---     original (<> ALL store_scoped) la REVIERTE a esta whitelist explícita.
---   · Guards fail-closed: constraint ausente → aborta; forma irreconocible →
---     aborta; whitelist con globales históricas perdidas → aborta (regresión).
---   · Idempotente: re-ejecución = NO-OP. Tolerante con superconjuntos:
---     una migración futura (timestamp mayor) puede añadir una 8ª tabla global
---     sin que la re-ejecución de ESTA la revierta.
+-- COMPORTAMIENTO (estados de entrada → acción):
+--   · Forma CANÓNICA LAXA del stream (= ANY, 7 globales, sin guarda):
+--     PRE-CHEQUEO de filas violantes y ENDURECIMIENTO a la forma con guarda.
+--     Sobre los datos actuales (0 filas con table_name NULL y 0 store NULL
+--     fuera de la whitelist) la validación del ADD es limpia; el único cambio
+--     de comportamiento es rechazar (store_id NULL, table_name NULL), que la
+--     política del propietario ya prohíbe.
+--   · Forma ABIERTA null-safe del candidato retirado (<> ALL store_scoped):
+--     PRE-CHEQUEO y REVIERTE a esta whitelist explícita (autocuración).
+--   · Forma endurecida (guarda + = ANY + 7 globales, o superconjunto):
+--     NO-OP (tolera extensiones futuras que sigan el patrón con guarda).
+--   · PRE-CHEQUEO (antes de cualquier swap, SIN cambios de estado): si hay
+--     filas (store_id NULL) con table_name NULL o fuera de la whitelist →
+--     EXCEPTION visible — la limpieza/clasificación de esas filas es decisión
+--     del propietario; la migración jamás deja estado parcial (hallazgo P2
+--     de Codex 2026-12-23: el ADD validante haría rollback del DROP).
+--   · Guards fail-closed: constraint ausente → aborta; whitelist con globales
+--     históricas perdidas → aborta (regresión); forma laxa con entradas
+--     adicionales a las 7 canónicas → aborta (endurecimiento manual); forma
+--     irreconocible → aborta.
 --
 -- NO CAMBIA: la tabla audit_logs, sus triggers, RLS, grants, ni ninguna
 --   función escritora (los writers certificados FIN/POS/INV/PUR no se tocan).
 --   El registro de una tabla global NUEVA exige: (1) clasificarla con evidencia
---   en audit-table-classification.json, (2) una migración propia que añada el
---   literal a ESTE ARRAY, (3) pruebas positivas y negativas — ver
+--   en audit-table-classification.json, (2) una migración propia (timestamp
+--   mayor) que añada el literal a ESTE ARRAY manteniendo la guarda
+--   table_name IS NOT NULL, (3) pruebas positivas y negativas — ver
 --   docs/quality/business-rules/AUDIT-TABLE-CLASSIFICATION.md §4.
 -- ═══════════════════════════════════════════════════════════════════════════
 
 DO $r20_global_tables_whitelist$
 DECLARE
-  v_def       text;
-  v_canonical text;
+  v_def        text;
+  v_canonical  text;
+  v_loose      text;
+  v_violations bigint;
 BEGIN
   SELECT pg_get_constraintdef(oid) INTO v_def
     FROM pg_constraint
@@ -66,21 +84,15 @@ BEGIN
     RAISE EXCEPTION 'CP-SEC-001-R20: audit_logs_store_id_check no existe — estado inesperado, abortando (fail-closed)';
   END IF;
 
-  v_canonical := 'CHECK (((store_id IS NOT NULL) OR (table_name = ANY (ARRAY[''profiles''::text, ''stores''::text, ''system''::text, ''master_products''::text, ''master_parties''::text, ''fin_rule_versions''::text, ''legal_incidents''::text]))))';
+  -- Forma endurecida objetivo (con guarda NULL) y forma laxa canónica del
+  -- stream (idéntica a la viva producida por 20261114180500).
+  v_canonical := 'CHECK (((store_id IS NOT NULL) OR ((table_name IS NOT NULL) AND (table_name = ANY (ARRAY[''profiles''::text, ''stores''::text, ''system''::text, ''master_products''::text, ''master_parties''::text, ''fin_rule_versions''::text, ''legal_incidents''::text])))))';
+  v_loose     := 'CHECK (((store_id IS NOT NULL) OR (table_name = ANY (ARRAY[''profiles''::text, ''stores''::text, ''system''::text, ''master_products''::text, ''master_parties''::text, ''fin_rule_versions''::text, ''legal_incidents''::text]))))';
 
-  -- Caso A: forma ABIERTA (candidato null-safe rechazado por el propietario).
-  -- Cualquier '<> ALL (ARRAY[' con store-scoped concede NULL a lo desconocido:
-  -- se REVIERTE a la whitelist explícita (autocuración del estado desviado).
-  IF v_def LIKE '%<> ALL (ARRAY[%' THEN
-    EXECUTE 'ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check';
-    EXECUTE 'ALTER TABLE public.audit_logs ADD CONSTRAINT audit_logs_store_id_check ' || v_canonical;
-    RAISE NOTICE 'CP-SEC-001-R20: clasificación ABIERTA (null-safe) revertida — whitelist explícita restaurada';
-    RETURN;
-  END IF;
-
-  -- Caso B: forma whitelist explícita (= ANY) con las 7 globales históricas
-  -- presentes → NO-OP (tolera superconjuntos añadidos por migraciones futuras).
+  -- Caso B: forma endurecida (= ANY + guarda + las 7 globales) → NO-OP.
+  -- Tolera superconjuntos futuros que respeten el patrón con guarda.
   IF v_def LIKE '%= ANY (ARRAY[%'
+     AND v_def LIKE '%table_name IS NOT NULL%'
      AND v_def LIKE '%''profiles''::text%'
      AND v_def LIKE '%''stores''::text%'
      AND v_def LIKE '%''system''::text%'
@@ -88,17 +100,55 @@ BEGIN
      AND v_def LIKE '%''master_parties''::text%'
      AND v_def LIKE '%''fin_rule_versions''::text%'
      AND v_def LIKE '%''legal_incidents''::text%' THEN
-    RAISE NOTICE 'CP-SEC-001-R20: whitelist explícita ya instalada (7 globales presentes) — NO-OP';
+    RAISE NOTICE 'CP-SEC-001-R20: whitelist explícita endurecida ya instalada (guarda NULL + 7 globales) — NO-OP';
     RETURN;
   END IF;
 
-  -- Caso C: forma whitelist pero con globales históricas PERDIDAS → regresión.
-  -- No se «repara» automáticamente: podría destruir entradas futuras legítimas.
-  IF v_def LIKE '%= ANY (ARRAY[%' THEN
-    RAISE EXCEPTION 'CP-SEC-001-R20: forma whitelist INCOMPLETA (falta alguna global histórica) — regresión, requiere análisis manual: %', v_def;
+  -- Casos que exigen SWAP: forma abierta (D) o forma laxa canónica exacta (C).
+  IF v_def LIKE '%<> ALL (ARRAY[%' OR v_def = v_loose THEN
+    -- PRE-CHEQUEO fail-closed (hallazgo P2 Codex): filas que violarían la
+    -- forma objetivo ANTES de tocar el constraint. Si el ADD validante
+    -- fallara tras el DROP, el rollback del DO dejaría la forma previa
+    -- instalada; el pre-chequeo aborta ANTES, sin estado parcial y con el
+    -- diagnóstico exacto. La limpieza de esas filas es decisión del propietario.
+    SELECT count(*) INTO v_violations
+      FROM public.audit_logs
+     WHERE store_id IS NULL
+       AND (table_name IS NULL
+            OR table_name <> ALL (ARRAY['profiles'::text, 'stores'::text, 'system'::text,
+                                        'master_products'::text, 'master_parties'::text,
+                                        'fin_rule_versions'::text, 'legal_incidents'::text]));
+    IF v_violations > 0 THEN
+      RAISE EXCEPTION 'CP-SEC-001-R20-PRECHECK: % fila(s) de audit_logs tienen store_id NULL con table_name ausente o fuera de la whitelist autorizada — requieren limpieza o clasificación expresa del propietario ANTES de instalar la whitelist; abortando sin cambios (fail-closed)', v_violations;
+    END IF;
+
+    EXECUTE 'ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check';
+    EXECUTE 'ALTER TABLE public.audit_logs ADD CONSTRAINT audit_logs_store_id_check ' || v_canonical;
+    IF v_def LIKE '%<> ALL (ARRAY[%' THEN
+      RAISE NOTICE 'CP-SEC-001-R20: clasificación ABIERTA (null-safe) revertida y endurecida — whitelist explícita restaurada';
+    ELSE
+      RAISE NOTICE 'CP-SEC-001-R20: whitelist laxa endurecida — guarda table_name IS NOT NULL instalada';
+    END IF;
+    RETURN;
   END IF;
 
-  -- Caso D: forma irreconocible → abortar (fail-closed).
+  -- Caso F: forma whitelist pero con globales históricas PERDIDAS → regresión.
+  IF v_def LIKE '%= ANY (ARRAY[%' THEN
+    IF NOT (v_def LIKE '%''profiles''::text%'
+            AND v_def LIKE '%''stores''::text%'
+            AND v_def LIKE '%''system''::text%'
+            AND v_def LIKE '%''master_products''::text%'
+            AND v_def LIKE '%''master_parties''::text%'
+            AND v_def LIKE '%''fin_rule_versions''::text%'
+            AND v_def LIKE '%''legal_incidents''::text%') THEN
+      RAISE EXCEPTION 'CP-SEC-001-R20: forma whitelist INCOMPLETA (falta alguna global histórica) — regresión, requiere análisis manual: %', v_def;
+    END IF;
+    -- Caso E: tiene las 7 pero no es la laxa canónica exacta ni la endurecida
+    -- (p. ej. entradas adicionales sin guarda) → endurecimiento manual.
+    RAISE EXCEPTION 'CP-SEC-001-R20: forma whitelist con entradas adicionales o sin guarda NULL — requiere endurecimiento explícito por migración propia: %', v_def;
+  END IF;
+
+  -- Caso D-residual / G: forma irreconocible → abortar (fail-closed).
   RAISE EXCEPTION 'CP-SEC-001-R20: forma inesperada del constraint (%): requiere análisis manual', v_def;
 END
 $r20_global_tables_whitelist$;
@@ -119,6 +169,11 @@ BEGIN
   IF v_def LIKE '%<> ALL (ARRAY[%' THEN
     RAISE EXCEPTION 'CP-SEC-001-R20-VERIFY: clasificación ABIERTA presente (%) — prohibida por la decisión del propietario', v_def;
   END IF;
+  -- La guarda NULL es obligatoria: (store_id NULL, table_name NULL) debe
+  -- RECHAZARSE (hallazgo P2 de Codex).
+  IF v_def NOT LIKE '%table_name IS NOT NULL%' THEN
+    RAISE EXCEPTION 'CP-SEC-001-R20-VERIFY: guarda table_name IS NOT NULL ausente — el par (NULL, NULL) esquivaría la whitelist: %', v_def;
+  END IF;
   -- Las 7 globales históricas deben seguir autorizadas (ninguna perdida).
   IF NOT (v_def LIKE '%= ANY (ARRAY[%'
           AND v_def LIKE '%''profiles''::text%'
@@ -137,6 +192,6 @@ BEGIN
      OR v_def LIKE '%''store_cost_templates''::text%' THEN
     RAISE EXCEPTION 'CP-SEC-001-R20-VERIFY: tabla store-scoped de referencia dentro de la whitelist global: %', v_def;
   END IF;
-  RAISE NOTICE 'CP-SEC-001-R20-VERIFY: whitelist explícita verificada (7 globales, 0 store-scoped)';
+  RAISE NOTICE 'CP-SEC-001-R20-VERIFY: whitelist explícita endurecida verificada (guarda NULL + 7 globales, 0 store-scoped)';
 END
 $r20_verify$;

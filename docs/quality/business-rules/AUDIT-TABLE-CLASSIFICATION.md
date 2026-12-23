@@ -1,6 +1,6 @@
 # POLÍTICA DE CLASIFICACIÓN DE TABLAS DE AUDITORÍA — CP-SEC-001-R20-EXPLICIT
 
-**ID de política:** CP-SEC-001-R20-EXPLICIT · **Versión:** 1 · **Fecha:** 2026-12-23
+**ID de política:** CP-SEC-001-R20-EXPLICIT · **Versión:** 2 (rev. P2 Codex 2026-12-23: guarda NULL) · **Fecha:** 2026-12-23
 **Misión:** ADNEGOCIO-R20-SEC001-EXPLICIT-AUDIT-SCOPE-001 · **Riesgo:** R-20 (SEC-001)
 **Registro machine-readable:** `docs/quality/business-rules/audit-table-classification.json`
 **Migración canónica:** `supabase/migrations/20261222120000_cp_sec001_audit_global_tables_whitelist.sql`
@@ -20,14 +20,26 @@ autorizadas. Reglas:
 La forma semántica del CHECK es:
 
 ```
-store_id IS NOT NULL OR table_name = ANY (GLOBAL_AUDIT_TABLES)      ← autorización explícita
+store_id IS NOT NULL
+  OR (table_name IS NOT NULL AND table_name = ANY (GLOBAL_AUDIT_TABLES))   ← autorización explícita + guarda NULL
 ```
+
+La guarda `table_name IS NOT NULL` (revisión de los hallazgos P2 de Codex,
+2026-12-23) cierra el hueco de lógica trivalente: con la forma laxa, el par
+`(store_id NULL, table_name NULL)` evaluaba a `UNKNOWN` y el CHECK lo
+**aceptaba**, esquivando la whitelist. Con la guarda, un nombre de tabla
+ausente queda fuera de la lista autorizada **por definición** (regla 3/5 de la
+decisión del propietario: lo desconocido no obtiene permiso implícito).
 
 Queda **prohibida** la clasificación abierta (`table_name NOT IN STORE_SCOPED_TABLES`),
 que concede `NULL` por defecto a todo lo desconocido. El candidato original del
 PR #1901 (`20261222120000_..._null_safe.sql`, forma `<> ALL`) fue **retirado y
 sustituido** por la migración de whitelist explícita, que además revierte
-automáticamente esa forma abierta si la encuentra instalada (autocuración).
+automáticamente esa forma abierta si la encuentra instalada (autocuración) tras
+un **pre-chequeo fail-closed de filas violantes** — si existen filas
+`(store_id NULL)` con `table_name` ausente o fuera de la whitelist, la migración
+aborta de forma visible ANTES de tocar el constraint (la limpieza o clasificación
+de esas filas es decisión del propietario; jamás queda estado parcial).
 
 ## 2. Tablas globales autorizadas (7)
 
@@ -54,7 +66,7 @@ el CHECK sigue exigiendo `store_id` para `transactions`.
 ## 4. Cómo registrar una tabla global nueva
 
 1. Clasificar la tabla con evidencia (writer real + semántica demostrada de nivel organización/plataforma) y añadir la fila a este registro (matrix + global_audit_tables).
-2. Escribir una migración PROPIA (timestamp mayor que 20261222120000) que añada el literal a la lista explícita del CHECK audit_logs_store_id_check, con guards fail-closed e idempotencia, siguiendo el patrón de 20261114180500.
+2. Escribir una migración PROPIA (timestamp mayor que 20261222120000) que añada el literal a la lista explícita del CHECK audit_logs_store_id_check MANTENIENDO la guarda table_name IS NOT NULL y el pre-chequeo de filas violantes, con guards fail-closed e idempotencia, siguiendo el patrón de 20261222120000.
 3. Probar positivo (tabla + NULL aceptada) y negativo (una tabla aún desconocida sigue rechazada 23514) en la batería scripts/r20/validate-r20.mjs y en el test estático src/__tests__/migrations/r20-audit-global-whitelist-migration.test.ts (ambos comparan este registro con el SQL: cualquier divergencia rompe la validación).
 4. La sonda R-20 de scripts/quality/risk-scan.mjs detecta divergencias registro↔SQL y la reaparición de la clasificación abierta.
 
@@ -121,6 +133,6 @@ la clasificación exige una migración explícita — nunca un `UPDATE` de runti
 
 ## 6. Verificación y sondas
 
-- **Batería REAL aislada (13 casos + estáticas):** `scripts/r20/validate-r20.mjs` (BD CostproE2E, nunca producción; guard `assertIsolatedDb()`).
+- **Batería REAL aislada (matriz 13 de la misión + casos P2 Codex + estáticas, 33 checks):** `scripts/r20/validate-r20.mjs` (BD CostproE2E, nunca producción; guard `assertIsolatedDb()`).
 - **Test estático de clasificación (CI):** `src/__tests__/migrations/r20-audit-global-whitelist-migration.test.ts` — compara registro↔SQL (divergencia = fallo).
 - **Sonda de regresión:** R-20 en `scripts/quality/risk-scan.mjs` — detecta clasificación abierta, pérdida de la whitelist, divergencia registro↔SQL y ausencia de guards.

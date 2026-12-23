@@ -40,13 +40,16 @@
 
 ## 4. Política SQL instalada
 
-- **Forma semántica:** `store_id IS NOT NULL OR table_name = ANY (GLOBAL_AUDIT_TABLES)` (autorización explícita). Alternativa descartada por decisión del propietario: `<> ALL (store_scoped)` (concesión por defecto). Alternativa descartada por diseño: función `IMMUTABLE`/tabla de configuración consultada por el CHECK (mecanismo dinámico sin migración).
-- **Migración:** `20261222120000_cp_sec001_audit_global_tables_whitelist.sql` SUSTITUYE al candidato `..._audit_whitelist_null_safe.sql` (retirado; misma posición de stream). La def instalada es **byte-idéntica al vivo canónico** ⇒ NO-OP sobre el stream (compatibilidad total, sin replay remoto).
-- **Autocuración:** si encuentra la forma abierta `<> ALL` la revierte a la whitelist explícita.
-- **Guards fail-closed:** constraint ausente → EXCEPTION; forma irreconocible → EXCEPTION; whitelist incompleta (global histórica perdida) → EXCEPTION (regresión); verificación post con centinelas store-scoped jamás en la whitelist; idempotencia NO-OP tolerante con superconjuntos futuros.
+- **Forma semántica:** `store_id IS NOT NULL OR (table_name IS NOT NULL AND table_name = ANY (GLOBAL_AUDIT_TABLES))` (autorización explícita + guarda NULL). Alternativas descartadas: `<> ALL (store_scoped)` (concesión por defecto — decisión del propietario); función `IMMUTABLE`/tabla de configuración consultada por el CHECK (mecanismo dinámico sin migración).
+- **Migración:** `20261222120000_cp_sec001_audit_global_tables_whitelist.sql` SUSTITUYE al candidato `..._audit_whitelist_null_safe.sql` (retirado; misma posición de stream). Sobre la forma laxa viva del stream: **pre-chequeo de filas violantes (0 medidas) y endurecimiento** con la guarda NULL — el único cambio de comportamiento es rechazar (store NULL, table_name NULL), que la política del propietario ya prohíbe; sobre forma endurecida/superconjunto con guarda: NO-OP.
+- **Autocuración:** si encuentra la forma abierta `<> ALL` la revierte a la whitelist explícita — tras el mismo pre-chequeo.
+- **Guards fail-closed:** constraint ausente → EXCEPTION; forma irreconocible → EXCEPTION; whitelist incompleta (global histórica perdida) → EXCEPTION (regresión); forma laxa con entradas adicionales → EXCEPTION (endurecimiento explícito); verificación post exige guarda NULL + 7 globales + 0 centinelas store-scoped; idempotencia NO-OP tolerante con superconjuntos futuros CON guarda.
+- **Revisión Codex 13:38Z sobre 61c2d1ad1 — 2 hallazgos P2 resueltos en esta misma misión:**
+  - **P2-1 «Reject NULL table names»:** con la forma laxa, (store_id NULL, table_name NULL) evaluaba a UNKNOWN y el CHECK lo aceptaba esquivando la whitelist (`table_name` ES nullable, medido; 0 filas NULL existentes). Corrección: guarda `table_name IS NOT NULL`. Pruebas: MAT-2b (NULL/NULL → 23514) y MAT-2c (NULL + store → aceptada).
+  - **P2-2 «Self-heal with existing violations»:** el ADD validante con filas violantes haría rollback del DROP dejando la forma previa instalada. Corrección: PRE-CHEQUEO (`CP-SEC-001-R20-PRECHECK`) ANTES de cualquier swap — aborta visible, sin estado parcial; la limpieza de filas violantes queda como decisión del propietario. Prueba: HEAL-2 (aborta con la forma abierta intacta + fila violante persistente; luego scrub).
 - Sin writers, RLS, grants, triggers ni DML. Cero funciones financieras/POS/inventario/compras/caja tocadas.
 
-## 5. Matriz de pruebas (batería aislada 25/25 — BD CostproE2E)
+## 5. Matriz de pruebas (batería aislada 33/33 — BD CostproE2E)
 
 `scripts/r20/validate-r20.mjs` con `assertIsolatedDb()`, sondas `BEGIN…ROLLBACK`, scrub final:
 
@@ -63,17 +66,21 @@
 | 9 | forma inesperada (GUARD-2) + whitelist incompleta (GUARD-3) | ABORTA fail-closed ×2 |
 | 10 | preservación de globales históricas (GLOBAL-ALL) | 7/7 ACEPTADAS |
 | 11 | 42 store-scoped + NULL (SCOPED-ALL) | RECHAZADA 23514 42/42 |
-| 12 | restauración final (RESTORE-1) | def byte-idéntica |
+| 12 | restauración final (RESTORE-1) | def inicial byte-idéntica |
 | 13 | higiene (SCRUB-1/2) | cero residuos |
-| + | autocuración forma abierta (HEAL-1) | revierte a canónica |
-| + | estáticas registro↔SQL (STATIC-1..4) | idénticas |
+| + | autocuración forma abierta (HEAL-1) | revierte a endurecida |
+| + | **autocuración con fila violante (HEAL-2, P2-2)** | **aborta pre-chequeo, sin estado parcial** |
+| + | **table_name NULL + store NULL (MAT-2b, P2-1)** | **RECHAZADA 23514** |
+| + | table_name NULL + store real (MAT-2c, P2-1) | ACEPTADA |
+| + | forma laxa con extras (GUARD-4) | ABORTA (endurecimiento explícito) |
+| + | estáticas registro↔SQL + guarda (STATIC-1..4) | idénticas |
 
 ## 6. Validaciones (§8)
 
 | Validación | Resultado |
 |---|---|
-| Batería aislada R-20 ampliada | **25/25 OK** |
-| Pruebas estáticas SQL (Vitest, CI) | **16/16 OK** (`r20-audit-global-whitelist-migration.test.ts`) |
+| Batería aislada R-20 ampliada (+ casos P2 Codex) | **33/33 OK** |
+| Pruebas estáticas SQL (Vitest, CI) | **19/19 OK** (`r20-audit-global-whitelist-migration.test.ts`) |
 | Manifiesto `build-migrations-replay.mjs --check` | **MATCH** (275 tramo, sha256 regenerado==commiteado) |
 | `check-writers` | **OK** (92 isolationProtected; batería r20 declarada — omisión v2.37 corregida) |
 | `risk-scan --probe R-20` | **VERDE** (`risk_still_open=false`, 21 sondas) |
@@ -83,9 +90,9 @@
 
 ## 7. Registro de riesgos
 
-- `risk-register.json` + `RISK-REGISTER.md` → **v2.38** (mismo commit, MD+JSON).
+- `risk-register.json` + `RISK-REGISTER.md` → **v2.38** (mismo commit, MD+JSON; revisión P2 Codex incorporada).
 - **R-20 sigue IN_REVIEW** (NO SOLVED): la solución no está en main; fusión de #1901 y aplicación §11g son decisiones del propietario. La fusión está PROHIBIDA en esta misión.
-- Sonda R-20 reescrita: detecta clasificación abierta, globales perdidas, divergencia registro↔SQL, store-scoped en whitelist, guards ausentes, y última-def-viva.
+- Sonda R-20 reescrita: detecta clasificación abierta, pérdida de la guarda NULL, globales perdidas, divergencia registro↔SQL, store-scoped en whitelist, guards/pre-chequeo ausentes, y última-def-viva.
 
 ## 8. Entregables del commit
 

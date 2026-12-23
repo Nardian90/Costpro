@@ -3,10 +3,13 @@
  *
  * Contrato ESTÁTICO de la política de clasificación explícita de audit_logs
  * (decisión del propietario, 2026-12-23):
- *  · Forma semántica instalada: store_id IS NOT NULL OR table_name = ANY
- *    (GLOBAL_AUDIT_TABLES) — autorización EXPLÍCITA, NO la clasificación
- *    abierta del candidato retirado (<> ALL store_scoped), que concedía NULL
- *    por defecto a tablas desconocidas.
+ *  · Forma semántica instalada: store_id IS NOT NULL OR (table_name IS NOT
+ *    NULL AND table_name = ANY (GLOBAL_AUDIT_TABLES)) — autorización
+ *    EXPLÍCITA con guarda NULL: el par (store_id NULL, table_name NULL) se
+ *    RECHAZA (hallazgo P2 de Codex 2026-12-23: sin guarda, el CHECK evalúa
+ *    UNKNOWN y aceptaba NULL/NULL esquivando la whitelist). NO la
+ *    clasificación abierta del candidato retirado (<> ALL store_scoped), que
+ *    concedía NULL por defecto a tablas desconocidas.
  *  · Las 7 tablas globales históricas (profiles, stores, system,
  *    master_products, master_parties, fin_rule_versions, legal_incidents)
  *    deben seguir autorizadas — ninguna perdida.
@@ -15,8 +18,9 @@
  *    puede entrar como GLOBAL sin tocar ambas fuentes a la vez (divergencia
  *    = fallo de CI).
  *  · Guards fail-closed: constraint ausente / forma irreconocible / whitelist
- *    incompleta → EXCEPTION; idempotencia (NO-OP) y autocuración de la forma
- *    abierta presentes.
+ *    incompleta / forma laxa con entradas adicionales → EXCEPTION; PRE-CHEQUEO
+ *    de filas violantes antes de cualquier swap; idempotencia (NO-OP) y
+ *    autocuración de la forma abierta presentes.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -45,10 +49,17 @@ function sqlGlobalList(): string[] {
 
 describe('R-20 · política de whitelist EXPLÍCITA de tablas globales (SEC-001)', () => {
   describe('forma instalada: autorización explícita, nunca clasificación abierta', () => {
-    it('v_canonical usa = ANY (whitelist explícita) y NO contiene la forma abierta <> ALL', () => {
+    it('v_canonical usa = ANY (whitelist explícita) con guarda NULL y sin la forma abierta <> ALL', () => {
       const vcan = (MIGRATION.match(/v_canonical\s*:=\s*'(.*)';/) || [])[1] ?? '';
       expect(vcan).toContain("table_name = ANY (ARRAY[''profiles''");
+      expect(vcan).toContain('(table_name IS NOT NULL)');
       expect(vcan).not.toContain('<> ALL');
+    });
+
+    it('P2-1 Codex: el par (store_id NULL, table_name NULL) queda RECHAZADO por la guarda', () => {
+      const vcan = (MIGRATION.match(/v_canonical\s*:=\s*'(.*)';/) || [])[1] ?? '';
+      // la guarda evalúa FALSE (no UNKNOWN) cuando falta el nombre de tabla
+      expect(vcan).toMatch(/OR \(\(table_name IS NOT NULL\) AND \(table_name = ANY/);
     });
 
     it('el candidato null-safe retirado NO está en el stream', () => {
@@ -113,6 +124,19 @@ describe('R-20 · política de whitelist EXPLÍCITA de tablas globales (SEC-001)
       expect(MIGRATION).toContain('forma inesperada del constraint');
     });
 
+    it('P2-2 Codex: PRE-CHEQUEO de filas violantes ANTES de cualquier swap (sin estado parcial)', () => {
+      expect(MIGRATION).toContain('CP-SEC-001-R20-PRECHECK');
+      // el pre-chequeo se ejecuta ANTES del DROP dentro del mismo DO block
+      const preIdx = MIGRATION.indexOf('CP-SEC-001-R20-PRECHECK');
+      const dropIdx = MIGRATION.indexOf("EXECUTE 'ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check'");
+      expect(preIdx).toBeGreaterThan(-1);
+      expect(dropIdx).toBeGreaterThan(preIdx);
+    });
+
+    it('aborta ante forma laxa con entradas adicionales (endurecimiento explícito)', () => {
+      expect(MIGRATION).toContain('endurecimiento');
+    });
+
     it('aborta ante una whitelist incompleta (regresión de globales históricas)', () => {
       expect(MIGRATION).toContain('INCOMPLETA');
     });
@@ -122,7 +146,7 @@ describe('R-20 · política de whitelist EXPLÍCITA de tablas globales (SEC-001)
       expect(MIGRATION).toContain('clasificación ABIERTA presente');
     });
 
-    it('NO-OP idempotente sobre estado canónico (tolera superconjuntos futuros)', () => {
+    it('NO-OP idempotente sobre la forma endurecida (tolera superconjuntos futuros con guarda)', () => {
       expect(MIGRATION).toContain('NO-OP');
     });
 

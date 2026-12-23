@@ -1,10 +1,10 @@
 {
-  "version": 1,
+  "version": 2,
   "policy_id": "CP-SEC-001-R20-EXPLICIT",
-  "decision": "Propietario (misión ADNEGOCIO-R20-SEC001-EXPLICIT-AUDIT-SCOPE-001, 2026-12-23): store_id NULL solo para tablas globales EXPLÍCITAMENTE autorizadas; tablas de tienda exigen store_id; desconocidas fallan de forma visible (23514) sin pérdida silenciosa de trazabilidad.",
+  "decision": "Propietario (misión ADNEGOCIO-R20-SEC001-EXPLICIT-AUDIT-SCOPE-001, 2026-12-23): store_id NULL solo para tablas globales EXPLÍCITAMENTE autorizadas; tablas de tienda exigen store_id; desconocidas fallan de forma visible (23514) sin pérdida silenciosa de trazabilidad. Rev. P2 Codex 2026-12-23: la guarda table_name IS NOT NULL es parte de la política — el par (store_id NULL, table_name NULL) queda RECHAZADO (un nombre ausente no pertenece a ninguna lista autorizada).",
   "canonical_migration": "supabase/migrations/20261222120000_cp_sec001_audit_global_tables_whitelist.sql",
   "check_name": "audit_logs_store_id_check",
-  "semantic_form": "store_id IS NOT NULL OR table_name = ANY (GLOBAL_AUDIT_TABLES)",
+  "semantic_form": "store_id IS NOT NULL OR (table_name IS NOT NULL AND table_name = ANY (GLOBAL_AUDIT_TABLES))",
   "global_audit_tables": [
     "profiles",
     "stores",
@@ -431,12 +431,13 @@
   ],
   "how_to_register_new_global_table": [
     "1. Clasificar la tabla con evidencia (writer real + semántica demostrada de nivel organización/plataforma) y añadir la fila a este registro (matrix + global_audit_tables).",
-    "2. Escribir una migración PROPIA (timestamp mayor que 20261222120000) que añada el literal a la lista explícita del CHECK audit_logs_store_id_check, con guards fail-closed e idempotencia, siguiendo el patrón de 20261114180500.",
-    "3. Probar positivo (tabla + NULL aceptada) y negativo (una tabla aún desconocida sigue rechazada 23514) en la batería scripts/r20/validate-r20.mjs y en el test estático src/__tests__/migrations/r20-audit-global-whitelist-migration.test.ts (ambos comparan este registro con el SQL: cualquier divergencia rompe la validación).",
-    "4. La sonda R-20 de scripts/quality/risk-scan.mjs detecta divergencias registro↔SQL y la reaparición de la clasificación abierta."
+    "2. Escribir una migración PROPIA (timestamp mayor que 20261222120000) que añada el literal a la lista explícita del CHECK audit_logs_store_id_check MANTENIENDO la guarda table_name IS NOT NULL, con pre-chequeo de filas violantes antes del swap, guards fail-closed e idempotencia, siguiendo el patrón de 20261222120000.",
+    "3. Probar positivo (tabla + NULL aceptada; NULL table_name + NULL store sigue rechazada) y negativo (una tabla aún desconocida sigue rechazada 23514) en la batería scripts/r20/validate-r20.mjs y en el test estático src/__tests__/migrations/r20-audit-global-whitelist-migration.test.ts (ambos comparan este registro con el SQL: cualquier divergencia rompe la validación).",
+    "4. La sonda R-20 de scripts/quality/risk-scan.mjs detecta divergencias registro↔SQL, la reaparición de la clasificación abierta y la pérdida de la guarda NULL."
   ],
   "notes": [
     "Sin clasificación = sin permiso para NULL (fail-closed). La clasificación UNKNOWN NO es permiso: documenta escritores latentes o rotos cuyo fix exige decisión expresa.",
-    "El defecto de atribución de writers (p. ej. src/app/api/sync/discard/route.ts:101 puede enviar table_name='transactions' con d.storeId null) es ámbito propio del writer y NO relaja la política: el CHECK sigue exigiendo store_id para transactions."
+    "El defecto de atribución de writers (p. ej. src/app/api/sync/discard/route.ts:101 puede enviar table_name='transactions' con d.storeId null) es ámbito propio del writer y NO relaja la política: el CHECK sigue exigiendo store_id para transactions.",
+    "La guarda table_name IS NOT NULL (rev. P2 Codex 2026-12-23) cierra el hueco de lógica trivalente: con la forma laxa, (store_id NULL, table_name NULL) evaluaba a UNKNOWN y el CHECK lo aceptaba esquivando la whitelist. Un table_name ausente NO pertenece a la lista autorizada por definición."
   ]
 }
