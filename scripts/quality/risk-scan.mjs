@@ -708,12 +708,32 @@ const probes = {
           if (guardIdx < 0 || guardIdx < callIdx) {
             problems.push(file + " RESULTADO de verifyCronAuthorization IGNORADO: falta guarda 'if (!auth.authorized)' tras la llamada (P2 Codex 2026-12-23)");
           } else {
-            // (3) El rechazo vive DENTRO de la rama no autorizada y TERMINA
-            // (return) — un 401 de otra rama no cuenta (ronda 2 Codex).
+            // (3) El rechazo vive DENTRO de la rama no autorizada, TERMINA en
+            // TODOS los caminos y es un return 401/403 — un 401/403 en una rama
+            // ajena, loguear-y-seguir o un return anidado bajo OTRA condición
+            // (que deja pasar caminos no autorizados) NO cuentan (rondas 2-3
+            // Codex: el return debe estar al NIVEL del bloque de la guarda).
             const branchEnd = braceBlockEnd(code, guardIdx);
             const guardBranch = branchEnd > 0 ? code.slice(guardIdx, branchEnd + 1) : code.slice(guardIdx, guardIdx + 700);
-            if (!/return[\s\S]{0,400}?status:\s*40[13]/.test(guardBranch)) {
-              problems.push(file + " rama no autorizada SIN rechazo terminante (return 401/403 dentro de la guarda — un 401 en otra rama o loguear-y-seguir no cuenta; P2 Codex ronda 2)");
+            const guardOpen = code.indexOf("{", guardIdx);
+            let topLevelRejection = false;
+            if (guardOpen >= 0) {
+              const walkEnd = branchEnd > 0 ? branchEnd : guardOpen + 700;
+              let depth = 1;
+              for (let i = guardOpen + 1; i < walkEnd && depth > 0; i++) {
+                const ch = code[i];
+                if (ch === "{") { depth++; continue; }
+                if (ch === "}") { depth--; continue; }
+                if (depth === 1 && code.startsWith("return", i) && /status:\s*40[13]/.test(code.slice(i, i + 400))) {
+                  topLevelRejection = true;
+                  break;
+                }
+              }
+            } else if (/return[\s\S]{0,400}?status:\s*40[13]/.test(guardBranch)) {
+              topLevelRejection = true; // bloque sin llaves (guard inline): fallback
+            }
+            if (!topLevelRejection) {
+              problems.push(file + " la rama no autorizada NO rechaza terminantemente en todos los caminos: se exige un return 401/403 al NIVEL del bloque de la guarda (sin anidarlo bajo otra condición — un return anidado deja caminos que llegan a operar; P2 Codex ronda 4)");
             }
             const anchors = ["createClient\\(", "\\.from\\(", "publishProductTo\\w*\\s*\\("].map((re) => code.search(new RegExp(re))).filter((i) => i >= 0);
             const firstProtected = anchors.length ? Math.min(...anchors) : -1;
@@ -774,39 +794,51 @@ const probes = {
           if (decIdx < 0) {
             problems.push("server.ts: la variable " + varName + " (MESSAGING_REALTIME_ENABLED) no controla NINGÚN flujo — attachRealtimeServer podría adjuntarse aunque la bandera esté false");
           } else {
-            // REV. P2 ronda 3 («keep Socket.IO attachment inside the enabled
-            // branch»): que la llamada aparezca DESPUÉS de la decisión no basta —
-            // un if de solo-logging seguido de un attach incondicional también
-            // lo cumpliría. El attach debe quedar DENTRO de la región de ramas
-            // de la decisión (if/else-if/else encadenados).
-            let regionEnd = braceBlockEnd(srv, decIdx);
-            let cursor = regionEnd > 0 ? regionEnd + 1 : -1;
-            while (cursor > 0) {
-              const rest = srv.slice(cursor);
-              const m = rest.match(/^[\s\n\r]*else\b/);
-              if (!m) break;
-              cursor += m[0].length;
-              // else if (...) {…} → la rama empieza en la llave del if anidado;
-              // else {…} → en su propia llave.
-              const nestedIf = rest.slice(m[0].length).match(/^[\s\n\r]*if\s*\([^)]*\)\s*\{/);
-              const branchStart = srv.indexOf("{", cursor);
-              if (nestedIf) {
-                const endNested = braceBlockEnd(srv, cursor);
-                if (endNested < 0) break;
-                regionEnd = endNested;
-                cursor = endNested + 1;
-              } else if (branchStart >= 0 && branchStart < cursor + 200) {
-                const endElse = braceBlockEnd(srv, branchStart);
-                if (endElse < 0) break;
-                regionEnd = endElse;
-                cursor = endElse + 1;
-              } else {
-                // 'else' sin bloque ({…}) p. ej. else instrucción; se asume fin de cadena segura
-                break;
+            // REV. P2 rondas 3-4 («inside the enabled branch»): el attach debe
+            // estar en la rama HABILITADA de la decisión, no "en cualquier parte
+            // de su región". if (var) {…}: habilitada = el bloque if. if (!var)
+            // {…} else {…}: habilitada = la cadena else (attach dentro del if
+            // deshabilitado sería la política INVERTIDA y también se reporta).
+            const negated = /^if\s*\(\s*!/.test(srv.slice(decIdx));
+            const ifEnd = braceBlockEnd(srv, decIdx);
+            let enabledStart = -1;
+            let enabledEnd = -1;
+            if (!negated) {
+              enabledStart = decIdx;
+              enabledEnd = ifEnd;
+            } else {
+              const rest = srv.slice(ifEnd + 1);
+              const mElse = rest.match(/^[\s\n\r]*else\b/);
+              if (mElse) {
+                enabledStart = ifEnd + 1 + mElse[0].length;
+                // extender la región a toda la cadena else/else-if (llaves balanceadas).
+                // Salvaguarda: la llave que abre la rama debe estar CERCA del else
+                // (≤50 chars); si no (p. ej. `else attach…;` sin bloque), la rama
+                // termina en el primer `;` para no sobre-extender la región.
+                const braceAfter = srv.indexOf("{", enabledStart);
+                if (braceAfter >= 0 && braceAfter - enabledStart <= 50) {
+                  let cursor = enabledStart;
+                  let regionEnd = enabledStart;
+                  let guard = 0;
+                  while (cursor > 0 && guard++ < 10) {
+                    const endBlock = braceBlockEnd(srv, cursor);
+                    if (endBlock < 0) break;
+                    regionEnd = endBlock;
+                    const r3 = srv.slice(endBlock + 1);
+                    const m3 = r3.match(/^[\s\n\r]*else\b/);
+                    if (!m3) break;
+                    cursor = endBlock + 1 + m3[0].length;
+                  }
+                  enabledEnd = regionEnd;
+                } else {
+                  enabledEnd = srv.indexOf(";", enabledStart);
+                }
               }
             }
-            if (regionEnd < 0 || attachIdx > regionEnd) {
-              problems.push("server.ts: attachRealtimeServer FUERA de la rama habilitada por " + varName + " — se adjunta aunque MESSAGING_REALTIME_ENABLED sea false (la decisión debe envolver la llamada)");
+            if (enabledEnd < 0) {
+              problems.push("server.ts: la decisión sobre " + varName + " no define rama habilitada (else) que contenga attachRealtimeServer — con la bandera false no debe adjuntarse y no existe camino habilitado");
+            } else if (attachIdx < enabledStart || attachIdx > enabledEnd) {
+              problems.push("server.ts: attachRealtimeServer FUERA de la rama HABILITADA por " + varName + " — se adjunta con MESSAGING_REALTIME_ENABLED=false (invertida) o sin decisión (la llamada debe vivir en la rama que solo la bandera true habilita)");
             }
           }
         }

@@ -179,6 +179,29 @@ export async function GET(req: NextRequest) {
 }
 `;
 
+/** Caso J (ronda 4 Codex: «require the auth branch to reject every unauthorized
+ * request»): el 401 está ANIDADO bajo otra condición — el resto de caminos no
+ * autorizados continúan hasta operar. */
+const ROUTE_NESTED_401 = (flagName: string) => `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { ${flagName} } from '@/lib/messaging-flags';
+
+export async function GET(req: NextRequest) {
+  const auth = await verifyCronAuthorization(req);
+  if (!auth.authorized) {
+    if (req.headers.get('x-probe') === '1') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+  }
+  if (!${flagName}) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true });
+}
+`;
+
 // ─── Fixture repo ────────────────────────────────────────────────────────────
 
 const REGISTER_JSON = {
@@ -283,7 +306,7 @@ describe('Sonda R-27 — autorización EFECTIVA de los endpoints de auto-publish
     writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_NO_REJECT);
     const { r27 } = runProbe(root);
     expect(r27.risk_still_open).toBe(true);
-    expect(r27.note).toMatch(/SIN rechazo terminante/);
+    expect(r27.note).toMatch(/NO rechaza terminantemente en todos los caminos/);
   });
 
   it('D. rechazo 401 DESPUÉS de la operación protegida → sonda ROJA (la identidad no autorizada ya operó)', () => {
@@ -304,7 +327,7 @@ describe('Sonda R-27 — autorización EFECTIVA de los endpoints de auto-publish
     writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_401_ELSEWHERE);
     const { r27 } = runProbe(root);
     expect(r27.risk_still_open).toBe(true);
-    expect(r27.note).toMatch(/SIN rechazo terminante/);
+    expect(r27.note).toMatch(/NO rechaza terminantemente en todos los caminos/);
   });
 
   it('H. ronda 2: bandera mencionada para logging pero SIN gatear el flujo → sonda ROJA', () => {
@@ -354,7 +377,30 @@ describe('Sonda R-27 — autorización EFECTIVA de los endpoints de auto-publish
       "attachRealtimeServer(httpServer);\n");
     const { r27 } = runProbe(root);
     expect(r27.risk_still_open).toBe(true);
-    expect(r27.note).toMatch(/attachRealtimeServer FUERA de la rama habilitada/);
+    // sin rama habilitada (else) y attach incondicional → ambas señales son ROJA
+    expect(r27.note).toMatch(/no define rama habilitada|FUERA de la rama HABILITADA/);
+  });
+
+  it('J. ronda 4: 401 ANIDADO bajo otra condición (no todos los caminos no autorizados rechazan) → sonda ROJA', () => {
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_NESTED_401('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/NO rechaza terminantemente en todos los caminos/);
+  });
+
+  it('K. ronda 4: attach DENTRO de la rama DESHABILITADA (política invertida) → sonda ROJA', () => {
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    // La llamada vive dentro del if (!flag): con la bandera FALSE se adjunta.
+    fs.writeFileSync(path.join(root, 'server.ts'),
+      "const messagingRealtimeEnabled = process.env.MESSAGING_REALTIME_ENABLED === 'true';\n" +
+      "if (!messagingRealtimeEnabled) {\n" +
+      "  attachRealtimeServer(httpServer);\n" +
+      "} else {\n" +
+      "  console.log('habilitado (sin attach)');\n" +
+      "}\n");
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/FUERA de la rama HABILITADA/);
   });
 
   it('F. coherencia del registro: R-27 VERIFIED en JSON y MD del repo real (sin divergencia)', () => {
