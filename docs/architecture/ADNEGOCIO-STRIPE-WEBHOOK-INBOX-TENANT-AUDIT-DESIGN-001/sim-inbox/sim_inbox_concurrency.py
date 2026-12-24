@@ -120,7 +120,7 @@ def receive(c, event_id, event_type, tenant_id, payload_hash, normalized_effects
         "INSERT OR IGNORE INTO billing_webhook_events (event_id,event_type,tenant_id,received_at,payload_hash,normalized_effects)"
         " VALUES (?,?,?,?,?,?)",
         (event_id, event_type, tenant_id, now(), payload_hash,
-         json.dumps(normalized_effects or {"plan": "pro", "subscription_status": "active", "tenant_hint": tenant_id})))
+         json.dumps(normalized_effects or {"plan": "pro", "subscription_status": "active", "tenant_hint": tenant_id, "version": 2})))
     return "created" if cur.rowcount == 1 else "already_received"
 
 def claim(c, worker_id):
@@ -157,7 +157,7 @@ def claim_sqlite(c, worker_id):
     t = now()
     with _tx(c):
         row = c.execute(
-            "SELECT event_id, event_type, tenant_id, attempts FROM billing_webhook_events"
+            "SELECT event_id, event_type, tenant_id, attempts, normalized_effects FROM billing_webhook_events"
             " WHERE status='RECEIVED'"
             "    OR (status='PROCESSING' AND lease_expires_at IS NOT NULL AND lease_expires_at <= ?)"
             "    OR (status='RETRYABLE_FAILED' AND (lease_expires_at IS NULL OR lease_expires_at <= ?))"
@@ -175,7 +175,12 @@ def claim_sqlite(c, worker_id):
             (worker_id, t, t + LEASE_SECONDS, event_id, t, t))
         if cur.rowcount != 1:  # otro proceso lo reclamó en la misma ventana
             return None
-        return {"event_id": row[0], "event_type": row[1], "tenant_id": row[2], "attempts": row[3] + 1}
+        try:
+            normalized = json.loads(row[4]) if row[4] else {}
+        except (ValueError, TypeError):
+            normalized = {}
+        return {"event_id": row[0], "event_type": row[1], "tenant_id": row[2],
+                "attempts": row[3] + 1, "normalized_effects": normalized}
 
 def version_guard(c, tenant_id, incoming_version):
     """Guard de versión anti-regresión: solo aplica si incoming > actual."""
@@ -208,14 +213,23 @@ def apply_effects_and_mark(c, event_id, tenant_id, plan, status, version, mid_cr
         return "APPLIED"
 
 def process_one(c, worker_id, crash_after=None):
-    """Ciclo completo de un worker: claim → (opcional crash) → efectos+marcaje."""
+    """Ciclo completo de un worker: claim → (opcional crash) → efectos+marcaje.
+    P2 Codex ronda 4 («drive recovery from persisted normalized effects»): los
+    efectos se conducen por los INPUTS PERSISTIDOS en la fila (normalized_effects
+    — plan/subscription_status/version), NO por constantes del worker: así la
+    simulación demuestra lo que el diseño §7.3 garantiza — la recuperación tras
+    caída re-ejecuta exactamente el efecto pretendido sin segunda entrega."""
     ev = claim_sqlite(c, worker_id)
     if ev is None:
         return {"worker": worker_id, "outcome": "NO_EVENT"}
     if crash_after == "claim":   # caída tras reclamar, antes de efectos
         os._exit(1)
+    ne = ev.get("normalized_effects") or {}
+    plan = ne.get("plan", "pro")
+    status = ne.get("subscription_status", "active")
+    version = int(ne.get("version", 2))
     try:
-        outcome = apply_effects_and_mark(c, ev["event_id"], ev["tenant_id"], "pro", "active", version=2,
+        outcome = apply_effects_and_mark(c, ev["event_id"], ev["tenant_id"], plan, status, version=version,
                                          mid_crash=(crash_after == "mid_effect"))
     except RuntimeError:
         raise
@@ -347,16 +361,22 @@ def s4():
 # ── S5: caída tras persistir el inbox (antes del claim) ──
 def s5():
     reset_db(); c = conn()
-    receive(c, "evt_s5", "invoice.paid", "t-5", "h5")
+    # P2 Codex ronda 4 («drive recovery from persisted normalized effects"): la
+    # recepción persiste inputs DISTINTIVOS (plan enterprise) — la recuperación
+    # debe aplicar EXACTAMENTE eso (no constantes del worker): si tras el crash
+    # el tenant queda en 'enterprise', la recuperación se condujo por la fila.
+    receive(c, "evt_s5", "checkout.session.completed", "t-5", "h5",
+            normalized_effects={"plan": "enterprise", "subscription_status": "active", "tenant_hint": "t-5", "version": 2})
     spawn_workers(1, Barrier(1), Queue(), crash_after="persist")  # el proceso muere tras la recepción
     snap1 = snapshot(c)
     res = process_one(conn(), "recovery")                          # recuperación posterior
     snap2 = snapshot(c)
     record("S5 caída tras persistir el inbox",
-           "evento queda RECEIVED (durable); la recuperación lo procesa 1 vez",
+           "evento queda RECEIVED (durable); la recuperación aplica los inputs PERSISTIDOS (plan enterprise) 1 vez",
            {"antes_recovery": snap1, "después": snap2, "outcome": res["outcome"]},
            snap1["events"][0]["status"] == "RECEIVED" and snap2["events"][0]["status"] == "PROCESSED"
-           and len(snap2["effects"]) == 1)
+           and len(snap2["effects"]) == 1
+           and snap2["tenant_state"][0]["plan"] == "enterprise")
     c.close()
 
 # ── S6: caída DURANTE la transacción de efectos (rollback total) ──

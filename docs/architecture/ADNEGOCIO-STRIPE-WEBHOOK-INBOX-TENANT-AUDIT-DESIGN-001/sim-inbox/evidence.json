@@ -25,7 +25,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798127332.2410657
+       "updated_at": 1798128353.771693
       }
      ],
      "effects": [
@@ -59,7 +59,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798127332.2421122
+       "updated_at": 1798128353.7729988
       }
      ],
      "effects": [
@@ -103,7 +103,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798127332.3793588
+       "updated_at": 1798128353.904769
       }
      ],
      "effects": [
@@ -123,12 +123,12 @@
     "claims": [
      [
       "claim",
-      0,
+      1,
       true
      ],
      [
       "claim",
-      1,
+      0,
       false
      ]
     ],
@@ -148,7 +148,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798127332.4510078
+       "updated_at": 1798128353.9758723
       }
      ],
      "effects": [
@@ -163,7 +163,7 @@
    "OK": true
   },
   "S5 caída tras persistir el inbox": {
-   "esperado": "evento queda RECEIVED (durable); la recuperación lo procesa 1 vez",
+   "esperado": "evento queda RECEIVED (durable); la recuperación aplica los inputs PERSISTIDOS (plan enterprise) 1 vez",
    "observado": {
     "antes_recovery": {
      "events": [
@@ -192,10 +192,10 @@
      "tenant_state": [
       {
        "tenant_id": "t-5",
-       "plan": "pro",
+       "plan": "enterprise",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798127332.531766
+       "updated_at": 1798128354.0603578
       }
      ],
      "effects": [
@@ -243,7 +243,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798127334.8955078
+       "updated_at": 1798128356.4253201
       }
      ],
      "effects": [
@@ -277,7 +277,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798127334.9671373
+       "updated_at": 1798128356.4921622
       }
      ],
      "effects": [
@@ -306,7 +306,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798127334.9671373
+       "updated_at": 1798128356.4921622
       }
      ],
      "effects": [
@@ -339,7 +339,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798127334.9701605
+       "updated_at": 1798128356.495103
       }
      ],
      "effects": [
@@ -391,7 +391,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 5,
-       "updated_at": 1798127334.971308
+       "updated_at": 1798128356.4966543
       }
      ],
      "effects": [
@@ -425,7 +425,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798127334.9729176
+       "updated_at": 1798128356.498285
       }
      ],
      "effects": [
@@ -460,7 +460,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798127337.2750604
+       "updated_at": 1798128358.8005238
       }
      ],
      "effects": [
