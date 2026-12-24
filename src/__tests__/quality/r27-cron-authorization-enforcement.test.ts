@@ -12,7 +12,17 @@ import { execFileSync } from 'child_process';
  *   respete; una ruta que llame al helper y siga de largo pasaría la sonda de
  *   presencia y R-27 quedaría «cerrado» con autorización muerta.
  *
- * Este test reproduce el defecto señalado y verifica la sonda CORREGIDA de
+ * ADNEGOCIO-FINAL-SECURITY-STRIPE-RELEASE-001 (2026-12-25) — ronda 5 de Codex
+ * sobre el PR #1904:
+ *   P2-A «Ignore quoted text when detecting an auth rejection»: una cadena
+ *   como console.warn('return { status: 401 }') NO es una denegación — el
+ *   texto citado (cadenas/comentarios) jamás puede satisfacer un chequeo
+ *   estructural (la sonda ahora usa un léxico mínimo inert/readable).
+ *   P2-B «Treat explicit-false conditions as disabled realtime branches»:
+ *   if (flag === false) e if (flag !== true) son ramas DESHABILITADAS — el
+ *   attach de Socket.IO dentro de ellas debe reportarse como inseguro.
+ *
+ * Este test reproduce los defectos señalados y verifica la sonda CORREGIDA de
  * forma adversaria: ejecuta el risk-scan REAL (mismo código de producción,
  * sin mocks) contra árboles de fixtures controlados mediante RISK_SCAN_REPO:
  *
@@ -23,6 +33,20 @@ import { execFileSync } from 'child_process';
  *   Caso D:           rechazo DESPUÉS de la operación protegida → ROJA.
  *   Caso E:           guarda solo en un COMENTARIO → ROJA (los comentarios
  *                     no son código).
+ *   Caso G/H/I/I2/I3/J/K (rondas 2-4): 401 en rama ajena, bandera sin gatear,
+ *                     derivación en comentario, attach fuera de la rama
+ *                     habilitada, attach incondicional, 401 anidado, política
+ *                     invertida → todas ROJA.
+ *   Caso L/M/M2/L2 (ronda 5 P2-A): «return { status: 401 }» CITADO en un
+ *                     console.warn, «disabled» citado en un log y comentario
+ *                     con return → ROJA; la denegación REAL con cadenas
+ *                     decorativas ruidosas → VERDE (control positivo).
+ *   Caso N/N2/N3/N4/N5 (ronda 5 P2-B): if (flag === false) { attach } e
+ *                     if (flag !== true) { attach } → ROJA (rama deshabilitada
+ *                     explícita); if (flag === false) {log} else {attach} e
+ *                     if (flag === true) { attach } → VERDE (legítimas);
+ *                     bandera mencionada SOLO en una cadena + attach
+ *                     incondicional → ROJA.
  *
  * La cobertura es del MECANISMO de la sonda, no del texto actual del repo.
  */
@@ -192,6 +216,92 @@ export async function GET(req: NextRequest) {
     if (req.headers.get('x-probe') === '1') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+  }
+  if (!${flagName}) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true });
+}
+`;
+
+/** Caso L (ronda 5 Codex P2-A: «Ignore quoted text when detecting an auth
+ * rejection»): la ÚNICA «evidencia» del rechazo vive DENTRO de una cadena de
+ * log — console.warn('return { status: 401 }') NO es una denegación: la
+ * ejecución continúa y alcanza createClient(). La sonda debe aceptar texto
+ * citado como código JAMÁS. */
+const ROUTE_STRING_401 = (flagName: string) => `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { ${flagName} } from '@/lib/messaging-flags';
+
+export async function GET(req: NextRequest) {
+  const auth = await verifyCronAuthorization(req);
+  if (!auth.authorized) {
+    console.warn('return { status: 401 }');
+  }
+  if (!${flagName}) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true });
+}
+`;
+
+/** Caso M (ronda 5 Codex P2-A, variante bandera): el «disabled» citado vive
+ * en una cadena de log dentro de la rama de la bandera — sin return real la
+ * bandera NO gatea nada y el trabajo protegido sigue alcanzable. */
+const ROUTE_STRING_DISABLED = (flagName: string) => `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { ${flagName} } from '@/lib/messaging-flags';
+
+export async function GET(req: NextRequest) {
+  const auth = await verifyCronAuthorization(req);
+  if (!auth.authorized) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (!${flagName}) {
+    console.log("return NextResponse.json({ status: 'disabled' })");
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true });
+}
+`;
+
+/** Caso M2 (ronda 5 P2-A, comentarios): un COMENTARIO con «return disabled»
+ * dentro de la rama de la bandera tampoco satisface la protección. */
+const ROUTE_COMMENT_DISABLED = (flagName: string) => `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { ${flagName} } from '@/lib/messaging-flags';
+
+export async function GET(req: NextRequest) {
+  const auth = await verifyCronAuthorization(req);
+  if (!auth.authorized) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (!${flagName}) {
+    // return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true });
+}
+`;
+
+/** Caso L2 (ronda 5 P2-A): la denegación REAL — return 401 EJECUTABLE antes de
+ * toda operación protegida — SÍ se reconoce aunque la ruta contenga además
+ * cadenas decorativas con texto de rechazo (control positivo del léxico). */
+const ROUTE_REAL_401_WITH_NOISY_STRINGS = (flagName: string) => `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { ${flagName} } from '@/lib/messaging-flags';
+
+export async function GET(req: NextRequest) {
+  // docs: 'if (!auth.authorized) { return { status: 401 } }' (texto citado — no código)
+  const auth = await verifyCronAuthorization(req);
+  if (!auth.authorized) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
   if (!${flagName}) {
     return NextResponse.json({ status: 'disabled' }, { status: 200 });
@@ -401,6 +511,103 @@ describe('Sonda R-27 — autorización EFECTIVA de los endpoints de auto-publish
     const { r27 } = runProbe(root);
     expect(r27.risk_still_open).toBe(true);
     expect(r27.note).toMatch(/FUERA de la rama HABILITADA/);
+  });
+
+  // ── Ronda 5 · P2-A: texto citado (cadenas/comentarios) NO es código ──────────
+
+  it('L. ronda 5 P2-A: «return { status: 401 }» CITADO en un console.warn NO es una denegación → sonda ROJA', () => {
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_STRING_401('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/NO rechaza terminantemente en todos los caminos/);
+    expect(r27.note).toMatch(/texto citado en cadenas o comentarios NO es un rechazo/);
+  });
+
+  it('M. ronda 5 P2-A: «disabled» CITADO en una cadena de log NO gatea la bandera → sonda ROJA', () => {
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_STRING_DISABLED('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/SIN retorno 'disabled' EJECUTABLE/);
+  });
+
+  it('M2. ronda 5 P2-A: un COMENTARIO con «return disabled» tampoco satisface la protección → sonda ROJA', () => {
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_COMMENT_DISABLED('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/SIN retorno 'disabled' EJECUTABLE/);
+  });
+
+  it('L2. ronda 5 P2-A: la denegación REAL con cadenas decorativas ruidosas SÍ se reconoce → sonda VERDE', () => {
+    writeFixture(root, ROUTE_REAL_401_WITH_NOISY_STRINGS('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_REAL_401_WITH_NOISY_STRINGS('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(false);
+  });
+
+  // ── Ronda 5 · P2-B: condiciones explícitas === false / !== true ──────────────
+
+  it('N. ronda 5 P2-B: if (flag === false) { attach } — rama DESHABILITADA explícita con attach → sonda ROJA', () => {
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    // Defecto exacto del P2-B: la condición explícita no se reconocía como
+    // rama deshabilitada y el attach dentro de ella pasaba como «habilitada».
+    fs.writeFileSync(path.join(root, 'server.ts'),
+      "const messagingRealtimeEnabled = process.env.MESSAGING_REALTIME_ENABLED === 'true';\n" +
+      "if (messagingRealtimeEnabled === false) {\n" +
+      "  attachRealtimeServer(httpServer);\n" +
+      "} else {\n" +
+      "  console.log('habilitado (sin attach)');\n" +
+      "}\n");
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/FUERA de la rama HABILITADA/);
+  });
+
+  it('N2. ronda 5 P2-B: if (flag !== true) { attach } — variante equivalente explícita → sonda ROJA', () => {
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    fs.writeFileSync(path.join(root, 'server.ts'),
+      "const messagingRealtimeEnabled = process.env.MESSAGING_REALTIME_ENABLED === 'true';\n" +
+      "if (messagingRealtimeEnabled !== true) {\n" +
+      "  attachRealtimeServer(httpServer);\n" +
+      "} else {\n" +
+      "  console.log('habilitado (sin attach)');\n" +
+      "}\n");
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/FUERA de la rama HABILITADA/);
+  });
+
+  it('N3. ronda 5 P2-B: if (flag === false) { log } else { attach } — rama deshabilitada RECONOCIDA, attach en la habilitada → sonda VERDE', () => {
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    fs.writeFileSync(path.join(root, 'server.ts'),
+      "const messagingRealtimeEnabled = process.env.MESSAGING_REALTIME_ENABLED === 'true';\n" +
+      "if (messagingRealtimeEnabled === false) {\n" +
+      "  console.log('no adjuntado (deshabilitado explícito)');\n" +
+      "} else {\n" +
+      "  attachRealtimeServer(httpServer);\n" +
+      "}\n");
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(false);
+  });
+
+  it('N4. ronda 5 P2-B: if (flag === true) { attach } — rama HABILITADA legítima explícita → sonda VERDE', () => {
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    fs.writeFileSync(path.join(root, 'server.ts'),
+      "const messagingRealtimeEnabled = process.env.MESSAGING_REALTIME_ENABLED === 'true';\n" +
+      "if (messagingRealtimeEnabled === true) {\n" +
+      "  attachRealtimeServer(httpServer);\n" +
+      "}\n");
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(false);
+  });
+
+  it('N5. ronda 5 P2-B: bandera mencionada SOLO en una cadena + attach incondicional → sonda ROJA (el léxico neutraliza la cadena)', () => {
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    fs.writeFileSync(path.join(root, 'server.ts'),
+      "const messagingRealtimeEnabled = process.env.MESSAGING_REALTIME_ENABLED === 'true';\n" +
+      "console.log('gated by MESSAGING_REALTIME_ENABLED:', messagingRealtimeEnabled);\n" +
+      "attachRealtimeServer(httpServer);\n");
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/no controla NINGÚN flujo/);
   });
 
   it('F. coherencia del registro: R-27 VERIFIED en JSON y MD del repo real (sin divergencia)', () => {

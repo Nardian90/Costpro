@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-24T18:38:40.655Z",
-    "sourceCommit": "aa0231a7846f8b15e750d74b33c36ba6ef89d94e",
+    "generatedAt": "2026-12-24T18:44:49.070Z",
+    "sourceCommit": "58338294077153645ecc17cea67ddb2a249058b4",
     "generatorVersion": 3,
     "sources": [
       {
@@ -42,13 +42,13 @@
       },
       {
         "path": "docs/quality/business-rules/risk-register.json",
-        "sha256": "d7a2d1a8ae766694fec5e0495bcbf169736f0225ecb2a6419c2f722b080cacaa",
+        "sha256": "e5323bd8907876590812f71fa81817158bcaeef87cd873a322322e8381c58deb",
         "parsedOk": true,
         "projection": "derived"
       },
       {
         "path": "docs/quality/business-rules/RISK-REGISTER.md",
-        "sha256": "a68366019c622f8b9077f0021329662ec2a66847637cc0289a4c707719c3e4da",
+        "sha256": "ab59477b5f7ea76e42a266a39b1a33c3fb7fab01624008560b82e91445d02be6",
         "parsedOk": true,
         "projection": "derived"
       },
@@ -1388,7 +1388,8 @@
         "src/lib/messaging-flags.ts: 4 banderas default-false (readFlag exige env==='true')",
         "server.ts:73-81: Socket.IO de WhatsApp gated por MESSAGING_REALTIME_ENABLED — «2 stacks realtime» coherente: WhatsApp=Socket.IO gated, Telegram=Supabase Realtime serverless",
         "docs/CP-INFRA-002-REACTIVACION.md §4-§5: runbook de reactivación con re-cableado del scheduler documentado (cron vercel o poller pm2); pg_cron existente solo para INV-004 (subsistema distinto, 20261218130000)",
-        "sonda R-27 en scripts/quality/risk-scan.mjs (2026-12-23, §9 conservadora): risk_still_open=false; escáner 23 checks / 0 fallos, 21 sondas"
+        "sonda R-27 en scripts/quality/risk-scan.mjs (2026-12-23, §9 conservadora): risk_still_open=false; escáner 23 checks / 0 fallos, 21 sondas",
+        "Ronda 5 (2026-12-25, P2-A «Ignore quoted text when detecting an auth rejection» + P2-B «Treat explicit-false conditions as disabled realtime branches», misión ADNEGOCIO-FINAL-SECURITY-STRIPE-RELEASE-001): la sonda R-27 pasó de regex sobre texto crudo a un LÉXICO MÍNIMO de dos vistas (inert: comentarios y contenido de cadenas neutralizados para TODO análisis estructural; readable: cadenas intactas solo para valores anclados a posiciones estructurales) — una cadena console.warn('return { status: 401 }') o un «return disabled» citado en un log ya NO pueden satisfacer la protección; if (var === false) e if (var !== true) se reconocen como rama DESHABILITADA (attach dentro de ella → ROJA). Evidencia antes/después contra fixtures: la sonda VIEJA daba VERDE en los dos defectos; la NUEVA los detecta. Fixtures 24/24 (9 nuevos: L, M, M2, L2, N, N2, N3, N4, N5). El ESTADO del producto no cambia: R-27 sigue VERIFIED (el defecto era del ANALIZADOR, no del código vivo)."
       ]
     },
     {

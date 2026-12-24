@@ -664,19 +664,102 @@ const probes = {
     // REV. P2 Codex 2026-12-23 («Verify that cron authorization is actually
     // enforced») + ronda 2 (2026-12-24: «bind the rejection check to the
     // unauthorized branch», «verify that the auto-publish flag gates
-    // protected work»): la PRESENCIA de referencias no demuestra nada — ni
-    // del helper, ni de la bandera. La sonda exige CONTROL DE FLUJO EFECTIVO:
+    // protected work») + ronda 5 (2026-12-24: «Ignore quoted text when
+    // detecting an auth rejection»): la PRESENCIA de referencias no demuestra
+    // nada — ni del helper, ni de la bandera — y el TEXTO CITADO (cadenas y
+    // comentarios) NO es código ejecutable. La sonda exige CONTROL DE FLUJO
+    // EFECTIVO sobre código EJECUTABLE:
     //   (1) llamada real al helper en el handler (await ... ()),
     //   (2) guarda condicional sobre el resultado (!auth.authorized | === false),
     //   (3) rechazo TERMINANTE 401/403 DENTRO del bloque de la guarda (return
     //       balanceado por llaves del bloque — un 401 en otra rama no cuenta;
-    //       loguear-y-seguir no cuenta),
+    //       loguear-y-seguir no cuenta; un «return» DENTRO de una cadena o
+    //       comentario no cuenta),
     //   (4) la guarda ANTES de la primera operación protegida (createClient /
     //       .from(...) / publishProductTo*),
     //   (5) la bandera de auto-publish GATEA el trabajo protegido: rama
     //       if (!FLAG) que RETORNA 'disabled' antes de la primera operación
-    //       protegida (una referencia para logging no cuenta).
-    // Los comentarios no son código (se analizan las rutas sin comentarios).
+    //       protegida (una referencia para logging no cuenta; un «return
+    //       'disabled'» citado dentro de una cadena de log no cuenta).
+    //
+    // P2-A (ronda 5): en lugar de sumar expresiones regulares frágiles, el
+    // análisis usa un LÉXICO MÍNIMO que produce DOS vistas de la MISMA
+    // longitud del fuente (los índices son intercambiables entre ambas):
+    //   · inert:    comentarios y CONTENIDO de cadenas/plantillas
+    //               neutralizados (espacios) — solo queda código ejecutable.
+    //               Para TODO análisis estructural (guardas, returns, llaves,
+    //               anclas, posiciones). Una cadena «console.warn('return {
+    //               status: 401 }')» queda reducida a espacios: jamás puede
+    //               satisfacer un chequeo estructural.
+    //   · readable: solo comentarios neutralizados — las cadenas quedan
+    //               intactas. Únicamente para verificar VALORES (status: 401
+    //               numérico o 'disabled' como valor de respuesta) anclados a
+    //               posiciones ESTRUCTURALES halladas en inert.
+    const lexViews = (code) => {
+      const n = code.length;
+      const inert = code.split("");
+      const readable = code.split("");
+      let i = 0;
+      let state = "code"; // code | line | block | squote | dquote | template
+      while (i < n) {
+        const ch = code[i];
+        const nx = i + 1 < n ? code[i + 1] : "";
+        if (state === "code") {
+          if (ch === "/" && nx === "/") { state = "line"; inert[i] = inert[i + 1] = " "; readable[i] = readable[i + 1] = " "; i += 2; continue; }
+          if (ch === "/" && nx === "*") { state = "block"; inert[i] = inert[i + 1] = " "; readable[i] = readable[i + 1] = " "; i += 2; continue; }
+          if (ch === "'") { state = "squote"; inert[i] = " "; i += 1; continue; }
+          if (ch === '"') { state = "dquote"; inert[i] = " "; i += 1; continue; }
+          if (ch === "`") { state = "template"; inert[i] = " "; i += 1; continue; }
+          i += 1; continue;
+        }
+        if (state === "line") {
+          if (ch === "\n" || ch === "\r") { state = "code"; i += 1; continue; }
+          inert[i] = " "; readable[i] = " "; i += 1; continue;
+        }
+        if (state === "block") {
+          if (ch === "*" && nx === "/") { inert[i] = inert[i + 1] = " "; readable[i] = readable[i + 1] = " "; state = "code"; i += 2; continue; }
+          if (ch === "\n") { inert[i] = ch; readable[i] = ch; i += 1; continue; } // saltos conservados
+          inert[i] = " "; readable[i] = " "; i += 1; continue;
+        }
+        // cadenas: readable las conserva intactas; inert neutraliza contenido
+        // y delimitadores (las llaves/paréntesis citados NO cuentan para el
+        // balance estructural; las interpolaciones ${…} de plantillas tampoco
+        // — dentro de una interpolación no puede vivir control de flujo).
+        if (state === "squote" || state === "dquote" || state === "template") {
+          if (ch === "\\") { inert[i] = inert[i + 1] = " "; i += 2; continue; }
+          if ((state === "squote" && ch === "'") || (state === "dquote" && ch === '"') || (state === "template" && ch === "`")) { inert[i] = " "; state = "code"; i += 1; continue; }
+          inert[i] = " "; i += 1; continue;
+        }
+      }
+      return { inert: inert.join(""), readable: readable.join("") };
+    };
+    // ¿La condición `if (…)` del índice dado es una rama DESHABILITADA?
+    // P2-B (ronda 5: «Treat explicit-false conditions as disabled realtime
+    // branches»): `!var`, `var === false` y `var !== true` se ejecutan con la
+    // bandera FALSE (rama deshabilitada); `var`, `var === true`, `var !== false`
+    // son la rama habilitada. Operar sobre inert (sin cadenas) evita que un
+    // texto citado falsifique la clasificación.
+    const isDisabledBranch = (inertCode, ifIdx, varName) => {
+      const open = inertCode.indexOf("(", ifIdx);
+      let depth = 0;
+      const limit = Math.min(inertCode.length, open + 2000);
+      let close = -1;
+      for (let i = open; i < limit; i++) {
+        if (inertCode[i] === "(") depth++;
+        else if (inertCode[i] === ")") { depth--; if (depth === 0) { close = i; break; } }
+      }
+      if (close < 0) return null; // condición sin cerrar: no clasificable
+      const cond = inertCode.slice(open + 1, close);
+      const v = varName.replace(/[^A-Za-z0-9_$]/g, "");
+      if (new RegExp("^!\\s*" + v + "\\s*$").test(cond)) return true;              // if (!var)
+      if (new RegExp("^" + v + "\\s*===\\s*false\\s*$").test(cond)) return true;    // if (var === false)
+      if (new RegExp("^" + v + "\\s*!==\\s*true\\s*$").test(cond)) return true;     // if (var !== true)
+      if (new RegExp("^!\\s*" + v + "\\s*&&").test(cond)) return true;              // if (!var && …)
+      if (new RegExp("^" + v + "\\s*===\\s*false\\s*&&").test(cond)) return true;   // if (var === false && …)
+      if (new RegExp("^" + v + "\\s*!==\\s*true\\s*&&").test(cond)) return true;    // if (var !== true && …)
+      if (new RegExp("^!?\\s*" + v + "\\b").test(cond) === false) return null;      // no decide sobre var
+      return false;                                                                 // rama habilitada (var / var === true / …)
+    };
     const braceBlockEnd = (code, fromIdx) => {
       // Índice de la llave que CIERRA el bloque abierto por la primera '{' tras
       // fromIdx (balance de llaves). -1 si no se encuentra balance en 4000 chars.
@@ -689,69 +772,87 @@ const probes = {
       }
       return -1;
     };
+    // Return TERMINANTE de la rama: busca `return` como PALABRA CLAVE al nivel
+    // del bloque (depth 1) dentro de la rama [branchOpen, branchEnd] sobre
+    // inert — el texto citado/comentado queda neutralizado — y verifica el
+    // payload (401/403 o 'disabled') en readable a partir de esa posición.
+    const branchHasReturn = (inertCode, readableCode, branchOpen, branchEnd, payloadRe) => {
+      let depth = 1;
+      const walkEnd = branchEnd > 0 ? branchEnd : Math.min(inertCode.length, branchOpen + 700);
+      for (let i = branchOpen + 1; i < walkEnd && depth > 0; i++) {
+        const ch = inertCode[i];
+        if (ch === "{") { depth++; continue; }
+        if (ch === "}") { depth--; continue; }
+        if (depth === 1 && inertCode.startsWith("return", i) && !/[A-Za-z0-9_$]/.test(inertCode[i + 6] ?? "")) {
+          if (payloadRe.test(readableCode.slice(i, i + 400))) return true; // valor legible anclado al return EJECUTABLE
+        }
+      }
+      return false;
+    };
     for (const [file, flagName] of endpoints) {
       const c = read(path.join(REPO, file));
       if (!c) {
         problems.push("endpoint de auto-publish ausente: " + file);
         continue;
       }
-      const code = c
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/(?<![:'"\\])\/\/[^\n]*/g, "");
-      if (!/verifyCronAuthorization/.test(code)) {
+      const { inert, readable } = lexViews(c);
+      const code = inert; // análisis estructural sobre código ejecutable
+      if (!/verifyCronAuthorization/.test(inert)) {
         problems.push(file + " sin auth fail-closed (verifyCronAuthorization)");
       } else {
-        const callIdx = code.search(/await\s+verifyCronAuthorization\s*\(/);
+        const callIdx = inert.search(/await\s+verifyCronAuthorization\s*\(/);
         if (callIdx < 0) {
           problems.push(file + " referencia verifyCronAuthorization SIN llamada real en el handler");
         } else {
-          const guardIdx = code.search(/if\s*\(\s*!auth(?:\?\.)?\.authorized\b|if\s*\(\s*auth(?:\?\.)?\.authorized\s*===\s*false\b/);
+          const guardIdx = inert.search(/if\s*\(\s*!auth(?:\?\.)?\.authorized\b|if\s*\(\s*auth(?:\?\.)?\.authorized\s*===\s*false\b/);
           if (guardIdx < 0 || guardIdx < callIdx) {
             problems.push(file + " RESULTADO de verifyCronAuthorization IGNORADO: falta guarda 'if (!auth.authorized)' tras la llamada (P2 Codex 2026-12-23)");
           } else {
             // (3) El rechazo vive DENTRO de la rama no autorizada, TERMINA en
             // TODOS los caminos y es un return 401/403 — un 401/403 en una rama
-            // ajena, loguear-y-seguir o un return anidado bajo OTRA condición
-            // (que deja pasar caminos no autorizados) NO cuentan (rondas 2-3
-            // Codex: el return debe estar al NIVEL del bloque de la guarda).
-            const branchEnd = braceBlockEnd(code, guardIdx);
-            const guardBranch = branchEnd > 0 ? code.slice(guardIdx, branchEnd + 1) : code.slice(guardIdx, guardIdx + 700);
-            const guardOpen = code.indexOf("{", guardIdx);
+            // ajena, loguear-y-seguir, un return anidado bajo OTRA condición
+            // (rondas 2-4) o un «return 401» CITADO EN UNA CADENA/COMENTARIO
+            // (ronda 5: console.warn('return { status: 401 }')) NO cuentan: el
+            // léxico neutraliza el texto no ejecutable antes de analizar.
+            const branchEnd = braceBlockEnd(inert, guardIdx);
+            const guardOpen = inert.indexOf("{", guardIdx);
             let topLevelRejection = false;
-            if (guardOpen >= 0) {
-              const walkEnd = branchEnd > 0 ? branchEnd : guardOpen + 700;
-              let depth = 1;
-              for (let i = guardOpen + 1; i < walkEnd && depth > 0; i++) {
-                const ch = code[i];
-                if (ch === "{") { depth++; continue; }
-                if (ch === "}") { depth--; continue; }
-                if (depth === 1 && code.startsWith("return", i) && /status:\s*40[13]/.test(code.slice(i, i + 400))) {
-                  topLevelRejection = true;
-                  break;
-                }
-              }
-            } else if (/return[\s\S]{0,400}?status:\s*40[13]/.test(guardBranch)) {
-              topLevelRejection = true; // bloque sin llaves (guard inline): fallback
+            if (guardOpen >= 0 && branchEnd > guardOpen) {
+              topLevelRejection = branchHasReturn(inert, readable, guardOpen, branchEnd, /status:\s*40[13]/);
+            } else if (guardOpen < 0) {
+              // guarda sin llaves (return inline): el return EJECUTABLE existe
+              // si aparece como palabra clave en inert a partir de la guarda.
+              const inline = inert.slice(guardIdx, guardIdx + 400);
+              const rIdx = inline.search(/\breturn\b/);
+              topLevelRejection = rIdx >= 0 && /status:\s*40[13]/.test(readable.slice(guardIdx + rIdx, guardIdx + rIdx + 400));
             }
             if (!topLevelRejection) {
-              problems.push(file + " la rama no autorizada NO rechaza terminantemente en todos los caminos: se exige un return 401/403 al NIVEL del bloque de la guarda (sin anidarlo bajo otra condición — un return anidado deja caminos que llegan a operar; P2 Codex ronda 4)");
+              problems.push(file + " la rama no autorizada NO rechaza terminantemente en todos los caminos: se exige un return 401/403 EJECUTABLE al NIVEL del bloque de la guarda (anidado bajo otra condición no termina todos los caminos; texto citado en cadenas o comentarios NO es un rechazo; P2 Codex ronda 4+5)");
             }
-            const anchors = ["createClient\\(", "\\.from\\(", "publishProductTo\\w*\\s*\\("].map((re) => code.search(new RegExp(re))).filter((i) => i >= 0);
+            const anchors = ["createClient\\(", "\\.from\\(", "publishProductTo\\w*\\s*\\("].map((re) => inert.search(new RegExp(re))).filter((i) => i >= 0);
             const firstProtected = anchors.length ? Math.min(...anchors) : -1;
             if (firstProtected >= 0 && guardIdx > firstProtected) {
               problems.push(file + " autorización resuelta DESPUÉS de una operación protegida (la identidad no autorizada llega al proceso de publicación)");
             }
-            // (5) La bandera GATEA: rama if (!FLAG) que RETORNA antes de operar.
-            const flagGuardIdx = code.search(new RegExp("if\\s*\\(\\s*!" + flagName + "\\b|if\\s*\\(\\s*" + flagName + "\\s*===\\s*false\\b"));
+            // (5) La bandera GATEA: rama if (!FLAG) que RETORNA 'disabled'
+            // antes de operar — el «disabled» debe ser un RETURN EJECUTABLE,
+            // no una cadena citada en un log (ronda 5).
+            const flagGuardIdx = inert.search(new RegExp("if\\s*\\(\\s*!" + flagName + "\\b|if\\s*\\(\\s*" + flagName + "\\s*===\\s*false\\b"));
             if (flagGuardIdx < 0) {
               problems.push(file + " bandera " + flagName + " SIN rama de control (referencia sin gatear el flujo; P2 Codex ronda 2)");
             } else {
-              const flagBranchEnd = braceBlockEnd(code, flagGuardIdx);
-              const flagBranch = flagBranchEnd > 0 ? code.slice(flagGuardIdx, flagBranchEnd + 1) : code.slice(flagGuardIdx, flagGuardIdx + 700);
-              const flagReturnsDisabled = /return[\s\S]{0,400}?status:\s*['"]disabled['"]/.test(flagBranch)
-                || /return[\s\S]{0,400}?['"]disabled['"]/.test(flagBranch);
+              const flagBranchEnd = braceBlockEnd(inert, flagGuardIdx);
+              const flagOpen = inert.indexOf("{", flagGuardIdx);
+              let flagReturnsDisabled = false;
+              if (flagOpen >= 0 && flagBranchEnd > flagOpen) {
+                flagReturnsDisabled = branchHasReturn(inert, readable, flagOpen, flagBranchEnd, /status:\s*['"]disabled['"]|Response\b[\s\S]{0,200}['"]disabled['"]/);
+              } else if (flagOpen < 0) {
+                const inline = inert.slice(flagGuardIdx, flagGuardIdx + 400);
+                const rIdx = inline.search(/\breturn\b/);
+                flagReturnsDisabled = rIdx >= 0 && /status:\s*['"]disabled['"]/.test(readable.slice(flagGuardIdx + rIdx, flagGuardIdx + rIdx + 400));
+              }
               if (!flagReturnsDisabled) {
-                problems.push(file + " rama if (!" + flagName + ") SIN retorno 'disabled' (la bandera debe impedir el trabajo protegido, no solo mencionarse; P2 Codex ronda 2)");
+                problems.push(file + " rama if (!" + flagName + ") SIN retorno 'disabled' EJECUTABLE (la bandera debe impedir el trabajo protegido con un return real — una cadena citada en un log no gatea nada; P2 Codex rondas 2+5)");
               }
               if (firstProtected >= 0 && flagGuardIdx > firstProtected) {
                 problems.push(file + " guarda de bandera DESPUÉS de la primera operación protegida (una bandera false debe impedir publicar)");
@@ -760,8 +861,8 @@ const probes = {
           }
         }
       }
-      if (!new RegExp(flagName).test(code)) problems.push(file + " sin guarda de bandera " + flagName);
-      if (!/status:\s*['"]disabled['"]/.test(code)) problems.push(file + " sin respuesta explícita 'disabled'");
+      if (!new RegExp(flagName).test(readable)) problems.push(file + " sin guarda de bandera " + flagName);
+      if (!/status:\s*['"]disabled['"]/.test(readable)) problems.push(file + " sin respuesta explícita 'disabled'");
     }
     const flags = read(path.join(REPO, "src/lib/messaging-flags.ts"));
     if (!flags) {
@@ -770,76 +871,90 @@ const probes = {
       problems.push("messaging-flags.ts ya no es default-false (readFlag cambió de semántica)");
     }
     // REV. P2 Codex ronda 2 («verify that the realtime flag controls Socket.IO
-    // attachment»): la mención del nombre no basta — se exige el CONTROL DE
-    // FLUJO en server.ts: (a) derivación default-false del flag
+    // attachment») + ronda 5 P2-B («Treat explicit-false conditions as disabled
+    // realtime branches»): la mención del nombre no basta — se exige el CONTROL
+    // DE FLUJO en server.ts: (a) derivación default-false del flag
     // (process.env.MESSAGING_REALTIME_ENABLED === 'true'), (b) una decisión
     // condicional sobre esa variable, y (c) la llamada a attachRealtimeServer
-    // DESPUÉS de esa decisión (dentro de la rama habilitada).
+    // DENTRO de la rama HABILITADA. La rama deshabilitada se reconoce en TODAS
+    // sus formas equivalentes — `if (!var)`, `if (var === false)` e
+    // `if (var !== true)` — y el análisis estructural se hace sobre la vista
+    // inert del léxico (una bandera mencionada SOLO en una cadena o comentario
+    // no controla nada).
     const serverTs = read(path.join(REPO, "server.ts"));
     if (!serverTs) {
       problems.push("server.ts ausente");
     } else {
-      const srv = serverTs
-        .replace(/\/\*[\s\S]*?\*\//g, "")
-        .replace(/(?<![:'"\\])\/\/[^\n]*/g, "");
+      const { inert: srv, readable: srvReadable } = lexViews(serverTs);
       const attachIdx = srv.search(/attachRealtimeServer\s*\(/);
       // Si NO hay llamada a attachRealtimeServer, no hay camino realtime que
       // gatear: cualquier estado del flag es seguro (no se adjunta nada).
       if (attachIdx >= 0) {
-        const derive = srv.match(/(?:const|let)\s+(\w+)\s*=\s*process\.env\.MESSAGING_REALTIME_ENABLED\s*===\s*'true'/);
+        // La derivación compara con el VALOR 'true' (cadena): se busca en la
+        // vista readable (cadenas intactas) PERO exigiendo que la misma
+        // posición sea código ejecutable en inert — una derivación citada
+        // dentro de una cadena o comentario no controla nada. Los índices son
+        // intercambiables entre vistas por compartir longitud.
+        const deriveRe = /(?:const|let)\s+(\w+)\s*=\s*process\.env\.MESSAGING_REALTIME_ENABLED\s*===\s*'true'/g;
+        const derive = [...srvReadable.matchAll(deriveRe)].find((m) => /^(?:const|let)\s/.test(srv.slice(m.index, m.index + 6))) ?? null;
         if (!derive) {
           problems.push("server.ts sin derivación default-false de MESSAGING_REALTIME_ENABLED (const x = process.env… === 'true') pese a llamar attachRealtimeServer — adjunta sin bandera");
         } else {
           const varName = derive[1];
-          const decIdx = srv.search(new RegExp("if\\s*\\(\\s*!?" + varName + "\\b"));
+          const decIdx = srv.search(new RegExp("if\\s*\\(\\s*!?" + varName + "\\b|if\\s*\\(\\s*" + varName + "\\s*===\\s*false\\b|if\\s*\\(\\s*" + varName + "\\s*!==\\s*true\\b"));
           if (decIdx < 0) {
             problems.push("server.ts: la variable " + varName + " (MESSAGING_REALTIME_ENABLED) no controla NINGÚN flujo — attachRealtimeServer podría adjuntarse aunque la bandera esté false");
           } else {
-            // REV. P2 rondas 3-4 («inside the enabled branch»): el attach debe
-            // estar en la rama HABILITADA de la decisión, no "en cualquier parte
-            // de su región". if (var) {…}: habilitada = el bloque if. if (!var)
-            // {…} else {…}: habilitada = la cadena else (attach dentro del if
-            // deshabilitado sería la política INVERTIDA y también se reporta).
-            const negated = /^if\s*\(\s*!/.test(srv.slice(decIdx));
-            const ifEnd = braceBlockEnd(srv, decIdx);
-            let enabledStart = -1;
-            let enabledEnd = -1;
-            if (!negated) {
-              enabledStart = decIdx;
-              enabledEnd = ifEnd;
+            // REV. P2 rondas 3-5: el attach debe estar en la rama HABILITADA de
+            // la decisión. La rama deshabilitada se reconoce en sus tres formas
+            // equivalentes (`!var`, `var === false`, `var !== true` — P2-B):
+            // habilitada = el else de una deshabilitada, o el bloque directo
+            // de una habilitada (`var`, `var === true`, `var !== false`).
+            // attach dentro de la rama DESHABILITADA = política INVERTIDA → ROJA.
+            const negated = isDisabledBranch(srv, decIdx, varName);
+            if (negated === null) {
+              problems.push("server.ts: condición sobre " + varName + " no clasificable como rama habilitada/deshabilitada (forma no reconocida — requiere análisis manual)");
             } else {
-              const rest = srv.slice(ifEnd + 1);
-              const mElse = rest.match(/^[\s\n\r]*else\b/);
-              if (mElse) {
-                enabledStart = ifEnd + 1 + mElse[0].length;
-                // extender la región a toda la cadena else/else-if (llaves balanceadas).
-                // Salvaguarda: la llave que abre la rama debe estar CERCA del else
-                // (≤50 chars); si no (p. ej. `else attach…;` sin bloque), la rama
-                // termina en el primer `;` para no sobre-extender la región.
-                const braceAfter = srv.indexOf("{", enabledStart);
-                if (braceAfter >= 0 && braceAfter - enabledStart <= 50) {
-                  let cursor = enabledStart;
-                  let regionEnd = enabledStart;
-                  let guard = 0;
-                  while (cursor > 0 && guard++ < 10) {
-                    const endBlock = braceBlockEnd(srv, cursor);
-                    if (endBlock < 0) break;
-                    regionEnd = endBlock;
-                    const r3 = srv.slice(endBlock + 1);
-                    const m3 = r3.match(/^[\s\n\r]*else\b/);
-                    if (!m3) break;
-                    cursor = endBlock + 1 + m3[0].length;
+              const ifEnd = braceBlockEnd(srv, decIdx);
+              let enabledStart = -1;
+              let enabledEnd = -1;
+              if (!negated) {
+                enabledStart = decIdx;
+                enabledEnd = ifEnd;
+              } else {
+                const rest = srv.slice(ifEnd + 1);
+                const mElse = rest.match(/^[\s\n\r]*else\b/);
+                if (mElse) {
+                  enabledStart = ifEnd + 1 + mElse[0].length;
+                  // extender la región a toda la cadena else/else-if (llaves balanceadas).
+                  // Salvaguarda: la llave que abre la rama debe estar CERCA del else
+                  // (≤50 chars); si no (p. ej. `else attach…;` sin bloque), la rama
+                  // termina en el primer `;` para no sobre-extender la región.
+                  const braceAfter = srv.indexOf("{", enabledStart);
+                  if (braceAfter >= 0 && braceAfter - enabledStart <= 50) {
+                    let cursor = enabledStart;
+                    let regionEnd = enabledStart;
+                    let guard = 0;
+                    while (cursor > 0 && guard++ < 10) {
+                      const endBlock = braceBlockEnd(srv, cursor);
+                      if (endBlock < 0) break;
+                      regionEnd = endBlock;
+                      const r3 = srv.slice(endBlock + 1);
+                      const m3 = r3.match(/^[\s\n\r]*else\b/);
+                      if (!m3) break;
+                      cursor = endBlock + 1 + m3[0].length;
+                    }
+                    enabledEnd = regionEnd;
+                  } else {
+                    enabledEnd = srv.indexOf(";", enabledStart);
                   }
-                  enabledEnd = regionEnd;
-                } else {
-                  enabledEnd = srv.indexOf(";", enabledStart);
                 }
               }
-            }
-            if (enabledEnd < 0) {
-              problems.push("server.ts: la decisión sobre " + varName + " no define rama habilitada (else) que contenga attachRealtimeServer — con la bandera false no debe adjuntarse y no existe camino habilitado");
-            } else if (attachIdx < enabledStart || attachIdx > enabledEnd) {
-              problems.push("server.ts: attachRealtimeServer FUERA de la rama HABILITADA por " + varName + " — se adjunta con MESSAGING_REALTIME_ENABLED=false (invertida) o sin decisión (la llamada debe vivir en la rama que solo la bandera true habilita)");
+              if (enabledEnd < 0) {
+                problems.push("server.ts: la decisión sobre " + varName + " no define rama habilitada (else) que contenga attachRealtimeServer — con la bandera false no debe adjuntarse y no existe camino habilitado");
+              } else if (attachIdx < enabledStart || attachIdx > enabledEnd) {
+                problems.push("server.ts: attachRealtimeServer FUERA de la rama HABILITADA por " + varName + " — se adjunta con MESSAGING_REALTIME_ENABLED=false (rama deshabilitada: if (!var) / if (var === false) / if (var !== true)) o sin decisión (la llamada debe vivir en la rama que solo la bandera true habilita; P2 Codex ronda 5)");
+              }
             }
           }
         }

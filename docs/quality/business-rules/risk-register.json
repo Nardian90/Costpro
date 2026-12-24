@@ -571,7 +571,8 @@
     "src/lib/messaging-flags.ts: 4 banderas default-false (readFlag exige env==='true')",
     "server.ts:73-81: Socket.IO de WhatsApp gated por MESSAGING_REALTIME_ENABLED — «2 stacks realtime» coherente: WhatsApp=Socket.IO gated, Telegram=Supabase Realtime serverless",
     "docs/CP-INFRA-002-REACTIVACION.md §4-§5: runbook de reactivación con re-cableado del scheduler documentado (cron vercel o poller pm2); pg_cron existente solo para INV-004 (subsistema distinto, 20261218130000)",
-    "sonda R-27 en scripts/quality/risk-scan.mjs (2026-12-23, §9 conservadora): risk_still_open=false; escáner 23 checks / 0 fallos, 21 sondas"
+    "sonda R-27 en scripts/quality/risk-scan.mjs (2026-12-23, §9 conservadora): risk_still_open=false; escáner 23 checks / 0 fallos, 21 sondas",
+    "Ronda 5 (2026-12-25, P2-A «Ignore quoted text when detecting an auth rejection» + P2-B «Treat explicit-false conditions as disabled realtime branches», misión ADNEGOCIO-FINAL-SECURITY-STRIPE-RELEASE-001): la sonda R-27 pasó de regex sobre texto crudo a un LÉXICO MÍNIMO de dos vistas (inert: comentarios y contenido de cadenas neutralizados para TODO análisis estructural; readable: cadenas intactas solo para valores anclados a posiciones estructurales) — una cadena console.warn('return { status: 401 }') o un «return disabled» citado en un log ya NO pueden satisfacer la protección; if (var === false) e if (var !== true) se reconocen como rama DESHABILITADA (attach dentro de ella → ROJA). Evidencia antes/después contra fixtures: la sonda VIEJA daba VERDE en los dos defectos; la NUEVA los detecta. Fixtures 24/24 (9 nuevos: L, M, M2, L2, N, N2, N3, N4, N5). El ESTADO del producto no cambia: R-27 sigue VERIFIED (el defecto era del ANALIZADOR, no del código vivo)."
    ]
   },
   {
@@ -763,8 +764,13 @@
    "note": "Bloquea §6: ningún merge con checks rojos ⇒ los PRs en cola (p. ej. el bookkeeping del ciclo) quedan ABIERTOS hasta el retorno de CI verde. Acción del propietario: revisar Settings→Actions (billing/spending limit, minutos del plan) y status.github.com; el agente re-ejecuta a diario (rerun-failed-jobs) y fusiona la cola cuando decaiga. La sonda R-37 (sonda de ci.yml) permanece verde: este riesgo es de PLATAFORMA, no de contenido."
   }
  ],
- "generated": "2026-12-24 (integración post-merge de main en #1904 tras la fusión de #1901 por el propietario — merge 4d2fb7b56, 16:50Z; R-20 → SOLVED pendiente de aplicación §11g; ciclo R-27 VERIFIED 2026-12-23 se mantiene; R-38 persiste el 12-24: startup failures de Actions)",
+ "generated": "2026-12-25 (ronda 5 R-27: sonda con léxico inert/readable — texto citado nunca cuenta como autorización; === false reconocido como rama deshabilitada; R-20 SOLVED post-fusión #1901; R-38 persiste)",
  "movements": [
+  {
+   "date": "2026-12-25",
+   "risk": "R-27",
+   "change": "Endurecimiento de la sonda R-27 (ronda 5 de Codex sobre el PR #1904, misión ADNEGOCIO-FINAL-SECURITY-STRIPE-RELEASE-001 §4): P2-A — el análisis distingue código ejecutable de texto citado mediante un léxico mínimo de dos vistas (inert/readable, misma longitud, índices intercambiables); las cadenas y comentarios JAMÁS satisfacen un chequeo estructural (return 401 citado en console.warn, «disabled» citado en un log, comentario con return). P2-B — if (var === false) e if (var !== true) se clasifican como rama deshabilitada: attachRealtimeServer dentro de ella → ROJA (antes la condición explícita se trataba como habilitada). Validación adversarial REAL (RISK_SCAN_REPO): la sonda pre-fix daba VERDE en ambos defectos; la corregida los detecta; fixtures 24/24 en vitest (9 nuevos); risk-scan completo verde; el repo real sigue VERDE. Sin cambios de producto: el defecto era del analizador, no del código vivo — R-27 permanece VERIFIED."
+  },
   {
    "date": "2026-12-24",
    "risk": "R-20",
