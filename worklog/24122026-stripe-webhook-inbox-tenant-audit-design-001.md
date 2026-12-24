@@ -43,3 +43,37 @@ Ninguna regla empresarial alterada: diff exclusivamente documental y de evidenci
 ## No realizado (explícito)
 
 Aplicar el diseño, crear el inbox, clasificar `tenants`/`system_metrics`, verificar F11 en vivo, censo de producción, fusionar #1901/#1905 — todo pendiente de autorización del propietario (D1–D11 del informe).
+
+## Adenda de cierre — 2026-12-24 (misión ADNEGOCIO-OPEN-PR-BLOCKERS-RESOLUTION-001)
+
+Resolución de los 3 P2 de Codex + integración de `main` `35d433c46` (merge normal `10e4ceee3`, sin conflictos). Este PR sigue siendo EXCLUSIVAMENTE documental: sin DDL/DML, sin `src/`, sin implementación del inbox.
+
+### P2-A — Recuperación durable de eventos
+
+- Nueva columna de diseño `normalized_effects jsonb NOT NULL DEFAULT '{}'` (§4.1 + DDL §12-D): inputs de efecto derivados del payload VERIFICADO en recepción, commit junto al INSERT — la fila queda autocontenida y el recovery re-ejecuta efectos SIN segunda entrega de Stripe y sin payload crudo.
+- Nueva sección §7.3: relación explícita payload→normalized→efectos (tabla de 3 capas con vida útil), recuperación tras caída (lease vencido/RECEIVED/RETRYABLE_FAILED desde `normalized_effects`), datos sensibles (solo IDs/estados ya persistidos; cero PII adicional; payload crudo solo forense con purga), ruta secundaria de reconciliación `GET /v1/events/{id}` (30 días, best-effort, nunca el mecanismo garantizado), evento no recuperable → `DEAD_LETTER` visible + alerta (nunca pérdida silenciosa), y coherencia HTTP: 200 jamás confirma un evento no almacenado (INSERT falla → 5xx → Stripe reintenta).
+- El simulador persiste `normalized_effects` en cada recepción (fidelidad con el DDL).
+
+### P2-B — Unificación SKIPPED_STALE
+
+- Decisión aplicada en TODAS las capas: `status='PROCESSED'` + `outcome='SKIPPED_STALE'`.
+- §0 resumen y §4.2 diagrama corregidos (SKIPPED_STALE deja de aparecer como estado; la transición PROCESSED lista los 4 outcomes).
+- Simulador: CHECK de status SIN SKIPPED_STALE + columna `outcome` con su CHECK (como el DDL §12-D); `apply_effects_and_mark` marca `status='PROCESSED'` + `outcome` (APPLIED | SKIPPED_STALE); snapshot expone outcome; **S11 asienta y verifica `status='PROCESSED'` + `outcome='SKIPPED_STALE'`** (antes solo escribía un estado inexistente en el DDL).
+- `evidence.json` regenerado por el simulador corregido: 11/11 OK (dos corridas, incluida una desde un directorio externo).
+
+### P2-C — Reproducibilidad
+
+- Cero rutas absolutas: BD SQLite en `tempfile.mkdtemp` por corrida; evidencia junto al script (repo-relativa); overrides documentados `SIM_INBOX_DB`/`SIM_INBOX_EVIDENCE`; `crash_sqlite_test.py` también a directorio temporal.
+- §10.3 actualizado con el comando verificable de una línea (`python3 docs/architecture/…/sim-inbox/sim_inbox_concurrency.py` ⇒ exit 0 ⇔ 11/11) y la declaración expresa de que SQLite demuestra la LÓGICA pero NO certifica el comportamiento transaccional de PostgreSQL (pendiente de implementación autorizada en CostproE2E).
+- Verificado: ejecución desde un cwd externo (no-raíz) exitosa, BD en temporal, evidencia repo-relativa.
+
+### Validación de cierre
+
+| Prueba | Resultado |
+|---|---|
+| Simulador 11 escenarios (HEAD de cierre) | **11/11 PASS** (evidence.json regenerado) |
+| Repetición crash-safety | **11/11 PASS** (segunda corrida idéntica) |
+| `crash_sqlite_test.py` | rollback sin COMMIT (0 filas) + durabilidad con COMMIT ✓ |
+| Ejecución desde checkout/cwd externo | exit 0, sin rutas absolutas |
+| S11 estado+outcome | `status='PROCESSED'`, `outcome='SKIPPED_STALE'`, `plan_version=5`, 1 efecto |
+| DDL §12-D ↔ simulador | status/outcome/normalized_effects alineados |

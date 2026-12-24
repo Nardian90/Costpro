@@ -23,7 +23,7 @@
 1. **[MEDIDO]** El flujo actual de webhooks de Stripe (`src/app/api/billing/webhook/route.ts`, 101 líneas en `main`) deduplica mediante una **consulta no atómica** a `audit_logs.metadata->>stripe_event_id`, no verifica el `error` de sus efectos (en `main`), y persiste su única marca de idempotencia en `audit_logs` con `table_name='tenants'` **sin `store_id`**.
 2. **[MEDIDO]** La migración R-20 de #1901 (`20261222120000_cp_sec001_audit_global_tables_whitelist.sql`) endurece el CHECK `audit_logs_store_id_check` a la forma `store_id IS NOT NULL OR (table_name IS NOT NULL AND table_name ∈ {7 globales})`. `tenants` **no** está en la lista ⇒ **[INFERIDO]** tras la aplicación de #1901, el INSERT de auditoría del webhook falla de forma **determinista** (23514) ⇒ la deduplicación por `audit_logs` queda **estructuralmente muerta** para este flujo. #1905 no repara esto: hace el fallo visible (`audit_logged:false`) pero no restaura persistencia.
 3. **[MEDIDO]** Hallazgos adicionales de la lectura del código: (a) el SDK de `stripe` **no está** en `package.json` ni `bun.lock` ⇒ `verifyWebhookSignature` captura `MODULE_NOT_FOUND` y devuelve `null` ⇒ el endpoint responde **400 a toda entrega** (billing deshabilitado en runtime); (b) `audit_logs.record_id` es `uuid` [MEDIDO en E2E] y el webhook inserta `record_id: metadata.tenant_id || 'unknown'` ⇒ para eventos sin `tenant_id` en metadata (todos los `customer.subscription.*` e `invoice.paid` actuales) el INSERT falla con 22P02 [INFERIDO]; (c) el mapeo de estados de `customer.subscription.updated` convierte `trialing`/`unpaid`/`incomplete` en `cancelled` (route.ts:185 en #1905); (d) `invoice.paid` puede **resucitar** un estado `active` tras un `subscription.deleted`.
-4. **[PROPUESTA]** Se diseña un **inbox persistente** `billing_webhook_events` (independiente de `audit_logs`) con: unicidad de `stripe_event_id` garantizada por la BD, máquina de estados `RECEIVED → PROCESSING → PROCESSED` (+`RETRYABLE_FAILED`, `DEAD_LETTER`, `SKIPPED_STALE`), **reclamación atómica** por `UPDATE` condicional con lease temporal, guard de versión anti-regresión por tenant, y una **única transacción** (RPC transaccional) que coordina reclamación → efectos (`tenants`+`profiles`) → auditoría de negocio (`user_audit_log`) → marcaje `PROCESSED`.
+4. **[PROPUESTA]** Se diseña un **inbox persistente** `billing_webhook_events` (independiente de `audit_logs`) con: unicidad de `stripe_event_id` garantizada por la BD, máquina de estados `RECEIVED → PROCESSING → PROCESSED` (+`RETRYABLE_FAILED`, `DEAD_LETTER`; `SKIPPED_STALE` no es un estado: es un **outcome** de `PROCESSED` — alineación P2-B Codex 2026-12-24), **reclamación atómica** por `UPDATE` condicional con lease temporal, guard de versión anti-regresión por tenant, persistencia de los **inputs de efecto normalizados** en la propia fila (P2-A: la recuperación no depende de una segunda entrega de Stripe) y una **única transacción** (RPC transaccional) que coordina reclamación → efectos (`tenants`+`profiles`) → auditoría de negocio (`user_audit_log`) → marcaje `PROCESSED` con `outcome`.
 5. **[MEDIDO]** La garantía del mecanismo de bloqueo elegido fue **demostrada por simulación** con procesos reales paralelos (SQLite efímero local; **sin** tocar CostproBD ni CostproE2E): **11/11 escenarios PASS**, incluyendo dos entregas simultáneas del mismo `stripe_event_id`, dos workers reclamando el mismo evento, caída en cada punto del flujo (tras persistir, durante la transacción, tras commit antes de responder) y vencimiento de lease. La validación PostgreSQL real queda [PENDIENTE] de autorización de implementación (CostproE2E, transacciones reversibles).
 6. **[PROPUESTA]** Respuesta verificable a la pregunta rectora (§13): si Stripe entrega el mismo evento simultáneamente y el proceso se interrumpe en cualquier punto, la combinación (unicidad PK de recepción + claim atómico + transacción única de efectos+marcaje + lease expirable) produce **cero efectos duplicados, cero eventos perdidos y cero auditorías descartadas en silencio** — cada interrupción deja el sistema en un estado recuperable cuya continuación está definida por la máquina de estados.
 7. **[PROPUESTA]** #1905 debe conservarse como **mitigación temporal** (fallo visible, sin éxito falso) y ser **sustituido** por la arquitectura inbox/worker recomendada; no debe considerarse solución definitiva. **[MEDIDO]** su suite de 13 pruebas es secuencial y con mocks: no demuestra concurrencia.
@@ -192,6 +192,7 @@ Stripe ──entrega──► [verify firma: require('stripe')] ──► [SELEC
 | `lease_expires_at` | `timestamptz NULL` | Bloqueo temporal anti-doble-procesador |
 | `payload_hash` | `text NOT NULL` (sha256 del body crudo verificado) | Integridad y deduplicación forense sin guardar PII |
 | `payload` | `jsonb NULL` | Contenido original **opcional y con política de retención** (§9.2); diseño por defecto: no persistir el payload completo |
+| `normalized_effects` | `jsonb NOT NULL DEFAULT '{}'` | **Inputs de efecto normalizados** derivados del payload VERIFICADO en recepción (P2-A Codex 2026-12-24): para `checkout.session.completed` → `{tenant_id, plan, stripe_customer_id, freshness}`; para `customer.subscription.updated/deleted` → `{stripe_customer_id, subscription_status, freshness}`; para `invoice.paid` → `{stripe_customer_id, freshness}`. **La fila es autocontenida para su recuperación**: el worker de recovery re-ejecuta los efectos desde estos inputs SIN una segunda entrega de Stripe y sin el payload crudo. Solo IDs/estados ya persistidos en la fila — sin PII adicional (§9.2) |
 | `outcome` | `text NULL` | Resultado semántico: `APPLIED` / `SKIPPED_DUPLICATE` / `SKIPPED_STALE` / `SKIPPED_NO_TENANT` |
 | `trace_id` | `text NULL` | Correlación con logs estructurados (patrón `audit_logs.trace_id` existente) |
 | `created_at` / `updated_at` | `timestamptz` | Auditoría de la fila |
@@ -202,16 +203,15 @@ Stripe ──entrega──► [verify firma: require('stripe')] ──► [SELEC
 stateDiagram-v2
     [*] --> RECEIVED: INSERT ... ON CONFLICT (stripe_event_id) DO NOTHING<br/>(tras verificación de firma)
     RECEIVED --> PROCESSING: CLAIM atómico (UPDATE condicional + lease)
-    PROCESSING --> PROCESSED: transacción única: efectos + auditoría + marcaje<br/>(APPLIED | SKIPPED_STALE | SKIPPED_NO_TENANT)
+    PROCESSING --> PROCESSED: transacción única: efectos + auditoría + marcaje<br/>outcome = APPLIED | SKIPPED_DUPLICATE | SKIPPED_STALE | SKIPPED_NO_TENANT
     PROCESSING --> RETRYABLE_FAILED: error TRANSIENT; lease liberado o backoff
     PROCESSING --> DEAD_LETTER: error PERMANENTE o attempts >= MAX
     RETRYABLE_FAILED --> PROCESSING: recovery re-claima (lease vencido / backoff vencido)
     DEAD_LETTER --> PROCESSING: redrive MANUAL autorizado (§9.6)
     PROCESSED --> [*]
-    SKIPPED_STALE --> [*]: variante terminal de PROCESSED (outcome)
 ```
 
-Regla fundamental [PROPUESTA, eco de la misión]: **el 200/2xx a Stripe se envía solo tras un `INSERT` confirmado en el inbox** (recepción duradera). A partir de ahí, todo fallo posterior de procesamiento se recupera internamente (worker/recovery/pg_cron) **sin depender del reenvío de Stripe**; si Stripe además reintenta, el reenvío es inofensivo (`ON CONFLICT DO NOTHING` → `already_received`).
+**Regla fundamental [PROPUESTA, eco de la misión]:** **el 200/2xx a Stripe se envía solo tras un `INSERT` confirmado en el inbox** (recepción duradera). Un 200 NO puede confirmar jamás un evento que no quedó almacenado de forma durable: si el `INSERT` falla, la respuesta es 5xx y Stripe reintenta la entrega completa (la recepción no quedó confirmada). A partir del INSERT, todo fallo posterior de procesamiento se recupera internamente (worker/recovery/pg_cron) **sin depender del reenvío de Stripe** (§7.3); si Stripe además reintenta, el reenvío es inofensivo (`ON CONFLICT DO NOTHING` → `already_received`).
 
 ### 4.3 Análisis de caída en cada transición [MEDIDO — simulación §10]
 
@@ -354,6 +354,30 @@ Señales disponibles sin llamadas extra a Stripe: `event.created` (unix), `subsc
 
 **Alternativa recomendada: C** — recepción HTTP con INSERT duradero y procesamiento inmediato **limitado por tiempo** (p. ej. `statement_timeout`/budget de la request); todo lo que no alcance a procesar queda `RECEIVED`/`RETRYABLE_FAILED` y el recovery periódico (pg_cron horario primario + Vercel Cron como secundario) lo reclama por lease. No se introducen Redis ni servicios nuevos; las capacidades existentes (pg_cron activo, Vercel Cron operativa, patrón cron-auth) **sí son suficientes** [MEDIDO §2.5].
 
+### 7.3 Recuperación durable sin segunda entrega de Stripe [PROPUESTA — resolución P2-A Codex 2026-12-24]
+
+**El problema señalado:** §7 exige que la recuperación termine sin depender de un reenvío de Stripe, pero si el payload completo no se persiste (política por defecto §9.2) y la fila solo guarda tipo/IDs/hash, un worker de recovery no puede reconstruir los efectos pretendidos (plan del checkout, estado de la suscripción…) a partir de la fila.
+
+**Resolución de diseño (dos capas, sin guardar el payload crudo):**
+
+1. **Inputs de efecto normalizados en la propia fila (`normalized_effects jsonb NOT NULL`)** — derivados del payload VERIFICADO en el momento de la recepción, ANTES del commit del INSERT. La fila queda autocontenida: cualquier worker (el request original, el recovery de pg_cron, el redrive manual) puede ejecutar los efectos desde `normalized_effects` sin el payload crudo y sin una segunda entrega. La relación entre las tres capas es explícita y unidireccional:
+
+   | Capa | Contenido | Cuándo se produce | Vida útil |
+   |---|---|---|---|
+   | payload original (body crudo) | evento completo de Stripe | verificación de firma | NO se persiste por defecto (solo `payload_hash`); modo forense opcional con purga §9.2 |
+   | `normalized_effects` (fila inbox) | inputs mínimos por tipo de evento (§4.1) | derivación en recepción, commit con el INSERT | vida de la fila (misma retención que el inbox) |
+   | efectos de negocio | `tenants`/`profiles`/`user_audit_log` | transacción única del worker | estado de negocio permanente |
+
+2. **Ruta de recuperación secundaria desde Stripe (solo reconciliación, no camino primario):** si una fila llegara sin inputs utilizables (p. ej. fila de migración/edge legada), el recovery PUEDE recuperar el evento desde la API de Stripe `GET /v1/events/{stripe_event_id}` (retención documentada de Stripe: 30 días) con la clave de plataforma, bajo límite de tasa y registro de auditoría. Es best-effort y **nunca es el mecanismo que garantiza la recuperación** — la capa 1 lo es; esta capa existe para diagnóstico y reconciliación manual.
+
+**Recuperación tras caída del proceso:** el lease vencido de una fila `PROCESSING`, o una fila `RECEIVED`/`RETRYABLE_FAILED`, se reclaman por el recovery (pg_cron horario + Vercel Cron secundario, §7.1) y re-ejecutan la transacción única de efectos **desde `normalized_effects`** — sin Stripe, sin payload crudo, sin acción humana.
+
+**Datos sensibles:** `normalized_effects` contiene exclusivamente IDs y estados ya persistidos en columnas propias de la fila (`tenant_id`, `stripe_customer_id`, plan, `subscription_status`, señal de frescura) — cero PII adicional; el payload crudo solo se persiste en modo forense con purga 14-30 días (§9.2) y el `payload_hash` cubre integridad/deduplicación forense sin exponer contenido.
+
+**Si el evento NO puede recuperarse:** clasificación `PERMANENT` → `DEAD_LETTER` con `last_error` explícito y alerta persistente (§9.4); el redrive manual autorizado (§9.6) queda documentado. **Nunca pérdida silenciosa**: la fila existe (recepción durable) y su estado terminal es auditable.
+
+**Coherencia con la respuesta HTTP:** la recepción durable PRECEDE a cualquier 200 (§4.2): un 200 jamás confirma un evento no almacenado; si el INSERT de recepción falla → 5xx → Stripe reintenta la entrega completa. La recuperación «sin segunda entrega» opera sobre eventos YA confirmados en el inbox.
+
 ---
 
 ## 8. REVISIÓN DEL ALCANCE MULTI-TENANT DE `audit_logs`
@@ -472,13 +496,19 @@ RPC `redrive_billing_webhook_event(p_event_id, p_authorized_by uuid)` — `SECUR
 
 ### 10.3 Método de simulación y sus límites [MEDIDO + declarado]
 
-- **Artefactos:** `scripts/sim_inbox_concurrency.py` (proyección SQLite del contrato §5.4; procesos del SO reales con `multiprocessing`, WAL, `busy_timeout`, BEGIN IMMEDIATE como análogo de bloqueo de escritura) y `evidence.json` (resultados íntegros). Ubicados en `docs/architecture/ADNEGOCIO-STRIPE-WEBHOOK-INBOX-TENANT-AUDIT-DESIGN-001/`.
-- **Ejecutado:** 11 escenarios, **11/11 PASS** (2026-12-24; evidencia JSON versión completa en el PR).
+- **Artefactos:** `docs/architecture/ADNEGOCIO-STRIPE-WEBHOOK-INBOX-TENANT-AUDIT-DESIGN-001/sim-inbox/sim_inbox_concurrency.py` (proyección SQLite del contrato §5.4; procesos del SO reales con `multiprocessing`, WAL, `busy_timeout`, BEGIN IMMEDIATE como análogo de bloqueo de escritura) y `evidence.json` (resultados íntegros, regenerado junto al script). **Reproducible desde cualquier checkout limpio (P2-C Codex 2026-12-24): cero rutas absolutas — la BD va a un directorio temporal por corrida (`tempfile.mkdtemp`) y la evidencia se escribe repo-relativa; sobreescribibles con `SIM_INBOX_DB`/`SIM_INBOX_EVIDENCE`:**
+
+  ```bash
+  python3 docs/architecture/ADNEGOCIO-STRIPE-WEBHOOK-INBOX-TENANT-AUDIT-DESIGN-001/sim-inbox/sim_inbox_concurrency.py   # exit 0 ⇔ 11/11 OK
+  ```
+- **Ejecutado:** 11 escenarios, **11/11 PASS** (2026-12-24, regenerado sobre el HEAD de cierre con el esquema alineado al DDL §12-D: `status` sin `SKIPPED_STALE`, `outcome` como columna, `normalized_effects` persistido — verificación P2-B incluida: S11 asienta `status='PROCESSED'` + `outcome='SKIPPED_STALE'`; corrida repetida para crash-safety con idéntico resultado).
 - **Crash-safety verificada** previamente con prueba mínima (`crash_sqlite_test.py`): transacción no confirmada rueda atrás tras muerte del proceso; confirmada sobrevive — propiedad sobre la que descansan S6/S7.
 - **Límites declarados (honestidad de evidencia):**
   1. SQLite serializa escritores a nivel de BD completa; PostgreSQL usa MVCC + bloqueos de fila. El mecanismo validado (UPDATE condicional con re-evaluación de predicado + PK única) es semánticamente equivalente bajo `READ COMMITTED` (PostgreSQL re-evalúa el predicado del UPDATE sobre la versión más reciente de la fila bloqueada), pero la **ejecución PostgreSQL real no se ejecutó en esta misión**.
   2. `FOR UPDATE SKIP LOCKED` (opción de cola recomendada en PG para alto volumen) no es simulable en SQLite: se documentó por diseño y su prueba pertenece a la fase de implementación (CostproE2E, transacciones reversibles).
   3. Las pruebas que **aún no pueden realizarse sin autorización de implementación**: E9–E14, E17 en PostgreSQL real; cualquier prueba de integración del webhook real; validación del CHECK de `user_audit_log` (hallazgo F11/§2.4) con transacción reversible en E2E.
+
+  **Declaración expresa (P2-C, honestidad de evidencia): la simulación SQLite demuestra la LÓGICA del mecanismo (claim/lease/idempotencia/estados+outcome), pero NO certifica por sí misma el comportamiento transaccional de PostgreSQL** — la equivalencia semántica bajo READ COMMITTED es argumentada (punto 1) y su validación real pertenece a la fase de implementación autorizada en CostproE2E (§12-D, fase 2).
 
 ---
 
@@ -574,6 +604,7 @@ CREATE TABLE IF NOT EXISTS public.billing_webhook_events (
   claimed_by text, lease_expires_at timestamptz,
   payload_hash text NOT NULL,
   payload jsonb,                       -- solo en modo forense; purga 14-30 días
+  normalized_effects jsonb NOT NULL DEFAULT '{}',  -- inputs de efecto (§7.3, P2-A): recovery sin 2ª entrega
   freshness_signal timestamptz,        -- max(subscription.updated|event.created) para guard anti-regresión
   trace_id text,
   created_at timestamptz NOT NULL DEFAULT now(),

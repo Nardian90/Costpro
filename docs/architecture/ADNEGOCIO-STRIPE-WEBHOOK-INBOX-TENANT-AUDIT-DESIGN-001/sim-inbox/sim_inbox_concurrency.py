@@ -5,26 +5,40 @@ SIM-INBOX-001 · Simulación del mecanismo de claim/lease/idempotencia del
 inbox de webhooks de Stripe PROPUESTO en el diseño
 (ADNEGOCIO-STRIPE-WEBHOOK-INBOX-TENANT-AUDIT-DESIGN-001).
 
-· Motor: SQLite local EFÍMERO (archivo temporal, sin tocar ninguna BD de
-  Costpro: ni producción ni CostproE2E). No ejecuta DDL/DML en Costpro.
+· Motor: SQLite local EFÍMERO (directorio temporal por corrida — tempfile.mkdtemp
+  —, sin tocar ninguna BD de Costpro: ni producción ni CostproE2E, ni el árbol
+  del checkout). No ejecuta DDL/DML en Costpro.
 · Concurrencia REAL: procesos del sistema operativo independientes
   (multiprocessing), cada uno con su propia conexión; WAL + busy_timeout.
 · Fidelidad: se simula EXACTAMENTE el mecanismo de bloqueo elegido en el
   diseño — claim atómico mediante UPDATE condicional sobre el estado/lease,
   unicidad de stripe_event_id por PK, guard de versión por tenant y
-  marcaje PROCESSED en la MISMA transacción que los efectos.
+  marcaje PROCESSED con OUTCOME en la MISMA transacción que los efectos.
+  Alineación P2-B Codex 2026-12-24: SKIPPED_STALE es un OUTCOME de
+  status='PROCESSED' (como el DDL §12-D y §4.2/§5.4), NO un estado propio.
+· REPRODUCIBLE desde cualquier checkout (P2-C Codex 2026-12-24): cero rutas
+  absolutas — BD en directorio temporal y evidencia junto al script
+  (repo-relativa). Sobreescribibles: SIM_INBOX_DB / SIM_INBOX_EVIDENCE.
 · LÍMITES declarados: SQLite serializa escritores a nivel de base completa
   (PostgreSQL usa MVCC + bloqueos de fila; bajo READ COMMITTED el UPDATE
   re-evalúa el predicado sobre la versión más reciente de la fila — mismo
-  resultado semántico). La validación PostgreSQL real queda PENDIENTE de
-  autorización de implementación (CostproE2E, transacciones reversibles).
+  resultado semántico). La simulación demuestra la LÓGICA del mecanismo;
+  NO certifica por sí misma el comportamiento transaccional de PostgreSQL
+  (validación PostgreSQL real PENDIENTE de implementación autorizada en
+  CostproE2E con transacciones reversibles).
 
 Escenarios: S1..S7, S8, S11, S16, S18 (mapa en la matriz §10 del informe).
 """
-import json, os, sqlite3, time, sys, uuid
+import json, os, sqlite3, tempfile, time, sys, uuid
 from multiprocessing import Process, Barrier, Queue
 
-DB_PATH = "/home/z/my-project/work/sim-inbox/inbox_sim.db"
+# Rutas REPRODUCIBLES (P2-C): BD en directorio temporal por corrida; evidencia
+# junto al script (repo-relativa). Un checkout limpio lo ejecuta tal cual:
+#   python3 docs/architecture/ADNEGOCIO-STRIPE-WEBHOOK-INBOX-TENANT-AUDIT-DESIGN-001/sim-inbox/sim_inbox_concurrency.py
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+_SIM_TMPDIR = tempfile.mkdtemp(prefix="sim-inbox-")
+DB_PATH = os.environ.get("SIM_INBOX_DB", os.path.join(_SIM_TMPDIR, "inbox_sim.db"))
+EVIDENCE_PATH = os.environ.get("SIM_INBOX_EVIDENCE", os.path.join(_SCRIPT_DIR, "evidence.json"))
 MAX_ATTEMPTS = 5
 LEASE_SECONDS = 2  # lease corto para que la recuperación sea visible en segundos
 
@@ -36,7 +50,8 @@ CREATE TABLE IF NOT EXISTS billing_webhook_events (
   event_type TEXT NOT NULL,
   tenant_id TEXT,
   status TEXT NOT NULL DEFAULT 'RECEIVED'
-    CHECK (status IN ('RECEIVED','PROCESSING','PROCESSED','RETRYABLE_FAILED','DEAD_LETTER','SKIPPED_STALE')),
+    CHECK (status IN ('RECEIVED','PROCESSING','PROCESSED','RETRYABLE_FAILED','DEAD_LETTER')),
+  outcome TEXT CHECK (outcome IN ('APPLIED','SKIPPED_DUPLICATE','SKIPPED_STALE','SKIPPED_NO_TENANT') OR outcome IS NULL),
   received_at REAL NOT NULL,
   processing_started_at REAL,
   processed_at REAL,
@@ -45,7 +60,8 @@ CREATE TABLE IF NOT EXISTS billing_webhook_events (
   error_class TEXT,
   claimed_by TEXT,
   lease_expires_at REAL,
-  payload_hash TEXT NOT NULL
+  payload_hash TEXT NOT NULL,
+  normalized_effects TEXT NOT NULL DEFAULT '{}'   -- inputs de efecto (P2-A): la recuperación NO depende de 2ª entrega
 );
 CREATE TABLE IF NOT EXISTS tenant_state (
   tenant_id TEXT PRIMARY KEY,
@@ -76,12 +92,17 @@ def now(): return time.time()
 
 # ── Operaciones del diseño (proyección directa del contrato §C) ──
 
-def receive(c, event_id, event_type, tenant_id, payload_hash):
+def receive(c, event_id, event_type, tenant_id, payload_hash, normalized_effects=None):
     """Recepción duradera: INSERT ... ON CONFLICT DO NOTHING (SQLite: OR IGNORE).
-    Devuelve 'created' si esta entrega es la primera recepción durable."""
+    Devuelve 'created' si esta entrega es la primera recepción durable.
+    P2-A: la fila persiste los INPUTS DE EFECTO NORMALIZADOS derivados del
+    payload verificado (plan/estado/tienda-señal) — la recuperación NO
+    depende de una segunda entrega de Stripe."""
     cur = c.execute(
-        "INSERT OR IGNORE INTO billing_webhook_events (event_id,event_type,tenant_id,received_at,payload_hash)"
-        " VALUES (?,?,?,?,?)", (event_id, event_type, tenant_id, now(), payload_hash))
+        "INSERT OR IGNORE INTO billing_webhook_events (event_id,event_type,tenant_id,received_at,payload_hash,normalized_effects)"
+        " VALUES (?,?,?,?,?,?)",
+        (event_id, event_type, tenant_id, now(), payload_hash,
+         json.dumps(normalized_effects or {"plan": "pro", "subscription_status": "active", "tenant_hint": tenant_id})))
     return "created" if cur.rowcount == 1 else "already_received"
 
 def claim(c, worker_id):
@@ -146,11 +167,14 @@ def version_guard(c, tenant_id, incoming_version):
 
 def apply_effects_and_mark(c, event_id, tenant_id, plan, status, version, mid_crash=False):
     """Transacción ÚNICA: efectos (tenants+profiles sync simulados) + auditoría de negocio
-    + marcaje PROCESSED. Un fallo aquí ⇒ ROLLBACK total ⇒ el evento vuelve a ser reclamable."""
+    + marcaje PROCESSED con outcome. Un fallo aquí ⇒ ROLLBACK total ⇒ el evento
+    vuelve a ser reclamable.
+    P2-B: SKIPPED_STALE es un OUTCOME (status sigue siendo PROCESSED), como en
+    el DDL §12-D y la máquina de estados §4.2."""
     with _tx(c):
         if not version_guard(c, tenant_id, version):
-            c.execute("UPDATE billing_webhook_events SET status='SKIPPED_STALE', processed_at=?, lease_expires_at=NULL,"
-                      " last_error='stale_version', error_class='STALE' WHERE event_id=?", (now(), event_id))
+            c.execute("UPDATE billing_webhook_events SET status='PROCESSED', outcome='SKIPPED_STALE', processed_at=?,"
+                      " lease_expires_at=NULL, claimed_by=NULL WHERE event_id=?", (now(), event_id))
             return "SKIPPED_STALE"
         c.execute("INSERT INTO tenant_state (tenant_id, plan, subscription_status, plan_version, updated_at)"
                   " VALUES (?,?,?,?,?) ON CONFLICT(tenant_id) DO UPDATE SET plan=excluded.plan,"
@@ -160,10 +184,10 @@ def apply_effects_and_mark(c, event_id, tenant_id, plan, status, version, mid_cr
         c.execute("INSERT OR IGNORE INTO biz_audit (event_id) VALUES (?)", (event_id,))
         if mid_crash:
             os._exit(1)   # caída ANTES del COMMIT → SQLite rueda atrás la transacción
-        cur = c.execute("UPDATE billing_webhook_events SET status='PROCESSED', processed_at=?, lease_expires_at=NULL,"
-                        " last_error=NULL, error_class=NULL WHERE event_id=?", (now(), event_id))
+        cur = c.execute("UPDATE billing_webhook_events SET status='PROCESSED', outcome='APPLIED', processed_at=?,"
+                        " lease_expires_at=NULL, claimed_by=NULL WHERE event_id=?", (now(), event_id))
         assert cur.rowcount == 1
-        return "PROCESSED"
+        return "APPLIED"
 
 def process_one(c, worker_id, crash_after=None):
     """Ciclo completo de un worker: claim → (opcional crash) → efectos+marcaje."""
@@ -212,7 +236,7 @@ def spawn_workers(n, barrier, results_q, crash_after=None):
 def snapshot(c):
     return {
         "events": [dict(r) for r in c.execute(
-            "SELECT event_id,status,attempts,claimed_by,last_error FROM billing_webhook_events").fetchall()],
+            "SELECT event_id,status,outcome,attempts,claimed_by FROM billing_webhook_events").fetchall()],
         "tenant_state": [dict(r) for r in c.execute("SELECT * FROM tenant_state").fetchall()],
         "effects": [dict(r) for r in c.execute("SELECT event_id,kind FROM effects_log").fetchall()],
         "biz_audit_rows": c.execute("SELECT count(*) FROM biz_audit").fetchone()[0],
@@ -366,10 +390,12 @@ def s11():
     row = conn().execute("SELECT plan_version, subscription_status FROM tenant_state WHERE tenant_id='t-11'").fetchone()
     row = dict(zip(("plan_version", "subscription_status"), tuple(row))) if row else None
     snap = snapshot(conn())
+    stale_row = [e for e in snap["events"] if e["event_id"] == "evt_s11_old"][0]
     record("S11 evento antiguo tras uno nuevo",
-           "el viejo NO regresa el estado: SKIPPED_STALE, plan_version sigue 5, efecto 0 adicional",
-           {"outcome_viejo": out, "estado": row, "snapshot": snap},
-           out == "SKIPPED_STALE" and row["plan_version"] == 5 and len(snap["effects"]) == 1)
+           "el viejo NO regresa el estado: status=PROCESSED + outcome=SKIPPED_STALE, plan_version sigue 5, efecto 0 adicional",
+           {"outcome_viejo": out, "estado": row, "evento_viejo": stale_row, "snapshot": snap},
+           out == "SKIPPED_STALE" and stale_row["status"] == "PROCESSED" and stale_row["outcome"] == "SKIPPED_STALE"
+           and row["plan_version"] == 5 and len(snap["effects"]) == 1)
     c.close()
 
 def process_one_version(c, worker_id, version):
@@ -405,7 +431,6 @@ def s18():
     c.close()
 
 if __name__ == "__main__":
-    os.makedirs("/home/z/my-project/work/sim-inbox", exist_ok=True)
     for fn in (s1, s2, s3, s4, s5, s6, s7, s8, s11, s16, s18):
         try:
             fn()
@@ -413,6 +438,7 @@ if __name__ == "__main__":
             RESULTS[fn.__name__] = {"ERROR": str(e)[:200], "OK": False}
     ok_all = all(v.get("OK") for v in RESULTS.values())
     print(json.dumps({"todos_OK": ok_all, "escenarios": RESULTS}, indent=1, ensure_ascii=False, default=str))
-    with open("/home/z/my-project/work/sim-inbox/evidence.json", "w") as f:
+    # Evidencia REPRODUCIBLE (P2-C): junto al script, repo-relativa (o SIM_INBOX_EVIDENCE).
+    with open(EVIDENCE_PATH, "w") as f:
         json.dump({"todos_OK": ok_all, "escenarios": RESULTS}, f, indent=1, ensure_ascii=False, default=str)
     sys.exit(0 if ok_all else 1)

@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Prueba empírica: ¿rueda atrás SQLite una transacción no confirmada cuando el proceso muere?"""
-import os, sqlite3, time
+import os, sqlite3, tempfile, time
 from multiprocessing import Process
 
-DB = "/tmp/crash_test.db"
+# BD efímera en directorio temporal (reproducible desde cualquier checkout — P2-C):
+# sin rutas absolutas del árbol de trabajo y sin colisiones entre corridas.
+_TMPDIR = tempfile.mkdtemp(prefix="sim-inbox-crash-")
+DB = os.path.join(_TMPDIR, "crash_test.db")
 if os.path.exists(DB): os.remove(DB)
 
 def parent_conn():

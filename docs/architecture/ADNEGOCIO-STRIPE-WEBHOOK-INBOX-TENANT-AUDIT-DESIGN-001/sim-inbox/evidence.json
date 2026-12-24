@@ -6,7 +6,7 @@
    "observado": {
     "res": {
      "worker": "w0",
-     "outcome": "PROCESSED",
+     "outcome": "APPLIED",
      "event_id": "evt_s1"
     },
     "snapshot": {
@@ -14,9 +14,9 @@
       {
        "event_id": "evt_s1",
        "status": "PROCESSED",
+       "outcome": "APPLIED",
        "attempts": 1,
-       "claimed_by": "w0",
-       "last_error": null
+       "claimed_by": null
       }
      ],
      "tenant_state": [
@@ -25,7 +25,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798047419.151386
+       "updated_at": 1798125466.4617386
       }
      ],
      "effects": [
@@ -48,9 +48,9 @@
       {
        "event_id": "evt_s2",
        "status": "PROCESSED",
+       "outcome": "APPLIED",
        "attempts": 1,
-       "claimed_by": "w0",
-       "last_error": null
+       "claimed_by": null
       }
      ],
      "tenant_state": [
@@ -59,7 +59,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798047419.1523902
+       "updated_at": 1798125466.4630063
       }
      ],
      "effects": [
@@ -78,12 +78,12 @@
    "observado": {
     "recepciones": [
      [
-      1,
-      "created"
-     ],
-     [
       0,
       "already_received"
+     ],
+     [
+      1,
+      "created"
      ]
     ],
     "created_count": 1,
@@ -92,9 +92,9 @@
       {
        "event_id": "evt_s3",
        "status": "PROCESSED",
+       "outcome": "APPLIED",
        "attempts": 1,
-       "claimed_by": "w0",
-       "last_error": null
+       "claimed_by": null
       }
      ],
      "tenant_state": [
@@ -103,7 +103,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798047419.1797059
+       "updated_at": 1798125466.5030587
       }
      ],
      "effects": [
@@ -124,12 +124,12 @@
      [
       "claim",
       1,
-      true
+      false
      ],
      [
       "claim",
       0,
-      false
+      true
      ]
     ],
     "snapshot": {
@@ -137,9 +137,9 @@
       {
        "event_id": "evt_s4",
        "status": "PROCESSED",
+       "outcome": "APPLIED",
        "attempts": 1,
-       "claimed_by": "worker-1",
-       "last_error": null
+       "claimed_by": null
       }
      ],
      "tenant_state": [
@@ -148,7 +148,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798047419.184487
+       "updated_at": 1798125466.5337918
       }
      ],
      "effects": [
@@ -170,9 +170,9 @@
       {
        "event_id": "evt_s5",
        "status": "RECEIVED",
+       "outcome": null,
        "attempts": 0,
-       "claimed_by": null,
-       "last_error": null
+       "claimed_by": null
       }
      ],
      "tenant_state": [],
@@ -184,9 +184,9 @@
       {
        "event_id": "evt_s5",
        "status": "PROCESSED",
+       "outcome": "APPLIED",
        "attempts": 1,
-       "claimed_by": "recovery",
-       "last_error": null
+       "claimed_by": null
       }
      ],
      "tenant_state": [
@@ -195,7 +195,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798047419.1909385
+       "updated_at": 1798125466.5406258
       }
      ],
      "effects": [
@@ -206,7 +206,7 @@
      ],
      "biz_audit_rows": 1
     },
-    "outcome": "PROCESSED"
+    "outcome": "APPLIED"
    },
    "OK": true
   },
@@ -218,9 +218,9 @@
       {
        "event_id": "evt_s6",
        "status": "PROCESSING",
+       "outcome": null,
        "attempts": 1,
-       "claimed_by": "worker-0",
-       "last_error": null
+       "claimed_by": "worker-0"
       }
      ],
      "tenant_state": [],
@@ -232,9 +232,9 @@
       {
        "event_id": "evt_s6",
        "status": "PROCESSED",
+       "outcome": "APPLIED",
        "attempts": 2,
-       "claimed_by": "recovery",
-       "last_error": null
+       "claimed_by": null
       }
      ],
      "tenant_state": [
@@ -243,7 +243,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798047421.4956875
+       "updated_at": 1798125468.8464422
       }
      ],
      "effects": [
@@ -254,7 +254,7 @@
      ],
      "biz_audit_rows": 1
     },
-    "outcome": "PROCESSED"
+    "outcome": "APPLIED"
    },
    "OK": true
   },
@@ -266,9 +266,9 @@
       {
        "event_id": "evt_s7",
        "status": "PROCESSED",
+       "outcome": "APPLIED",
        "attempts": 1,
-       "claimed_by": "worker-0",
-       "last_error": null
+       "claimed_by": null
       }
      ],
      "tenant_state": [
@@ -277,7 +277,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798047421.5000155
+       "updated_at": 1798125468.8675294
       }
      ],
      "effects": [
@@ -295,9 +295,9 @@
       {
        "event_id": "evt_s7",
        "status": "PROCESSED",
+       "outcome": "APPLIED",
        "attempts": 1,
-       "claimed_by": "worker-0",
-       "last_error": null
+       "claimed_by": null
       }
      ],
      "tenant_state": [
@@ -306,7 +306,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798047421.5000155
+       "updated_at": 1798125468.8675294
       }
      ],
      "effects": [
@@ -328,9 +328,9 @@
       {
        "event_id": "evt_s8",
        "status": "PROCESSED",
+       "outcome": "APPLIED",
        "attempts": 2,
-       "claimed_by": "w1",
-       "last_error": null
+       "claimed_by": null
       }
      ],
      "tenant_state": [
@@ -339,7 +339,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798047421.5025728
+       "updated_at": 1798125468.871117
       }
      ],
      "effects": [
@@ -354,28 +354,35 @@
    "OK": true
   },
   "S11 evento antiguo tras uno nuevo": {
-   "esperado": "el viejo NO regresa el estado: SKIPPED_STALE, plan_version sigue 5, efecto 0 adicional",
+   "esperado": "el viejo NO regresa el estado: status=PROCESSED + outcome=SKIPPED_STALE, plan_version sigue 5, efecto 0 adicional",
    "observado": {
     "outcome_viejo": "SKIPPED_STALE",
     "estado": {
      "plan_version": 5,
      "subscription_status": "active"
     },
+    "evento_viejo": {
+     "event_id": "evt_s11_old",
+     "status": "PROCESSED",
+     "outcome": "SKIPPED_STALE",
+     "attempts": 1,
+     "claimed_by": null
+    },
     "snapshot": {
      "events": [
       {
        "event_id": "evt_s11_new",
        "status": "PROCESSED",
+       "outcome": "APPLIED",
        "attempts": 1,
-       "claimed_by": "w0",
-       "last_error": null
+       "claimed_by": null
       },
       {
        "event_id": "evt_s11_old",
-       "status": "SKIPPED_STALE",
+       "status": "PROCESSED",
+       "outcome": "SKIPPED_STALE",
        "attempts": 1,
-       "claimed_by": "w1",
-       "last_error": "stale_version"
+       "claimed_by": null
       }
      ],
      "tenant_state": [
@@ -384,7 +391,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 5,
-       "updated_at": 1798047421.5038157
+       "updated_at": 1798125468.8723829
       }
      ],
      "effects": [
@@ -407,9 +414,9 @@
       {
        "event_id": "evt_s16",
        "status": "PROCESSED",
+       "outcome": "APPLIED",
        "attempts": 1,
-       "claimed_by": "w0",
-       "last_error": null
+       "claimed_by": null
       }
      ],
      "tenant_state": [
@@ -418,7 +425,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798047421.5053768
+       "updated_at": 1798125468.874047
       }
      ],
      "effects": [
@@ -436,15 +443,15 @@
    "esperado": "reclamado por recovery tras expirar lease; 1 efecto; attempts=2",
    "observado": {
     "claim2": true,
-    "outcome": "PROCESSED",
+    "outcome": "APPLIED",
     "snapshot": {
      "events": [
       {
        "event_id": "evt_s18",
        "status": "PROCESSED",
+       "outcome": "APPLIED",
        "attempts": 2,
-       "claimed_by": "recovery",
-       "last_error": null
+       "claimed_by": null
       }
      ],
      "tenant_state": [
@@ -453,7 +460,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798047423.8072813
+       "updated_at": 1798125471.1759694
       }
      ],
      "effects": [
