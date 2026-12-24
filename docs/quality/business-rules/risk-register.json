@@ -1,6 +1,6 @@
 {
- "version": "2.36",
- "updated": "2026-12-21",
+ "version": "2.39",
+ "updated": "2026-12-24",
  "managed_by": "CICLO-DIARIO-RISK-LOOP",
  "docs": {
   "human_view": "docs/quality/business-rules/RISK-REGISTER.md",
@@ -577,12 +577,17 @@
    "rule": "SYS-004",
    "severity": "MEDIO",
    "klass": "AUTO",
-   "status": "OPEN",
+   "status": "IN_REVIEW",
    "priority": "P4",
    "owner": "agente-diario",
-   "last_action": "2026-11-30",
+   "last_action": "2026-12-24",
    "evidence": [
-    "route.ts:353,399"
+    "route.ts:353,399 (hallazgo original)",
+    "análisis del contrato (2026-12-24): firma vigente = 20261211130000_cp_pos003_component_transfer_reference.sql — UNA definición de create_sale_v2 con 38 params (3 obligatorios p_store_id/p_seller_id/p_items + 35 con DEFAULT); claves enviadas por /api/pos/checkout (34: 30 explícitas + 4 condicionales p_customer_ci/p_customer_phone/p_payment_components/p_transfer_pending) y por /api/sync/batch (21: 20 explícitas + 1 condicional p_payment_components) TODAS ∈ firma; todo condicional con DEFAULT — contrato hoy ÍNTEGRO: el riesgo era la AUSENCIA de enforcement (una re-emisión futura — churn R-31 — podía romper toda venta online y replay offline sin señal previa)",
+    "guardrail: test src/__tests__/migrations/r29-create-sale-v2-signature-contract.test.ts 6/6 verdes (T1 única definición anti-PGRST203; T2 claves enviadas ⊆ firma anti-PGRST202; T3 todo sin-DEFAULT ∈ {p_store_id,p_seller_id,p_items}; T4 obligatorios enviados por ambas rutas; T5 toda condicional existe y lleva DEFAULT)",
+    "validación NEGATIVA del guardrail (migración temporal 20991231120000 con p_nuevo_param_obligatorio sin DEFAULT, ELIMINADA tras la prueba): T2/T3/T5 fallan como se esperaba y la sonda marca risk_still_open=true — el guardrail tiene dientes",
+    "sonda R-29 en scripts/quality/risk-scan.mjs (2026-12-24, §9 conservadora): risk_still_open=false; escáner completo 23 checks / 0 fallos, 21 sondas, consistencia MD↔JSON verde",
+    "validación local: node --check OK; eslint 0 errores; tsc --noEmit exit 0; SIN tocar rutas, ni el RPC, ni migraciones (guardrail puro docs+scripts+test — §6 fila 1)"
    ]
   },
   {
@@ -732,18 +737,25 @@
    "status": "OPEN",
    "priority": "P3",
    "owner": "propietario",
-   "last_action": "2026-12-21",
+   "last_action": "2026-12-24",
    "evidence": [
     "5+ runs con la MISMA firma: CI main 50697846486 (head c4aba6111, 23:59:13Z), 50697899200 (e2a6748c5, 23:59:46Z) y 50698310635 (5be745858, 00:03:32Z; re-run attempt 2 incluido) + Test Coverage 50698310631 + programados 50725369334 (Exchange rates capture, 04:03:49Z) y 50731160811 (Daily AI System Audit, 04:53:02Z) — TODOS jobs con 0 pasos ejecutados y ~8-10s de duración (clase startup_failure; logs inexistentes — descarga da HTTP 404 BlobNotFound)",
     "frontera exacta: última actividad VERDE 22:56-22:57Z en ramas de PR con el YAML IDÉNTICO al de main (#1895: run 50691558962 CI SUCCESS; #1897: CI + Security CI Gate SUCCESS) → el YAML de los workflows es válido; primer rojo 23:59:13Z con head c4aba6111 = merge docs-only de #1894 (sin tocar workflows)",
     "re-run de jobs fallidos (protocolo de días previos) NO decae hoy: attempt 2 de 50698310635 reprodujo la firma 0 pasos (14:07Z)",
-    "afecta TODOS los tipos de workflow y eventos (push a main + schedule) ⇒ condición de cuenta/infra de Actions (billing/límite de minutos o incidente de plataforma), NO del código del repo"
+    "afecta TODOS los tipos de workflow y eventos (push a main + schedule) ⇒ condición de cuenta/infra de Actions (billing/límite de minutos o incidente de plataforma), NO del código del repo",
+    "2026-12-24: la firma persiste (4º día) — main 35d433c46 CI 51586240588 + Test Coverage 51586240417 y 53e03cbdc CI 51586211701 + TC 51586211695 (12:35Z, jobs con 0 pasos en ~6-7s verificado vía jobs API); #1901 head nuevo b79da3833 del propietario: 5 workflows (CI 51597036687, TC 51597036718, E2E 51597036727, SQL Security Gate 51597036949, Security CI Gate 51597037694) 13:42Z con 0 pasos; programados Exchange rates 51513434504 (04:57Z) + Daily AI System Audit 51518970475 (05:35Z); NOVEDAD: los pushes de la rama del ciclo (42b8d0509 ~13:55Z, e56ff0a17 ~14:10Z) ya NO registran NINGÚN run — la plataforma ni siquiera crea el startup_failure; decisión del propietario (billing/límite o incidente) sigue pendiente y bloquea la fusión de la cola §6"
    ],
    "note": "Bloquea §6: ningún merge con checks rojos ⇒ los PRs en cola (p. ej. el bookkeeping del ciclo) quedan ABIERTOS hasta el retorno de CI verde. Acción del propietario: revisar Settings→Actions (billing/spending limit, minutos del plan) y status.github.com; el agente re-ejecuta a diario (rerun-failed-jobs) y fusiona la cola cuando decaiga. La sonda R-37 (sonda de ci.yml) permanece verde: este riesgo es de PLATAFORMA, no de contenido."
   }
  ],
- "generated": "2026-12-21 (ciclo diario de riesgos — R-37 VERIFIED por reconciliación del fix ya vivo en main + sonda; R-38 NUEVO: startup failures de Actions)",
+ "generated": "2026-12-24 (ciclo diario de riesgos — R-29 IN_REVIEW: guardrail del contrato de firma PostgREST ↔ código create_sale_v2 (sonda §9 + test T1-T5 + validación negativa); contrato íntegro HOY — el patrón condicional CP-MONEY-002 del propietario queda intacto; v2.37 en vuelo en PR #1901 (propietario) y v2.38 en vuelo en PR #1904 (agente, bloqueado por R-38); R-38 persiste el 12-24, 4º día: los pushes del ciclo ya ni registran runs)",
  "movements": [
+  {
+   "date": "2026-12-24",
+   "version_change": "2.36 -> 2.39",
+   "risk": "R-29",
+   "change": "R-29 (SYS-004) IN_REVIEW — guardrail del contrato de firma PostgREST ↔ código create_sale_v2: el patrón de claves condicionales (CP-MONEY-002) es diseño documentado del propietario y queda INTACTO (sin tocar rutas, RPC ni migraciones); el fix es enforcement puro — sonda --probe R-29 (§9 conservadora: única definición anti-PGRST203; claves enviadas ⊆ firma anti-PGRST202; todo sin-DEFAULT ∈ {p_store_id,p_seller_id,p_items}) + test de contrato T1-T5 (6/6) + validación negativa con migración temporal eliminada (T2/T3/T5 fallan, sonda risk_still_open=true). El contrato está íntegro HOY (1 definición en 20261211130000, 38 params); el riesgo era que NADA lo verificaba — una re-emisión futura (churn extremo R-31: 1165 CREATE vs 456 únicas) podía romper TODA venta (online y replay offline) sin señal previa. FIFO del día: R-33 bloqueada por decisión del propietario; R-21 residual §6 fila 3; R-14b bloqueada §6 fila 3 (FIN-004); R-20 en manos del propietario (PR #1901, head nuevo b79da3833 13:42Z); R-27 VERIFIED en v2.38 (PR #1904) pendiente de fusión por R-38. v2.37/v2.38 en vuelo — esta v2.39 se numera explícitamente para evitar colisión. R-38 persiste el 12-24 (4º día). Sin §11g (sin BD)."
+  },
   {
    "date": "2026-12-18",
    "version_change": "2.28 -> 2.29",
