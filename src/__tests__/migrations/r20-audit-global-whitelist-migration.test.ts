@@ -327,5 +327,31 @@ describe('R-20 · política de whitelist EXPLÍCITA de tablas globales (SEC-001)
       // el UNVERIFIED exige revisión manual explícita
       expect(tail).toMatch(/CLEANUP-1 UNVERIFIED[\s\S]*?REVISAR MANUALMENTE/);
     });
+
+    it('P1 Codex 2026-12-24 18:39Z («Add the required production guard before writing»): TODO escritor de Supabase pasa por assert-not-production', () => {
+      // AGENTS.md §55-60: todo script que escriba contra Supabase pasa por el
+      // guard del repo (CP-INFRA-019) — un script nuevo que escribe sin guard
+      // es bug de revisión (bloqueante). El validador y la utilidad adversarial
+      // de PRE-0 emiten DDL vía Management API: ambos deben invocar
+      // assertNotProduction({ mode: 'write', projectRef: REF }) ANTES de
+      // cualquier escritura, conservando además assertIsolatedDb (doble barrera).
+      const DEVIATE = readFileSync(
+        resolve(process.cwd(), 'scripts/r20/deviate-constraint-for-pre0-tests.mjs'),
+        'utf8'
+      );
+      for (const [name, src] of [['validate-r20.mjs', VALIDATOR], ['deviate-constraint-for-pre0-tests.mjs', DEVIATE]] as const) {
+        // etiqueta de contexto legible si la aserción falla
+        expect(src, `guard ausente en ${name}`).toContain("from '../lib/assert-not-production.mjs'");
+        expect(src, `guard sin modo write/projectRef en ${name}`).toMatch(/assertNotProduction\(\{\s*mode:\s*'write',\s*projectRef:\s*REF/);
+        // el guard precede a cualquier llamada de escritura (q/ALTER) — se
+        // invoca antes de la primera sentencia ALTER emisora
+        const guardIdx = src.indexOf('assertNotProduction({');
+        const firstAlter = src.search(/ALTER TABLE public\.audit_logs/);
+        expect(guardIdx, `guard no invocado en ${name}`).toBeGreaterThan(-1);
+        expect(firstAlter, `ALTER antes del guard en ${name}`).toBeGreaterThan(guardIdx);
+        // la barrera de aislamiento (centinela) se CONSERVA además del guard
+        expect(src, `centinela ausente en ${name}`).toMatch(/assertIsolatedDb/);
+      }
+    });
   });
 });

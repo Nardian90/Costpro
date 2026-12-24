@@ -50,6 +50,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertIsolatedDb } from '../../e2e/fixtures/assert-isolated-db.cjs';
+import { assertNotProduction } from '../lib/assert-not-production.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO = join(__dirname, '..', '..');
@@ -59,6 +60,13 @@ const REGISTRY = join(REPO, 'docs/quality/business-rules/audit-table-classificat
 const REF = process.env.E2E_SUPABASE_URL?.match(/https:\/\/([a-z0-9]+)\.supabase\.co/)?.[1] ?? '';
 const TOKEN = process.env.SUPABASE_ACCESS_TOKEN ?? '';
 if (!REF || !TOKEN) { console.error('FALLO: E2E_SUPABASE_URL / SUPABASE_ACCESS_TOKEN requeridas (SOP §6).'); process.exit(2); }
+// GUARD OBLIGATORIO DEL REPO (AGENTS.md §55-60, P1 Codex 2026-12-24 18:39Z en
+// #1911: todo script que escribe contra Supabase pasa por
+// assert-not-production): la batería ejecuta DDL (DROP/ADD CONSTRAINT) vía
+// Management API — el destino comprobado es el ref REAL del proyecto; la
+// producción queda bloqueada por defecto y un ref desconocido/ausente bloquea
+// la escritura siempre. Se CONSERVA assertIsolatedDb (centinela fail-closed).
+assertNotProduction({ mode: 'write', projectRef: REF, context: 'scripts/r20/validate-r20.mjs' });
 await assertIsolatedDb();
 
 let pass = 0, fail = 0;

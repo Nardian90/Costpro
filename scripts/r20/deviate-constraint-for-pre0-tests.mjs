@@ -20,12 +20,19 @@
 //        R20_VALIDATOR_FAILPOINT=pre0-reread-null node scripts/r20/validate-r20.mjs
 //        → exit 1 + CLEANUP OK + readDef() externo = forma LAXA
 //
-// SOLO CostproE2E (guard fail-closed assertIsolatedDb, igual que el validador).
+// SOLO CostproE2E — DOBLE guard fail-closed (P1 Codex 2026-12-24 18:39Z sobre
+// 5edd754: «Add the required production guard before writing» — AGENTS.md §55-60:
+// todo script que escribe contra Supabase pasa por el guard del repo):
+//   1. assertNotProduction (CP-INFRA-019): clasifica el destino por ref REAL;
+//      producción bloqueada por defecto (lectura y escritura); escritura con
+//      destino desconocido/ausente BLOQUEADA siempre.
+//   2. assertIsolatedDb (CP-INFRA-011): centinela de BD aislada fail-closed.
 // Anti-drift: las definiciones de las formas viven en validate-r20.mjs; este
 // script EXTRAe y VERIFICA byte-idénticamente las mismas constantes del código
 // del validador — si alguien las cambia ahí sin actualizar aquí, aborta.
 import { readFileSync } from 'node:fs';
 import { assertIsolatedDb } from '../../e2e/fixtures/assert-isolated-db.cjs';
+import { assertNotProduction } from '../lib/assert-not-production.mjs';
 
 const VALIDATOR_SRC = readFileSync(new URL('./validate-r20.mjs', import.meta.url), 'utf8');
 function defOf(name) {
@@ -43,6 +50,12 @@ const OPEN_DEF = defOf('OPEN_DEF');
 const REF = process.env.E2E_SUPABASE_URL?.match(/https:\/\/([a-z0-9]+)\.supabase\.co/)?.[1] ?? '';
 const TOKEN = process.env.SUPABASE_ACCESS_TOKEN ?? '';
 if (!REF || !TOKEN) { console.error('FALLO: E2E_SUPABASE_URL / SUPABASE_ACCESS_TOKEN requeridas (SOP §6).'); process.exit(2); }
+// GUARD OBLIGATORIO DEL REPO antes de CUALQUIER escritura (DDL vía Management
+// API): el destino comprobado es el ref REAL del proyecto — CostproBD queda
+// bloqueado por defecto; un ref desconocido/ausente bloquea la escritura
+// siempre (fail-closed, sin flags que lo autoricen). El ref E2E conocido pasa
+// libre. Se CONSERVA además assertIsolatedDb (centinela) — doble barrera.
+assertNotProduction({ mode: 'write', projectRef: REF, context: 'scripts/r20/deviate-constraint-for-pre0-tests.mjs' });
 await assertIsolatedDb();
 
 const FORM = process.env.R20_PRE0_TEST_FORM ?? '';
