@@ -131,7 +131,25 @@ check('STATIC-4', 'migración con guards fail-closed, pre-chequeo, validación y
 
 // ── PRE: estado vivo del constraint ──
 console.log('── PRE ──');
+// Hallazgo P2 Codex 2026-12-24 («Restore the isolated schema if a probe
+// request throws»): TODO el bloque mutante va en try/finally con LIMPIEZA
+// INCONDICIONAL. Si un fetch posterior se rechaza (Management API
+// intermitente) después de un cambio persistente (swap del constraint o
+// fila violante de HEAL-2), la corrida NO puede salir dejando la base
+// aislada desviada: la limpieza del finally restaura el constraint al estado
+// inicial y elimina TODAS las filas de sonda aunque la batería aborte.
+// R20_VALIDATOR_FAILPOINT=<tag> inyecta un fallo simulado tras el punto
+// <tag> para verificar adversarialmente la limpieza (sin producción).
+let fatal = null;
+const cleanupLines = [];
+const FAILPOINT = process.env.R20_VALIDATOR_FAILPOINT ?? '';
+const maybeFail = (tag) => {
+  if (FAILPOINT === tag) {
+    throw new Error(`FAILPOINT inyectado (${tag}) — simulando un fetch rechazado a mitad de la batería`);
+  }
+};
 let defBefore = await readDef();
+try {
 if (defBefore !== null && defBefore !== LOOSE_DEF) {
   // Corrida parcial previa (forma abierta o endurecida): restaurar la laxa viva.
   const REC = await q(`ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check;
@@ -163,6 +181,7 @@ const REAPPLY = await q(mig);
 const defRe = await readDef();
 check('APPLY-2 [caso 7]', 're-aplicación sobre la forma endurecida = NO-OP',
   okStatus(REAPPLY.status) && defRe === TIGHT_DEF, `${REAPPLY.status} | ${defRe}`);
+maybeFail('after-apply'); // el swap persistente ya ocurrió: un fallo aquí debe dejar la BD restaurada
 
 // ── Matriz de comportamiento (cada sonda en su propia txn con ROLLBACK) ──
 console.log('── Matriz de comportamiento ──');
@@ -230,6 +249,7 @@ const SETOPEN2 = await q(`ALTER TABLE public.audit_logs DROP CONSTRAINT audit_lo
 const open2 = okStatus(SETOPEN2.status);
 const badRow = open2 ? await q(`${probeInsert(`'${newTable}_violation'`, 'NULL')}`) : { status: 0, body: {} };
 const badRowOk = open2 && okStatus(badRow.status); // la forma abierta la admite
+maybeFail('after-heal2-badrow'); // fila violante PERSISTENTE ya insertada
 const HEAL2 = badRowOk ? await q(mig) : { status: 0, body: {} };
 const defAfterHeal2 = await readDef();
 check('HEAL-2 [P2-2 Codex]', 'autocuración con FILA VIOLANTE preexistente → ABORTA en el pre-chequeo (visible) y NO deja estado parcial',
@@ -350,6 +370,7 @@ const bad3Ok = open3 && okStatus(badRow3.status);
 const SETNV2 = bad3Ok ? await q(`ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check;
   ALTER TABLE public.audit_logs ADD CONSTRAINT audit_logs_store_id_check ${TIGHT_DEF} NOT VALID;`) : { status: 0, body: {} };
 const nv2Ok = bad3Ok && okStatus(SETNV2.status); // NOT VALID omite las filas existentes
+maybeFail('after-validate2-nv'); // TIGHT NOT VALID instalado con fila latente persistente
 const VAL2A = nv2Ok ? await q(mig) : { status: 0, body: {} };
 const defV2a = await readDef();
 check('VALID-2A [P2-3]', 'constraint TIGHT NOT VALID con FILAS VIOLANTES LATENTES → ABORTA pre-chequeo (no reporta éxito)',
@@ -376,6 +397,46 @@ const SCRUB = await q(`DELETE FROM public.audit_logs WHERE action='R20_PROBE'`);
 check('SCRUB-1 [caso 13]', 'scrub de sondas (0 filas esperadas — sondas en ROLLBACK salvo HEAL-2, ya eliminada)', okStatus(SCRUB.status), bodyStr(SCRUB));
 const LEFT = await q(`SELECT count(*) AS n FROM public.audit_logs WHERE action='R20_PROBE'`);
 check('SCRUB-2 [caso 13]', 'cero residuos verificable', okStatus(LEFT.status) && (LEFT.body?.[0]?.n ?? 1) === 0, bodyStr(LEFT));
+} catch (err) {
+  fatal = err;
+  console.log(`\n  FALLO FATAL de la corrida: ${err?.message ?? err}\n  (la limpieza incondicional del finally restaura la base aislada)`);
+  fail++;
+} finally {
+  // LIMPIEZA INCONDICIONAL (hallazgo P2 Codex 2026-12-24): se ejecuta tanto
+  // en éxito como en fallo. Restaura el constraint al estado inicial (el que
+  // la corrida debía dejar) y elimina TODAS las filas de sonda; sus propios
+  // fallos se reportan sin enmascarar el error original.
+  try {
+    // ORDEN CRÍTICO: primero eliminar TODAS las filas de sonda (HEAL-2/VALID-2
+    // dejan filas violantes persistentes bajo formas permisivas) y DESPUÉS
+    // restaurar el constraint — con la fila presente, el ADD validante de la
+    // forma objetivo fallaría y la limpieza dejaría el estado desviado.
+    const del = await q(`DELETE FROM public.audit_logs WHERE action='R20_PROBE'`);
+    const left = await q(`SELECT count(*) AS n FROM public.audit_logs WHERE action='R20_PROBE'`);
+    cleanupLines.push(okStatus(del.status) && (left.body?.[0]?.n ?? 1) === 0
+      ? 'CLEANUP-2 OK: cero filas de sonda residuales'
+      : `CLEANUP-2 FAIL: ${bodyStr(left).slice(0, 120)}`);
+    const nowDef = await readDef();
+    if (nowDef !== null && nowDef !== defBefore) {
+      const rec = await q(`ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check;
+        ALTER TABLE public.audit_logs ADD CONSTRAINT audit_logs_store_id_check ${defBefore};`);
+      const after = await readDef();
+      cleanupLines.push(okStatus(rec.status) && after === defBefore
+        ? 'CLEANUP-1 OK: constraint restaurado al estado inicial (byte-idéntico) tras la interrupción'
+        : `CLEANUP-1 FAIL: el constraint quedó en ${String(after)?.slice(0, 80)}…`);
+    } else {
+      cleanupLines.push('CLEANUP-1 OK: constraint ya en su estado inicial');
+    }
+  } catch (cleanupErr) {
+    cleanupLines.push(`CLEANUP FALLO: ${cleanupErr?.message ?? cleanupErr} — REVISAR MANUALMENTE la base aislada`);
+  }
+  console.log('── Limpieza incondicional (P2 Codex 2026-12-24) ──');
+  for (const line of cleanupLines) console.log('  ' + line);
+}
 
+if (fatal !== null) {
+  console.log(`\nRESULTADO: FATAL (${fatal.message.slice(0, 120)}) — limpieza: ${cleanupLines.join(' | ')}`);
+  process.exit(1);
+}
 console.log(`\nRESULTADO: ${pass} OK / ${fail} FAIL`);
 process.exit(fail === 0 ? 0 : 1);

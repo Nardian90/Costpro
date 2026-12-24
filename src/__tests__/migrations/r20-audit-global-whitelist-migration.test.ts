@@ -209,4 +209,51 @@ describe('R-20 · política de whitelist EXPLÍCITA de tablas globales (SEC-001)
       expect(MIGRATION).not.toMatch(/DELETE FROM public\.audit_logs/i);
     });
   });
+
+  describe('batería aislada: limpieza incondicional (P2 Codex 2026-12-24)', () => {
+    // Hallazgo: «Restore the isolated schema if a probe request throws» — un
+    // fetch rechazado a mitad de la batería (Management API intermitente) no
+    // puede dejar CostproE2E con el constraint desviado ni filas de sonda.
+    // Guard estructural de CI: el bloque mutante de validate-r20.mjs debe
+    // conservar el try/finally con limpieza incondicional y el mecanismo de
+    // failpoint que la verifica adversarialmente (evidencia REAL contra la BD
+    // aislada: 3 failpoints → exit 1 + CLEANUP OK + restauración byte-idéntica,
+    // registrada en el PR).
+    const VALIDATOR = readFileSync(
+      resolve(process.cwd(), 'scripts/r20/validate-r20.mjs'),
+      'utf8'
+    );
+
+    it('el bloque mutante va dentro de try con finally de limpieza incondicional', () => {
+      expect(VALIDATOR).toContain('} catch (err) {');
+      expect(VALIDATOR).toMatch(/finally\s*\{/);
+      expect(VALIDATOR).toContain('LIMPIEZA INCONDICIONAL');
+    });
+
+    it('la limpieza elimina sondas ANTES de restaurar el constraint (orden crítico)', () => {
+      const delIdx = VALIDATOR.indexOf("DELETE FROM public.audit_logs WHERE action='R20_PROBE'");
+      const restoreIdx = VALIDATOR.indexOf('DROP CONSTRAINT audit_logs_store_id_check');
+      // El primer DELETE del finally debe preceder al primer DROP del finally:
+      // con una fila violante presente, el ADD validante de la forma objetivo
+      // fallaría y la limpieza dejaría el estado desviado.
+      const finallyIdx = VALIDATOR.indexOf('finally {');
+      const delAfterFinally = VALIDATOR.indexOf("DELETE FROM public.audit_logs WHERE action='R20_PROBE'", finallyIdx);
+      const dropAfterFinally = VALIDATOR.indexOf('DROP CONSTRAINT audit_logs_store_id_check', finallyIdx);
+      expect(delAfterFinally).toBeGreaterThan(finallyIdx);
+      expect(dropAfterFinally).toBeGreaterThan(delAfterFinally);
+      expect(delIdx).toBeGreaterThan(-1);
+      expect(restoreIdx).toBeGreaterThan(-1);
+    });
+
+    it('el mecanismo de failpoint permite verificar adversarialmente la limpieza', () => {
+      expect(VALIDATOR).toContain('R20_VALIDATOR_FAILPOINT');
+      expect(VALIDATOR).toContain("maybeFail('after-apply')");
+      expect(VALIDATOR).toContain("maybeFail('after-heal2-badrow')");
+      expect(VALIDATOR).toContain("maybeFail('after-validate2-nv')");
+    });
+
+    it('una corrida interrumpida sale con código de error (no éxito falso)', () => {
+      expect(VALIDATOR).toMatch(/if \(fatal !== null\)\s*\{[\s\S]*process\.exit\(1\)/);
+    });
+  });
 });
