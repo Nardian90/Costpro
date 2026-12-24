@@ -342,6 +342,21 @@ describe('Sonda R-27 — autorización EFECTIVA de los endpoints de auto-publish
     expect(r27.risk_still_open).toBe(false);
   });
 
+  it('I3. ronda 3: server.ts con if de solo-logging y attach INCONDICIONAL después → sonda ROJA (attach fuera de la rama habilitada)', () => {
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    // El attach aparece DESPUÉS de la decisión pero FUERA de sus ramas:
+    // la bandera false NO impide la adjunción.
+    fs.writeFileSync(path.join(root, 'server.ts'),
+      "const messagingRealtimeEnabled = process.env.MESSAGING_REALTIME_ENABLED === 'true';\n" +
+      "if (!messagingRealtimeEnabled) {\n" +
+      "  console.log('flag false: solo loguea');\n" +
+      "}\n" +
+      "attachRealtimeServer(httpServer);\n");
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/attachRealtimeServer FUERA de la rama habilitada/);
+  });
+
   it('F. coherencia del registro: R-27 VERIFIED en JSON y MD del repo real (sin divergencia)', () => {
     const reg = JSON.parse(
       fs.readFileSync(

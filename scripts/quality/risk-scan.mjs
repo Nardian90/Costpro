@@ -769,11 +769,45 @@ const probes = {
         if (!derive) {
           problems.push("server.ts sin derivación default-false de MESSAGING_REALTIME_ENABLED (const x = process.env… === 'true') pese a llamar attachRealtimeServer — adjunta sin bandera");
         } else {
-          const decIdx = srv.search(new RegExp("if\\s*\\(\\s*!?" + derive[1] + "\\b"));
+          const varName = derive[1];
+          const decIdx = srv.search(new RegExp("if\\s*\\(\\s*!?" + varName + "\\b"));
           if (decIdx < 0) {
-            problems.push("server.ts: la variable " + derive[1] + " (MESSAGING_REALTIME_ENABLED) no controla NINGÚN flujo — attachRealtimeServer podría adjuntarse aunque la bandera esté false");
-          } else if (attachIdx < decIdx) {
-            problems.push("server.ts: attachRealtimeServer se ejecuta SIN decisión previa sobre " + derive[1] + " (adjunta aunque la bandera esté false)");
+            problems.push("server.ts: la variable " + varName + " (MESSAGING_REALTIME_ENABLED) no controla NINGÚN flujo — attachRealtimeServer podría adjuntarse aunque la bandera esté false");
+          } else {
+            // REV. P2 ronda 3 («keep Socket.IO attachment inside the enabled
+            // branch»): que la llamada aparezca DESPUÉS de la decisión no basta —
+            // un if de solo-logging seguido de un attach incondicional también
+            // lo cumpliría. El attach debe quedar DENTRO de la región de ramas
+            // de la decisión (if/else-if/else encadenados).
+            let regionEnd = braceBlockEnd(srv, decIdx);
+            let cursor = regionEnd > 0 ? regionEnd + 1 : -1;
+            while (cursor > 0) {
+              const rest = srv.slice(cursor);
+              const m = rest.match(/^[\s\n\r]*else\b/);
+              if (!m) break;
+              cursor += m[0].length;
+              // else if (...) {…} → la rama empieza en la llave del if anidado;
+              // else {…} → en su propia llave.
+              const nestedIf = rest.slice(m[0].length).match(/^[\s\n\r]*if\s*\([^)]*\)\s*\{/);
+              const branchStart = srv.indexOf("{", cursor);
+              if (nestedIf) {
+                const endNested = braceBlockEnd(srv, cursor);
+                if (endNested < 0) break;
+                regionEnd = endNested;
+                cursor = endNested + 1;
+              } else if (branchStart >= 0 && branchStart < cursor + 200) {
+                const endElse = braceBlockEnd(srv, branchStart);
+                if (endElse < 0) break;
+                regionEnd = endElse;
+                cursor = endElse + 1;
+              } else {
+                // 'else' sin bloque ({…}) p. ej. else instrucción; se asume fin de cadena segura
+                break;
+              }
+            }
+            if (regionEnd < 0 || attachIdx > regionEnd) {
+              problems.push("server.ts: attachRealtimeServer FUERA de la rama habilitada por " + varName + " — se adjunta aunque MESSAGING_REALTIME_ENABLED sea false (la decisión debe envolver la llamada)");
+            }
           }
         }
       }
