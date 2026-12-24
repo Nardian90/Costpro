@@ -1,0 +1,198 @@
+rama,sha,categoria,ultimo_commit,ahead,behind,motivo
+8576151098744652449,95d9f80ad0184a67396aab2ac783c3914ae77cbb,D,2026-04-01,2650,6248,sin PR asociado; commits exclusivos no integrados
+AIzaSy***REDACTED,221dca18c3a2266ff1877ba78dde23f0ca6bf528,E,2026-03-09,,,nombre coincide con patron de credencial (google_api_key) — conservar e investigar; nunca eliminar
+abort-loteria-integration-12017036498408449651,6104ed67d7515a96528f62b21bbd8597ccb823bc,C,2026-03-23,2376,6248,PR cerrado sin fusionar — conservar por politica
+analysis/multi-tenant-architecture-v9-13801230139776955034,e76e66e07d5a0f6029e0bcc03ab357b6f315c522,C,2026-06-12,3127,6248,PR cerrado sin fusionar — conservar por politica
+arch-pipeline-v8-impl-9002867314858999257,852c09fec5f3508b820df38a59423be4c79a31a5,D,2026-03-17,2171,6248,PR #957 fusionado pero la rama tiene commits posteriores no integrados
+arch-pipeline-v8-init-phase-1-4396962720579561255,f4d3eb52ba03b1cf0a9b1891b0e1ef62a54e42b5,D,2026-03-18,2167,6248,PR #954 fusionado pero la rama tiene commits posteriores no integrados
+arch-pipeline-v8-phase14-8122685443176447595,c7e1bb6305290c05319a9d6c7b68d3d8910a8d27,C,2026-03-23,2366,6248,PR cerrado sin fusionar — conservar por politica
+audit/ipv-enterprise-report-17807957143004959439,b8a32b379c4b7156b5ade017d2fa4acc7f2dbcac,C,2026-04-20,2884,6248,PR cerrado sin fusionar — conservar por politica
+audit/technical-debt-evaluation-v9-10616957726883675542,e0f9621d05276f43bc797d4e01c18fd25049265b,C,2026-04-13,2869,6248,PR cerrado sin fusionar — conservar por politica
+audit/vercel-control-probe-20261203,6ff897c68af56c2cf8c67ce68da905843cc35d2c,D,2026-12-03,1,509,sin PR asociado; commits exclusivos no integrados
+audit-db-hardening-demo-reset-4063756917386333174,224302facb9999eae22a70a1a0861b0b6453e6f7,D,2026-02-12,1222,6248,PR #595 fusionado pero la rama tiene commits posteriores no integrados
+audit-ipv-module-2839240636321067244,e5b5835b91a409d84ee3d17c7b8de5c843828b4d,C,2026-04-01,2636,6248,PR cerrado sin fusionar — conservar por politica
+audit-multitienda-enterprise-14854621519387298974,17fc2118af6a670a9a0509044edf873cf88a2aa1,C,2026-05-26,3076,6248,PR cerrado sin fusionar — conservar por politica
+audit-report-iso25010-16753478191081540279,d16d3cc5b4048700d3d75165dc1b76512ef7e50e,C,2026-09-23,3,2402,PR cerrado sin fusionar — conservar por politica
+bug-en-plantillas-secciones-a864b,a720aded7917afbbf59f1d8f0c400fc1b601dc72,C,2026-05-08,3018,6248,PR cerrado sin fusionar — conservar por politica
+bug-estado-pr1214-columnas-totales-d3e07,1b60c7a66fded8a6f7571e0c70ee36078492e414,C,2026-05-11,3022,6248,PR cerrado sin fusionar — conservar por politica
+cancel-reception-evaluation-8416618304307441957,72fbfb34bf9e0070644de90fbf4b2e06daf3da77,C,2026-03-24,2416,6248,PR cerrado sin fusionar — conservar por politica
+cancel-v8-pipeline-phases-8107333848022606691,bb8484296fb1ac93faf121b92996015c2ff73395,C,2026-03-22,2357,6248,PR cerrado sin fusionar — conservar por politica
+chore/cleanup-remediation-scripts-11852661042714191264,0e958c3df3c42813c287dd348a6ad4745ca637ce,D,2026-04-28,2940,6248,PR #1221 fusionado pero la rama tiene commits posteriores no integrados
+ci/reactivate-costpro-e2e-safe,eeb2caef903f8cc4f533d78b7d1da61c7999f5e7,D,2026-11-04,2,1633,sin PR asociado; commits exclusivos no integrados
+codex/analyze-and-fix-data-flow-bug-from-pr-#1214,69a28aeb9a41b6ddf0bed5183caf450ddab4e7b0,C,2026-05-11,3022,6248,PR cerrado sin fusionar — conservar por politica
+codex/fix-cost-module-template-loading,6138bd887c5d16c2ba8474a9bf8145e58c1e3c6d,C,2026-05-08,3021,6248,PR cerrado sin fusionar — conservar por politica
+db-cleanup-task-v2271948c-2737089158340725130,bce783b98af3859df8d49b094bdd9346c398472c,C,2026-06-17,3126,6248,PR cerrado sin fusionar — conservar por politica
+exploration/mvp-integration-search-13264118549953665614,42ee81af5257ed1ddf83c00b6ffed16606179d89,C,2026-03-23,2375,6248,PR cerrado sin fusionar — conservar por politica
+fase/create-sale-v2-hardening,1ce7c831d44bc59966f1d2e0f573bcd3959579e6,C,2026-10-04,6,2289,PR cerrado sin fusionar — conservar por politica
+feat/adn-gaceta-watchdog-001-20261127,dde35e8368b93cc1876bf26efbb1a0928a4a6278,D,2026-11-28,1,697,PR #1741 fusionado pero la rama tiene commits posteriores no integrados
+feat/ai-health-agent-499851166078914202,80c2afa1b3824edd511ea5be781c37ceb6e4924c,D,2026-03-06,1847,6248,PR #843 fusionado pero la rama tiene commits posteriores no integrados
+feat/arch-pipeline-v8-4935797404986142479,a372f356ceca96262089ab60f70e5b676d936de2,D,2026-03-17,2194,6248,PR #961 fusionado pero la rama tiene commits posteriores no integrados
+feat/arch-pipeline-v8-phases-5-6-982764678484813426,ceb34259598b23ec5da0434cc41ad41281850060,C,2026-03-20,2279,6248,PR cerrado sin fusionar — conservar por politica
+feat/ci-gate-ui-supabase-20261202,a1374c43021c604705602a526fa859e79c9e8e71,D,2026-12-02,1,539,sin PR asociado; commits exclusivos no integrados
+feat/cost-engine-declarative-14774249132892048538,5184b1450fd5be3b58db0364139e0c74e49ace7c,D,2026-01-31,694,6248,PR #327 fusionado pero la rama tiene commits posteriores no integrados
+feat/cost-module-refinements-v2-17203927231019796175,d3f98e4aab656fe5aeb4efcd34a637cb99252a8e,C,2026-05-23,3071,6248,PR cerrado sin fusionar — conservar por politica
+feat/costs-ipv-v6-reorg-16889686170931757099,2daf8ea64e9ef5b0c741de6fa32bbed588d84a46,C,2026-04-05,2721,6248,PR cerrado sin fusionar — conservar por politica
+feat/coverage-phase-1-services-infra-10186228023807270717,e02d3b83073dff32c9a4bfe4dbd67960884b07a7,D,2026-04-29,2955,6248,PR #1227 fusionado pero la rama tiene commits posteriores no integrados
+feat/fx-ux-redesign-simulator-20261128,ad72b4a57f583eab208cef1bf400b60ce23657c6,D,2026-11-28,5,683,sin PR asociado; commits exclusivos no integrados
+feat/health-view-pipeline-tabs-414757718697972951,97a1ba27252446309abc3d87b6b4d923c4265778,D,2026-03-21,2314,6248,PR #997 fusionado pero la rama tiene commits posteriores no integrados
+feat/health-view-v8-restructure-12273022171107858432,958b8e0e0796213b424b4270f3622da17be789ea,C,2026-03-16,2162,6248,PR cerrado sin fusionar — conservar por politica
+feat/intelligent-receipts-ipv-9944642433155939364,57faf00b6a4b011a22ba774d3bec4b47300b86e1,D,2026-03-19,2263,6248,PR #977 fusionado pero la rama tiene commits posteriores no integrados
+feat/inventario-ajustes-atomic-gateway-20261204,9be061ca150ca15d278112f3f167bdd71f130a67,D,2026-12-03,1,484,PR #1785 fusionado pero la rama tiene commits posteriores no integrados
+feat/inventory-api-16529222069059831130,1f76dfb148cb3babf8fa656175d95a83a4119328,D,2026-01-15,15,6248,PR #4 fusionado pero la rama tiene commits posteriores no integrados
+feat/inventory-api-contract-4604879495152738575,c882b43fbbe2d89e427f1021545154840f0ae43b,D,2026-01-15,13,6248,PR #3 fusionado pero la rama tiene commits posteriores no integrados
+feat/inventory-audit-report-5862435785322711728,415d452e1e60bc172249000b21a55a4b5864e581,D,2026-01-15,9,6248,PR #1 fusionado pero la rama tiene commits posteriores no integrados
+feat/ipv-builder-v10-3703161312693484499,85c768935fc0ef1a791fdf2c650b7ed5b39fa602,D,2026-02-01,779,6248,PR #369 fusionado pero la rama tiene commits posteriores no integrados
+feat/ipv-defaults-and-rules-16583296476405587051,af0057ac6bf136ea3805f63a7f6e353653713946,C,2026-04-04,2710,6248,PR cerrado sin fusionar — conservar por politica
+feat/ipv-hardening-v2-audit-2026-03-25-16771407894128043337,5f42ebd200332e19601d50cb916d8e78a291f2a0,D,2026-03-25,2459,6248,PR #1046 fusionado pero la rama tiene commits posteriores no integrados
+feat/ipv-mapping-rules-engine-18009967232674294525,8bf1fe49edaa6ebe39f5986fecd32c09628907f4,C,2026-03-21,2342,6248,PR cerrado sin fusionar — conservar por politica
+feat/ipv-mixed-payment-support-10556079373376479306,a4c66ac8ba377b866fd93b52f67f840b8ec2524a,D,2026-03-21,2345,6248,PR #1009 fusionado pero la rama tiene commits posteriores no integrados
+feat/ipv-mvt-cyp-templates-6201482639849794812,51372584f69cfac6ae36bea07d9734be9d1d9904,D,2026-03-26,2526,6248,PR #1078 fusionado pero la rama tiene commits posteriores no integrados
+feat/ipv-reception-integration-15670015220598560864,824da3fefa78865942a377f8da9c18d82aed8e27,C,2026-03-21,2276,6248,PR cerrado sin fusionar — conservar por politica
+feat/mobile-card-view-stitch-design-4031932685053571937,a3a854f2093d3d66584ec16f213e7af50d4bf7c0,D,2026-02-13,1229,6248,PR #599 fusionado pero la rama tiene commits posteriores no integrados
+feat/ofertas-comerciales-migration-12940677169300827181,98006ac463c630ccf3884a953020e0d38f453374,C,2026-06-13,3123,6248,PR cerrado sin fusionar — conservar por politica
+feat/perf-optimizations-13827006313187976818,83f6f919b77affda60d930e5557bcbb9d6dc9934,D,2026-01-19,163,6248,PR #75 fusionado pero la rama tiene commits posteriores no integrados
+feat/pick3-intelligence-v9-ux-overhaul-4709177746782417318,a352eca54929bae4cde9bd656e1770b8aea37f0e,D,2026-03-30,2621,6248,PR #1109 fusionado pero la rama tiene commits posteriores no integrados
+feat/recepciones-preview-pdf-20261202,4be96aa1395db2ca0bc3e800f9053cd9f7da2231,D,2026-12-01,1,563,PR #1770 fusionado pero la rama tiene commits posteriores no integrados
+feat/robust-csv-import-13318044635845482848,05ece012a37912ab8608075c167c2847292cc72f,D,2026-01-21,235,6248,PR #108 fusionado pero la rama tiene commits posteriores no integrados
+feat/sales-dashboard-001,bb0c88b53dcff8084352c531e09dad0800f179ed,D,2026-11-08,1,1484,PR #1582 fusionado pero la rama tiene commits posteriores no integrados
+feat/salud-centro-control-20261223,119d5d0f4ddc2c6d8d7af2d7c536f09399fdeb99,C,2026-12-22,1,12,PR cerrado sin fusionar — conservar por politica
+feat/showcase-db-schema-phase-1-93515301276255740,6b262b0b00a935a208869658d2ee88f634ae7056,C,2026-05-28,3107,6248,PR cerrado sin fusionar — conservar por politica
+feat/supabase-security-hardening-stores-17745717402169639684,03ecd1882601363ff78f1845351625cbd73b7d67,C,2026-05-27,3110,6248,PR cerrado sin fusionar — conservar por politica
+feat/vales-comparar-productos-20261123,dd9dd41174790de4dfa1e8151ce97d57f57c6033,D,2026-11-23,3,944,PR #1693 fusionado pero la rama tiene commits posteriores no integrados
+feat-academy-module-sm2-gemini-7422953144643896625,04174c19ef8b9244afc6b2e10bd04280c1e5a9fa,C,2026-02-17,1366,6248,PR cerrado sin fusionar — conservar por politica
+feat-cost-sheet-massive-gen-5237480771886812471,11b2c471b3ebe480f1cfd6c7f55771036cb17164,D,2026-02-02,863,6248,PR #411 fusionado pero la rama tiene commits posteriores no integrados
+feature/architecture-scheduler-3327472387134758634,8f65ffe4b3ddcf229b05257a3ae80ba6fc72bbe4,C,2026-03-16,2146,6248,PR cerrado sin fusionar — conservar por politica
+feature/cost-sheet-audit-simulation-improvements-v9-4107977354753270786,aafe8defd34e84c4d9daee7f0af07c2e374fe231,C,2026-04-10,2831,6248,PR cerrado sin fusionar — conservar por politica
+feature/cost-sheet-auto-adjustment-coefficient-996436973287452811,b33626c0bc91490d572f1bfbb4593193714063fb,D,2026-03-31,2627,6248,PR #1111 fusionado pero la rama tiene commits posteriores no integrados
+feature/cost-view-mobile-redesign-stitch-3733984759820102581,2227ed8049d2aa121c9c4457b14b7e365d52ea50,C,2026-02-13,1224,6248,PR cerrado sin fusionar — conservar por politica
+feature/csv-reception-help-13132792269422403824,953dd8b3d099f2fa3146661b7decd0b19d6ff2dc,D,2026-01-20,190,6248,PR #87 fusionado pero la rama tiene commits posteriores no integrados
+feature/enterprise-assisted-mode-11812461143718419038,57ad675b5a6eae3927847428e4fdcee62b6a5db1,C,2026-05-23,3072,6248,PR cerrado sin fusionar — conservar por politica
+feature/help-view-reconstruction-iso-26514-6265124454226033105,d25215e32580bb3033cc6b12e982a233f35a7279,D,2026-03-21,2316,6248,PR #998 fusionado pero la rama tiene commits posteriores no integrados
+feature/improve-pdf-export-hierarchy-12567471868452298721,80de2838469950e07456e01fd3ed3ceb6c23bebc,C,2026-02-25,1658,6248,PR cerrado sin fusionar — conservar por politica
+feature/intelligent-inventory-counting-9133850096505956043,4b139327506279b00f692b444175f8e6857ce1cb,D,2026-01-17,72,6248,PR #30 fusionado pero la rama tiene commits posteriores no integrados
+feature/pdf-export-formats-res148-14511008936392041261,5ddb999943e8123e9c2855650e48cb8391261dd5,C,2026-05-19,3063,6248,PR cerrado sin fusionar — conservar por politica
+feature/pick3-history-view-18341624906787059021,b5b341485ff7e2b2e0f66cdc05b6a563bac972bc,D,2026-03-27,2559,6248,PR #1087 fusionado pero la rama tiene commits posteriores no integrados
+feature/pick3-multisource-sync-16282802889641889588,9dae0c13e64fbfca30e1c2ebcd243fa066a8452a,D,2026-03-28,2579,6248,PR #1093 fusionado pero la rama tiene commits posteriores no integrados
+feature/precio-empresa-um-phase-1-7974641504112968073,5a32fe70b14e229fbc0e00bb15131575ef4b719f,C,2026-05-29,3112,6248,PR cerrado sin fusionar — conservar por politica
+feature/pwa-roles-integration-11949112102660758146,eb51a63532004d487d63e31e3da3618db488393c,D,2026-02-09,1130,6248,PR #558 fusionado pero la rama tiene commits posteriores no integrados
+feature/sidebar-search-scroll-optimized-14673917047208698352,877dbc106a88a6d80bdaf7d0848e310717da9e05,D,2026-01-23,311,6248,PR #144 fusionado pero la rama tiene commits posteriores no integrados
+feature/theme-optimization-audit-v2-14387782232114506755,83946fad3ff4d3ec6b3856ca623f29efa7574e05,C,2026-02-21,1520,6248,PR cerrado sin fusionar — conservar por politica
+fix/admin-user-management-11639789700329629992,e47bf2f5032827e7365d562129063416abbed70f,D,2026-02-09,1130,6248,PR #555 fusionado pero la rama tiene commits posteriores no integrados
+fix/ai-chat-validation-error-6216995649003792669,683530279536512473193fd7b8e948d240d5ef20,C,2026-05-28,3080,6248,PR cerrado sin fusionar — conservar por politica
+fix/annex-shorthand-total-zero-5933414211566272375,c67beeab4f0ae7ff46b8ab52609ed1a408ad88b4,C,2026-05-10,3022,6248,PR cerrado sin fusionar — conservar por politica
+fix/arch-pipeline-v8-phase3-sync-12233531490196604343,9cea09cdedce0c6febd52e247bc4d44fc9bd38c6,C,2026-03-19,2270,6248,PR cerrado sin fusionar — conservar por politica
+fix/arch-r36-branch-protection,4ca02fd94810858644c6fde84ea4b5658bd51db3,A,2026-12-11,,,rama R36 — intocable por mision
+fix/cart-persistence-8509414922350004429,0f0b823226455e143c613816748170f28f93ad99,C,2026-01-17,65,6248,PR cerrado sin fusionar — conservar por politica
+fix/ci-build-and-activate-middleware-10488024892120050196,11e825f537d4a5aca0dda1b6b9d4284bb4f2d21b,D,2026-05-31,3113,6248,PR #1299 fusionado pero la rama tiene commits posteriores no integrados
+fix/ci-failures-and-type-errors-11382201109448585940,8ceda45948085a1404aa15a7bb9fd34e5cc904fb,C,2026-05-03,2994,6248,PR cerrado sin fusionar — conservar por politica
+fix/ci-failures-and-type-errors-4925453971170070078,4c4c312e557cc76f6efe6a4d03c6b2926a5745cb,D,2026-05-01,2988,6248,PR #1238 fusionado pero la rama tiene commits posteriores no integrados
+fix/ci-typescript-errors-2339213233212614341,806f9291c25c2336e2b6b0f5e7e64ff1e92828e1,C,2026-05-05,2996,6248,PR cerrado sin fusionar — conservar por politica
+fix/command-palette-ts-error-15264295634685506642,42d246aeafdcbba9fb8cd93db338d43a8b19bd64,D,2026-04-20,2883,6248,PR #1206 fusionado pero la rama tiene commits posteriores no integrados
+fix/console-errors-csp-quota-lockmanager-7404494773079195056,94acc82574869ef75c2499ba6fcf8af2274d2239,D,2026-02-17,1393,6248,PR #673 fusionado pero la rama tiene commits posteriores no integrados
+fix/cost-engine-logic-and-references-15274278407493241646,555be4d940f79fcf4bb2112349b7f38cacbda282,D,2026-02-19,1454,6248,PR #695 fusionado pero la rama tiene commits posteriores no integrados
+fix/cost-engine-state-regression-pr1214-9142884411510856196,627b637ae2055241eaa06992354c4e332cc6a77e,C,2026-05-11,3024,6248,PR cerrado sin fusionar — conservar por politica
+fix/cost-module-regressions-pr1214-13493768746738879814,428bf55e0c73e65bcb4481becda5f63477254b52,C,2026-05-11,3024,6248,PR cerrado sin fusionar — conservar por politica
+fix/cost-nav-mobile-squashing-5032501034809638870,5ad5713bd45f03a580c55f57ccc731a057104d6a,D,2026-03-19,2272,6248,PR #982 fusionado pero la rama tiene commits posteriores no integrados
+fix/cost-sheet-annex-manual-input-15143873474304962356,12c2652f41f4307257b069d71aaad5b99cbe7102,C,2026-05-10,3027,6248,PR cerrado sin fusionar — conservar por politica
+fix/cost-sheet-critical-issues-274505092138413723,ebd290fc9e307ec01b462f06cf1a1d5687393a80,C,2026-05-10,3025,6248,PR cerrado sin fusionar — conservar por politica
+fix/cost-sheet-state-indexing-logic-3582698950097704296,5cf4124a0ad25ccb736c2fc5059197e40b083b37,C,2026-05-11,3023,6248,PR cerrado sin fusionar — conservar por politica
+fix/cost-sheet-state-regression-1214-8066905003444008525,7220d116efa67e2a4674e0044b941541563bf5ef,C,2026-05-11,3022,6248,PR cerrado sin fusionar — conservar por politica
+fix/costo-role-access-control-final-13462253744724785769,ce92fd1cce91e9581343228d42e90ca5391113fa,C,2026-05-19,3064,6248,PR cerrado sin fusionar — conservar por politica
+fix/darian-ai-annex-persistence-v3-16136443422250078315,ee0eb0732fa175b30d8cc10b6fcb0938782fa4ef,D,2026-03-18,2230,6248,PR #971 fusionado pero la rama tiene commits posteriores no integrados
+fix/decimal-quantities-migration-2847375800409580726,3dc109fd18afe212ebba3e931ab7c0c7b1f55094,C,2026-06-05,3127,6248,PR cerrado sin fusionar — conservar por politica
+fix/e2e-manifiesto-tramo71-resumen-heredoc,b43b9456fd426c47e41b6f99f9f1085cb0d7ea48,D,2026-10-22,1,1941,PR #1453 fusionado pero la rama tiene commits posteriores no integrados
+fix/fc-producto-plantilla-20261110,1a0b4df662648e9ede28f8dc1cca82e97de89b1c,D,2026-11-10,4,1408,PR #1598 fusionado pero la rama tiene commits posteriores no integrados
+fix/fc-res190-contract,b753e24cb632e5918e9433152820c687a15908af,D,2026-10-03,1,2301,sin PR asociado; commits exclusivos no integrados
+fix/health-view-audit-verification-1622880230695681771,fa70bb923282ab0f9c56dcde4a2a883bf7fecefb,C,2026-03-16,2129,6248,PR cerrado sin fusionar — conservar por politica
+fix/inventory-audit-and-pdf-export-1383422685901655952,aa1129799fcef56c2f7696c405c63c8d82fbcfb1,D,2026-05-18,3038,6248,PR #1267 fusionado pero la rama tiene commits posteriores no integrados
+fix/inventory-mobile-layout-5565769521215311657,64eabe8f7326f5598caf32b0a27209e8080d66bd,D,2026-01-19,158,6248,PR #72 fusionado pero la rama tiene commits posteriores no integrados
+fix/ipv-cash-filler-logic-v3-5106108635592634081,417b9d1d8bc1a51e4b28bcbc3f3f2ec6731f2b8f,C,2026-04-06,2751,6248,PR cerrado sin fusionar — conservar por politica
+fix/ipv-customer-catalog-build-error-1573886108103141097,0f25bc5758214d7bd2e1adc1e18624b420aa4701,D,2026-03-25,2442,6248,PR #1041 fusionado pero la rama tiene commits posteriores no integrados
+fix/ipv-customer-sync-optimization-7396099372639045779,d97ee0d7e9f1339df404e60079fd1dc187c921b0,C,2026-03-26,2470,6248,PR cerrado sin fusionar — conservar por politica
+fix/ipv-intelligent-receipts-integration-8611466754599798623,bd755572c96acdc9d0a28dd2302a23061dc65e2c,D,2026-03-21,2344,6248,PR #1010 fusionado pero la rama tiene commits posteriores no integrados
+fix/ipv-matching-integration-7665698064348453208,9ec86b7f80642030e27a14544235c2387d410fe0,C,2026-04-05,2724,6248,PR cerrado sin fusionar — conservar por politica
+fix/ipv-report-readonly-error-13279217721150464531,2eb7070e7028e7be89a198d513a5612843f9ed0b,D,2026-03-21,2330,6248,PR #1003 fusionado pero la rama tiene commits posteriores no integrados
+fix/ipv-schema-index-product-cod-91132369120629172,9bc4dc9ced7c9df4327556ec9518efd3370e8bf8,D,2026-03-21,2339,6248,PR #1006 fusionado pero la rama tiene commits posteriores no integrados
+fix/login-and-reference-errors-13490444312094590462,4342716a8e87aa0f7712eefc542f5228e033fac6,D,2026-01-17,49,6248,PR #18 fusionado pero la rama tiene commits posteriores no integrados
+fix/middleware-and-ci-failures-17919891828408047139,79e4a9759dc3a37c8342c1112c90534221481866,C,2026-05-06,2997,6248,PR cerrado sin fusionar — conservar por politica
+fix/pos-loading-issue-zero-latency-3777991605002059356,58bcd56551fe5a2921b3b81a38e60cf0ceb68b58,D,2026-01-30,647,6248,PR #311 fusionado pero la rama tiene commits posteriores no integrados
+fix/reception-error-validation-17770028604585623352,0f0cf69b4cfeca9d2a2ac9a01103bd94343aed85,D,2026-01-25,357,6248,PR #166 fusionado pero la rama tiene commits posteriores no integrados
+fix/remove-prisma-and-stabilize-ci-14679425556578530652,1c6dde9472bc24de95b42579cab9e774b41cb0fa,C,2026-06-23,3143,6248,PR cerrado sin fusionar — conservar por politica
+fix/risk-20-20261222,dd93031741a7ab3741398e025e7821ea614bb002,A,2026-12-23,,,cabecera de PR abierto: 1901
+fix/risk-27-20261223,f344a60bde3b301bef161d399aae64d2e3c68eeb,A,2026-12-23,,,cabecera de PR abierto: 1904
+fix/risk-37-20261220,c2c78c1764c48a9bf24e3a7737a5509857ec5dde,C,2026-12-20,3,46,PR cerrado sin fusionar — conservar por politica
+fix/sidebar-standard-expert-view-10920625492086723058,76332ce0a788152ce284195caa9dd6c32868a9e2,D,2026-04-30,2984,6248,PR #1235 fusionado pero la rama tiene commits posteriores no integrados
+fix/splash-screen-lock-and-rendering-performance-9767313962926141082,25b2f3124cb83f4296be95d48a5f8e77fb9ea90c,C,2026-02-18,1399,6248,PR cerrado sin fusionar — conservar por politica
+fix/sprint-3-bugs-and-calculator-nan-5832012365682213947,777dda3eba44f2760dd6311ffb844b9acc7a06e7,D,2026-05-07,3013,6248,PR #1245 fusionado pero la rama tiene commits posteriores no integrados
+fix/stabilize-vercel-ci-9195589405990998134,9fc30562a6d98319e95f6a020c50d2d8969ac0ac,D,2026-06-13,3126,6248,PR #1307 fusionado pero la rama tiene commits posteriores no integrados
+fix/super-admin-tipos-servicio,9293b5370fe67f78ad8640e197d4c0bbd038a68f,D,2026-10-16,1,2089,PR #1413 fusionado pero la rama tiene commits posteriores no integrados
+fix/ui-mode-export-vercel-error-12803584109238770314,50abd57af5272fe11dc3cd230a303476d46fe0d1,D,2026-04-24,2886,6248,PR #1208 fusionado pero la rama tiene commits posteriores no integrados
+fix/valuation-rectification-003-20261115,983062ae877741e4437f4bd08bd07e4eecd7da6f,D,2026-11-14,1,1258,PR #1628 fusionado pero la rama tiene commits posteriores no integrados
+fix/vercel-build-errors-806480230965834568,042af55912885e82c99a2de380e6fa029ea0aab3,C,2026-05-01,2988,6248,PR cerrado sin fusionar — conservar por politica
+fix/vercel-deploy-ci-13508264615782831882,7b016cd4c49a177f68fe5414275c426d96566ed2,D,2026-06-30,3162,6248,PR #1315 fusionado pero la rama tiene commits posteriores no integrados
+fix/vercel-deployment-dependencies-6940121954667582744,61052db843b53436d6305079c6aa831f1ccb8cbd,D,2026-06-26,3157,6248,PR #1313 fusionado pero la rama tiene commits posteriores no integrados
+fix/vercel-deployment-v4-7751593873141561413,8248d3c050bbb65885de54fecc8dda3c112ae1a7,C,2026-06-29,3162,6248,PR cerrado sin fusionar — conservar por politica
+fix/wallet-import-multiline-v2-4912855977089735281,7616dcd4255ad081f81dc4a43446bc6206bf87ec,D,2026-03-13,2036,6248,PR #916 fusionado pero la rama tiene commits posteriores no integrados
+fix-admin-pro-export-limits-13965138020718950609,5f7d48996f498d3deb927438f6ae7489ad13dbf0,D,2026-03-30,2604,6248,PR #1103 fusionado pero la rama tiene commits posteriores no integrados
+fix-annex-classification-suggestions-15640091142236270641,b32033e7693096db95fcbdbf48dc7da47004830d,C,2026-03-28,2589,6248,PR cerrado sin fusionar — conservar por politica
+fix-catalog-import-export-ui-v2-15823587125321612856,e40604ba408310e9f3470fae2721fc150d8e320f,D,2026-03-25,2480,6248,PR #1054 fusionado pero la rama tiene commits posteriores no integrados
+fix-catalog-table-alignment-312663371233218110,2cf2d6ae08f915568a5a9e057d9540688e2fe1fd,D,2026-03-25,2484,6248,PR #1057 fusionado pero la rama tiene commits posteriores no integrados
+fix-create-sale-insufficient-stock-5901657061204217629,34776fe693c7862a4fa821509aa652fd6f0a55ff,C,2026-06-10,3122,6248,PR cerrado sin fusionar — conservar por politica
+fix-green-theme-and-landing-compatibility-14426399705809695204,17184617eb6465a8194a9e48ddaa6261fc966e4f,C,2026-04-11,2870,6248,PR cerrado sin fusionar — conservar por politica
+fix-ipv-catalog-import-cost-mapping-13109711098322886173,891650b887973cbfd8c1cb1e3235b5676cfb8628,D,2026-03-26,2518,6248,PR #1076 fusionado pero la rama tiene commits posteriores no integrados
+fix-ipv-customer-bugs-and-sorting-18180783457778833650,ba14babc5182ed29f00d4e7326d7d04d0c76b263,D,2026-03-26,2531,6248,PR #1077 fusionado pero la rama tiene commits posteriores no integrados
+fix-ipv-customer-extraction-and-e2e-12273300237332197212,b7c7a49e231ededd96cdbdf42ac9ad9280e5396d,C,2026-03-26,2494,6248,PR cerrado sin fusionar — conservar por politica
+fix-ipv-customers-hybrid-catalog-15382687735446823359,6c6ab3238b33f4ac83f8d64d091b47936a688c4a,D,2026-03-24,2428,6248,PR #1037 fusionado pero la rama tiene commits posteriores no integrados
+fix-ipv-inventory-limits-16873398998345651925,7330ef1ef8b3917f3f6044873c51bdfc95fe93c1,D,2026-03-26,2500,6248,PR #1066 fusionado pero la rama tiene commits posteriores no integrados
+fix-is-complete-type-error-10561974579615591599,38504ff49789da582d31f181d5f7aaece69d7ec9,C,2026-05-28,3112,6248,PR cerrado sin fusionar — conservar por politica
+fix-reception-history-items-and-validation-11008956591114714054,6220a7c5ced4a0c374c22b622d3c5e86ab829c1e,D,2026-01-28,534,6248,PR #259 fusionado pero la rama tiene commits posteriores no integrados
+fix-selling-price-mobile-optimizations-8003917696791778224,93e823ef450ae5ee6a57773b52707b29eff76e06,C,2026-02-17,1378,6248,PR cerrado sin fusionar — conservar por politica
+git-checkout-ipv-cost-sheet-updates-5031781902793010644fix-csp-hardening-954525942119551049,b644166b2bda2b7537f605828df948917fb9974d,D,2026-02-06,1059,6248,sin PR asociado; commits exclusivos no integrados
+harden-system-health-logs-v2-3524323300171600868,a43de13c02ba33c02d43c862c40cc2aefc73572d,C,2026-05-29,3109,6248,PR cerrado sin fusionar — conservar por politica
+hardening-multi-tenant-p2-11257972778746430253,4bf087607ad2c931b38d6c549fd28b2583bae387,D,2026-05-27,3096,6248,PR #1289 fusionado pero la rama tiene commits posteriores no integrados
+implement-phase-12-iso-manual-12448884108693148612,4776603b7defc45b4dab1442ca05b59eb95e9f70,C,2026-03-21,2312,6248,PR cerrado sin fusionar — conservar por politica
+info/splash-files-identification-2167026304401772572,26cf31f9924278ac9f07a92f43e6f2b8a1f2ad0e,C,2026-04-20,2881,6248,PR cerrado sin fusionar — conservar por politica
+ipv-catalog-audit-v25-2619546018005307524,42e2e3277d221213ef397e3208cf99fede125330,D,2026-03-25,2462,6248,PR #1049 fusionado pero la rama tiene commits posteriores no integrados
+ipv-conciliation-docs-v5-7-19-15669933394728773052,b365e1a5fa6c4f8ce5089c103bbae09e76c7f485,D,2026-01-31,771,6248,PR #363 fusionado pero la rama tiene commits posteriores no integrados
+ipv-evaluation-and-improvement-plan-5447509378525744155,931aa9f4c221c0e083b86eb2fbaf78a0e3f3fc03,D,2026-03-26,2517,6248,PR #1074 fusionado pero la rama tiene commits posteriores no integrados
+ipv-evaluation-v8.0-14250203676658062459,41e15e162cac9aa789965b6d84daac4d2d9b47e1,C,2026-03-19,2274,6248,PR cerrado sin fusionar — conservar por politica
+ipv-mixed-payment-redesign-10777818191192387064,05b3d2ea9e4cd47914ba721056b9e9fd0d449895,C,2026-04-09,2789,6248,PR cerrado sin fusionar — conservar por politica
+ipv-module-remediation-v1-680783930663050784,018d657d4985ae5e59a24c2b1f6e962baacf7f08,C,2026-03-26,2501,6248,PR cerrado sin fusionar — conservar por politica
+ipv-module-surgical-improvements-3387049800396276041,8748dd228d62fb56edaf188fd8a02efdf7522a10,C,2026-04-01,2658,6248,PR cerrado sin fusionar — conservar por politica
+ipv-observations-visibility-fix-13576866996238865532,1e9f4ad58bd6b96d7aa4411503666eb76b9e3b82,C,2026-03-23,2365,6248,PR cerrado sin fusionar — conservar por politica
+jules-17836031821586346843-0febfbe2,3d554b81c93e948bb0f8097349e24189f0c693cc,D,2026-03-18,2222,6248,PR #969 fusionado pero la rama tiene commits posteriores no integrados
+jules-scheduler-v8-1-phase-2-3405028276763693891,e0e6591b724e915055e23a569d678db1f22a83dc,C,2026-04-01,2647,6248,PR cerrado sin fusionar — conservar por politica
+main,f8140bac496472ae2907eaf6b24b7e20a9473827,A,2026-12-23,,,rama por defecto (main)
+maintenance/phase-13-knowledge-graph-10716405616579556862,e260a590a43f06dbd17ee2e399eb8fb032198a6c,D,2026-03-22,2358,6248,PR #1014 fusionado pero la rama tiene commits posteriores no integrados
+maintenance-cycle1-phase2-13054708450283492089,ca585673fc210c9904c8d32623442902d94360fd,D,2026-03-18,2246,6248,PR #975 fusionado pero la rama tiene commits posteriores no integrados
+maintenance-forms-mobile-hardening-15482741048055374604,d7f2986363d3bee680aff7a558a4b30df6e29f0c,C,2026-02-14,1222,6248,PR cerrado sin fusionar — conservar por politica
+maintenance-phase-14-validation-5433325545376289157,86aedb806f6eb3dfb8592b782f076912ccf5693f,D,2026-03-16,2142,6248,PR #945 fusionado pero la rama tiene commits posteriores no integrados
+optimize-pick3-integration-tests-5813476716811648815,d6d34ba48b403bf81a0b6b2dd12399a85a4ba099,C,2026-07-19,5,2745,PR cerrado sin fusionar — conservar por politica
+phase-2-hooks-coverage-12037910379660280627,7680eda409c370f5c788231c1019672f64a6a0f3,D,2026-04-30,2967,6248,PR #1229 fusionado pero la rama tiene commits posteriores no integrados
+pick3-module-audit-improvement-9264282885315440058,001fced60299626061325510bc0531137f746b3f,D,2026-03-26,2537,6248,PR #1081 fusionado pero la rama tiene commits posteriores no integrados
+pick3-reengineering-v8.1-6976838136377481629,3eabb58bb590f9825840fc00ad6b869987692229,D,2026-03-30,2607,6248,PR #1102 fusionado pero la rama tiene commits posteriores no integrados
+probe/vercel-baseline-main,7b31b143654fd50639590889ff54f7c83c3982ea,D,2026-12-03,1,509,sin PR asociado; commits exclusivos no integrados
+probe/vercel-bisec-A,2b3ba2a519aaf94ae21d129b4ecb172389fd807e,D,2026-12-03,1,509,sin PR asociado; commits exclusivos no integrados
+probe/vercel-bisec-B,e249cd692561f5ef4286451a1d4447e3543db4d2,D,2026-12-03,1,509,sin PR asociado; commits exclusivos no integrados
+probe/vercel-bisec-B1a,4b25b1cdcb534e2038e89f95c4efbb9ed4c9626a,D,2026-12-03,1,509,sin PR asociado; commits exclusivos no integrados
+probe/vercel-bisec-B1b,c663f7cf310b3d1d9b36d1234ffa2e545ccacc7a,D,2026-12-03,1,509,sin PR asociado; commits exclusivos no integrados
+probe/vercel-bisec-B1,5a5702abf3beaff16d6e7bd188e2ed6d90d4decd,D,2026-12-03,1,509,sin PR asociado; commits exclusivos no integrados
+probe/vercel-bisec-B2,ae7e2d58fe55fe4e46d9aa026878fc08c7560224,D,2026-12-03,1,509,sin PR asociado; commits exclusivos no integrados
+probe/vercel-bisec-POST,3f109ec5f30b92398ec57c30d83a44fe77acd08e,D,2026-12-03,1,509,sin PR asociado; commits exclusivos no integrados
+probe/vercel-bisec-PRE,954c51e6eab203f3e22fed877f040bc9805d1dfc,D,2026-12-03,1,509,sin PR asociado; commits exclusivos no integrados
+probe/vercel-field-test,af6fa633e6d811cb737ca29121fc13db43468679,D,2026-12-03,1,509,sin PR asociado; commits exclusivos no integrados
+probe/vercel-name-test,bc8507352722346e7dba816e32d23ed9705dee39,D,2026-12-03,1,509,sin PR asociado; commits exclusivos no integrados
+probe/vercel-rename-only,bd3d5645dbb12c8a7986e2e49b155401c785a9f5,D,2026-12-03,1,507,sin PR asociado; commits exclusivos no integrados
+probe/vercel-retry-1,a2e09a6dbcb7eb24cb0e6abe25907b084a009cee,D,2026-12-03,1,507,sin PR asociado; commits exclusivos no integrados
+refactor/product-architecture-v9-14826780447765659827,54daa4b63214b03984017c2a1d8d74dc45f553f6,C,2026-04-11,2869,6248,PR cerrado sin fusionar — conservar por politica
+refactor-cost-bridge-layer-15846270268683902840,b1389e2dc38ce4df48fd7bd092dafd208ab749b9,C,2026-05-11,3025,6248,PR cerrado sin fusionar — conservar por politica
+refactor-cost-sheet-nav-and-actions-7569647069263662402,5c2e3e1295b8472fddfb88c83b0a77d371b0ec27,D,2026-02-21,1523,6248,PR #717 fusionado pero la rama tiene commits posteriores no integrados
+security-audit-supabase-9317119922130442355,3b6eae94fcea1ef3635748246790cd89c7171338,C,2026-05-27,3087,6248,PR cerrado sin fusionar — conservar por politica
+security-remediation-v4-10148088296129558011,76342a49bff718d766ea4cc46beba7f5e1e20697,C,2026-05-27,3106,6248,PR cerrado sin fusionar — conservar por politica
+session/agent_cfaaa57b-2ade-429b-a691-2574d7162f6c,e098723ae5b6a384d669852145ab19ec641c7d36,D,2026-03-06,1870,6248,sin PR asociado; commits exclusivos no integrados
+standardize-ui-ux-operational-views-3054274299120631549,78316675f37cf1041ef9b40289e078e277b3c749,D,2026-01-19,135,6248,PR #61 fusionado pero la rama tiene commits posteriores no integrados
+sync-help-academy-ai-v5.7.25-17211246576668182899,4d5178b6f65b4d565f182e2a828c7f063fe497fc,C,2026-02-28,1751,6248,PR cerrado sin fusionar — conservar por politica
+task-terminated-missing-files-16930002834432168320,15249817b9fff3b2daf37472eb10cd02e3a4d662,C,2026-03-23,2379,6248,PR cerrado sin fusionar — conservar por politica
+update-cost-ai-calc-ui-11371129014767504695,3027b6d1f4eaa32131375f5ff3926a65a962e652,C,2026-02-20,1493,6248,PR cerrado sin fusionar — conservar por politica
+wallet-integrity-audit-11436493068902682342,e546ce691eb48abb8737c872e74eb93f620e3b8d,D,2026-03-28,2570,6248,PR #1090 fusionado pero la rama tiene commits posteriores no integrados
+fix/audit-writers-error-handling-20261223,42c3e84c873930b969ba31badc3be119afa72fd8,A-nueva,,,"cabecera de PR abierto #1905 aparecida durante la sesion"
