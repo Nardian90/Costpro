@@ -171,9 +171,21 @@ if (defBefore !== null && defBefore !== LOOSE_DEF) {
   // Corrida parcial previa (forma abierta o endurecida): restaurar la laxa viva.
   const REC = await q(`ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check;
     ALTER TABLE public.audit_logs ADD CONSTRAINT audit_logs_store_id_check ${LOOSE_DEF};`);
+  const restored = okStatus(REC.status);
   check('PRE-0', 'recuperación de estado desviado: forma viva LAXA restaurada',
-    okStatus(REC.status) && (await readDef()) === LOOSE_DEF, bodyStr(REC));
-  defBefore = await readDef();
+    restored && (await readDef()) === LOOSE_DEF, bodyStr(REC));
+  // REV. P2 Codex ronda 5 («Preserve the verified baseline after recovery»):
+  // la re-lectura tras la recuperación puede fallar de forma transitoria —
+  // NO se sobreescribe el baseline verificado con null (el finally intentaría
+  // restaurar desde un valor inutilizable). Tras un ALTER CONFIRMADO el
+  // estado ES la forma laxa: se fija como baseline y la corrida aborta con
+  // la BD coherente (la limpieza del finally la mantiene en la forma laxa).
+  const reRead = await readDef();
+  if (reRead === null) {
+    defBefore = LOOSE_DEF;
+    throw new Error('re-lectura tras PRE-0 = null (Management API intermitente) — el ALTER confirmó la forma LAXA; baseline fijado a LOOSE_DEF y abortando sin deriva');
+  }
+  defBefore = reRead;
 }
 check('PRE-1', 'constraint vivo = whitelist laxa canónica del stream (7 globales)',
   defBefore === LOOSE_DEF, defBefore);

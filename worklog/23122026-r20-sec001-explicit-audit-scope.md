@@ -148,3 +148,8 @@ el HEAD definitivo (ver worklog de cierre para SHA de merge y evidencia).
 - Si `readDef()` inicial falla (Management API intermitente → null) la corrida aborta SIN mutar: nunca se garantiza restauración desde un baseline inutilizable.
 - PRE-0 solo restaura los estados de corrida parcial que esta batería puede dejar (`KNOWN_DEVIATED`: endurecida/abierta); una forma viva NO reconocida (p. ej. una futura más nueva) aborta fail-closed sin ser reemplazada por la laxa — verificado en E2E: forma irreconocible instalada → corrida aborta (exit 1, «forma viva NO RECONOCIDA») y el constraint queda INTACTO.
 - Re-validación completa: batería normal 43/43 + 3 failpoints (exit 1 con CLEANUP OK ×2 cada uno) + test estático 28/28.
+
+**Ronda 5 de Codex — P2 «Preserve the verified baseline after recovery» resuelto:**
+
+- La re-lectura tras la recuperación PRE-0 puede fallar de forma transitoria (Management API) y sobreescribía el baseline verificado con `null` → el finally intentaría restaurar desde un valor inutilizable. Corregido: tras un ALTER de recuperación CONFIRMADO el estado ES la forma laxa — si la re-lectura devuelve null, el baseline se fija a `LOOSE_DEF` y la corrida aborta con la BD coherente (la limpieza del finally la mantiene en la forma laxa), jamás `defBefore = null`.
+- Re-validación: batería 43/43 (una corrida previa registró un falso 42/43 por un flake transitorio de la Management API — verificado manualmente: las sondas SÍ se rechazan con 23514; re-ejecución limpia 43/43) + 3 failpoints exit 1 con CLEANUP OK ×2 + test estático 29/29 (guard de ronda 5 incluido).

@@ -265,5 +265,12 @@ describe('R-20 · política de whitelist EXPLÍCITA de tablas globales (SEC-001)
       expect(VALIDATOR).toContain('KNOWN_DEVIATED');
       expect(VALIDATOR).toMatch(/forma viva NO RECONOCIDA[\s\S]*?fail-closed/);
     });
+
+    it('ronda 5 (P2 Codex «Preserve the verified baseline after recovery»): la re-lectura tras PRE-0 nunca sobreescribe el baseline con null', () => {
+      // Tras un ALTER de recuperación CONFIRMADO, si la re-lectura falla de
+      // forma transitoria, el baseline se fija a la forma laxa conocida y la
+      // corrida aborta — jamás defBefore = null en el finally.
+      expect(VALIDATOR).toMatch(/const reRead = await readDef\(\);\s*\n\s*if \(reRead === null\) \{\s*\n\s*defBefore = LOOSE_DEF;/);
+    });
   });
 });
