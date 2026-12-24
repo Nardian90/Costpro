@@ -30,14 +30,32 @@ inbox de webhooks de Stripe PROPUESTO en el diseño
 Escenarios: S1..S7, S8, S11, S16, S18 (mapa en la matriz §10 del informe).
 """
 import json, os, sqlite3, tempfile, time, sys, uuid
+import multiprocessing as mp
 from multiprocessing import Process, Barrier, Queue
 
 # Rutas REPRODUCIBLES (P2-C): BD en directorio temporal por corrida; evidencia
 # junto al script (repo-relativa). Un checkout limpio lo ejecuta tal cual:
 #   python3 docs/architecture/ADNEGOCIO-STRIPE-WEBHOOK-INBOX-TENANT-AUDIT-DESIGN-001/sim-inbox/sim_inbox_concurrency.py
+# P2 Codex ronda 3 («spawn-safe»): la ruta de la BD se propaga por VARIABLE DE
+# ENTORNO (heredada por hijos bajo fork Y spawn/forkserver — Python 3.14 usa
+# spawn por defecto en POSIX): cada proceso hijo re-importa el módulo y lee
+# SIM_INBOX_DB, garantizando que TODOS comparten la MISMA BD aunque el módulo
+# se re-ejecute en el hijo. Los TARGETS de Process están a NIVEL DE MÓDULO
+# (picklables bajo cualquier contexto de arranque).
 _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-_SIM_TMPDIR = tempfile.mkdtemp(prefix="sim-inbox-")
-DB_PATH = os.environ.get("SIM_INBOX_DB", os.path.join(_SIM_TMPDIR, "inbox_sim.db"))
+
+
+def _default_db_path():
+    d = os.path.join(tempfile.gettempdir(), f"sim-inbox-{os.getpid()}-{uuid.uuid4().hex[:8]}")
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, "inbox_sim.db")
+
+
+if "SIM_INBOX_DB" in os.environ:
+    DB_PATH = os.environ["SIM_INBOX_DB"]
+else:
+    DB_PATH = _default_db_path()
+    os.environ["SIM_INBOX_DB"] = DB_PATH  # los hijos heredan la MISMA BD
 EVIDENCE_PATH = os.environ.get("SIM_INBOX_EVIDENCE", os.path.join(_SCRIPT_DIR, "evidence.json"))
 MAX_ATTEMPTS = 5
 LEASE_SECONDS = 2  # lease corto para que la recuperación sea visible en segundos
@@ -213,25 +231,29 @@ def reset_db():
     c = conn(); c.executescript(SCHEMA); c.close()
 
 def spawn_workers(n, barrier, results_q, crash_after=None):
-    def work(i, barrier, results_q):
-        c = conn()
-        try:
-            barrier.wait(timeout=15)
-            if crash_after and i == 0:
-                # solo el worker 0 se estrella en el punto indicado
-                if crash_after == "persist":
-                    return
-                res = process_one(c, f"worker-{i}", crash_after=crash_after)
-                results_q.put(res)
-                return
-            res = process_one(c, f"worker-{i}")
-            results_q.put(res)
-        finally:
-            c.close()
-    ps = [Process(target=work, args=(i, barrier, results_q), daemon=True) for i in range(n)]
+    ps = [Process(target=_spawn_work, args=(i, barrier, results_q, crash_after)) for i in range(n)]
     for p in ps: p.start()
     for p in ps: p.join(timeout=30)
     return ps
+
+
+def _spawn_work(i, barrier, results_q, crash_after):
+    """Target de Process a NIVEL DE MÓDULO (P2 Codex ronda 3: los cierres
+    locales no son picklables bajo spawn/forkserver — Python 3.14 POSIX)."""
+    c = conn()
+    try:
+        barrier.wait(timeout=15)
+        if crash_after and i == 0:
+            # solo el worker 0 se estrella en el punto indicado
+            if crash_after == "persist":
+                return
+            res = process_one(c, f"worker-{i}", crash_after=crash_after)
+            results_q.put(res)
+            return
+        res = process_one(c, f"worker-{i}")
+        results_q.put(res)
+    finally:
+        c.close()
 
 def snapshot(c):
     return {
@@ -273,15 +295,18 @@ def s2():
     c.close()
 
 # ── S3: dos entregas simultáneas del mismo evento (webhook duplicado en paralelo) ──
+def _deliver_s3(tag, barrier, q):
+    """Target de Process a NIVEL DE MÓDULO (spawn-safe)."""
+    cc = conn()
+    barrier.wait(timeout=15)
+    r = receive(cc, "evt_s3", "checkout.session.completed", "t-3", "h3")
+    q.put((tag, r)); cc.close()
+
+
 def s3():
     reset_db(); c = conn()
     q = Queue(); barrier = Barrier(2)
-    def deliver(tag, barrier, q):
-        cc = conn()
-        barrier.wait(timeout=15)
-        r = receive(cc, "evt_s3", "checkout.session.completed", "t-3", "h3")
-        q.put((tag, r)); cc.close()
-    ps = [Process(target=deliver, args=(i, barrier, q)) for i in range(2)]
+    ps = [Process(target=_deliver_s3, args=(i, barrier, q)) for i in range(2)]
     [p.start() for p in ps]; [p.join(timeout=20) for p in ps]
     results = [q.get() for _ in range(2)]
     process_one(c, "w0")          # el que recibió 'created' procesa
@@ -294,18 +319,21 @@ def s3():
     c.close()
 
 # ── S4: dos workers reclamando el mismo evento ──
+def _s4_worker(i, q, barrier):
+    """Target de Process a NIVEL DE MÓDULO (spawn-safe)."""
+    cc = conn(); barrier.wait(timeout=15)
+    ev = claim_sqlite(cc, f"worker-{i}")
+    q.put(("claim", i, bool(ev)))
+    if ev:
+        apply_effects_and_mark(cc, ev["event_id"], ev["tenant_id"], "pro", "active", 2)
+    cc.close()
+
+
 def s4():
     reset_db(); c = conn()
     receive(c, "evt_s4", "invoice.paid", "t-4", "h4")
     q = Queue(); barrier = Barrier(2)
-    def worker(i):
-        cc = conn(); barrier.wait(timeout=15)
-        ev = claim_sqlite(cc, f"worker-{i}")
-        q.put(("claim", i, bool(ev)))
-        if ev:
-            apply_effects_and_mark(cc, ev["event_id"], ev["tenant_id"], "pro", "active", 2)
-        cc.close()
-    ps = [Process(target=worker, args=(i,)) for i in range(2)]
+    ps = [Process(target=_s4_worker, args=(i, q, barrier)) for i in range(2)]
     [p.start() for p in ps]; [p.join(timeout=20) for p in ps]
     claims = [q.get() for _ in range(2)]
     snap = snapshot(c)

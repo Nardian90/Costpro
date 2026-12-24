@@ -77,3 +77,9 @@ Resolución de los 3 P2 de Codex + integración de `main` `35d433c46` (merge nor
 | Ejecución desde checkout/cwd externo | exit 0, sin rutas absolutas |
 | S11 estado+outcome | `status='PROCESSED'`, `outcome='SKIPPED_STALE'`, `plan_version=5`, 1 efecto |
 | DDL §12-D ↔ simulador | status/outcome/normalized_effects alineados |
+
+**Ronda 3 de Codex (2026-12-24) — P2 «Make the simulator's worker targets spawn-safe» resuelto:**
+
+- Todos los targets de `Process` pasan a NIVEL DE MÓDULO (picklables): `_deliver_s3`, `_s4_worker`, `_spawn_work`; en `crash_sqlite_test.py`, `child_crash`/`child_commit` a nivel de módulo + driver con guarda `if __name__ == "__main__"` (sin ella, bajo spawn el hijo re-ejecutaría el driver) y sin efectos laterales de módulo (el borrado de la BD va dentro de la guarda).
+- La ruta de la BD se propaga por VARIABLE DE ENTORNO (`SIM_INBOX_DB`/`SIM_INBOX_CRASH_DB`): bajo spawn cada hijo re-importa el módulo y TODOS leen la MISMA BD (un mkdtemp por módulo daría una BD distinta por hijo).
+- Verificado en los DOS contextos: fork (default) y **spawn forzado** (`set_start_method('spawn')`, el default POSIX de Python 3.14): simulador **11/11** y crash test rollback/durabilidad OK en ambos, **0 errores de pickle**.
