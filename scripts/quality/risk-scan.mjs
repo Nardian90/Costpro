@@ -735,10 +735,39 @@ const probes = {
     };
     // ¿La condición `if (…)` del índice dado es una rama DESHABILITADA?
     // P2-B (ronda 5: «Treat explicit-false conditions as disabled realtime
-    // branches»): `!var`, `var === false` y `var !== true` se ejecutan con la
-    // bandera FALSE (rama deshabilitada); `var`, `var === true`, `var !== false`
-    // son la rama habilitada. Operar sobre inert (sin cadenas) evita que un
-    // texto citado falsifique la clasificación.
+    // branches») + P2 ronda 6 («Treat OR-based flag conditions as
+    // unclassified»): SOLO se clasifica lo PROBABLE — las ramas cuya ejecución
+    // está condicionada por el flag de forma demostrable:
+    //   · DESHABILITADA (se ejecuta solo con bandera false): `!var`,
+    //     `var === false`, `var !== true`, y conjunciones `&&` donde TODOS los
+    //     conjuntos prueban deshabilitada.
+    //   · HABILITADA (se ejecuta solo con bandera true): `var`, `var === true`,
+    //     `var !== false`, y conjunciones `&&` donde TODOS prueban habilitada.
+    //   · CUALQUIER disyunción `||` (p. ej. `!var || forceRealtime` adjunta con
+    //     la bandera false si force es true) y toda condición mixta/compuesta
+    //     no demostrable → NULL (no clasificable — la sonda exige análisis
+    //     manual: fail-closed, nunca verde por omisión).
+    // Operar sobre inert (sin cadenas) evita que un texto citado falsifique la
+    // clasificación.
+    const splitTopLevel = (cond, sep) => {
+      // separa por `sep` (&& u ||) SOLO al nivel 0 de paréntesis
+      const out = [];
+      let d = 0, start = 0, i = 0;
+      while (i < cond.length) {
+        const ch = cond[i];
+        if (ch === "(") d++;
+        else if (ch === ")") d--;
+        else if (d === 0 && cond.startsWith(sep, i)) {
+          out.push(cond.slice(start, i));
+          i += sep.length;
+          start = i;
+          continue;
+        }
+        i++;
+      }
+      out.push(cond.slice(start));
+      return out;
+    };
     const isDisabledBranch = (inertCode, ifIdx, varName) => {
       const open = inertCode.indexOf("(", ifIdx);
       let depth = 0;
@@ -751,21 +780,38 @@ const probes = {
       if (close < 0) return null; // condición sin cerrar: no clasificable
       const cond = inertCode.slice(open + 1, close);
       const v = varName.replace(/[^A-Za-z0-9_$]/g, "");
-      if (new RegExp("^!\\s*" + v + "\\s*$").test(cond)) return true;              // if (!var)
-      if (new RegExp("^" + v + "\\s*===\\s*false\\s*$").test(cond)) return true;    // if (var === false)
-      if (new RegExp("^" + v + "\\s*!==\\s*true\\s*$").test(cond)) return true;     // if (var !== true)
-      if (new RegExp("^!\\s*" + v + "\\s*&&").test(cond)) return true;              // if (!var && …)
-      if (new RegExp("^" + v + "\\s*===\\s*false\\s*&&").test(cond)) return true;   // if (var === false && …)
-      if (new RegExp("^" + v + "\\s*!==\\s*true\\s*&&").test(cond)) return true;    // if (var !== true && …)
-      if (new RegExp("^!?\\s*" + v + "\\b").test(cond) === false) return null;      // no decide sobre var
-      return false;                                                                 // rama habilitada (var / var === true / …)
+      const classify = (atom) => {
+        const a = atom.trim();
+        if (a === "!" + v) return true;                       // !var
+        if (a === v + " === false") return true;              // var === false
+        if (a === v + " !== true") return true;                // var !== true
+        if (a === v) return false;                            // var (habilitada)
+        if (a === v + " === true") return false;               // var === true
+        if (a === v + " !== false") return false;             // var !== false
+        return undefined;                                      // no decide sobre var
+      };
+      // Toda disyunción || sobre var (u otra cosa) es NO DEMOSTRABLE: la rama
+      // puede ejecutarse con la bandera en el estado contrario.
+      if (splitTopLevel(cond, "||").length > 1) return null;
+      const conjuncts = splitTopLevel(cond, "&&");
+      if (conjuncts.length === 1) return classify(conjuncts[0]) ?? null;
+      // conjunción &&: TODOS los conjuntos deben clasificar IGUAL para poder
+      // afirmar algo sobre la bandera; si alguno no decide → no clasificable.
+      let acc;
+      for (const cj of conjuncts) {
+        const c = classify(cj);
+        if (c === undefined) return null;
+        if (acc === undefined) acc = c;
+        else if (acc !== c) return null; // mezcla habilitada/deshabilitada
+      }
+      return acc ?? null;
     };
-    const braceBlockEnd = (code, fromIdx) => {
+    const braceBlockEnd = (code, fromIdx, maxRange = 4000) => {
       // Índice de la llave que CIERRA el bloque abierto por la primera '{' tras
-      // fromIdx (balance de llaves). -1 si no se encuentra balance en 4000 chars.
+      // fromIdx (balance de llaves). -1 si no se encuentra balance en maxRange.
       let i = code.indexOf("{", fromIdx);
       let depth = 0;
-      const limit = Math.min(code.length, i + 4000);
+      const limit = Math.min(code.length, i + maxRange);
       for (; i >= 0 && i < limit; i++) {
         if (code[i] === "{") depth++;
         else if (code[i] === "}") { depth--; if (depth === 0) return i; }
@@ -774,9 +820,16 @@ const probes = {
     };
     // Return TERMINANTE de la rama: busca `return` como PALABRA CLAVE al nivel
     // del bloque (depth 1) dentro de la rama [branchOpen, branchEnd] sobre
-    // inert — el texto citado/comentado queda neutralizado — y verifica el
-    // payload (401/403 o 'disabled') en readable a partir de esa posición.
-    const branchHasReturn = (inertCode, readableCode, branchOpen, branchEnd, payloadRe) => {
+    // inert — el texto citado/comentado queda neutralizado — y valida el
+    // PAYLOAD con el par inert+readable:
+    //   · rechazo 401/403: `status: 401/403` como CÓDIGO EJECUTABLE en inert
+    //     (literal numérico — P2 Codex 18:53Z «Match the response's actual
+    //     HTTP status»: `{ error: 'status: 401' }, { status: 200 }` cita el
+    //     401 en una cadena y NO es un rechazo; el estado real es 200).
+    //   · 'disabled': la CLAVE `status:` como código en inert, con el VALOR
+    //     'disabled' como cadena en readable en la MISMA posición (los índices
+    //     son intercambiables por compartir longitud).
+    const branchHasReturn = (inertCode, readableCode, branchOpen, branchEnd, kind) => {
       let depth = 1;
       const walkEnd = branchEnd > 0 ? branchEnd : Math.min(inertCode.length, branchOpen + 700);
       for (let i = branchOpen + 1; i < walkEnd && depth > 0; i++) {
@@ -784,7 +837,20 @@ const probes = {
         if (ch === "{") { depth++; continue; }
         if (ch === "}") { depth--; continue; }
         if (depth === 1 && inertCode.startsWith("return", i) && !/[A-Za-z0-9_$]/.test(inertCode[i + 6] ?? "")) {
-          if (payloadRe.test(readableCode.slice(i, i + 400))) return true; // valor legible anclado al return EJECUTABLE
+          const inertTail = inertCode.slice(i, i + 400);
+          const readableTail = readableCode.slice(i, i + 400);
+          if (kind === "reject") {
+            // estado 401/403 EJECUTABLE (numérico; las cadenas están
+            // neutralizadas en inert — un «status: 401» citado no aparece).
+            if (/\bstatus\s*:\s*40[13]\b/.test(inertTail)) return true;
+          } else if (kind === "disabled") {
+            // clave `status:` ejecutable cuyo VALOR en readable es 'disabled'.
+            const re = /\bstatus\s*:/g;
+            let m;
+            while ((m = re.exec(inertTail)) !== null) {
+              if (/^status\s*:\s*['"]disabled['"]/.test(readableTail.slice(m.index, m.index + 40))) return true;
+            }
+          }
         }
       }
       return false;
@@ -796,17 +862,39 @@ const probes = {
         continue;
       }
       const { inert, readable } = lexViews(c);
+      // P2 Codex 18:53Z «Scope the auth scan to the exported cron handler»: un
+      // helper válido PERO SIN LLAMAR no puede certificar la ruta — TODO el
+      // análisis de control de flujo se delimita al CUERPO del handler
+      // EXPORTADO (export [async] function GET|POST / export const GET|POST).
+      const handlerMatch = inert.match(/export\s+(?:async\s+)?function\s+(?:GET|POST)\b/)
+        || inert.match(/export\s+const\s+(?:GET|POST)\s*=/);
+      let handlerStart = -1;
+      let handlerEnd = -1;
+      if (handlerMatch) {
+        handlerStart = handlerMatch.index;
+        // el cuerpo de un handler real puede exceder 4000 chars (rutas con
+        // lógica de publicación completa): rango ampliado para delimitarlo.
+        handlerEnd = braceBlockEnd(inert, handlerStart, 60000);
+        if (handlerEnd < 0) handlerStart = -1;
+      }
+      if (handlerStart < 0 || handlerEnd < 0) {
+        problems.push(file + " sin handler exportado GET/POST delimitable — no se puede certificar la autorización de la ruta (análisis manual; P2 Codex ronda 6)");
+        continue;
+      }
       const code = inert; // análisis estructural sobre código ejecutable
+      const body = code.slice(handlerStart, handlerEnd);
       if (!/verifyCronAuthorization/.test(inert)) {
         problems.push(file + " sin auth fail-closed (verifyCronAuthorization)");
       } else {
-        const callIdx = inert.search(/await\s+verifyCronAuthorization\s*\(/);
-        if (callIdx < 0) {
-          problems.push(file + " referencia verifyCronAuthorization SIN llamada real en el handler");
+        const callIdx = body.search(/await\s+verifyCronAuthorization\s*\(/);
+        const absCall = callIdx >= 0 ? handlerStart + callIdx : -1;
+        if (absCall < 0) {
+          problems.push(file + " el handler exportado NO llama verifyCronAuthorization (una referencia o un helper sin llamar NO certifican la ruta; P2 Codex ronda 6)");
         } else {
-          const guardIdx = inert.search(/if\s*\(\s*!auth(?:\?\.)?\.authorized\b|if\s*\(\s*auth(?:\?\.)?\.authorized\s*===\s*false\b/);
-          if (guardIdx < 0 || guardIdx < callIdx) {
-            problems.push(file + " RESULTADO de verifyCronAuthorization IGNORADO: falta guarda 'if (!auth.authorized)' tras la llamada (P2 Codex 2026-12-23)");
+          const guardRel = body.search(/if\s*\(\s*!auth(?:\?\.)?\.authorized\b|if\s*\(\s*auth(?:\?\.)?\.authorized\s*===\s*false\b/);
+          const guardIdx = guardRel >= 0 ? handlerStart + guardRel : -1;
+          if (guardIdx < 0 || guardIdx < absCall) {
+            problems.push(file + " RESULTADO de verifyCronAuthorization IGNORADO: falta guarda 'if (!auth.authorized)' tras la llamada EN EL HANDLER (P2 Codex 2026-12-23)");
           } else {
             // (3) El rechazo vive DENTRO de la rama no autorizada, TERMINA en
             // TODOS los caminos y es un return 401/403 — un 401/403 en una rama
@@ -818,38 +906,53 @@ const probes = {
             const guardOpen = inert.indexOf("{", guardIdx);
             let topLevelRejection = false;
             if (guardOpen >= 0 && branchEnd > guardOpen) {
-              topLevelRejection = branchHasReturn(inert, readable, guardOpen, branchEnd, /status:\s*40[13]/);
+              topLevelRejection = branchHasReturn(inert, readable, guardOpen, branchEnd, "reject");
             } else if (guardOpen < 0) {
               // guarda sin llaves (return inline): el return EJECUTABLE existe
-              // si aparece como palabra clave en inert a partir de la guarda.
+              // si aparece como palabra clave en inert a partir de la guarda, y
+              // el estado 401/403 es un literal numérico EJECUTABLE (ronda 6:
+              // un 'status: 401' citado con estado real 200 NO es rechazo).
               const inline = inert.slice(guardIdx, guardIdx + 400);
               const rIdx = inline.search(/\breturn\b/);
-              topLevelRejection = rIdx >= 0 && /status:\s*40[13]/.test(readable.slice(guardIdx + rIdx, guardIdx + rIdx + 400));
+              topLevelRejection = rIdx >= 0 && /\bstatus\s*:\s*40[13]\b/.test(inert.slice(guardIdx + rIdx, guardIdx + rIdx + 400));
             }
             if (!topLevelRejection) {
-              problems.push(file + " la rama no autorizada NO rechaza terminantemente en todos los caminos: se exige un return 401/403 EJECUTABLE al NIVEL del bloque de la guarda (anidado bajo otra condición no termina todos los caminos; texto citado en cadenas o comentarios NO es un rechazo; P2 Codex ronda 4+5)");
+              problems.push(file + " la rama no autorizada NO rechaza terminantemente en todos los caminos: se exige un return con ESTADO 401/403 EJECUTABLE (numérico real, no texto citado) al NIVEL del bloque de la guarda (anidado bajo otra condición no termina todos los caminos; texto citado en cadenas o comentarios NO es un rechazo; P2 Codex rondas 4-6)");
             }
-            const anchors = ["createClient\\(", "\\.from\\(", "publishProductTo\\w*\\s*\\("].map((re) => inert.search(new RegExp(re))).filter((i) => i >= 0);
+            // Anclas de operaciones protegidas DENTRO del handler exportado (un
+            // helper sin llamar con createClient no cuenta como operación de la
+            // ruta; ronda 6 «Scope the auth scan to the exported handler»).
+            const anchors = ["createClient\\(", "\\.from\\(", "publishProductTo\\w*\\s*\\("]
+              .map((re) => body.search(new RegExp(re))).filter((i) => i >= 0).map((i) => handlerStart + i);
             const firstProtected = anchors.length ? Math.min(...anchors) : -1;
             if (firstProtected >= 0 && guardIdx > firstProtected) {
               problems.push(file + " autorización resuelta DESPUÉS de una operación protegida (la identidad no autorizada llega al proceso de publicación)");
             }
             // (5) La bandera GATEA: rama if (!FLAG) que RETORNA 'disabled'
             // antes de operar — el «disabled» debe ser un RETURN EJECUTABLE,
-            // no una cadena citada en un log (ronda 5).
-            const flagGuardIdx = inert.search(new RegExp("if\\s*\\(\\s*!" + flagName + "\\b|if\\s*\\(\\s*" + flagName + "\\s*===\\s*false\\b"));
+            // no una cadena citada en un log (ronda 5) — dentro del handler.
+            const flagGuardRel = body.search(new RegExp("if\\s*\\(\\s*!" + flagName + "\\b|if\\s*\\(\\s*" + flagName + "\\s*===\\s*false\\b"));
+            const flagGuardIdx = flagGuardRel >= 0 ? handlerStart + flagGuardRel : -1;
             if (flagGuardIdx < 0) {
-              problems.push(file + " bandera " + flagName + " SIN rama de control (referencia sin gatear el flujo; P2 Codex ronda 2)");
+              problems.push(file + " bandera " + flagName + " SIN rama de control EN EL HANDLER (referencia sin gatear el flujo; P2 Codex ronda 2)");
             } else {
               const flagBranchEnd = braceBlockEnd(inert, flagGuardIdx);
               const flagOpen = inert.indexOf("{", flagGuardIdx);
               let flagReturnsDisabled = false;
               if (flagOpen >= 0 && flagBranchEnd > flagOpen) {
-                flagReturnsDisabled = branchHasReturn(inert, readable, flagOpen, flagBranchEnd, /status:\s*['"]disabled['"]|Response\b[\s\S]{0,200}['"]disabled['"]/);
+                flagReturnsDisabled = branchHasReturn(inert, readable, flagOpen, flagBranchEnd, "disabled");
               } else if (flagOpen < 0) {
                 const inline = inert.slice(flagGuardIdx, flagGuardIdx + 400);
                 const rIdx = inline.search(/\breturn\b/);
-                flagReturnsDisabled = rIdx >= 0 && /status:\s*['"]disabled['"]/.test(readable.slice(flagGuardIdx + rIdx, flagGuardIdx + rIdx + 400));
+                if (rIdx >= 0) {
+                  const tail = inert.slice(flagGuardIdx + rIdx, flagGuardIdx + rIdx + 400);
+                  const rtail = readable.slice(flagGuardIdx + rIdx, flagGuardIdx + rIdx + 400);
+                  const re = /\bstatus\s*:/g;
+                  let m;
+                  while ((m = re.exec(tail)) !== null) {
+                    if (/^status\s*:\s*['"]disabled['"]/.test(rtail.slice(m.index, m.index + 40))) flagReturnsDisabled = true;
+                  }
+                }
               }
               if (!flagReturnsDisabled) {
                 problems.push(file + " rama if (!" + flagName + ") SIN retorno 'disabled' EJECUTABLE (la bandera debe impedir el trabajo protegido con un return real — una cadena citada en un log no gatea nada; P2 Codex rondas 2+5)");
@@ -867,8 +970,25 @@ const probes = {
     const flags = read(path.join(REPO, "src/lib/messaging-flags.ts"));
     if (!flags) {
       problems.push("src/lib/messaging-flags.ts ausente");
-    } else if (!/process\.env\[name\]\s*===\s*'true'/.test(flags)) {
-      problems.push("messaging-flags.ts ya no es default-false (readFlag cambió de semántica)");
+    } else {
+      // P2 Codex 18:53Z «Parse the default-false expression as executable
+      // code»: el check anterior buscaba texto crudo — un COMENTARIO con
+      // `process.env[name] === 'true'` lo satisfacía aunque el código real
+      // fuera `Boolean(process.env[name])` (truthy: 'false' activaría la
+      // bandera). Ahora se exige la expresión EJECUTABLE: match en readable
+      // cuya posición NO está neutralizada en inert (la cadena 'true' solo
+      // es legible en readable; el prefijo process.env[...] debe ser código).
+      const fv = lexViews(flags);
+      const defRe = /process\.env\[name\]\s*===\s*'true'/g;
+      let executableDefaultFalse = false;
+      let m;
+      while ((m = defRe.exec(fv.readable)) !== null) {
+        // la posición del match debe contener código ejecutable en inert
+        if (/\S/.test(fv.inert.slice(m.index, m.index + 7))) { executableDefaultFalse = true; break; }
+      }
+      if (!executableDefaultFalse) {
+        problems.push("messaging-flags.ts ya no es default-false EJECUTABLE (readFlag cambió de semántica o la igualdad con 'true' solo existe en comentario/cadena — P2 Codex ronda 6)");
+      }
     }
     // REV. P2 Codex ronda 2 («verify that the realtime flag controls Socket.IO
     // attachment») + ronda 5 P2-B («Treat explicit-false conditions as disabled

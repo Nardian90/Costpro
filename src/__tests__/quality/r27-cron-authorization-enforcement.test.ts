@@ -610,6 +610,122 @@ describe('Sonda R-27 — autorización EFECTIVA de los endpoints de auto-publish
     expect(r27.note).toMatch(/no controla NINGÚN flujo/);
   });
 
+  // ── Ronda 6 (18:53Z): alcance del handler, estado HTTP real, readFlag ejecutable, || ──
+
+  it('O1. ronda 6: helper válido PERO SIN LLAMAR no certifica la ruta (análisis delimitado al handler exportado) → ROJA', () => {
+    // El defecto: el helper unusedGuard() contiene TODA la evidencia válida
+    // (llamada + guarda + 401 + bandera + disabled) pero el GET exportado NO
+    // llama a nada de eso — antes la sonda emparejaba el helper con las
+    // operaciones protegidas del GET y daba VERDE.
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { WHATSAPP_AUTOPUBLISH_ENABLED } from '@/lib/messaging-flags';
+
+// helper válido pero MUERTO: nadie lo llama
+async function unusedGuard(req: NextRequest) {
+  const auth = await verifyCronAuthorization(req);
+  if (!auth.authorized) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (!WHATSAPP_AUTOPUBLISH_ENABLED) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  return null;
+}
+
+export async function GET(req: NextRequest) {
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true });
+}
+`);
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/el handler exportado NO llama verifyCronAuthorization/);
+  });
+
+  it('O2. ronda 6: «status: 401» CITADO con estado REAL 200 NO es un rechazo → ROJA', () => {
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { WHATSAPP_AUTOPUBLISH_ENABLED } from '@/lib/messaging-flags';
+
+export async function GET(req: NextRequest) {
+  const auth = await verifyCronAuthorization(req);
+  if (!auth.authorized) {
+    return NextResponse.json({ error: 'status: 401' }, { status: 200 });
+  }
+  if (!WHATSAPP_AUTOPUBLISH_ENABLED) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true });
+}
+`);
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/NO rechaza terminantemente/);
+  });
+
+  it('O3. ronda 6: readFlag truthy (Boolean(env)) con la igualdad solo en COMENTARIO → ROJA', () => {
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    fs.writeFileSync(path.join(root, 'src/lib/messaging-flags.ts'),
+      "function readFlag(name: string): boolean {\n" +
+      "  // semántica original: process.env[name] === 'true'\n" +
+      "  try {\n" +
+      "    return Boolean(process.env[name]);\n" +
+      "  } catch {\n" +
+      "    return false;\n" +
+      "  }\n" +
+      "}\n" +
+      "export const TELEGRAM_AUTOPUBLISH_ENABLED: boolean = readFlag('TELEGRAM_AUTOPUBLISH_ENABLED');\n" +
+      "export const WHATSAPP_AUTOPUBLISH_ENABLED: boolean = readFlag('WHATSAPP_AUTOPUBLISH_ENABLED');\n");
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/default-false EJECUTABLE/);
+  });
+
+  it('O4. ronda 6: condición OR sobre la bandera (if (!flag || force)) → NO clasificable → ROJA', () => {
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    fs.writeFileSync(path.join(root, 'server.ts'),
+      "const messagingRealtimeEnabled = process.env.MESSAGING_REALTIME_ENABLED === 'true';\n" +
+      "const forceRealtime = process.env.FORCE_REALTIME === '1';\n" +
+      "if (!messagingRealtimeEnabled || forceRealtime) {\n" +
+      "  console.log('rama no clasificable');\n" +
+      "} else {\n" +
+      "  attachRealtimeServer(httpServer);\n" +
+      "}\n");
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/no clasificable/);
+  });
+
+  it('O5. ronda 6 (control positivo): helper muerto presente + autorización REAL en el handler → VERDE (el alcance no rompe rutas válidas)', () => {
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { WHATSAPP_AUTOPUBLISH_ENABLED } from '@/lib/messaging-flags';
+
+async function unusedGuard(req: NextRequest) {
+  return 'no llamado';
+}
+
+export async function GET(req: NextRequest) {
+  const auth = await verifyCronAuthorization(req);
+  if (!auth.authorized) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (!WHATSAPP_AUTOPUBLISH_ENABLED) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true });
+}
+`);
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(false);
+  });
+
   it('F. coherencia del registro: R-27 VERIFIED en JSON y MD del repo real (sin divergencia)', () => {
     const reg = JSON.parse(
       fs.readFileSync(
