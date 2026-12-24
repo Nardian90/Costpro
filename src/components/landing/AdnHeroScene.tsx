@@ -25,7 +25,8 @@
  *   · Modo cine (escritorio, ActStage fijado): la aproximación la gobierna
  *     `exitProgress` (MotionValue 0→1 del corredor del Acto 1 que ya existe
  *     en la coreografía GSAP) — la moneda CRECE (dolly de cámara), gira su
- *     cara hacia el visitante y se disuelve en la luz del cruce (AdnPuff).
+ *     cara hacia el visitante y se disuelve en la luz ambiental del cruce
+ *     (AdnPuff — CINEMATIC-LIGHTING-001: luminancia discreta, sin destello).
  *   · Modo flujo (móvil/tablet/reduced-motion/fallo): `useScroll` sobre el
  *     propio hero — la misma secuencia ligada al gesto nativo.
  *   · Ambos casos: SOLO transform/opacity (GPU), sin bloquear el scroll ni
