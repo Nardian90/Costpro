@@ -59,7 +59,14 @@ export const QualitativeImpact = z.enum(['low', 'medium', 'high', 'not_quantifia
 export type QualitativeImpact = z.infer<typeof QualitativeImpact>;
 
 /** Estado del registro de riesgos (vocabulario del RISK-REGISTER). */
-export const RiskStatus = z.enum(['VERIFIED', 'OPEN', 'SOLVED', 'ACCEPTED']);
+export const RiskStatus = z.enum([
+  'VERIFIED',
+  'OPEN',
+  'IN_PROGRESS',
+  'IN_REVIEW',
+  'SOLVED',
+  'ACCEPTED',
+]);
 
 // ─── Procedencia ─────────────────────────────────────────────────────────────
 
