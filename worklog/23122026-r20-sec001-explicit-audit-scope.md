@@ -109,3 +109,36 @@
 
 - Fusión de PR #1901 (cuando decida) y eventual aplicación §11g en producción.
 - Clasificación explícita de `system_metrics` y `tenants` si decide autorizarlas como globales (procedimiento en `AUDIT-TABLE-CLASSIFICATION.md` §4).
+
+## 10. Adenda de cierre (2026-12-24 — misión ADNEGOCIO-OPEN-PR-BLOCKERS-RESOLUTION-001)
+
+**Contexto de la adenda:** el propietario autorizó expresamente en esta misión la
+resolución de bloqueos y la fusión segura de #1901 (§8 de la misión nueva); la
+prohibición de fusión de la misión original quedó sustituida por esa decisión
+posterior del propietario. La aplicación §11g en producción SIGUE pendiente del
+canal gobernado: la fusión de #1901 NO ejecuta la migración en producción.
+
+**Trabajo de la ronda final (HEAD definitivo de #1901):**
+
+1. Integración de `main` `35d433c46` (merges #1906/#1907) mediante merge normal
+   (commit `c644761ed`) — sin conflictos, preservando ambos trabajos.
+2. Regresión detectada y corregida (`1d9976493`): con R-20 en IN_REVIEW, el read
+   model de control de ingeniería (PR #1902, ya en main) abortaba con
+   «estado desconocido IN_REVIEW» → suite completa rota (model-sync drift +
+   model:check en CI). Corrección: vocabulario COMPLETO del RISK-REGISTER
+   (OPEN → IN_PROGRESS → IN_REVIEW → SOLVED → VERIFIED | ACCEPTED) en
+   `schema.ts` + `build-model.ts`; GENERATOR_VERSION 2→3; artefacto JSON
+   regenerado; test 11 nuevo en `build-model.test.ts` (aceptación de
+   IN_PROGRESS/IN_REVIEW + conteos intactos). En main puro esta prueba pasaba
+   porque ningún riesgo estaba aún en IN_REVIEW — el drift lo introducía #1901.
+3. Batería REAL aislada re-ejecutada sobre el HEAD definitivo: **43/43 OK**
+   (CostproE2E, `assertIsolatedDb()`, restauración byte-idéntica, 0 residuos).
+4. Replay `--check`: **MATCH** · `risk-scan --probe R-20`: **VERDE**
+   (`risk_still_open=false`) · tsc `--noEmit` exit 0 (heap 3072) · eslint 0/0.
+5. Suite completa de regresión (Vitest): ver cierre de la misión
+   ADNEGOCIO-OPEN-PR-BLOCKERS-RESOLUTION-001 (worklog de cierre) — la batería
+   final se registra allí con el resultado del HEAD definitivo.
+
+**Fusión:** realizada por el agente bajo la autorización expresa §8 de la misión
+del 2026-12-24, con `expected_head_sha` verificado y revisión Codex limpia sobre
+el HEAD definitivo (ver worklog de cierre para SHA de merge y evidencia).
