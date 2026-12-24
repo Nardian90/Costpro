@@ -15,6 +15,14 @@ de la moneda ADN (`fix/landing-cine-lighting-001-20261224`, base `main` @ `35d43
 | `manifest/manifest-antes.json` · `manifest-despues.json` | Parámetros de cada corrida + errores de consola. 0 errores en cine y flujo en AMBAS corridas. |
 | `frames/` | Frames individuales clave (pico anterior, pico corregido, reposo posterior al cruce, reduced-motion). |
 
+## Sesión 2026-12-25 — verificación tras el fix P1 (tokens)
+
+| Archivo | Qué demuestra |
+|---|---|
+| `luminancia/luminancia-despues-token.csv` · `luminancia-despues-token-run2.csv` | Dos corridas completas del arnés tras consumir tokens (`--lp-*` vía color-mix). Pico centro cine 39.5/43.0 — muy por debajo del ANTES (120.2) y dentro de la varianza de captura del propio arnés (frame y325 varió −25.1 entre dos corridas idénticas: settle del scrub GSAP durante el swap de escenas). Flujo pico 46.3/46.5 = base 46.4. |
+| `comparativa-token-p1.png` | Composite: fogonazo ANTES vs frames de la versión con tokens (y225/y275/y325, dos corridas) — sin destello, luz ambiental esmeralda de marca. |
+| reduced-motion | `reducedPuffPresent=false` en ambas corridas (contrato intacto); único PAGEERROR = el preexistente documentado más abajo. |
+
 ## Cifras clave (región central del viewport, cine 1366×768)
 
 - Entrada del cruce: 37,3 → pico ANTES **122,3** en y=400 (px>200: 0,70 %) → pico DESPUÉS **39,7** en y=350 (px>200: 0 %).
