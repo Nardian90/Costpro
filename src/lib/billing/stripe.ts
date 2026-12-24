@@ -9,8 +9,16 @@
  */
 
 import { logger } from '@/lib/logger';
+import { createRequire } from 'node:module';
+
+// `require` no existe en ESM (Next server / vitest): createRequire es la vía
+// síncrona para cargar el SDK en la verificación de firma. El SDK `stripe`
+// es ahora una DEPENDENCIA DIRECTA del proyecto (package.json + bun.lock) —
+// antes era una carga dinámica opcional sin resolver nunca en runtime.
+const nodeRequire = createRequire(import.meta.url);
 
 let stripeInstance: any = null;
+let webhookStripeClient: any = null;
 
 async function getStripe() {
   if (stripeInstance) return stripeInstance;
@@ -107,18 +115,33 @@ export async function createCustomer(email: string, tenantId: string): Promise<s
 }
 
 export function verifyWebhookSignature(payload: string, signature: string): any | null {
+  // Ausencia de configuración = rechazo EXPLÍCITO (fail-closed): se registra
+  // el motivo exacto y se devuelve null — el webhook responde 400. Jamás se
+  // simula una verificación satisfactoria sin secrets reales.
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
   if (!webhookSecret) {
-    logger.warn('BILLING', 'WEBHOOK_SECRET_NOT_SET', {});
+    logger.warn('BILLING', 'WEBHOOK_SECRET_NOT_SET', {
+      message: 'STRIPE_WEBHOOK_SECRET ausente — firma NO verificada, webhook rechazado (fail-closed)',
+    });
+    return null;
+  }
+  const secretKey = process.env.STRIPE_SECRET_KEY;
+  if (!secretKey) {
+    logger.warn('BILLING', 'STRIPE_NOT_CONFIGURED', {
+      message: 'STRIPE_SECRET_KEY ausente — verificación de firma imposible, webhook rechazado (fail-closed)',
+    });
     return null;
   }
 
   try {
-    // Dynamic require — stripe SDK is optional
-    const secretKey = process.env.STRIPE_SECRET_KEY;
-    if (!secretKey) return null;
-    const stripe = require('stripe')(secretKey);
-    return stripe.webhooks.constructEvent(payload, signature, webhookSecret);
+    // Cliente dedicado a verificación (la clave de API no participa en la
+    // verificación de firma — solo el webhookSecret — pero el SDK exige una
+    // para construirse). Cacheado: un webhook por llamada no re-instancia.
+    if (!webhookStripeClient) {
+      const Stripe = nodeRequire('stripe');
+      webhookStripeClient = new Stripe(secretKey, { apiVersion: '2024-06-20' as any });
+    }
+    return webhookStripeClient.webhooks.constructEvent(payload, signature, webhookSecret);
   } catch (err) {
     logger.error('BILLING', 'WEBHOOK_SIGNATURE_INVALID', { error: String(err) });
     return null;
