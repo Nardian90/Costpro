@@ -17,7 +17,13 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from "
 import { execSync } from "node:child_process";
 import path from "node:path";
 
-const REPO = path.resolve(import.meta.dirname, "..", "..");
+// REPO raíz de fuentes: el repo real por defecto; RISK_SCAN_REPO permite
+// apuntar la sonda a un árbol de fixtures para pruebas adversariales (los
+// tests de la sonda R-27 lo usan para verificar que el mecanismo detecta
+// helpers ignorados — mismo código de producción, fixture controlado).
+const REPO = process.env.RISK_SCAN_REPO
+  ? path.resolve(process.env.RISK_SCAN_REPO)
+  : path.resolve(import.meta.dirname, "..", "..");
 const REG_JSON = path.join(REPO, "docs/quality/business-rules/risk-register.json");
 const REG_MD = path.join(REPO, "docs/quality/business-rules/RISK-REGISTER.md");
 
@@ -654,15 +660,60 @@ const probes = {
       ["src/app/api/cron/telegram-auto-publish/route.ts", "TELEGRAM_AUTOPUBLISH_ENABLED"],
       ["src/app/api/cron/whatsapp-auto-publish/route.ts", "WHATSAPP_AUTOPUBLISH_ENABLED"],
     ];
+    // REV. P2 Codex 2026-12-23 («Verify that cron authorization is actually
+    // enforced»): la PRESENCIA de la referencia no demuestra que el resultado
+    // se respete — una ruta que invoque al helper y siga de largo (o que
+    // rechace DESPUÉS de operar) pasaría la sonda de presencia. La sonda
+    // exige ahora autorización EFECTIVA en cada endpoint de auto-publish:
+    //   (1) llamada real al helper dentro del handler (await ... ()),
+    //   (2) guarda condicional sobre el resultado (!auth.authorized | === false),
+    //   (3) rechazo explícito 401/403 DENTRO de la guarda, y
+    //   (4) la guarda ANTES de la primera operación protegida (createClient /
+    //       consulta .from(...) / publishProductTo*).
+    // Verificable de forma adversaria en tests (fixture con helper ignorado
+    // → sonda ROJA): la cobertura es del mecanismo, no del texto actual.
     for (const [file, flagName] of endpoints) {
       const c = read(path.join(REPO, file));
       if (!c) {
         problems.push("endpoint de auto-publish ausente: " + file);
         continue;
       }
-      if (!/verifyCronAuthorization/.test(c)) problems.push(file + " sin auth fail-closed (verifyCronAuthorization)");
-      if (!new RegExp(flagName).test(c)) problems.push(file + " sin guarda de bandera " + flagName);
-      if (!/status:\s*['"]disabled['"]/.test(c)) problems.push(file + " sin respuesta explícita 'disabled'");
+      // Los comentarios NO son código: una guarda o un rechazo que solo
+      // existen en un comentario (o menciones de helpers en la documentación
+      // del header) no protegen nada ni consumen operaciones. Se analiza el
+      // código SIN comentarios para todas las verificaciones del endpoint
+      // (el regex de // respeta URLs: https://… dentro de strings).
+      const code = c
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/(?<![:'"\\])\/\/[^\n]*/g, "");
+      if (!/verifyCronAuthorization/.test(code)) {
+        problems.push(file + " sin auth fail-closed (verifyCronAuthorization)");
+      } else {
+        const callIdx = code.search(/await\s+verifyCronAuthorization\s*\(/);
+        if (callIdx < 0) {
+          problems.push(file + " referencia verifyCronAuthorization SIN llamada real en el handler");
+        } else {
+          const guardIdx = code.search(/if\s*\(\s*!auth(?:\?\.)?\.authorized\b|if\s*\(\s*auth(?:\?\.)?\.authorized\s*===\s*false\b/);
+          if (guardIdx < 0 || guardIdx < callIdx) {
+            problems.push(file + " RESULTADO de verifyCronAuthorization IGNORADO: falta guarda 'if (!auth.authorized)' tras la llamada (P2 Codex 2026-12-23)");
+          } else {
+            const guardBody = code.slice(guardIdx, guardIdx + 700);
+            if (!/status:\s*40[13]/.test(guardBody)) {
+              problems.push(file + " guarda de autorización SIN rechazo explícito 401/403 dentro de su bloque");
+            }
+            // Anclas de operación protegida: las LLAMADAS reales, no los
+            // imports (publishProductToTelegram importado arriba del handler
+            // NO es una operación; publishProductTo…( sí).
+            const anchors = ["createClient\\(", "\\.from\\(", "publishProductTo\\w*\\s*\\("].map((re) => code.search(new RegExp(re))).filter((i) => i >= 0);
+            const firstProtected = anchors.length ? Math.min(...anchors) : -1;
+            if (firstProtected >= 0 && guardIdx > firstProtected) {
+              problems.push(file + " autorización resuelta DESPUÉS de una operación protegida (la identidad no autorizada llega al proceso de publicación)");
+            }
+          }
+        }
+      }
+      if (!new RegExp(flagName).test(code)) problems.push(file + " sin guarda de bandera " + flagName);
+      if (!/status:\s*['"]disabled['"]/.test(code)) problems.push(file + " sin respuesta explícita 'disabled'");
     }
     const flags = read(path.join(REPO, "src/lib/messaging-flags.ts"));
     if (!flags) {
@@ -676,7 +727,7 @@ const probes = {
     }
     return {
       open: problems.length > 0,
-      note: problems.length ? problems.join("; ") : "vercel.json: todos los crons declarados tienen route.ts vivo; endpoints de auto-publish con auth + guarda de bandera + respuesta 'disabled'; flags default-false (desconexión explícita CP-INFRA-002, commit 9982b5f4f; reactivación documentada en docs/CP-INFRA-002-REACTIVACION.md §4-§5)",
+      note: problems.length ? problems.join("; ") : "vercel.json: todos los crons declarados tienen route.ts vivo; endpoints de auto-publish con autorización EFECTIVA (llamada + guarda sobre el resultado + rechazo 401/403 ANTES de la primera operación protegida) + guarda de bandera + respuesta 'disabled'; flags default-false (desconexión explícita CP-INFRA-002, commit 9982b5f4f; reactivación documentada en docs/CP-INFRA-002-REACTIVACION.md §4-§5)",
     };
   },
 };

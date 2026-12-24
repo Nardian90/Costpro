@@ -1,0 +1,278 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { execFileSync } from 'child_process';
+
+/**
+ * ADNEGOCIO-OPEN-PR-BLOCKERS-RESOLUTION-001 (2026-12-24) — P2 Codex sobre la
+ * sonda R-27 de `scripts/quality/risk-scan.mjs`:
+ *   «Verify that cron authorization is actually enforced» — comprobar que
+ *   aparece `verifyCronAuthorization` NO demuestra que el resultado se
+ *   respete; una ruta que llame al helper y siga de largo pasaría la sonda de
+ *   presencia y R-27 quedaría «cerrado» con autorización muerta.
+ *
+ * Este test reproduce el defecto señalado y verifica la sonda CORREGIDA de
+ * forma adversaria: ejecuta el risk-scan REAL (mismo código de producción,
+ * sin mocks) contra árboles de fixtures controlados mediante RISK_SCAN_REPO:
+ *
+ *   Caso 0 (real):    el repo real pasa la sonda (autorización efectiva viva).
+ *   Caso A (fixture): rutas correctas (sintéticas) → sonda VERDE.
+ *   Caso B (defecto Codex): helper llamado, resultado IGNORADO → ROJA.
+ *   Caso C:           guarda presente pero sin rechazo 401/403 → ROJA.
+ *   Caso D:           rechazo DESPUÉS de la operación protegida → ROJA.
+ *   Caso E:           guarda solo en un COMENTARIO → ROJA (los comentarios
+ *                     no son código).
+ *
+ * La cobertura es del MECANISMO de la sonda, no del texto actual del repo.
+ */
+
+const REPO = path.resolve(__dirname, '..', '..', '..');
+const SCANNER = path.join(REPO, 'scripts', 'quality', 'risk-scan.mjs');
+
+/** Ejecuta el risk-scan REAL contra `repoRoot` (o el repo real si es null). */
+function runProbe(repoRoot: string | null): { r27: { ok: boolean; risk_still_open?: boolean; note: string } } {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  if (repoRoot) env.RISK_SCAN_REPO = repoRoot;
+  else delete env.RISK_SCAN_REPO;
+  const out = execFileSync('node', [SCANNER, '--probe', 'R-27'], {
+    encoding: 'utf8',
+    env,
+    timeout: 60_000,
+  });
+  const report = JSON.parse(out);
+  const r27 = report.checks.find((c: { id: string }) => c.id === 'R-27');
+  if (!r27) throw new Error('la sonda R-27 no aparece en el informe del escáner');
+  return { r27 };
+}
+
+// ─── Rutas sintéticas ────────────────────────────────────────────────────────
+
+/** Ruta correcta: llamada + guarda 401 ANTES de cualquier operación protegida. */
+const ROUTE_OK = (flagName: string) => `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { ${flagName} } from '@/lib/messaging-flags';
+
+export async function GET(req: NextRequest) {
+  const auth = await verifyCronAuthorization(req);
+  if (!auth.authorized) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (!${flagName}) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true });
+}
+`;
+
+/** Caso B — el defecto EXACTO señalado por Codex: invoca el helper y sigue. */
+const ROUTE_IGNORED = `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { FLAG_X } from '@/lib/messaging-flags';
+
+export async function GET(req: NextRequest) {
+  const auth = await verifyCronAuthorization(req);
+  if (!FLAG_X) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true, authorized: auth.authorized });
+}
+`;
+
+/** Caso C: guarda sobre el resultado pero SIN rechazo 401/403 (loguea y sigue). */
+const ROUTE_NO_REJECT = `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { FLAG_X } from '@/lib/messaging-flags';
+
+export async function GET(req: NextRequest) {
+  const auth = await verifyCronAuthorization(req);
+  if (!auth.authorized) {
+    console.warn('unauthorized attempt');
+  }
+  if (!FLAG_X) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true });
+}
+`;
+
+/** Caso D: rechaza 401 pero DESPUÉS de operar contra la base multi-tienda. */
+const ROUTE_LATE_AUTH = `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { FLAG_X } from '@/lib/messaging-flags';
+
+export async function GET(req: NextRequest) {
+  if (!FLAG_X) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  const auth = await verifyCronAuthorization(req);
+  if (!auth.authorized) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  return NextResponse.json({ ok: true });
+}
+`;
+
+/** Caso E: la guarda SOLO existe en un comentario (el código la ignora). */
+const ROUTE_COMMENT_ONLY = `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { FLAG_X } from '@/lib/messaging-flags';
+
+// if (!auth.authorized) { return NextResponse.json({}, { status: 401 }); }
+export async function GET(req: NextRequest) {
+  const auth = await verifyCronAuthorization(req);
+  if (!FLAG_X) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true, authorized: auth.authorized });
+}
+`;
+
+// ─── Fixture repo ────────────────────────────────────────────────────────────
+
+const REGISTER_JSON = {
+  version: '1.0-fixture',
+  updated: '2026-12-24',
+  vocabulary: {
+    status: ['OPEN', 'IN_PROGRESS', 'IN_REVIEW', 'SOLVED', 'VERIFIED', 'ACCEPTED'],
+    klass: ['AUTO', 'HUMAN', 'HYBRID'],
+    severity: ['CRITICO', 'ALTO', 'MEDIO', 'BAJO'],
+    owner: ['agente-diario', 'propietario'],
+  },
+  risks: [
+    {
+      id: 'R-27',
+      title: 'Split-brain realtime/cron (fixture)',
+      rule: 'SYS-003',
+      severity: 'MEDIO',
+      klass: 'AUTO',
+      status: 'VERIFIED',
+      priority: 'P4',
+      owner: 'agente-diario',
+      last_action: '2026-12-24',
+      evidence: ['fixture'],
+    },
+  ],
+};
+
+const FLAGS_TS = `function readFlag(name: string): boolean {
+  try {
+    return process.env[name] === 'true';
+  } catch {
+    return false;
+  }
+}
+export const TELEGRAM_AUTOPUBLISH_ENABLED: boolean = readFlag('TELEGRAM_AUTOPUBLISH_ENABLED');
+export const WHATSAPP_AUTOPUBLISH_ENABLED: boolean = readFlag('WHATSAPP_AUTOPUBLISH_ENABLED');
+`;
+
+function writeFixture(root: string, telegramRoute: string, whatsappRoute: string): void {
+  const w = (rel: string, content: string) => {
+    const p = path.join(root, rel);
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    fs.writeFileSync(p, content);
+  };
+  w('vercel.json', JSON.stringify({ crons: [] }));
+  w(
+    'docs/quality/business-rules/risk-register.json',
+    JSON.stringify(REGISTER_JSON, null, 2)
+  );
+  w(
+    'docs/quality/business-rules/RISK-REGISTER.md',
+    '# REGISTRO (fixture)\n\nRiesgos: R-27. (1 sondas)\n'
+  );
+  w('src/lib/messaging-flags.ts', FLAGS_TS);
+  w('server.ts', "const messagingRealtimeEnabled = process.env.MESSAGING_REALTIME_ENABLED === 'true';\n");
+  w('src/app/api/cron/telegram-auto-publish/route.ts', telegramRoute);
+  w('src/app/api/cron/whatsapp-auto-publish/route.ts', whatsappRoute);
+}
+
+// ─── Tests ──────────────────────────────────────────────────────────────────
+
+describe('Sonda R-27 — autorización EFECTIVA de los endpoints de auto-publish (P2 Codex 2026-12-23)', () => {
+  let root: string;
+
+  beforeAll(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'r27-probe-'));
+  });
+
+  afterAll(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it('0. el REPO REAL pasa la sonda reforzada (autorización viva en ambas rutas)', () => {
+    const { r27 } = runProbe(null);
+    expect(r27.risk_still_open).toBe(false);
+    expect(r27.note).toMatch(/autorización EFECTIVA/);
+  });
+
+  it('A. fixture con las dos rutas correctas → sonda VERDE', () => {
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(false);
+  });
+
+  it('B. el defecto de Codex: helper llamado y resultado IGNORADO → sonda ROJA', () => {
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_IGNORED);
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/whatsapp-auto-publish\/route\.ts RESULTADO de verifyCronAuthorization IGNORADO/);
+    // La ruta correcta del fixture NO genera problemas.
+    expect(r27.note).not.toMatch(/telegram-auto-publish\/route\.ts RESULTADO/);
+  });
+
+  it('B2. el defecto en la ruta de Telegram también se detecta (simetría)', () => {
+    writeFixture(root, ROUTE_IGNORED, ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/telegram-auto-publish\/route\.ts RESULTADO de verifyCronAuthorization IGNORADO/);
+  });
+
+  it('C. guarda presente pero SIN rechazo 401/403 → sonda ROJA', () => {
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_NO_REJECT);
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/SIN rechazo explícito 401\/403/);
+  });
+
+  it('D. rechazo 401 DESPUÉS de la operación protegida → sonda ROJA (la identidad no autorizada ya operó)', () => {
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_LATE_AUTH);
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/DESPUÉS de una operación protegida/);
+  });
+
+  it('E. guarda que SOLO existe en un comentario → sonda ROJA (los comentarios no son código)', () => {
+    writeFixture(root, ROUTE_OK('TELEGRAM_AUTOPUBLISH_ENABLED'), ROUTE_COMMENT_ONLY);
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/RESULTADO de verifyCronAuthorization IGNORADO/);
+  });
+
+  it('F. coherencia del registro: R-27 VERIFIED en JSON y MD del repo real (sin divergencia)', () => {
+    const reg = JSON.parse(
+      fs.readFileSync(
+        path.join(REPO, 'docs/quality/business-rules/risk-register.json'),
+        'utf8'
+      )
+    );
+    const r27 = reg.risks.find((r: { id: string }) => r.id === 'R-27');
+    expect(r27.status).toBe('VERIFIED');
+    const md = fs.readFileSync(
+      path.join(REPO, 'docs/quality/business-rules/RISK-REGISTER.md'),
+      'utf8'
+    );
+    // La cabecera de la versión vigente declara R-27 → VERIFIED por reconciliación.
+    expect(md).toMatch(/R-27 \(SYS-003\) → VERIFIED/);
+  });
+});
