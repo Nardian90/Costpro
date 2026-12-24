@@ -269,4 +269,37 @@ describe('buildEngineeringControlModel — árbol fixture', () => {
       }
     }
   });
+
+  it('11. Estados IN_PROGRESS/IN_REVIEW del vocabulario del RISK-REGISTER se aceptan (regresión #1901: R-20 IN_REVIEW rompía la generación)', () => {
+    // El vocabulario documentado (RISK-REGISTER.md «Estado») es
+    // OPEN → IN_PROGRESS → IN_REVIEW → SOLVED → VERIFIED | ACCEPTED.
+    // Antes solo se aceptaban 4 de los 6: un riesgo legítimamente en revisión
+    // (R-20 → IN_REVIEW al abrir #1901) hacía fallar buildEngineeringControlModel
+    // y con ello la suite completa (model-sync drift + model:check en CI).
+    const inReviewRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'ecc-inreview-'));
+    try {
+      writeFixture(inReviewRoot);
+      const regPath = path.join(inReviewRoot, SOURCE_PATHS.riskRegisterJson);
+      const reg = JSON.parse(fs.readFileSync(regPath, 'utf8'));
+      // Un riesgo IN_PROGRESS, uno IN_REVIEW y el resto OPEN: los tres estados
+      // intermedios deben ser aceptados sin lanzar «estado desconocido».
+      reg.risks = reg.risks.map((r: { id: string; status: string }, i: number) => ({
+        ...r,
+        status: i === 0 ? 'IN_PROGRESS' : i === 1 ? 'IN_REVIEW' : r.status,
+      }));
+      fs.writeFileSync(regPath, JSON.stringify(reg));
+      const model = buildEngineeringControlModel({ repoRoot: inReviewRoot, generatedAt: '2026-12-22T00:00:00.000Z' });
+      const inReview = model.risks.filter((r) => r.status === 'IN_REVIEW');
+      const inProgress = model.risks.filter((r) => r.status === 'IN_PROGRESS');
+      expect(inReview).toHaveLength(1);
+      expect(inProgress).toHaveLength(1);
+      // IN_REVIEW/IN_PROGRESS NO cuentan como «open» (open = OPEN exclusivamente,
+      // coherente con el resumen del risk-scan: OPEN e IN_REVIEW son bloques
+      // separados) ni rompen los conteos del summary.
+      expect(model.riskSummary.open).toBe(model.risks.length - 2);
+      expect(model.riskSummary.total).toBe(model.risks.length);
+    } finally {
+      fs.rmSync(inReviewRoot, { recursive: true, force: true });
+    }
+  });
 });
