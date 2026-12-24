@@ -21,6 +21,11 @@
  *   · La sustitución de escenas la cubre el dip-to-dark del propio corredor
  *     GSAP (solape garantizado por construcción) + esta luz tenue — sin
  *     cortes ni fogonazos que los enmascaren.
+ *   · TODOS los colores de las capas derivan de los tokens del landing
+ *     (--lp-accent, --lp-gradient-start/end, --lp-bg) vía color-mix con la
+ *     transparencia como alpha independiente (revisión P1): si la paleta
+ *     central cambia, el cruce la acompaña. El blanco de color-mix es medio
+ *     neutro de luminosidad, no un color corporativo duplicado.
  *
  * SINCRONIZACIÓN: función PURA del progreso real del scroll (MotionValue).
  *   · cine (escritorio, escenario GSAP): overlay FIJO a nivel de LandingPage,
@@ -124,12 +129,14 @@ export default function AdnPuff({ progress, variant = 'cine' }: AdnPuffProps) {
           : 'pointer-events-none absolute inset-0 z-[3] overflow-hidden'
       }
     >
-      {/* Viñeta de tensión — el túnel se cierra antes del cruce */}
+      {/* Viñeta de tensión — el túnel se cierra antes del cruce (color
+          derivado de --lp-bg con un soplo de acento y alpha independiente). */}
       <motion.div
         className="absolute inset-0"
         style={{
           opacity: vignetteOpacity,
-          background: 'radial-gradient(ellipse 62% 56% at 50% 44%, transparent 40%, rgba(3,6,4,0.94) 100%)',
+          background:
+            'radial-gradient(ellipse 62% 56% at 50% 44%, transparent 40%, color-mix(in srgb, color-mix(in srgb, var(--lp-bg) 96%, var(--lp-accent)) 94%, transparent) 100%)',
         }}
       />
 
@@ -144,7 +151,7 @@ export default function AdnPuff({ progress, variant = 'cine' }: AdnPuffProps) {
             scale: coreScale,
             opacity: coreOpacity,
             background:
-              'radial-gradient(circle, rgba(0,255,102,0.34) 0%, rgba(0,255,102,0.17) 32%, rgba(0,190,95,0.08) 56%, transparent 76%)',
+              'radial-gradient(circle, color-mix(in srgb, var(--lp-accent) 34%, transparent) 0%, color-mix(in srgb, var(--lp-accent) 17%, transparent) 32%, color-mix(in srgb, var(--lp-gradient-start) 8%, transparent) 56%, transparent 76%)',
             mixBlendMode: 'screen',
           }}
         />
@@ -160,8 +167,9 @@ export default function AdnPuff({ progress, variant = 'cine' }: AdnPuffProps) {
             scaleX: sweepScaleX,
             opacity: sweepOpacity,
             background:
-              'linear-gradient(90deg, transparent 0%, rgba(0,255,102,0.5) 22%, rgba(150,255,195,0.78) 50%, rgba(0,255,102,0.5) 78%, transparent 100%)',
-            boxShadow: '0 0 12px rgba(0,255,102,0.32), 0 0 30px rgba(0,255,102,0.14)',
+              'linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--lp-accent) 50%, transparent) 22%, color-mix(in srgb, color-mix(in srgb, var(--lp-gradient-end) 62%, white) 78%, transparent) 50%, color-mix(in srgb, var(--lp-accent) 50%, transparent) 78%, transparent 100%)',
+            boxShadow:
+              '0 0 12px color-mix(in srgb, var(--lp-accent) 32%, transparent), 0 0 30px color-mix(in srgb, var(--lp-accent) 14%, transparent)',
           }}
         />
       </div>
@@ -181,8 +189,9 @@ export default function AdnPuff({ progress, variant = 'cine' }: AdnPuffProps) {
               className="absolute left-0 top-0 h-[3px] w-[3px] rounded-full"
               style={{
                 transform: `rotate(${deg}deg) translateX(${BURST_RADII[i] / 10}rem)`,
-                background: 'rgba(190,255,220,0.9)',
-                boxShadow: '0 0 8px rgba(0,255,102,0.5)',
+                background:
+                  'color-mix(in srgb, color-mix(in srgb, var(--lp-gradient-end) 45%, white) 90%, transparent)',
+                boxShadow: '0 0 8px color-mix(in srgb, var(--lp-accent) 50%, transparent)',
               }}
               aria-hidden="true"
             />
@@ -198,8 +207,9 @@ export default function AdnPuff({ progress, variant = 'cine' }: AdnPuffProps) {
           style={{
             scale: ringScale,
             opacity: ringOpacity,
-            border: '1.5px solid rgba(0,255,102,0.62)',
-            boxShadow: '0 0 22px rgba(0,255,102,0.3), inset 0 0 18px rgba(0,255,102,0.16)',
+            border: '1.5px solid color-mix(in srgb, var(--lp-accent) 62%, transparent)',
+            boxShadow:
+              '0 0 22px color-mix(in srgb, var(--lp-accent) 30%, transparent), inset 0 0 18px color-mix(in srgb, var(--lp-accent) 16%, transparent)',
           }}
         />
       </div>
@@ -210,7 +220,7 @@ export default function AdnPuff({ progress, variant = 'cine' }: AdnPuffProps) {
           style={{
             scale: ring2Scale,
             opacity: ring2Opacity,
-            border: '5px solid rgba(0,255,102,0.34)',
+            border: '5px solid color-mix(in srgb, var(--lp-accent) 34%, transparent)',
             filter: 'blur(6px)',
           }}
         />

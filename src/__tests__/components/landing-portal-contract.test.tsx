@@ -115,6 +115,21 @@ describe('ADNEGOCIO-LANDING-PORTAL-EXPERIENCE-003/CINEMATIC-LIGHTING-001 — con
     expect(puff).toContain('[0, 0.32, 0.42, 0]');
   });
 
+  it('las capas de luz consumen los tokens del landing (AGENTS.md L13: tokens semánticos, no hex crudo)', () => {
+    // Revisión P1 de CINEMATIC-LIGHTING-001: si la paleta central cambia,
+    // el cruce la acompaña — derivados vía color-mix con la transparencia
+    // como alpha independiente (los niveles de la misión quedan intactos).
+    expect(puff).toContain('var(--lp-accent)');
+    expect(puff).toContain('var(--lp-gradient-start)');
+    expect(puff).toContain('var(--lp-gradient-end)');
+    expect(puff).toContain('var(--lp-bg)');
+    // Sin colores crudos duplicados en el componente: ni rgba() numéricos
+    // ni hex literales — el blanco de color-mix es medio neutro de
+    // luminosidad, no un color corporativo.
+    expect(puff).not.toMatch(/rgba\s*\(\s*\d/);
+    expect(puff).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  });
+
   it('los elementos ambientales del cruce se conservan (anillos, viñeta, partículas)', () => {
     expect(puff).toContain('ringScale');
     expect(puff).toContain('ring2Scale');
