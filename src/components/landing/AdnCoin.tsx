@@ -32,10 +32,12 @@
  *   · Idle: flotación lenta + barrido especular muy lento (sheen). Sin giros
  *     gratuitos — el metal respira, no gira.
  *   · Scroll (`progress` = exitProgress en cine / useScroll del hero en
- *     flujo): aproximación de cámara — la moneda crece con aceleración
- *     (dolly), el tilt se relaja, el halo se enciende y la pieza SE DISUELVE
- *     en la luz del cruce (el destello lo pone AdnPuff). La función es pura
- *     del progreso: reversible al subir, sin repetición espuria (misión §5).
+ *     flujo): aproximación de cámara — dolly CONTINUO (aceleración
+ *     monotónica, sin saltos de ritmo), el tilt se relaja, el halo se
+ *     enciende y la pieza se disuelve GRADUALMENTE en la luz ambiental del
+ *     cruce (la luminancia discreta la pone AdnPuff — CINEMATIC-LIGHTING-001:
+ *     sin destello ni fogonazos). La función es pura del progreso:
+ *     reversible al subir, sin repetición espuria (misión §5).
  *   · variant 'flow' (móvil/tablet/reduced/fallback): misma secuencia
  *     estirada al recorrido completo del hero + contra-traslación para que
  *     la moneda permanezca centrada mientras el hero sale de pantalla.
@@ -85,14 +87,16 @@ export default function AdnCoin({
 
   /* ── Mapas de aproximación (función pura del progreso del scroll) ──
      cine: la transición hero→problema vive en 0→0.75 del segmento del
-     escenario; el cruce (flash de AdnPuff) en 0.26→0.55. La moneda crece con
-     arranque lento y aceleración de dolly, y se disuelve dentro del destello.
+     escenario; el cruce (luz ambiental de AdnPuff) en 0.22→0.62. La moneda
+     crece con dolly CONTINUO (CINEMATIC-LIGHTING-001: cinco paradas con
+     aceleración monotónica — el ritmo nunca salta) y se disuelve de forma
+     progresiva dentro de la luz ambiental.
      flow: el hero sale por scroll nativo en 0→1 — secuencia completa. */
   const cine = variant === 'cine';
   const scale = useTransform(
     mv,
-    cine ? [0, 0.16, 0.34, 0.46] : [0, 0.28, 0.5, 0.62],
-    cine ? [1, 1.16, 2.7, 3.55] : [1, 1.2, 2.8, 3.7],
+    cine ? [0, 0.16, 0.28, 0.4, 0.52] : [0, 0.22, 0.4, 0.52, 0.64],
+    cine ? [1, 1.08, 1.45, 2.45, 3.55] : [1, 1.06, 1.5, 2.6, 3.7],
   );
   /* Contra-traslación: en flujo el hero sube — la moneda compensa para
      permanecer frente al visitante (cámara que sigue al objeto) hasta su
@@ -101,10 +105,11 @@ export default function AdnCoin({
   /* Relajación del tilt: la cara gira hacia el visitante al acercarse. */
   const relaxY = useTransform(mv, cine ? [0, 0.34] : [0, 0.5], [0, 19]);
   const relaxX = useTransform(mv, cine ? [0, 0.34] : [0, 0.5], [0, -7]);
-  /* Disolución en la luz del cruce — la moneda muere EN el pico del destello
-     (cine: flash ~1.0 en 0.45-0.5 del segmento · flujo: borde del hero
-     cruzando el centro del viewport ~p 0.52). */
-  const dissolve = useTransform(mv, cine ? [0.3, 0.46] : [0.45, 0.62], [1, 0]);
+  /* Disolución en la luz ambiental del cruce — la pieza se retira de forma
+     PROGRESIVA y en paralelo al dolly (cine: banda 0.26→0.52, sincronizada
+     con el pico suave de la luminancia · flujo: borde del hero cruzando el
+     centro del viewport ~p 0.52). Sin cambios bruscos de presencia. */
+  const dissolve = useTransform(mv, cine ? [0.26, 0.52] : [0.42, 0.64], [1, 0]);
   /* El halo se enciende con la aproximación (la luz del metal despierta). */
   const haloScale = useTransform(mv, cine ? [0, 0.3] : [0, 0.5], [1, 1.45]);
   const haloOpacity = useTransform(mv, cine ? [0, 0.3] : [0, 0.5], [0.85, 1]);
@@ -113,7 +118,7 @@ export default function AdnCoin({
      Tres capas nuevas, todas f(progreso) y solo transform/opacity/filter:
      · IRIS — el anillo interior del medallón DESPIERTA durante la
        aproximación (el «portal» se abre) y se EXPANDE hacia el visitante en
-       la última fase, fundiéndose con el destello del cruce.
+       la última fase, fundiéndose con la luz ambiental del cruce.
      · BLUR DIRECCIONAL — motion blur contenido durante la aceleración de la
        inmersión (0→2.4px→0 en la banda pre-cruce): la cámara «gana
        velocidad», no un zoom de imagen.
@@ -121,8 +126,8 @@ export default function AdnCoin({
        reflejo esmeralda de los bordes, no como tinte del metal). */
   const irisOpacity = useTransform(
     mv,
-    cine ? [0.1, 0.26, 0.38, 0.48] : [0.18, 0.4, 0.56, 0.66],
-    [0.22, 0.8, 0.95, 0],
+    cine ? [0.1, 0.26, 0.38, 0.5] : [0.18, 0.4, 0.56, 0.66],
+    [0.22, 0.62, 0.8, 0],
   );
   const irisScale = useTransform(
     mv,

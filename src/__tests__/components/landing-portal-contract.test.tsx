@@ -8,9 +8,12 @@
  *     anillo interior que despierta con la aproximación y se abre como portal
  *     en el cruce (f(progreso), reversible).
  *   · BLUR DIRECCIONAL contenido en la aceleración de la inmersión.
- *   · TRAVESÍA (AdnPuff): núcleo que se expande, barrido verde (línea ADN),
- *     constelación de partículas de DIRECCIONES FIJAS (determinista, sin
- *     Math.random en render) y líneas de velocidad.
+ *   · TRAVESÍA (AdnPuff) — CINEMATIC-LIGHTING-001: LUMINANCIA AMBIENTAL del
+ *     cruce (núcleo esmeralda pico 0.30, sin blanco), barrido verde a media
+ *     intensidad (línea ADN), constelación de partículas de DIRECCIONES
+ *     FIJAS (determinista, sin Math.random en render), anillos contenidos y
+ *     viñeta suave. ELIMINADOS: destello blanco (fogonazo), rayos de luz
+ *     (lens flare) y líneas de velocidad.
  *   · reduced-motion: el Puff de flujo NO se monta (contrato documentado); la
  *     composición estática del medallón sigue completa y visible.
  *
@@ -68,10 +71,10 @@ describe('ADNEGOCIO-LANDING-PORTAL-EXPERIENCE-003 — contrato del medallón (Ad
   });
 });
 
-describe('ADNEGOCIO-LANDING-PORTAL-EXPERIENCE-003 — contrato de la travesía (AdnPuff)', () => {
+describe('ADNEGOCIO-LANDING-PORTAL-EXPERIENCE-003/CINEMATIC-LIGHTING-001 — contrato de la travesía (AdnPuff)', () => {
   const puff = read('src/components/landing/AdnPuff.tsx');
 
-  it('el núcleo del portal se expande sobre el overlay', () => {
+  it('el núcleo del portal se expande sobre el overlay (luz ambiental)', () => {
     expect(puff).toContain('adn-puff-core');
     expect(puff).toContain('coreScale');
     expect(puff).toContain('coreOpacity');
@@ -90,17 +93,33 @@ describe('ADNEGOCIO-LANDING-PORTAL-EXPERIENCE-003 — contrato de la travesía (
     expect(puff).not.toMatch(/Math\.random\s*\(/);
   });
 
-  it('líneas de velocidad — aceleración de la cámara en el pico', () => {
-    expect(puff).toContain('speedScaleX');
-    expect(puff).toContain('LÍNEAS DE VELOCIDAD');
+  it('CINEMATIC-LIGHTING-001: el destello brusco NO existe (sin fogonazo, sin lens flare, sin líneas de velocidad)', () => {
+    // Capas eliminadas por la misión de refinamiento de iluminación.
+    expect(puff).not.toContain('flashOpacity');
+    expect(puff).not.toContain('streakScale');
+    expect(puff).not.toContain('streakOpacity');
+    expect(puff).not.toContain('speedScaleX');
+    expect(puff).not.toContain('speedOpacity');
+    // El núcleo blanco casi opaco del fogonazo (rgba(224,255,238,0.95)) no vuelve.
+    expect(puff).not.toContain('224,255,238');
+    expect(puff).not.toContain('232,255,242');
+    expect(puff).not.toContain('#d6ffe8');
   });
 
-  it('los elementos del cruce original se conservan (flash, anillos, rayos, viñeta)', () => {
-    expect(puff).toContain('flashOpacity');
+  it('la luz del cruce es discreta: picos contenidos y rampas anchas', () => {
+    // Pico de luminancia ambiental 0.30 (antes 1.0) — presencia, no fogonazo.
+    expect(puff).toContain('[0, 0.3, 0]');
+    // Anillos contenidos (antes 0.9/0.55) y viñeta suave (antes 0.5/0.65).
+    expect(puff).toContain('[0, 0.42, 0]');
+    expect(puff).toContain('[0, 0.24, 0]');
+    expect(puff).toContain('[0, 0.32, 0.42, 0]');
+  });
+
+  it('los elementos ambientales del cruce se conservan (anillos, viñeta, partículas)', () => {
     expect(puff).toContain('ringScale');
     expect(puff).toContain('ring2Scale');
-    expect(puff).toContain('streakScale');
     expect(puff).toContain('vignetteOpacity');
+    expect(puff).toContain('burstOpacity');
   });
 });
 

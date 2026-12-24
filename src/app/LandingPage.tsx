@@ -23,11 +23,11 @@ import { SceneFrame } from '@/components/landing/cinema/SceneContent';
 import ActStage from '@/components/landing/CinematicAct';
 import ActPager from '@/components/landing/ActPager';
 import LandingHeader from '@/components/landing/LandingHeader';
-// ADNEGOCIO-LANDING-COIN-TRANSITION-001: el PUSH/PUFF del cruce en modo cine —
-// overlay FIJO a nivel de página, alimentado por heroExitMv (el MISMO puente
-// que ya consume el hero). Vive FUERA del panel del hero para brillar a
-// intensidad plena mientras la coreografía del escenario sustituye las
-// escenas; el timeline GSAP NO se toca (solo transform/opacity propios).
+// ADNEGOCIO-LANDING-COIN-TRANSITION-001 → CINEMATIC-LIGHTING-001: la luz
+// ambiental del cruce (PUSH/PUFF) — overlay FIJO a nivel de página, alimentado
+// por heroExitMv (el MISMO puente que ya consume el hero). Vive FUERA del
+// panel del hero para acompañar la sustitución de escenas con luminancia
+// discreta; el timeline GSAP NO se toca (solo transform/opacity propios).
 import AdnPuff from '@/components/landing/AdnPuff';
 
 // ── Extracted components ──
@@ -793,11 +793,13 @@ export default function LandingPage() {
             heroExitMv={heroExitMv}
             onContentOverflow={handleCinemaOverflow}
           />
-          {/* COIN-TRANSITION-001 — el destello del cruce (PUSH/PUFF): overlay
-              fijo sobre el escenario (z-30, bajo el header/pager z-40),
-              pointer-events-none. La función es del progreso del scroll —
-              rebobinable al subir; la viñeta previa cierra el túnel y el
-              flash cubre la sustitución de escenas sin cortes visibles. */}
+          {/* COIN-TRANSITION-001 → CINEMATIC-LIGHTING-001 — la luz ambiental
+              del cruce (PUSH/PUFF): overlay fijo sobre el escenario (z-30,
+              bajo el header/pager z-40), pointer-events-none. La función es
+              del progreso del scroll — rebobinable al subir; la viñeta previa
+              cierra el túnel con suavidad y la luminancia discreta acompaña
+              la sustitución de escenas (el solape del corredor GSAP garantiza
+              la continuidad — sin fogonazos ni cortes). */}
           <AdnPuff variant="cine" progress={heroExitMv} />
         </CinemaModeBoundary>
       ) : (
