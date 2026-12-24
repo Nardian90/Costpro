@@ -25,7 +25,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798128353.771693
+       "updated_at": 1798138950.2859783
       }
      ],
      "effects": [
@@ -59,7 +59,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798128353.7729988
+       "updated_at": 1798138950.287282
       }
      ],
      "effects": [
@@ -103,7 +103,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798128353.904769
+       "updated_at": 1798138950.3140652
       }
      ],
      "effects": [
@@ -148,7 +148,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798128353.9758723
+       "updated_at": 1798138950.3195338
       }
      ],
      "effects": [
@@ -195,7 +195,7 @@
        "plan": "enterprise",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798128354.0603578
+       "updated_at": 1798138950.327638
       }
      ],
      "effects": [
@@ -243,7 +243,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798128356.4253201
+       "updated_at": 1798138952.6327918
       }
      ],
      "effects": [
@@ -277,7 +277,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798128356.4921622
+       "updated_at": 1798138952.6375206
       }
      ],
      "effects": [
@@ -306,7 +306,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798128356.4921622
+       "updated_at": 1798138952.6375206
       }
      ],
      "effects": [
@@ -339,7 +339,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798128356.495103
+       "updated_at": 1798138952.6404934
       }
      ],
      "effects": [
@@ -349,17 +349,23 @@
       }
      ],
      "biz_audit_rows": 1
-    }
+    },
+    "outcome": "APPLIED"
    },
    "OK": true
   },
-  "S11 evento antiguo tras uno nuevo": {
-   "esperado": "el viejo NO regresa el estado: status=PROCESSED + outcome=SKIPPED_STALE, plan_version sigue 5, efecto 0 adicional",
+  "S11 evento antiguo tras uno nuevo (anti-regresión + plan preservado)": {
+   "esperado": "el viejo NO regresa el estado (PROCESSED+SKIPPED_STALE, versión sigue 5); updated PRESERVÓ el plan enterprise; factura antigua no resucita 'active' (F8)",
    "observado": {
-    "outcome_viejo": "SKIPPED_STALE",
+    "outcome_viejo": {
+     "worker": "w2",
+     "outcome": "SKIPPED_STALE",
+     "event_id": "evt_s11_old"
+    },
     "estado": {
+     "plan": "enterprise",
      "plan_version": 5,
-     "subscription_status": "active"
+     "subscription_status": "past_due"
     },
     "evento_viejo": {
      "event_id": "evt_s11_old",
@@ -370,6 +376,13 @@
     },
     "snapshot": {
      "events": [
+      {
+       "event_id": "evt_s11_checkout",
+       "status": "PROCESSED",
+       "outcome": "APPLIED",
+       "attempts": 1,
+       "claimed_by": null
+      },
       {
        "event_id": "evt_s11_new",
        "status": "PROCESSED",
@@ -388,19 +401,23 @@
      "tenant_state": [
       {
        "tenant_id": "t-11",
-       "plan": "pro",
-       "subscription_status": "active",
+       "plan": "enterprise",
+       "subscription_status": "past_due",
        "plan_version": 5,
-       "updated_at": 1798128356.4966543
+       "updated_at": 1798138952.6424873
       }
      ],
      "effects": [
+      {
+       "event_id": "evt_s11_checkout",
+       "kind": "PLAN_SYNC"
+      },
       {
        "event_id": "evt_s11_new",
        "kind": "PLAN_SYNC"
       }
      ],
-     "biz_audit_rows": 1
+     "biz_audit_rows": 2
     }
    },
    "OK": true
@@ -425,7 +442,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798128356.498285
+       "updated_at": 1798138952.6442475
       }
      ],
      "effects": [
@@ -460,7 +477,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798128358.8005238
+       "updated_at": 1798138954.946331
       }
      ],
      "effects": [
@@ -471,6 +488,92 @@
      ],
      "biz_audit_rows": 1
     }
+   },
+   "OK": true
+  },
+  "S19a renovación ENTERPRISE no se degrada (P2-A)": {
+   "esperado": "invoice.paid sin plan → PRESERVA enterprise (jamás 'pro'); estado active; versión 5; 2 efectos (checkout+renovación)",
+   "observado": {
+    "antes": [
+     {
+      "tenant_id": "t-19a",
+      "plan": "enterprise",
+      "subscription_status": "active",
+      "plan_version": 4,
+      "updated_at": 1798138954.948832
+     }
+    ],
+    "después": {
+     "tenant_id": "t-19a",
+     "plan": "enterprise",
+     "subscription_status": "active",
+     "plan_version": 5,
+     "updated_at": 1798138954.9530978
+    },
+    "outcome": "APPLIED"
+   },
+   "OK": true
+  },
+  "S19b renovación PRO preserva pro (fixture diferenciado)": {
+   "esperado": "crash durante efectos → ROLLBACK; recovery aplica active/pro 1 vez; sin efectos duplicados",
+   "observado": {
+    "después": {
+     "tenant_id": "t-19b",
+     "plan": "pro",
+     "subscription_status": "active",
+     "plan_version": 5,
+     "updated_at": 1798138957.258891
+    },
+    "outcome": "APPLIED"
+   },
+   "OK": true
+  },
+  "S19c actualización de suscripción ENTERPRISE conserva el plan": {
+   "esperado": "customer.subscription.updated sin plan → PRESERVA enterprise; estado → past_due; versión 5",
+   "observado": {
+    "después": {
+     "tenant_id": "t-19c",
+     "plan": "enterprise",
+     "subscription_status": "past_due",
+     "plan_version": 5,
+     "updated_at": 1798138957.2646267
+    },
+    "outcome": "APPLIED"
+   },
+   "OK": true
+  },
+  "S19d eliminación de suscripción → free/cancelled": {
+   "esperado": "customer.subscription.deleted → plan free, estado cancelled (§6.1); el plan anterior NO se preserva",
+   "observado": {
+    "después": {
+     "tenant_id": "t-19d",
+     "plan": "free",
+     "subscription_status": "cancelled",
+     "plan_version": 5,
+     "updated_at": 1798138957.2696533
+    },
+    "outcome": "APPLIED"
+   },
+   "OK": true
+  },
+  "S19e renovación sin estado local → SKIPPED_NO_TENANT (sin plan inventado)": {
+   "esperado": "evento PROCESSED con outcome SKIPPED_NO_TENANT; cero efectos; cero filas en tenant_state",
+   "observado": {
+    "después": {
+     "events": [
+      {
+       "event_id": "evt_s19e_renewal",
+       "status": "PROCESSED",
+       "outcome": "SKIPPED_NO_TENANT",
+       "attempts": 1,
+       "claimed_by": null
+      }
+     ],
+     "tenant_state": [],
+     "effects": [],
+     "biz_audit_rows": 0
+    },
+    "outcome": "SKIPPED_NO_TENANT"
    },
    "OK": true
   }

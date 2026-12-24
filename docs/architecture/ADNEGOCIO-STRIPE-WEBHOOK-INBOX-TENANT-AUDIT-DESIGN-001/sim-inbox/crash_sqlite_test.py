@@ -1,12 +1,34 @@
 #!/usr/bin/env python3
-"""Prueba empírica: ¿rueda atrás SQLite una transacción no confirmada cuando el proceso muere?
+# -*- coding: utf-8 -*-
+"""Prueba empírica: ¿rueda atrás SQLite una transacción no confirmada cuando el
+proceso muere, y sobrevive la confirmada?
+
+P2 Codex 2026-12-24 16:43Z (PR #1908, «Fail the crash-safety script on
+unexpected rows»): este script valida la premisa de rollback/durabilidad que
+sostiene S6/S7 de la simulación — antes SOLO IMPRIMÍA los estados de las filas
+sin aserción ni salida no nula: un resultado INCORRECTO quedaba registrado como
+PASS. Ahora:
+
+  · La fila NO confirmada NO debe sobrevivir al crash (rollback por muerte).
+  · La fila confirmada DEBE permanecer durable.
+  · Los resultados deben coincidir EXACTAMENTE con la expectativa documentada.
+  · Cualquier incumplimiento ⇒ AssertionError/exit != 0. Un resultado
+    incorrecto JAMÁS queda registrado como PASS.
+
+Pruebas NEGATIVAS (demuestran que el script falla de verdad cuando se
+introduce un estado incorrecto): `SIM_INBOX_CRASH_NEGATIVE=<modo>` invierte UNA
+expectativa documentada; el script DEBE salir con código != 0 en ese modo:
+  · negative=rollback  — pretende que la fila NO confirmada SOBREVIVIÓ.
+  · negative=durable   — pretende que la fila confirmada se PERDIÓ.
+La corrida `--self-test` ejecuta AMBOS modos en subprocesos y exige que
+fallen: verifica que las aserciones tienen dientes de verdad.
 
 Spawn-safe (P2 Codex ronda 3): targets a nivel de módulo, BD propagada por
 variable de entorno (heredada por hijos bajo fork Y spawn/forkserver) y
 driver protegido con if __name__ == '__main__' (bajo spawn el hijo re-importa
 el módulo: sin la guarda, el driver se re-ejecutaría en cada hijo).
 """
-import os, sqlite3, tempfile, time
+import os, sqlite3, subprocess, sys, tempfile, time
 from multiprocessing import Process
 
 _SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -26,6 +48,11 @@ if "SIM_INBOX_CRASH_DB" in os.environ:
 else:
     DB = _default_db_path()
     os.environ["SIM_INBOX_CRASH_DB"] = DB
+
+# Expectativas documentadas (la premisa que S6/S7 de la simulación asume):
+EXPECT_UNCOMMITTED_SURVIVES = False   # la fila sin COMMIT NO sobrevive (rollback por muerte)
+EXPECT_COMMITTED_DURABLE = True       # la fila con COMMIT PERMANECE durable
+NEGATIVE = os.environ.get("SIM_INBOX_CRASH_NEGATIVE", "")  # '' | rollback | durable
 
 
 def parent_conn():
@@ -50,22 +77,85 @@ def child_commit():
     os._exit(1)
 
 
-if __name__ == "__main__":
+def run_crash_phases():
+    """Ejecuta las dos fases (crash sin COMMIT / crash tras COMMIT) y devuelve
+    (filas_tras_crash, filas_tras_commit)."""
     if os.path.exists(DB):
         os.remove(DB)
     c = parent_conn()
     c.execute("CREATE TABLE t (id TEXT PRIMARY KEY, v INTEGER)")
+    c.close()
 
     p = Process(target=child_crash, daemon=True)
     p.start(); p.join(10)
     time.sleep(0.2)
     c2 = parent_conn()
-    rows = c2.execute("SELECT * FROM t").fetchall()
-    print("filas tras crash del hijo (esperado 0 si rollback por muerte):", rows)
+    rows_after_crash = c2.execute("SELECT * FROM t").fetchall()
 
     # variante B: el hijo hace COMMIT antes de morir
     p = Process(target=child_commit, daemon=True)
     p.start(); p.join(10)
     time.sleep(0.2)
-    rows = c2.execute("SELECT * FROM t").fetchall()
-    print("filas tras crash-post-commit (esperado y=2):", rows)
+    rows_after_commit = c2.execute("SELECT * FROM t").fetchall()
+    c2.close()
+    return rows_after_crash, rows_after_commit
+
+
+if __name__ == "__main__":
+    # ── Modo self-test: los modos negativos DEBEN fallar (exit != 0) ──
+    if "--self-test" in sys.argv:
+        failures = []
+        for mode in ("rollback", "durable"):
+            env = {**os.environ, "SIM_INBOX_CRASH_NEGATIVE": mode,
+                   "SIM_INBOX_CRASH_DB": os.path.join(tempfile.gettempdir(), f"sim-inbox-crash-neg-{mode}-{os.getpid()}.db")}
+            r = subprocess.run([sys.executable, os.path.abspath(__file__)], env=env,
+                               capture_output=True, text=True, timeout=60)
+            if r.returncode == 0:
+                failures.append(f"NEGATIVE={mode}: el script PASÓ con la expectativa invertida — las aserciones NO tienen dientes")
+            else:
+                print(f"  [self-test] NEGATIVE={mode} → exit {r.returncode} (fallo esperado: las aserciones detectan el estado incorrecto)")
+        if failures:
+            print("SELF-TEST FAIL:")
+            for f in failures:
+                print("  -", f)
+            sys.exit(1)
+        print("SELF-TEST PASS: ambos modos negativos fallan como se exige — un estado incorrecto jamás queda como PASS")
+        sys.exit(0)
+
+    # ── Corrida normal (o negativa): aserciones DURAS, salida no nula al fallar ──
+    rows_after_crash, rows_after_commit = run_crash_phases()
+    print("filas tras crash del hijo (esperado [] — rollback por muerte):", rows_after_crash)
+    print("filas tras crash-post-commit (esperado [('y', 2)] — durable):", rows_after_commit)
+
+    # Expectativa documentada — invertida UNA sola vez en modo negativo:
+    expect_uncommitted_survives = EXPECT_UNCOMMITTED_SURVIVES ^ (NEGATIVE == "rollback")
+    expect_committed_durable = EXPECT_COMMITTED_DURABLE ^ (NEGATIVE == "durable")
+
+    # ASERCIÓN 1 — la fila NO confirmada NO debe sobrevivir al crash:
+    uncommitted_survived = len(rows_after_crash) > 0
+    assert uncommitted_survived == expect_uncommitted_survives, (
+        f"CRASH-SAFETY VIOLADA: filas tras crash sin COMMIT = {rows_after_crash} "
+        f"(esperado {'AL MENOS UNA (modo negativo)' if expect_uncommitted_survives else 'NINGUNA — la transacción no confirmada NO debe sobrevivir al crash'}); "
+        f"modo_negativo={NEGATIVE or 'ninguno'}")
+
+    # ASERCIÓN 2 — la fila confirmada debe permanecer durable:
+    committed_durable = rows_after_commit == [("y", 2)]
+    assert committed_durable == expect_committed_durable, (
+        f"DURABILIDAD VIOLADA: filas tras COMMIT+crash = {rows_after_commit} "
+        f"(esperado [('y', 2)]{' (modo negativo exige pérdida)' if not expect_committed_durable else ''}); "
+        f"modo_negativo={NEGATIVE or 'ninguno'}")
+
+    # ASERCIÓN 3 — coincidencia EXACTA con la expectativa documentada (ni más
+    # filas ni otras filas: la fila 'x' no confirmada jamás aparece, y 'y' es
+    # exactamente la confirmada):
+    assert rows_after_commit == [("y", 2)], (
+        f"RESULTADO EXACTO VIOLADO: se esperaba exactamente [('y', 2)] y se observó {rows_after_commit} "
+        f"(la fila no confirmada {'apareció' if any(r[0] == 'x' for r in rows_after_commit) else 'no está pero el conjunto difiere'})")
+
+    if NEGATIVE:
+        # Los modos negativos invierten UNA expectativa: si llegamos aquí, el
+        # estado incorrecto NO fue detectado — es la condición de fallo.
+        raise AssertionError(f"MODO NEGATIVO {NEGATIVE!r} NO detectado: las aserciones aprobaron un estado incorrecto — requisito incumplido")
+
+    print("CRASH-SAFETY PASS: la fila no confirmada NO sobrevivió; la confirmada permanece durable; resultado exacto")
+    sys.exit(0)
