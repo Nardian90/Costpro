@@ -142,3 +142,9 @@ canal gobernado: la fusión de #1901 NO ejecuta la migración en producción.
 **Fusión:** realizada por el agente bajo la autorización expresa §8 de la misión
 del 2026-12-24, con `expected_head_sha` verificado y revisión Codex limpia sobre
 el HEAD definitivo (ver worklog de cierre para SHA de merge y evidencia).
+
+**Ronda 2 de Codex (2026-12-24, sobre `aad7cee32`) — P2 «Require a recognized baseline before mutating» resuelto:**
+
+- Si `readDef()` inicial falla (Management API intermitente → null) la corrida aborta SIN mutar: nunca se garantiza restauración desde un baseline inutilizable.
+- PRE-0 solo restaura los estados de corrida parcial que esta batería puede dejar (`KNOWN_DEVIATED`: endurecida/abierta); una forma viva NO reconocida (p. ej. una futura más nueva) aborta fail-closed sin ser reemplazada por la laxa — verificado en E2E: forma irreconocible instalada → corrida aborta (exit 1, «forma viva NO RECONOCIDA») y el constraint queda INTACTO.
+- Re-validación completa: batería normal 43/43 + 3 failpoints (exit 1 con CLEANUP OK ×2 cada uno) + test estático 28/28.

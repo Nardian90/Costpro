@@ -149,6 +149,23 @@ const maybeFail = (tag) => {
   }
 };
 let defBefore = await readDef();
+// Baseline reconocido ANTES de cualquier mutación (hallazgo P2 Codex 2026-12-24
+// «Require a recognized baseline before mutating»): si readDef() falla (Management
+// API intermitente) o la forma viva NO es una de las reconocidas, la corrida NO
+// muta — el finally restauraría desde un baseline inutilizable (null) y PRE-0
+// reemplazaría una forma nueva/desconocida por la laxa canónica. Fail-closed.
+if (defBefore === null) {
+  console.log('  FALLO FATAL de la corrida: readDef() inicial = null (¿Management API intermitente?) — NO se puede garantizar restauración; abortando SIN mutar.');
+  process.exit(1);
+}
+// Estados de corrida parcial que PRE-0 sabe restaurar (formas que esta misma
+// batería puede dejar): endurecida (APPLY/VALID) y abierta (HEAL). Cualquier
+// OTRA forma viva — incluida una futura más nueva — exige análisis manual.
+const KNOWN_DEVIATED = [TIGHT_DEF, OPEN_DEF];
+if (defBefore !== LOOSE_DEF && !KNOWN_DEVIATED.includes(defBefore)) {
+  console.log(`  FALLO FATAL de la corrida: forma viva NO RECONOCIDA (${String(defBefore).slice(0, 100)}…) — no es la laxa canónica ni un estado de corrida parcial conocido (endurecida/abierta); abortando SIN mutar (fail-closed, requiere análisis manual).`);
+  process.exit(1);
+}
 try {
 if (defBefore !== null && defBefore !== LOOSE_DEF) {
   // Corrida parcial previa (forma abierta o endurecida): restaurar la laxa viva.

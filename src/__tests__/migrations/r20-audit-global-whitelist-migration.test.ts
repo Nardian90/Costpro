@@ -255,5 +255,15 @@ describe('R-20 · política de whitelist EXPLÍCITA de tablas globales (SEC-001)
     it('una corrida interrumpida sale con código de error (no éxito falso)', () => {
       expect(VALIDATOR).toMatch(/if \(fatal !== null\)\s*\{[\s\S]*process\.exit\(1\)/);
     });
+
+    it('ronda 2 (P2 Codex «Require a recognized baseline before mutating»): baseline reconocido ANTES de cualquier mutación', () => {
+      // Si readDef() inicial falla (null) o la forma viva no es la laxa ni un
+      // estado de corrida parcial conocido (endurecida/abierta), la corrida
+      // aborta SIN mutar: el finally nunca restauraría desde null y PRE-0 no
+      // reemplazaría una forma futura/desconocida por la laxa.
+      expect(VALIDATOR).toMatch(/if \(defBefore === null\)\s*\{[\s\S]*?process\.exit\(1\)/);
+      expect(VALIDATOR).toContain('KNOWN_DEVIATED');
+      expect(VALIDATOR).toMatch(/forma viva NO RECONOCIDA[\s\S]*?fail-closed/);
+    });
   });
 });
