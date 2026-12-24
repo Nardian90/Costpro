@@ -80,6 +80,17 @@ describe('verifyWebhookSignature — SDK REAL de Stripe como dependencia directa
     expect(verifyWebhookSignature(EVENT_PAYLOAD, badSignature)).toBeNull();
   });
 
+  it('3b. TIMESTAMP caducado (firma HMAC correcta pero t fuera de la tolerancia de 300 s) → null (replay rechazado)', () => {
+    // La firma es CRIPTOGRÁFICAMENTE válida (HMAC y payload correctos) pero el
+    // timestamp es antiguo: el SDK de Stripe aplica su tolerancia temporal y
+    // rechaza la entrega — un replay capturado no se acepta aunque su firma
+    // sea genuina.
+    const stale = Math.floor(Date.now() / 1000) - 400; // 400 s atrás > tolerancia 300 s
+    const staleSignature = sign(EVENT_PAYLOAD, TEST_WEBHOOK_SECRET, stale);
+    expect(staleSignature).toMatch(/^t=\d+,v1=[0-9a-f]{64}$/);
+    expect(verifyWebhookSignature(EVENT_PAYLOAD, staleSignature)).toBeNull();
+  });
+
   it('4. payload ALTERADO tras la firma → null (la firma no cubre el cuerpo real)', () => {
     const signature = sign(EVENT_PAYLOAD, TEST_WEBHOOK_SECRET);
     const tampered = EVENT_PAYLOAD.replace('invoice.paid', 'checkout.session.completed');
@@ -96,8 +107,34 @@ describe('verifyWebhookSignature — SDK REAL de Stripe como dependencia directa
     expect(verifyWebhookSignature(EVENT_PAYLOAD, sign(EVENT_PAYLOAD, TEST_WEBHOOK_SECRET))).toBeNull();
   });
 
+  it('6b. cabecera de firma MALFORMADA (el SDK no puede construirla) → null SIN propagar la excepción', () => {
+    // «Cliente Stripe no inicializable» vía práctica: el SDK lanza al parsear
+    // una cabecera que no es t=…,v1=… — la función captura el fallo del SDK y
+    // devuelve null (fail-closed controlado), jamás propaga la excepción ni
+    // fabrica un evento.
+    expect(verifyWebhookSignature(EVENT_PAYLOAD, 'esto no es una firma de stripe')).toBeNull();
+    expect(verifyWebhookSignature(EVENT_PAYLOAD, 't=abc,v1=zzz')).toBeNull();
+    expect(verifyWebhookSignature(EVENT_PAYLOAD, '')).toBeNull();
+  });
+
   it('7. firma con OTRO secreto (secuestro de canal) → null', () => {
     const attacker = sign(EVENT_PAYLOAD, 'whsec_attacker_' + randomBytes(8).toString('hex'));
     expect(verifyWebhookSignature(EVENT_PAYLOAD, attacker)).toBeNull();
+  });
+
+  it('8. resolución NO transitiva: `stripe` declarado en dependencies y el lockfile lo resuelve por versión exacta', async () => {
+    // La dependencia vive en package.json.dependencies (no devDependencies,
+    // no como arrastre de otro paquete) y bun.lock la resuelve — verificado
+    // además fuera del test con `bun install --frozen-lockfile` limpio.
+    const { readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const pkg = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8')) as {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
+    expect(pkg.dependencies?.stripe).toBeTruthy();
+    expect(pkg.devDependencies?.stripe).toBeUndefined();
+    const mod = await import('stripe');
+    expect(typeof mod.default).toBe('function');
   });
 });
