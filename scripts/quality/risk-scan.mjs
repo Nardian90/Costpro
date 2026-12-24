@@ -661,28 +661,39 @@ const probes = {
       ["src/app/api/cron/whatsapp-auto-publish/route.ts", "WHATSAPP_AUTOPUBLISH_ENABLED"],
     ];
     // REV. P2 Codex 2026-12-23 («Verify that cron authorization is actually
-    // enforced»): la PRESENCIA de la referencia no demuestra que el resultado
-    // se respete — una ruta que invoque al helper y siga de largo (o que
-    // rechace DESPUÉS de operar) pasaría la sonda de presencia. La sonda
-    // exige ahora autorización EFECTIVA en cada endpoint de auto-publish:
-    //   (1) llamada real al helper dentro del handler (await ... ()),
+    // enforced») + ronda 2 (2026-12-24: «bind the rejection check to the
+    // unauthorized branch», «verify that the auto-publish flag gates
+    // protected work»): la PRESENCIA de referencias no demuestra nada — ni
+    // del helper, ni de la bandera. La sonda exige CONTROL DE FLUJO EFECTIVO:
+    //   (1) llamada real al helper en el handler (await ... ()),
     //   (2) guarda condicional sobre el resultado (!auth.authorized | === false),
-    //   (3) rechazo explícito 401/403 DENTRO de la guarda, y
+    //   (3) rechazo TERMINANTE 401/403 DENTRO del bloque de la guarda (return
+    //       balanceado por llaves del bloque — un 401 en otra rama no cuenta;
+    //       loguear-y-seguir no cuenta),
     //   (4) la guarda ANTES de la primera operación protegida (createClient /
-    //       consulta .from(...) / publishProductTo*).
-    // Verificable de forma adversaria en tests (fixture con helper ignorado
-    // → sonda ROJA): la cobertura es del mecanismo, no del texto actual.
+    //       .from(...) / publishProductTo*),
+    //   (5) la bandera de auto-publish GATEA el trabajo protegido: rama
+    //       if (!FLAG) que RETORNA 'disabled' antes de la primera operación
+    //       protegida (una referencia para logging no cuenta).
+    // Los comentarios no son código (se analizan las rutas sin comentarios).
+    const braceBlockEnd = (code, fromIdx) => {
+      // Índice de la llave que CIERRA el bloque abierto por la primera '{' tras
+      // fromIdx (balance de llaves). -1 si no se encuentra balance en 4000 chars.
+      let i = code.indexOf("{", fromIdx);
+      let depth = 0;
+      const limit = Math.min(code.length, i + 4000);
+      for (; i >= 0 && i < limit; i++) {
+        if (code[i] === "{") depth++;
+        else if (code[i] === "}") { depth--; if (depth === 0) return i; }
+      }
+      return -1;
+    };
     for (const [file, flagName] of endpoints) {
       const c = read(path.join(REPO, file));
       if (!c) {
         problems.push("endpoint de auto-publish ausente: " + file);
         continue;
       }
-      // Los comentarios NO son código: una guarda o un rechazo que solo
-      // existen en un comentario (o menciones de helpers en la documentación
-      // del header) no protegen nada ni consumen operaciones. Se analiza el
-      // código SIN comentarios para todas las verificaciones del endpoint
-      // (el regex de // respeta URLs: https://… dentro de strings).
       const code = c
         .replace(/\/\*[\s\S]*?\*\//g, "")
         .replace(/(?<![:'"\\])\/\/[^\n]*/g, "");
@@ -697,17 +708,33 @@ const probes = {
           if (guardIdx < 0 || guardIdx < callIdx) {
             problems.push(file + " RESULTADO de verifyCronAuthorization IGNORADO: falta guarda 'if (!auth.authorized)' tras la llamada (P2 Codex 2026-12-23)");
           } else {
-            const guardBody = code.slice(guardIdx, guardIdx + 700);
-            if (!/status:\s*40[13]/.test(guardBody)) {
-              problems.push(file + " guarda de autorización SIN rechazo explícito 401/403 dentro de su bloque");
+            // (3) El rechazo vive DENTRO de la rama no autorizada y TERMINA
+            // (return) — un 401 de otra rama no cuenta (ronda 2 Codex).
+            const branchEnd = braceBlockEnd(code, guardIdx);
+            const guardBranch = branchEnd > 0 ? code.slice(guardIdx, branchEnd + 1) : code.slice(guardIdx, guardIdx + 700);
+            if (!/return[\s\S]{0,400}?status:\s*40[13]/.test(guardBranch)) {
+              problems.push(file + " rama no autorizada SIN rechazo terminante (return 401/403 dentro de la guarda — un 401 en otra rama o loguear-y-seguir no cuenta; P2 Codex ronda 2)");
             }
-            // Anclas de operación protegida: las LLAMADAS reales, no los
-            // imports (publishProductToTelegram importado arriba del handler
-            // NO es una operación; publishProductTo…( sí).
             const anchors = ["createClient\\(", "\\.from\\(", "publishProductTo\\w*\\s*\\("].map((re) => code.search(new RegExp(re))).filter((i) => i >= 0);
             const firstProtected = anchors.length ? Math.min(...anchors) : -1;
             if (firstProtected >= 0 && guardIdx > firstProtected) {
               problems.push(file + " autorización resuelta DESPUÉS de una operación protegida (la identidad no autorizada llega al proceso de publicación)");
+            }
+            // (5) La bandera GATEA: rama if (!FLAG) que RETORNA antes de operar.
+            const flagGuardIdx = code.search(new RegExp("if\\s*\\(\\s*!" + flagName + "\\b|if\\s*\\(\\s*" + flagName + "\\s*===\\s*false\\b"));
+            if (flagGuardIdx < 0) {
+              problems.push(file + " bandera " + flagName + " SIN rama de control (referencia sin gatear el flujo; P2 Codex ronda 2)");
+            } else {
+              const flagBranchEnd = braceBlockEnd(code, flagGuardIdx);
+              const flagBranch = flagBranchEnd > 0 ? code.slice(flagGuardIdx, flagBranchEnd + 1) : code.slice(flagGuardIdx, flagGuardIdx + 700);
+              const flagReturnsDisabled = /return[\s\S]{0,400}?status:\s*['"]disabled['"]/.test(flagBranch)
+                || /return[\s\S]{0,400}?['"]disabled['"]/.test(flagBranch);
+              if (!flagReturnsDisabled) {
+                problems.push(file + " rama if (!" + flagName + ") SIN retorno 'disabled' (la bandera debe impedir el trabajo protegido, no solo mencionarse; P2 Codex ronda 2)");
+              }
+              if (firstProtected >= 0 && flagGuardIdx > firstProtected) {
+                problems.push(file + " guarda de bandera DESPUÉS de la primera operación protegida (una bandera false debe impedir publicar)");
+              }
             }
           }
         }
@@ -721,9 +748,35 @@ const probes = {
     } else if (!/process\.env\[name\]\s*===\s*'true'/.test(flags)) {
       problems.push("messaging-flags.ts ya no es default-false (readFlag cambió de semántica)");
     }
+    // REV. P2 Codex ronda 2 («verify that the realtime flag controls Socket.IO
+    // attachment»): la mención del nombre no basta — se exige el CONTROL DE
+    // FLUJO en server.ts: (a) derivación default-false del flag
+    // (process.env.MESSAGING_REALTIME_ENABLED === 'true'), (b) una decisión
+    // condicional sobre esa variable, y (c) la llamada a attachRealtimeServer
+    // DESPUÉS de esa decisión (dentro de la rama habilitada).
     const serverTs = read(path.join(REPO, "server.ts"));
-    if (serverTs && !/MESSAGING_REALTIME_ENABLED/.test(serverTs)) {
-      problems.push("server.ts adjunta Socket.IO sin guarda MESSAGING_REALTIME_ENABLED");
+    if (!serverTs) {
+      problems.push("server.ts ausente");
+    } else {
+      const srv = serverTs
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/(?<![:'"\\])\/\/[^\n]*/g, "");
+      const attachIdx = srv.search(/attachRealtimeServer\s*\(/);
+      // Si NO hay llamada a attachRealtimeServer, no hay camino realtime que
+      // gatear: cualquier estado del flag es seguro (no se adjunta nada).
+      if (attachIdx >= 0) {
+        const derive = srv.match(/(?:const|let)\s+(\w+)\s*=\s*process\.env\.MESSAGING_REALTIME_ENABLED\s*===\s*'true'/);
+        if (!derive) {
+          problems.push("server.ts sin derivación default-false de MESSAGING_REALTIME_ENABLED (const x = process.env… === 'true') pese a llamar attachRealtimeServer — adjunta sin bandera");
+        } else {
+          const decIdx = srv.search(new RegExp("if\\s*\\(\\s*!?" + derive[1] + "\\b"));
+          if (decIdx < 0) {
+            problems.push("server.ts: la variable " + derive[1] + " (MESSAGING_REALTIME_ENABLED) no controla NINGÚN flujo — attachRealtimeServer podría adjuntarse aunque la bandera esté false");
+          } else if (attachIdx < decIdx) {
+            problems.push("server.ts: attachRealtimeServer se ejecuta SIN decisión previa sobre " + derive[1] + " (adjunta aunque la bandera esté false)");
+          }
+        }
+      }
     }
     return {
       open: problems.length > 0,
