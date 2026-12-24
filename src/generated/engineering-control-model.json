@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-22T21:00:20.228Z",
-    "sourceCommit": "e31baa383aa2da8283af01bed0b53fbb107269d2",
+    "generatedAt": "2026-12-24T14:47:29.918Z",
+    "sourceCommit": "3e55a7d5eaf207004d0c27ad9988d2958e9bb9a9",
     "generatorVersion": 2,
     "sources": [
       {
@@ -42,13 +42,13 @@
       },
       {
         "path": "docs/quality/business-rules/risk-register.json",
-        "sha256": "df0efadd6e565cb82d0b61db74f1d32f78672b6ac577a47bf2226aff933c5ada",
+        "sha256": "533e8464644f841356eb8fd69502794cdb334d3cf2376710ba2c5740c90dea17",
         "parsedOk": true,
         "projection": "derived"
       },
       {
         "path": "docs/quality/business-rules/RISK-REGISTER.md",
-        "sha256": "3a375628854fac12346de408489343396df1c9cbd8584a2cec7c586841f277bc",
+        "sha256": "044f952a703bf5988ffeb442807ae264206f7c6e3ebd7af9dbc1c0ebe0a4d1b2",
         "parsedOk": true,
         "projection": "derived"
       },
@@ -1364,13 +1364,19 @@
       "rule": "SYS-003",
       "severity": "MEDIO",
       "klass": "AUTO",
-      "status": "OPEN",
+      "status": "VERIFIED",
       "priority": "P4",
       "owner": "agente-diario",
-      "lastAction": "2026-11-30",
+      "lastAction": "2026-12-23",
       "evidence": [
-        "vercel.json",
-        "ecosystem comentado"
+        "vercel.json (hallazgo original 2026-11-30); tras CP-INFRA-002 solo queda purge-snapshots 0 3 * * * y las 4 rutas referenciadas existen",
+        "ecosystem.config.js: pollers telegram/whatsapp comentados (CP-INFRA-002) con puntero al runbook",
+        "CP-INFRA-002 commit 9982b5f4f (2026-10-23): crons telegram-auto-publish/whatsapp-auto-publish ELIMINADOS de vercel.json (diff verificado en git)",
+        "src/app/api/cron/telegram-auto-publish/route.ts:47-52 y whatsapp-auto-publish/route.ts:44-48: auth fail-closed SEC-TS-02·H4 (401 sin Bearer CRON_SECRET/x-vercel-signature) + respuesta explícita {status:'disabled', reason:'…CP-INFRA-002…'} salvo bandera — la funcionalidad ya NO muere en silencio",
+        "src/lib/messaging-flags.ts: 4 banderas default-false (readFlag exige env==='true')",
+        "server.ts:73-81: Socket.IO de WhatsApp gated por MESSAGING_REALTIME_ENABLED — «2 stacks realtime» coherente: WhatsApp=Socket.IO gated, Telegram=Supabase Realtime serverless",
+        "docs/CP-INFRA-002-REACTIVACION.md §4-§5: runbook de reactivación con re-cableado del scheduler documentado (cron vercel o poller pm2); pg_cron existente solo para INV-004 (subsistema distinto, 20261218130000)",
+        "sonda R-27 en scripts/quality/risk-scan.mjs (2026-12-23, §9 conservadora): risk_still_open=false; escáner 23 checks / 0 fallos, 21 sondas"
       ]
     },
     {
@@ -1547,22 +1553,23 @@
         "5+ runs con la MISMA firma: CI main 50697846486 (head c4aba6111, 23:59:13Z), 50697899200 (e2a6748c5, 23:59:46Z) y 50698310635 (5be745858, 00:03:32Z; re-run attempt 2 incluido) + Test Coverage 50698310631 + programados 50725369334 (Exchange rates capture, 04:03:49Z) y 50731160811 (Daily AI System Audit, 04:53:02Z) — TODOS jobs con 0 pasos ejecutados y ~8-10s de duración (clase startup_failure; logs inexistentes — descarga da HTTP 404 BlobNotFound)",
         "frontera exacta: última actividad VERDE 22:56-22:57Z en ramas de PR con el YAML IDÉNTICO al de main (#1895: run 50691558962 CI SUCCESS; #1897: CI + Security CI Gate SUCCESS) → el YAML de los workflows es válido; primer rojo 23:59:13Z con head c4aba6111 = merge docs-only de #1894 (sin tocar workflows)",
         "re-run de jobs fallidos (protocolo de días previos) NO decae hoy: attempt 2 de 50698310635 reprodujo la firma 0 pasos (14:07Z)",
-        "afecta TODOS los tipos de workflow y eventos (push a main + schedule) ⇒ condición de cuenta/infra de Actions (billing/límite de minutos o incidente de plataforma), NO del código del repo"
+        "afecta TODOS los tipos de workflow y eventos (push a main + schedule) ⇒ condición de cuenta/infra de Actions (billing/límite de minutos o incidente de plataforma), NO del código del repo",
+        "2026-12-23: la firma persiste — main f8140bac4 CI 51338393458 + Test Coverage 51338393564 + Security CI Gate 51338393457 (13:00:30Z) y los 5 workflows de ambos heads nuevos de #1901 (61c2d1ad1 13:30:58Z; a42feb2a2 13:48:35Z), todos 0 pasos en ~8s; programados Exchange rates 51250877282 (04:52Z) y Daily AI Audit 51256877800 (05:30Z) con la misma clase; 15+ runs de evidencia en 3 días (12-20 → 12-23) — cuenta/infra de Actions, decisión del propietario pendiente"
       ]
     }
   ],
   "riskSummary": {
-    "version": "2.36",
-    "updated": "2026-12-21",
+    "version": "2.38",
+    "updated": "2026-12-23",
     "total": 39,
-    "verified": 23,
-    "open": 12,
+    "verified": 24,
+    "open": 11,
     "solved": 3,
     "accepted": 1,
-    "openAuto": 8,
+    "openAuto": 7,
     "openHuman": 3,
     "openHybrid": 1,
-    "probes": 20
+    "probes": 21
   },
   "dimensions": [
     {
