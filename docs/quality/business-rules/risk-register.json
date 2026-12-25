@@ -1,6 +1,6 @@
 {
- "version": "2.38",
- "updated": "2026-12-23",
+ "version": "2.40",
+ "updated": "2026-12-25",
  "managed_by": "CICLO-DIARIO-RISK-LOOP",
  "docs": {
   "human_view": "docs/quality/business-rules/RISK-REGISTER.md",
@@ -414,10 +414,10 @@
    "rule": "SEC-001",
    "severity": "MEDIO",
    "klass": "AUTO",
-   "status": "IN_REVIEW",
+   "status": "SOLVED",
    "priority": "P3",
    "owner": "agente-diario",
-   "last_action": "2026-12-23",
+   "last_action": "2026-12-25",
    "evidence": [
     "20260726000001:149 (whitelist original 3) + 20261030143000 + 20261105130000 + 20261113120600 + 20261114180500 (7 globales históricas)",
     "DECISIÓN DEL PROPIETARIO (misión ADNEGOCIO-R20-SEC001-EXPLICIT-AUDIT-SCOPE-001, 2026-12-23): store_id NULL únicamente para tablas globales de una lista EXPLÍCITA y verificada; tablas de tienda exigen store_id; desconocidas —incluido table_name NULL— fallan de forma visible (23514) sin pérdida silenciosa; PROHIBIDA la clasificación abierta (<> ALL store_scoped) del candidato original de #1901 — retirada y sustituida",
@@ -431,7 +431,9 @@
     "test estático de clasificación en CI (src/__tests__/migrations/r20-audit-global-whitelist-migration.test.ts, 23/23): registro↔SQL idénticos (una tabla nueva no puede entrar como GLOBAL sin tocar ambas fuentes), forma explícita con guarda NULL y sin <> ALL, pre-chequeo antes del DROP, validación de NOT VALID (convalidated) y coincidencia EXACTA del predicado (v_def = v_canonical y v_open) y presencia de SEC-007 en catálogo+matriz CP-BRA-001, 7 globales intactas, guards presentes, migración sin writers/RLS/grants/triggers/DML",
     "sonda R-20 REESCRITA en scripts/quality/risk-scan.mjs (§9 conservadora): detecta reaparición de la clasificación abierta (<> ALL en v_canonical O candidato retirado presente), pérdida de la guarda NULL, pérdida de cada global histórica, divergencia registro↔SQL, entradas store-scoped en la whitelist, ausencia de guards/pre-chequeo/idempotencia/autocuración, y que la última def viva del constraint sigue siendo 20261222120000",
     "replay manifest regenerado con la migración endurecida: node scripts/e2e/build-migrations-replay.mjs --check → MATCH; check-writers OK (batería r20 añadida a isolationProtected — omisión v2.37 corregida)",
-    "R-20 permanece IN_REVIEW (no SOLVED): la solución NO está integrada en main — la fusión de #1901 y cualquier aplicación §11g en producción son decisiones del propietario (fusión PROHIBIDA en esta misión)"
+    "R-20 permanece IN_REVIEW (no SOLVED): la solución NO está integrada en main — la fusión de #1901 y cualquier aplicación §11g en producción son decisiones del propietario (fusión PROHIBIDA en esta misión)",
+    "RECONCILIACIÓN 2026-12-25: #1901 FUSIONADO por el propietario (merge 4d2fb7b56 «fix(SEC-001): R-20 — whitelist EXPLÍCITA de tablas globales») + endurecimiento post-fusión #1911 (merge 6b593acda: PRE-0 con éxito confirmado + guard assert-not-production antes de Management API); migración 20261222120000_cp_sec001_audit_global_tables_whitelist.sql presente en main",
+    "sonda R-20 reescrita VERDE en main (risk_still_open=false; escáner 39 checks/0 fallos del 2026-12-25); SOLVED NO VERIFIED — aplicación §11g en producción pendiente del canal gobernado (paquete SIN_APLICAR +4: R-20/R-23/R-24/R-34)"
    ]
   },
   {
@@ -602,13 +604,14 @@
    "rule": "OPS-001",
    "severity": "BAJO",
    "klass": "AUTO",
-   "status": "OPEN",
+   "status": "IN_REVIEW",
    "priority": "P4",
    "owner": "agente-diario",
-   "last_action": "2026-11-30",
+   "last_action": "2026-12-25",
    "evidence": [
     "vitest.config.ts:50 global 50/40/40/45 + src/services 30",
-    "docs/branch-protection.md afirma cobertura >=80%"
+    "docs/branch-protection.md afirma cobertura >=80%",
+    "FIX 2026-12-25 (PR del ciclo): docs/branch-protection.md re-sincronizado con evidencia — umbrales REALES de vitest.config.ts (global 50/40/40/45; services 30/30; cost-engine 40/40; api 50/45; el doc declaraba ≥80%), 7 workflows reales (el doc listaba jobs inexistentes), estado REAL de la protección (repo privado → 403 de plan, protected:false), secretos verificados por grep secrets.*; sonda R-30 fortalecida (10 números EXACTOS doc↔config) y sonda R-36 corregida en el mismo PR"
    ]
   },
   {
@@ -702,17 +705,18 @@
    "rule": "OPS-002",
    "severity": "ALTO",
    "klass": "HYBRID",
-   "status": "VERIFIED",
+   "status": "OPEN",
    "priority": "P1",
    "owner": "propietario",
-   "last_action": "2026-12-12",
+   "last_action": "2026-12-25",
    "evidence": [
     "GET /branches/main/protection = 404 verificado 2026-11-30 (estado anterior)",
     "404 re-verificado 2026-12-08 (REMOTE_CHECK=1); propuesta decision-ready publicada",
     "2026-12-12 (mision ADNEGOCIO-R36-MAIN-PROTECTION-001): branch protection aplicada por API, PUT HTTP 200",
     "2026-12-12: GET /branches/main = protected:true; GET /branches/main/protection = 200 (PR requerido con 0 aprobaciones, 3 checks incondicionales strict, enforce_admins, force-push y borrado bloqueados, linear history OFF)",
     "sonda risk-scan.mjs --probe R-36 (REMOTE_CHECK=1) verde: HTTP 200",
-    "configuracion, limitaciones y comandos reproducibles: docs/quality/business-rules/R-36-BRANCH-PROTECTION-PROPOSAL.md"
+    "configuracion, limitaciones y comandos reproducibles: docs/quality/business-rules/R-36-BRANCH-PROTECTION-PROPOSAL.md",
+    "REGRESIÓN 2026-12-25 (era VERIFIED): el repo volvió a PRIVADO y la protección aplicada el 2026-12-12 desapareció — API verificada hoy: private:true; GET branches/main → protected:false; GET branches/main/protection → HTTP 403 «Upgrade to GitHub Pro or make this repository public»; GET rulesets → HTTP 403 (plan gratuito sin protección ni rulesets en privados); hueco de la sonda corregido (403 ya no cuenta como cerrado; se exige protected===true); decisión HYBRID pendiente del propietario (repo público / plan Pro / disciplina SOP)"
    ],
    "note": "AUTO: la sonda remota verifica diariamente que la proteccion siga activa (regresion = HTTP 404). HUMAN (deuda documentada): revision externa de PRs (repo de mantenedor unico, 0 aprobaciones requeridas); rotacion de credenciales de larga vida en R-35. 2026-12-12: proteccion aplicada y verificada; sin bypass (enforce_admins activo, restrictions null); el escape unico es administrativo (editar o desactivar la proteccion, accion registrada en el audit log de GitHub)."
   },
@@ -750,13 +754,20 @@
     "re-run de jobs fallidos (protocolo de días previos) NO decae hoy: attempt 2 de 50698310635 reprodujo la firma 0 pasos (14:07Z)",
     "afecta TODOS los tipos de workflow y eventos (push a main + schedule) ⇒ condición de cuenta/infra de Actions (billing/límite de minutos o incidente de plataforma), NO del código del repo",
     "2026-12-22 la firma PERSISTE: CI 51061073470 + Test Coverage 51061073595 (head d982c8ce0, 12:46:32Z) y CI 51060998321 + Test Coverage 51060998252 + Security CI Gate 51060998084 (head 1a66c87e1, 12:46:09Z) — jobs con 0 pasos y ~8s; programados 50982883840 (Exchange rates, 05:39:11Z) y 50987463635 (Daily AI System Audit, 06:09:09Z) — misma clase startup_failure",
-    "2026-12-22: el propietario fusionó manualmente #1899 (registro v2.36 → main d982c8ce0, 08:46 EDT) y #1897 (ADNEGOCIO-ARCH-GW-F7 → main 1a66c87e1) CON checks rojos (R-38 persistente) — prerrogativa del propietario; el agente NO fuerza merges con checks rojos (§6) y mantiene su cola (#1901) ABIERTA hasta CI verde"
+    "2026-12-22: el propietario fusionó manualmente #1899 (registro v2.36 → main d982c8ce0, 08:46 EDT) y #1897 (ADNEGOCIO-ARCH-GW-F7 → main 1a66c87e1) CON checks rojos (R-38 persistente) — prerrogativa del propietario; el agente NO fuerza merges con checks rojos (§6) y mantiene su cola (#1901) ABIERTA hasta CI verde",
+    "2026-12-25 (5.º día): programados Exchange rates 51726606256 (04:44:52Z, 0 pasos ~9s) y Daily AI Audit 51731366788 (05:23:00Z, 0 pasos) — firma startup_failure persiste; CI platform-wide en rojo"
    ],
    "note": "Bloquea §6: ningún merge con checks rojos ⇒ los PRs en cola (p. ej. el bookkeeping del ciclo) quedan ABIERTOS hasta el retorno de CI verde. Acción del propietario: revisar Settings→Actions (billing/spending limit, minutos del plan) y status.github.com; el agente re-ejecuta a diario (rerun-failed-jobs) y fusiona la cola cuando decaiga. La sonda R-37 (sonda de ci.yml) permanece verde: este riesgo es de PLATAFORMA, no de contenido."
   }
  ],
  "generated": "2026-12-22 (ciclo diario de riesgos — R-20 (SEC-001) → IN_REVIEW: migración 20261222120000 whitelist null-safe de audit_logs + batería aislada 13/13 + sonda nueva (21); R-38 persiste con evidencia del 12-22)",
  "movements": [
+  {
+   "date": "2026-12-25",
+   "version_change": "2.38 -> 2.40",
+   "risk": "R-30",
+   "change": "ciclo diario: R-30 → IN_REVIEW (docs/branch-protection.md re-sincronizado con umbrales reales 50/40/40/45 + 7 workflows reales + estado real de la protección; sonda R-30 exacta de 10 números; sonda R-36 corregida — 403 de plan ya no cuenta como cerrado); reconciliación R-20 → SOLVED NO VERIFIED (#1901 merge 4d2fb7b56 + #1911 6b593acda; paquete SIN_APLICAR +4); R-36 REABIERTO por regresión (repo privado → protected:false, HTTP 403 en protection y rulesets; decisión del propietario); R-38 persiste (5.º día, programados 12-25 con 0 pasos); #1904 (propietario) y #1909 (agente) ABIERTOS según §6"
+  },
   {
    "date": "2026-12-18",
    "version_change": "2.28 -> 2.29",
