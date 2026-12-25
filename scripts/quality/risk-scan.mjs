@@ -142,12 +142,23 @@ const probes = {
     return { open: !ok, note: `referencia de transferencia en componentes (POS-003): última re-emisión de create_sale_v2=${latest ?? "ninguna"}; guard ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED en ella=${guard} (true = riesgo cerrado)` };
   },
   "R-30": () => {
+    // OPS-001 — doc de branch-protection obsoleto (cierre 2026-12-25).
+    // §9 conservadora: el doc está sincronizado SOLO si cita los 10 números
+    // EXACTOS del config vivo (global + services + cost-engine + api);
+    // cualquier divergencia o cambio futuro de umbrales sin actualizar el
+    // doc = abierto. El substring «80%» del probe original solo detectaba
+    // la afirmación vieja y dejaba pasar cualquier otro desajuste.
     const vit = read(path.join(REPO, "vitest.config.ts")) ?? "";
     const doc = read(path.join(REPO, "docs/branch-protection.md")) ?? "";
     const m = vit.match(/global:\s*\{\s*lines:\s*(\d+),\s*functions:\s*(\d+),\s*branches:\s*(\d+),\s*statements:\s*(\d+)/);
-    const docSays80 = doc.includes("80%");
-    const ok = !m || !docSays80;
-    return { open: !ok, note: `umbrales reales=${m ? m.slice(1).join("/") : "no encontrados"}; doc menciona 80%=${docSays80}` };
+    const svc = vit.match(/'src\/services\/\*\*':\s*\{\s*lines:\s*(\d+),\s*functions:\s*(\d+)/);
+    const ce = vit.match(/'src\/lib\/cost-engine\/\*\*':\s*\{\s*lines:\s*(\d+),\s*functions:\s*(\d+)/);
+    const api = vit.match(/'src\/app\/api\/\*\*':\s*\{\s*lines:\s*(\d+),\s*functions:\s*(\d+)/);
+    const nums = m && svc && ce && api
+      ? [m[1], m[2], m[3], m[4], svc[1], svc[2], ce[1], ce[2], api[1], api[2]]
+      : null;
+    const ok = !!nums && nums.every((n) => doc.includes(n + "%"));
+    return { open: !ok, note: `umbrales reales global=${m ? m.slice(1).join("/") : "?"} services=${svc ? svc.slice(1).join("/") : "?"} cost-engine=${ce ? ce.slice(1).join("/") : "?"} api=${api ? api.slice(1).join("/") : "?"}; doc sincronizado con config=${ok} (se exigen los 10 números exactos)` };
   },
   "R-32": () => {
     const f = read(path.join(REPO, "src/lib/auth-middleware.ts")) ?? "";
@@ -569,13 +580,21 @@ const probes = {
     return { open: true, note: `secretos en archivos versionados=${hits.length ? hits.join(",") : "0 (correcto)"}; .env ignorado=${envIgnored}. El riesgo se considera OPEN mientras exista rotacion pendiente (ver nota del JSON)`, secret_hits: hits };
   },
   "R-36": () => {
+    // OPS-002 — protección real de main (reabierto por regresión 2026-12-25).
+    // Hueco corregido: el probe anterior solo contaba ABIERTO con HTTP 404 de
+    // /branches/main/protection; un 403 de plan (repo privado en el plan
+    // gratuito) se trataba como CERRADO — exactamente el caso en que la
+    // protección aplicada el 12-12 desapareció al volver el repo a privado.
+    // §9 conservadora: se exige protected===true vía GET /branches/main
+    // (endpoint legible con PAT estándar); 403/404/error = abierto.
     if (!process.env.REMOTE_CHECK) {
-      return { open: true, note: "verificacion local: docs/branch-protection.md existe=" + exists(path.join(REPO, "docs/branch-protection.md")) + ". Para verificar contra GitHub: REMOTE_CHECK=1 GITHUB_PAT=<pat> node scripts/quality/risk-scan.mjs --probe R-36" };
+      return { open: true, note: "verificacion local conservadora (sin REMOTE_CHECK no se puede confirmar la proteccion). Contra GitHub: REMOTE_CHECK=1 GITHUB_PAT=<pat> node scripts/quality/risk-scan.mjs --probe R-36" };
     }
     try {
-      const out = execSync("curl -s -o /dev/null -w '%{http_code}' -H \"Authorization: Bearer $GITHUB_PAT\" https://api.github.com/repos/Nardian90/Costpro/branches/main/protection", { encoding: "utf8" });
-      const code = parseInt(out, 10);
-      return { open: code === 404, note: `GET branches/main/protection HTTP=${code} (404 = SIN proteccion, riesgo abierto; 200 = protegido)` };
+      const out = execSync("curl -s -H \"Authorization: Bearer $GITHUB_PAT\" https://api.github.com/repos/Nardian90/Costpro/branches/main", { encoding: "utf8" });
+      const prot = (JSON.parse(out) || {}).protected;
+      const ok = prot === true;
+      return { open: !ok, note: `GET branches/main -> protected=${prot} (se exige true; false / 403 de plan / error = abierto — leccion 2026-12-25: el repo volvio a privado y la proteccion aplicada el 12-12 se perdio)` };
     } catch (e) {
       return { open: true, note: "verificacion remota fallo: " + e.message.slice(0, 120) };
     }
