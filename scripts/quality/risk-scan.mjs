@@ -818,6 +818,94 @@ const probes = {
       }
       return -1;
     };
+    // P2 ronda 7 «Bind 401/403 to the returned HTTP response status»: separa
+    // los argumentos de nivel superior de una llamada — sensible a (), {} y []
+    // para no partir un objeto literal por sus comas internas.
+    const splitTopArgs = (args) => {
+      const out = [];
+      let d = 0, start = 0, i = 0;
+      while (i < args.length) {
+        const ch = args[i];
+        if (ch === "(" || ch === "{" || ch === "[") d++;
+        else if (ch === ")" || ch === "}" || ch === "]") d--;
+        else if (d === 0 && ch === ",") {
+          out.push(args.slice(start, i));
+          start = i + 1;
+        }
+        i++;
+      }
+      out.push(args.slice(start));
+      return out;
+    };
+    // P2 ronda 7: el rechazo 401/403 debe vivir en las OPCIONES de estado del
+    // constructor de la respuesta (ÚLTIMO argumento de nivel superior de
+    // NextResponse/Response.json(...) o new NextResponse/Response(...)).
+    // `NextResponse.json({ error: 'x', status: 401 }, { status: 200 })` es una
+    // respuesta HTTP 200: el 401 del CUERPO no es un rechazo. Se exige un
+    // segundo argumento de opciones cuyo `status:` sea 401/403 EJECUTABLE
+    // (inert neutraliza cadenas/comentarios: un «status: 401» citado no existe).
+    const rejectStatusInResponseOptions = (inertTail) => {
+      const callRe = /(?:NextResponse|Response)\s*\.\s*json\s*\(|\bnew\s+(?:NextResponse|Response)\b/g;
+      let m;
+      while ((m = callRe.exec(inertTail)) !== null) {
+        const openIdx = inertTail.indexOf("(", m.index);
+        if (openIdx < 0) continue;
+        let d = 0, close = -1;
+        for (let i = openIdx; i < Math.min(inertTail.length, openIdx + 2000); i++) {
+          const ch = inertTail[i];
+          if (ch === "(") d++;
+          else if (ch === ")") { d--; if (d === 0) { close = i; break; } }
+        }
+        if (close < 0) continue;
+        const parts = splitTopArgs(inertTail.slice(openIdx + 1, close)).filter((p) => p.trim().length > 0);
+        // la llamada debe tener CUERPO + OPCIONES: el estado HTTP vive en las
+        // opciones (último argumento). Una llamada de un solo argumento
+        // (`NextResponse.json({ status: 403 })`) es una respuesta 200 con
+        // cuerpo decorativo — NO un rechazo.
+        if (parts.length < 2) continue;
+        const options = parts[parts.length - 1];
+        if (/\bstatus\s*:\s*40[13]\b/.test(options)) return true;
+      }
+      return false;
+    };
+    // P2 ronda 7 «Ignore authorization checks in uncalled nested helpers»: el
+    // FLUJO REAL del handler excluye las funciones anidadas DECLARADAS dentro
+    // de él (con nombre — las callbacks anónimas inline sí se ejecutan al
+    // invocar su receptor). Un helper anidado solo certifica la autorización
+    // si el handler lo INVOCa antes de la primera operación protegida y su
+    // resultado no se ignora.
+    const nestedFunctionRanges = (code, scanFrom) => {
+      const out = [];
+      const re = /\bfunction\s+([A-Za-z_$][\w$]*)\s*\(|\b(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*=>/g;
+      re.lastIndex = scanFrom;
+      let m;
+      while ((m = re.exec(code)) !== null) {
+        const name = m[1] || m[2];
+        let end = -1;
+        if (m[1]) {
+          end = braceBlockEnd(code, m.index);
+        } else {
+          const arrowIdx = code.indexOf("=>", m.index);
+          if (arrowIdx >= 0) {
+            let j = arrowIdx + 2;
+            while (j < code.length && /\s/.test(code[j])) j++;
+            if (code[j] === "{") end = braceBlockEnd(code, j);
+            else {
+              const semi = code.indexOf(";", j);
+              end = semi >= 0 ? semi : Math.min(code.length, j + 200);
+            }
+          }
+        }
+        if (end > m.index) out.push({ name, start: m.index, end });
+      }
+      // descartar declaraciones anidadas dentro de otra declaración externa
+      return out.filter((r) => !out.some((o) => o !== r && o.start < r.start && o.end > r.end));
+    };
+    const maskRanges = (src, ranges) => {
+      const arr = src.split("");
+      for (const r of ranges) for (let i = r.start; i <= r.end && i < arr.length; i++) arr[i] = " ";
+      return arr.join("");
+    };
     // Return TERMINANTE de la rama: busca `return` como PALABRA CLAVE al nivel
     // del bloque (depth 1) dentro de la rama [branchOpen, branchEnd] sobre
     // inert — el texto citado/comentado queda neutralizado — y valida el
@@ -840,9 +928,11 @@ const probes = {
           const inertTail = inertCode.slice(i, i + 400);
           const readableTail = readableCode.slice(i, i + 400);
           if (kind === "reject") {
-            // estado 401/403 EJECUTABLE (numérico; las cadenas están
-            // neutralizadas en inert — un «status: 401» citado no aparece).
-            if (/\bstatus\s*:\s*40[13]\b/.test(inertTail)) return true;
+            // P2 ronda 7 «Bind 401/403 to the returned HTTP response status»:
+            // el estado se exige en las OPCIONES del constructor de la
+            // respuesta (último argumento) — un `status: 401` EJECUTABLE en el
+            // CUERPO JSON con opciones { status: 200 } NO es un rechazo.
+            if (rejectStatusInResponseOptions(inertTail)) return true;
           } else if (kind === "disabled") {
             // clave `status:` ejecutable cuyo VALOR en readable es 'disabled'.
             const re = /\bstatus\s*:/g;
@@ -883,25 +973,109 @@ const probes = {
       }
       const code = inert; // análisis estructural sobre código ejecutable
       const body = code.slice(handlerStart, handlerEnd);
+      // P2 ronda 7 «Ignore authorization checks in uncalled nested helpers»:
+      // el FLUJO del handler excluye las funciones anidadas declaradas dentro
+      // de él — un helper anidado sin invocar NO certifica la autorización.
+      // (Las callbacks anónimas inline no se enmascaran: se ejecutan al
+      // invocar su método receptor.)
+      const handlerOpenRel = body.indexOf("{");
+      const nested = handlerOpenRel >= 0 ? nestedFunctionRanges(body, handlerOpenRel + 1) : [];
+      const flow = maskRanges(body, nested);
+      // Anclas de operaciones protegidas en el FLUJO del handler (ronda 6
+      // «Scope the auth scan to the exported handler» + ronda 7: un helper
+      // anidado sin llamar con createClient no es una operación de la ruta).
+      const anchors = ["createClient\\(", "\\.from\\(", "publishProductTo\\w*\\s*\\("]
+        .map((re) => flow.search(new RegExp(re))).filter((i) => i >= 0);
+      const firstProtected = anchors.length ? Math.min(...anchors) : -1;
       if (!/verifyCronAuthorization/.test(inert)) {
         problems.push(file + " sin auth fail-closed (verifyCronAuthorization)");
       } else {
-        const callIdx = body.search(/await\s+verifyCronAuthorization\s*\(/);
-        const absCall = callIdx >= 0 ? handlerStart + callIdx : -1;
-        if (absCall < 0) {
-          problems.push(file + " el handler exportado NO llama verifyCronAuthorization (una referencia o un helper sin llamar NO certifican la ruta; P2 Codex ronda 6)");
+        const callIdx = flow.search(/await\s+verifyCronAuthorization\s*\(/);
+        if (callIdx < 0) {
+          // La llamada NO está en el flujo del handler: vive SOLO dentro de
+          // funciones anidadas. Ronda 7: un helper anidado solo certifica si
+          // el handler lo INVOCa antes de la primera operación protegida, si
+          // el helper contiene guarda+rechazo reales y si su resultado no se
+          // ignora.
+          const helpersWithAuth = nested.filter((r) =>
+            /await\s+verifyCronAuthorization\s*\(/.test(body.slice(r.start, r.end)));
+          let certified = false;
+          let sawCandidate = false;
+          for (const h of helpersWithAuth) {
+            sawCandidate = true;
+            const hBody = body.slice(h.start, h.end);
+            const hCall = hBody.search(/await\s+verifyCronAuthorization\s*\(/);
+            const hGuardRel = hBody.search(/if\s*\(\s*!auth(?:\?\.)?\.authorized\b|if\s*\(\s*auth(?:\?\.)?\.authorized\s*===\s*false\b/);
+            let helperValid = hGuardRel >= 0 && hGuardRel > hCall;
+            let helperThrows = false;
+            if (helperValid) {
+              // índice ABSOLUTO (handlerStart + rango del helper + guarda relativa)
+              const hGuardIdx = handlerStart + h.start + hGuardRel;
+              const branchEnd = braceBlockEnd(inert, hGuardIdx);
+              const guardOpen = inert.indexOf("{", hGuardIdx);
+              if (guardOpen >= 0 && branchEnd > guardOpen) {
+                helperValid = branchHasReturn(inert, readable, guardOpen, branchEnd, "reject");
+                // variante throw: la excepción del helper propaga sin retorno
+                const seg = inert.slice(guardOpen, branchEnd > 0 ? branchEnd : guardOpen + 300);
+                helperThrows = /\bthrow\b/.test(seg);
+              } else if (guardOpen < 0) {
+                const inline = inert.slice(hGuardIdx, hGuardIdx + 400);
+                const rIdx = inline.search(/\breturn\b/);
+                helperValid = rIdx >= 0 && rejectStatusInResponseOptions(inert.slice(hGuardIdx + rIdx, hGuardIdx + rIdx + 400));
+                helperThrows = /\bthrow\b/.test(inline);
+              } else helperValid = false;
+            }
+            if (!helperValid) {
+              problems.push(file + " helper anidado " + h.name + " con autorización INVÁLIDA (llamada sin guarda o sin rechazo 401/403 real en las opciones de respuesta; P2 Codex ronda 7)");
+              continue;
+            }
+            const invRel = flow.search(new RegExp("\\b" + h.name + "\\s*\\("));
+            if (invRel < 0) {
+              problems.push(file + " la autorización vive SOLO en el helper anidado " + h.name + " que el handler NUNCA invoca — no certifica la ruta (P2 Codex ronda 7 «uncalled nested helpers»)");
+              continue;
+            }
+            if (firstProtected >= 0 && invRel > firstProtected) {
+              problems.push(file + " helper de autorización " + h.name + " invocado DESPUÉS de la primera operación protegida — la identidad no autorizada ya operó (P2 Codex ronda 7)");
+              continue;
+            }
+            if (!helperThrows) {
+              // el rechazo del helper es un RETURN: el handler debe USAR el
+              // resultado (return / if / asignación empleada) — un «await
+              // helper()» desnudo o una captura nunca leída lo ignora.
+              let stmtStart = invRel;
+              while (stmtStart > 0 && !/[;{}]/.test(flow[stmtStart - 1])) stmtStart--;
+              const stmtText = flow.slice(stmtStart, invRel).replace(/\bawait\b/g, "").trim();
+              let resultUsed = /^(?:return|if)\b/.test(stmtText);
+              if (!resultUsed && /=\s*$/.test(stmtText)) {
+                // asignación: la variable capturada debe emplearse después
+                // (return X / if (X) / if (!X)) — si no puede demostrarse,
+                // el resultado está ignorado (fail-closed).
+                const varName = (stmtText.match(/([A-Za-z_$][\w$]*)\s*=\s*$/) || [])[1];
+                if (varName) {
+                  const after = flow.slice(invRel, Math.min(flow.length, invRel + 600));
+                  resultUsed = new RegExp("\\b(?:return\\s+" + varName + "\\b|if\\s*\\(\\s*!?" + varName + "\\b)").test(after);
+                }
+              }
+              if (!resultUsed) {
+                problems.push(file + " resultado del helper de autorización " + h.name + " IGNORADO por el handler — el rechazo (retorno del helper) solo surte efecto si el handler lo propaga (P2 Codex ronda 7)");
+                continue;
+              }
+            }
+            certified = true;
+          }
+          if (!certified && !sawCandidate) {
+            problems.push(file + " el handler exportado NO llama verifyCronAuthorization (una referencia o un helper sin llamar NO certifican la ruta; P2 Codex ronda 6)");
+          }
         } else {
-          const guardRel = body.search(/if\s*\(\s*!auth(?:\?\.)?\.authorized\b|if\s*\(\s*auth(?:\?\.)?\.authorized\s*===\s*false\b/);
+          const guardRel = flow.search(/if\s*\(\s*!auth(?:\?\.)?\.authorized\b|if\s*\(\s*auth(?:\?\.)?\.authorized\s*===\s*false\b/);
           const guardIdx = guardRel >= 0 ? handlerStart + guardRel : -1;
-          if (guardIdx < 0 || guardIdx < absCall) {
+          if (guardIdx < 0 || guardIdx < handlerStart + callIdx) {
             problems.push(file + " RESULTADO de verifyCronAuthorization IGNORADO: falta guarda 'if (!auth.authorized)' tras la llamada EN EL HANDLER (P2 Codex 2026-12-23)");
           } else {
             // (3) El rechazo vive DENTRO de la rama no autorizada, TERMINA en
-            // TODOS los caminos y es un return 401/403 — un 401/403 en una rama
-            // ajena, loguear-y-seguir, un return anidado bajo OTRA condición
-            // (rondas 2-4) o un «return 401» CITADO EN UNA CADENA/COMENTARIO
-            // (ronda 5: console.warn('return { status: 401 }')) NO cuentan: el
-            // léxico neutraliza el texto no ejecutable antes de analizar.
+            // TODOS los caminos y es un return con estado 401/403 EN LAS
+            // OPCIONES de la respuesta (ronda 7: el estado HTTP real, no un
+            // `status: 401` en el cuerpo JSON ni texto citado).
             const branchEnd = braceBlockEnd(inert, guardIdx);
             const guardOpen = inert.indexOf("{", guardIdx);
             let topLevelRejection = false;
@@ -909,58 +1083,78 @@ const probes = {
               topLevelRejection = branchHasReturn(inert, readable, guardOpen, branchEnd, "reject");
             } else if (guardOpen < 0) {
               // guarda sin llaves (return inline): el return EJECUTABLE existe
-              // si aparece como palabra clave en inert a partir de la guarda, y
-              // el estado 401/403 es un literal numérico EJECUTABLE (ronda 6:
-              // un 'status: 401' citado con estado real 200 NO es rechazo).
+              // si aparece como palabra clave en inert a partir de la guarda,
+              // y el estado 401/403 vive en las OPCIONES de la respuesta.
               const inline = inert.slice(guardIdx, guardIdx + 400);
               const rIdx = inline.search(/\breturn\b/);
-              topLevelRejection = rIdx >= 0 && /\bstatus\s*:\s*40[13]\b/.test(inert.slice(guardIdx + rIdx, guardIdx + rIdx + 400));
+              topLevelRejection = rIdx >= 0 && rejectStatusInResponseOptions(inert.slice(guardIdx + rIdx, guardIdx + rIdx + 400));
             }
             if (!topLevelRejection) {
-              problems.push(file + " la rama no autorizada NO rechaza terminantemente en todos los caminos: se exige un return con ESTADO 401/403 EJECUTABLE (numérico real, no texto citado) al NIVEL del bloque de la guarda (anidado bajo otra condición no termina todos los caminos; texto citado en cadenas o comentarios NO es un rechazo; P2 Codex rondas 4-6)");
+              problems.push(file + " la rama no autorizada NO rechaza terminantemente en todos los caminos: se exige un return cuyo CONSTRUCTOR de respuesta lleve estado 401/403 en sus OPCIONES (un «status: 401» del cuerpo JSON con estado real 200 NO es un rechazo; texto citado en cadenas o comentarios tampoco; P2 Codex rondas 4-7)");
             }
-            // Anclas de operaciones protegidas DENTRO del handler exportado (un
-            // helper sin llamar con createClient no cuenta como operación de la
-            // ruta; ronda 6 «Scope the auth scan to the exported handler»).
-            const anchors = ["createClient\\(", "\\.from\\(", "publishProductTo\\w*\\s*\\("]
-              .map((re) => body.search(new RegExp(re))).filter((i) => i >= 0).map((i) => handlerStart + i);
-            const firstProtected = anchors.length ? Math.min(...anchors) : -1;
-            if (firstProtected >= 0 && guardIdx > firstProtected) {
+            if (firstProtected >= 0 && guardIdx - handlerStart > firstProtected) {
               problems.push(file + " autorización resuelta DESPUÉS de una operación protegida (la identidad no autorizada llega al proceso de publicación)");
             }
-            // (5) La bandera GATEA: rama if (!FLAG) que RETORNA 'disabled'
-            // antes de operar — el «disabled» debe ser un RETURN EJECUTABLE,
-            // no una cadena citada en un log (ronda 5) — dentro del handler.
-            const flagGuardRel = body.search(new RegExp("if\\s*\\(\\s*!" + flagName + "\\b|if\\s*\\(\\s*" + flagName + "\\s*===\\s*false\\b"));
-            const flagGuardIdx = flagGuardRel >= 0 ? handlerStart + flagGuardRel : -1;
-            if (flagGuardIdx < 0) {
-              problems.push(file + " bandera " + flagName + " SIN rama de control EN EL HANDLER (referencia sin gatear el flujo; P2 Codex ronda 2)");
-            } else {
-              const flagBranchEnd = braceBlockEnd(inert, flagGuardIdx);
-              const flagOpen = inert.indexOf("{", flagGuardIdx);
-              let flagReturnsDisabled = false;
-              if (flagOpen >= 0 && flagBranchEnd > flagOpen) {
-                flagReturnsDisabled = branchHasReturn(inert, readable, flagOpen, flagBranchEnd, "disabled");
-              } else if (flagOpen < 0) {
-                const inline = inert.slice(flagGuardIdx, flagGuardIdx + 400);
-                const rIdx = inline.search(/\breturn\b/);
-                if (rIdx >= 0) {
-                  const tail = inert.slice(flagGuardIdx + rIdx, flagGuardIdx + rIdx + 400);
-                  const rtail = readable.slice(flagGuardIdx + rIdx, flagGuardIdx + rIdx + 400);
-                  const re = /\bstatus\s*:/g;
-                  let m;
-                  while ((m = re.exec(tail)) !== null) {
-                    if (/^status\s*:\s*['"]disabled['"]/.test(rtail.slice(m.index, m.index + 40))) flagReturnsDisabled = true;
-                  }
-                }
-              }
-              if (!flagReturnsDisabled) {
-                problems.push(file + " rama if (!" + flagName + ") SIN retorno 'disabled' EJECUTABLE (la bandera debe impedir el trabajo protegido con un return real — una cadena citada en un log no gatea nada; P2 Codex rondas 2+5)");
-              }
-              if (firstProtected >= 0 && flagGuardIdx > firstProtected) {
-                problems.push(file + " guarda de bandera DESPUÉS de la primera operación protegida (una bandera false debe impedir publicar)");
+          }
+        }
+        // (5) La bandera GATEA el trabajo protegido — P2 ronda 7 «Reject flag
+        // guards that allow a false-value bypass»: la condición COMPLETA debe
+        // demostrar que la rama se ejecuta SOLO con la bandera false. Formas
+        // como `if (!FLAG && !forcePublish) return disabled` NO gatean: con
+        // FLAG=false y force=true la ejecución cae al trabajo protegido.
+        // Toda condición sobre la bandera ANTERIOR a la primera guarda
+        // demostrable que no pueda clasificarse = ventana de bypass → ROJA.
+        const flagRe = /if\s*\(/g;
+        let flagGuard = null; // primera if-clause clasificada como rama deshabilitada
+        {
+          let m;
+          while ((m = flagRe.exec(flow)) !== null) {
+            // condición completa del if (paréntesis balanceados)
+            const open = flow.indexOf("(", m.index);
+            let d = 0, close = -1;
+            for (let i = open; i < Math.min(flow.length, open + 2000); i++) {
+              if (flow[i] === "(") d++;
+              else if (flow[i] === ")") { d--; if (d === 0) { close = i; break; } }
+            }
+            if (close < 0) continue;
+            const cond = flow.slice(open + 1, close);
+            if (!new RegExp("\\b" + flagName + "\\b").test(cond)) continue;
+            const cls = isDisabledBranch(flow, m.index, flagName);
+            if (cls === true) { flagGuard = m.index; break; }
+            if (cls === null) {
+              problems.push(file + " condición de bandera NO CLASIFICABLE («" + cond.trim().slice(0, 60) + "») — bypass posible con " + flagName + "=false (una disyunción o mezcla sobre la bandera no demuestra que la rama deshabilitada siempre retorna antes del trabajo protegido; P2 Codex ronda 7)");
+            }
+            // cls === false (rama habilitada `if (FLAG)…`): con bandera false
+            // no se ejecuta → no es ventana de bypass.
+          }
+        }
+        if (flagGuard === null) {
+          problems.push(file + " bandera " + flagName + " SIN rama deshabilitada DEMOSTRABLE en el flujo del handler (referencia sin gatear el flujo; P2 Codex ronda 2)");
+        } else {
+          const flagGuardIdx = handlerStart + flagGuard;
+          const flagBranchEnd = braceBlockEnd(inert, flagGuardIdx);
+          const flagOpen = inert.indexOf("{", flagGuardIdx);
+          let flagReturnsDisabled = false;
+          if (flagOpen >= 0 && flagBranchEnd > flagOpen) {
+            flagReturnsDisabled = branchHasReturn(inert, readable, flagOpen, flagBranchEnd, "disabled");
+          } else if (flagOpen < 0) {
+            const inline = inert.slice(flagGuardIdx, flagGuardIdx + 400);
+            const rIdx = inline.search(/\breturn\b/);
+            if (rIdx >= 0) {
+              const tail = inert.slice(flagGuardIdx + rIdx, flagGuardIdx + rIdx + 400);
+              const rtail = readable.slice(flagGuardIdx + rIdx, flagGuardIdx + rIdx + 400);
+              const re = /\bstatus\s*:/g;
+              let m;
+              while ((m = re.exec(tail)) !== null) {
+                if (/^status\s*:\s*['"]disabled['"]/.test(rtail.slice(m.index, m.index + 40))) flagReturnsDisabled = true;
               }
             }
+          }
+          if (!flagReturnsDisabled) {
+            problems.push(file + " rama if (!" + flagName + ") SIN retorno 'disabled' EJECUTABLE (la bandera debe impedir el trabajo protegido con un return real — una cadena citada en un log no gatea nada; P2 Codex rondas 2+5)");
+          }
+          if (firstProtected >= 0 && flagGuard > firstProtected) {
+            problems.push(file + " guarda de bandera DESPUÉS de la primera operación protegida (una bandera false debe impedir publicar)");
           }
         }
       }
@@ -971,23 +1165,79 @@ const probes = {
     if (!flags) {
       problems.push("src/lib/messaging-flags.ts ausente");
     } else {
-      // P2 Codex 18:53Z «Parse the default-false expression as executable
-      // code»: el check anterior buscaba texto crudo — un COMENTARIO con
-      // `process.env[name] === 'true'` lo satisfacía aunque el código real
-      // fuera `Boolean(process.env[name])` (truthy: 'false' activaría la
-      // bandera). Ahora se exige la expresión EJECUTABLE: match en readable
-      // cuya posición NO está neutralizada en inert (la cadena 'true' solo
-      // es legible en readable; el prefijo process.env[...] debe ser código).
+      // P2 Codex ronda 7 «Tie the default-false check to readFlag's return»:
+      // la comparación con 'true' debe vivir en la EXPRESIÓN EFECTIVAMENTE
+      // RETORNADA por readFlag. Una asignación local ejecutable pero SIN USAR
+      // (`const original = process.env[name] === 'true'`) satisface un escaneo
+      // de presencia aunque el return real sea truthy
+      // (`Boolean(process.env[name])` activaría con CUALQUIER valor no vacío,
+      // incluido 'false'). Fail-closed: TODOS los returns de readFlag deben
+      // ser demostrable default-false (la comparación, un alias const de la
+      // comparación o el literal false); cualquier otra cosa → ROJA.
       const fv = lexViews(flags);
-      const defRe = /process\.env\[name\]\s*===\s*'true'/g;
-      let executableDefaultFalse = false;
-      let m;
-      while ((m = defRe.exec(fv.readable)) !== null) {
-        // la posición del match debe contener código ejecutable en inert
-        if (/\S/.test(fv.inert.slice(m.index, m.index + 7))) { executableDefaultFalse = true; break; }
-      }
-      if (!executableDefaultFalse) {
-        problems.push("messaging-flags.ts ya no es default-false EJECUTABLE (readFlag cambió de semántica o la igualdad con 'true' solo existe en comentario/cadena — P2 Codex ronda 6)");
+      const fnMatch = fv.inert.match(/\bfunction\s+readFlag\s*\(/)
+        || fv.inert.match(/\b(?:const|let)\s+readFlag\s*=\s*(?:async\s*)?\(/);
+      let readFlagSafe = false;
+      if (!fnMatch) {
+        problems.push("messaging-flags.ts: función readFlag no encontrada — no se puede certificar default-false (análisis manual; P2 Codex ronda 7)");
+      } else {
+        const fnStart = fnMatch.index;
+        // variante flecha sin llaves: const readFlag = (name) => <expr>;
+        const arrowOnly = fv.inert.slice(fnStart, fnStart + 300).match(/=>\s*([^;]{1,200});/);
+        const fnOpen = fv.inert.indexOf("{", fnStart);
+        const fnEnd = fnOpen >= 0 ? braceBlockEnd(fv.inert, fnStart, 60000) : -1;
+        const safeExprRe = /process\.env\[name\]\s*===\s*'true'/;
+        const isSafeExpr = (exprReadable, exprInert) =>
+          safeExprRe.test(exprReadable) && /\S/.test(exprInert.slice(
+            Math.max(0, exprReadable.search(safeExprRe)), Math.max(0, exprReadable.search(safeExprRe)) + 7));
+        if (arrowOnly && fnOpen < 0) {
+          readFlagSafe = isSafeExpr(fv.readable.slice(fnStart, fnStart + 300), fv.inert.slice(fnStart, fnStart + 300));
+        } else if (fnOpen >= 0 && fnEnd > fnOpen) {
+          const fnBodyInert = fv.inert.slice(fnOpen + 1, fnEnd);
+          const fnBodyReadable = fv.readable.slice(fnOpen + 1, fnEnd);
+          // TODOS los returns del cuerpo (a cualquier profundidad de bloques —
+          // try/catch/if — son caminos de retorno reales) EXCEPTO los de
+          // funciones anidadas DENTRO de readFlag (no son retornos de readFlag).
+          const nestedInReadFlag = nestedFunctionRanges(fnBodyInert, 0);
+          const inNested = (i) => nestedInReadFlag.some((r) => i >= r.start && i <= r.end);
+          const returns = [];
+          for (let i = 0; i < fnBodyInert.length - 6; i++) {
+            if (inNested(i)) continue;
+            if (fnBodyInert.startsWith("return", i) && !/[A-Za-z0-9_$]/.test(fnBodyInert[i + 6] ?? "")) {
+              let end = i + 6;
+              let d2 = 0;
+              while (end < fnBodyInert.length && d2 >= 0 && fnBodyInert[end] !== ";") {
+                if (fnBodyInert[end] === "(" || fnBodyInert[end] === "{" || fnBodyInert[end] === "[") d2++;
+                else if (fnBodyInert[end] === ")" || fnBodyInert[end] === "}" || fnBodyInert[end] === "]") d2--;
+                end++;
+                if (d2 < 0) break;
+              }
+              returns.push({ rel: i, exprInert: fnBodyInert.slice(i + 6, end), exprReadable: fnBodyReadable.slice(i + 6, end) });
+            }
+          }
+          if (returns.length === 0) {
+            readFlagSafe = false;
+          } else {
+            readFlagSafe = returns.every((r) => {
+              if (/^\s*false\s*$/.test(r.exprReadable)) return true; // literal false
+              if (isSafeExpr(r.exprReadable, r.exprInert)) return true; // la comparación retornada
+              // alias const: return <ID> con const ID = <comparación>
+              const idm = r.exprReadable.match(/^\s*([A-Za-z_$][\w$]*)\s*$/);
+              if (idm) {
+                const defRe = new RegExp("const\\s+" + idm[1] + "\\s*=\\s*process\\.env\\[name\\]\\s*===\\s*'true'");
+                const dm = fnBodyReadable.match(defRe);
+                if (dm) {
+                  const abs = fv.readable.indexOf(dm[0], fnOpen + 1);
+                  if (abs >= 0 && /\S/.test(fv.inert.slice(abs, abs + 7))) return true;
+                }
+              }
+              return false; // truthy/helper/otra semántica: NO demostrable → ROJA
+            });
+          }
+        }
+        if (!readFlagSafe) {
+          problems.push("messaging-flags.ts: readFlag NO retorna default-false demostrable — la comparación con 'true' debe vivir en la expresión RETORNADA (una asignación sin usar, un comentario/cadena o un retorno truthy/helper NO cuentan; P2 Codex rondas 6-7)");
+        }
       }
     }
     // REV. P2 Codex ronda 2 («verify that the realtime flag controls Socket.IO

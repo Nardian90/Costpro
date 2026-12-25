@@ -1,6 +1,6 @@
 {
   "_doc": "Manifiesto de scripts ESCRITORES Supabase en scripts/ (CP-INFRA-019-FOLLOWUP fix D). Lo verifica scripts/lib/check-writers.mjs en CI: todo archivo con señal de endpoint Supabase + operación de escritura (SQL/RPC/método POST-PATCH-PUT-DELETE) DEBE estar aquí. guardProtected = invoca assert-not-production con el destino real; isolationProtected = protegido por assert-isolated-db (CP-INFRA-011); exceptions = no protegido, justificación obligatoria. Un script NUEVO con señal de escritor y sin entrada aquí rompe CI.",
-  "_updated": "2026-12-23 · R-20: batería scripts/r20/validate-r20.mjs añadida a isolationProtected (usa assertIsolated-db; omisión v2.37 corregida en ADNEGOCIO-R20-SEC001-EXPLICIT-AUDIT-SCOPE-001)",
+  "_updated": "2026-12-25 · ADNEGOCIO-3BR-001: scripts/r20/deviate-constraint-for-pre0-tests.mjs añadida a isolationProtected — defecto preexistente de main (fusionada en #1911 sin CI por R-38: el script tiene assertIsolatedDb + assertNotProduction pero quedó SIN declarar, rompiendo check-writers fail-closed en TODO árbol que sincronice main). Descubierto al sincronizar #1904 con main 6b593acd.",
   "guardProtected": [
     "scripts/apply-migration-mgmt.ts",
     "scripts/apply-migration.cjs",
@@ -209,6 +209,7 @@
     "scripts/r16/e2e-validate-r16.mjs",
     "scripts/r17/e2e-validate-r17.mjs",
     "scripts/r19/e2e-validate-r19.mjs",
+    "scripts/r20/deviate-constraint-for-pre0-tests.mjs",
     "scripts/r20/validate-r20.mjs",
     "scripts/r21/e2e-validate-r21-lot1.mjs",
     "scripts/r21/e2e-validate-r21-lot2.mjs",
