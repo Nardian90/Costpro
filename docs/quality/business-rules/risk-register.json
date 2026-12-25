@@ -1,6 +1,6 @@
 {
- "version": "2.38",
- "updated": "2026-12-23",
+ "version": "2.42",
+ "updated": "2026-12-25",
  "managed_by": "CICLO-DIARIO-RISK-LOOP",
  "docs": {
   "human_view": "docs/quality/business-rules/RISK-REGISTER.md",
@@ -765,8 +765,13 @@
    "note": "Bloquea §6: ningún merge con checks rojos ⇒ los PRs en cola (p. ej. el bookkeeping del ciclo) quedan ABIERTOS hasta el retorno de CI verde. Acción del propietario: revisar Settings→Actions (billing/spending limit, minutos del plan) y status.github.com; el agente re-ejecuta a diario (rerun-failed-jobs) y fusiona la cola cuando decaiga. La sonda R-37 (sonda de ci.yml) permanece verde: este riesgo es de PLATAFORMA, no de contenido."
   }
  ],
- "generated": "2026-12-25 (ronda 6 R-27: alcance del handler exportado + estado HTTP ejecutable + readFlag ejecutable + || no clasificable; R-20 SOLVED post-fusión; R-38 persiste)",
+ "generated": "2026-12-25 (ronda 7 R-27 — PR #1904: helpers anidados sin invocar + estado HTTP en OPCIONES de respuesta + bypass de bandera por condición mixta + readFlag por retorno; fixtures 45/45 con evidencia antes/después; R-20 SOLVED post-fusión; R-38 persiste; v2.40 de #1909 en vuelo — esta v2.42 evita colisión)",
  "movements": [
+  {
+   "date": "2026-12-25",
+   "risk": "R-27",
+   "change": "R-27 (SYS-003) — ronda 7 Codex (ADNEGOCIO-3BR-001, PR #1904): CUATRO P2 nuevos sobre la sonda R-27 resueltos con fixtures adversariales dedicados — (1) «Ignore authorization checks in uncalled nested helpers»: el análisis se delimita al FLUJO del handler exportado (funciones anidadas declaradas dentro quedan excluidas; un helper solo certifica si el handler lo INVOCa antes de la primera operación protegida, con guarda/rechazo válidos y resultado no ignorado — fail-closed ante captura nunca leída); (2) «Bind 401/403 to the returned HTTP response status»: el estado se exige en las OPCIONES del constructor de la respuesta (último argumento) — un «status: 401» del CUERPO JSON con estado real 200 NO es rechazo, y una respuesta de un solo argumento es un 200 decorativo; (3) «Reject flag guards that allow a false-value bypass»: la condición COMPLETA de la bandera se clasifica — «if (!FLAG && !force)» es NO clasificable → ROJA (bypass FLAG=false+force=true); «FLAG === false»/«FLAG !== true» equivalentes → VERDE; (4) «Tie the default-false check to readFlag's return»: TODOS los retornos de readFlag deben ser default-false demostrable (comparación, alias const o literal false) — asignación sin usar o retorno truthy/helper → ROJA. Evidencia antes/después: el scanner PRE-fix (15ab81419) aceptaba los 4 defectos; el corregido los detecta (fixtures F1-F4 ROJOS + controles positivos G1-G4 VERDES). Suite de fixtures 45/45; repo real VERDE; risk-scan completo sin regresiones (R-20/R-37 verdes); tsconfig de misión acotado (precedente mision-landing-lighting-001).  writers.manifest.json: deviate-constraint-for-pre0-tests.mjs declarada (defecto preexistente de main vía #1911 sin CI por R-38). R-27 PERMANECE VERIFIED (endurecimiento del guardrail; cierre por reconciliación CP-INFRA-002 intacto)."
+  },
   {
    "date": "2026-12-25",
    "risk": "R-27",
