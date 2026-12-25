@@ -1,0 +1,742 @@
+{
+  "url": "http://localhost:3000",
+  "out": "/home/z/my-project/worktrees/landing-lighting-001/evidencia/despues",
+  "startedAt": "2026-12-24T15:13:34.061Z",
+  "passes": [
+    {
+      "name": "cine-escritorio",
+      "mode": "cine",
+      "reduced": false,
+      "mobile": false,
+      "frames": {
+        "fwd": [
+          {
+            "y": 0,
+            "file": "fwd-y00000.png"
+          },
+          {
+            "y": 25,
+            "file": "fwd-y00025.png"
+          },
+          {
+            "y": 50,
+            "file": "fwd-y00050.png"
+          },
+          {
+            "y": 75,
+            "file": "fwd-y00075.png"
+          },
+          {
+            "y": 100,
+            "file": "fwd-y00100.png"
+          },
+          {
+            "y": 125,
+            "file": "fwd-y00125.png"
+          },
+          {
+            "y": 150,
+            "file": "fwd-y00150.png"
+          },
+          {
+            "y": 175,
+            "file": "fwd-y00175.png"
+          },
+          {
+            "y": 200,
+            "file": "fwd-y00200.png"
+          },
+          {
+            "y": 225,
+            "file": "fwd-y00225.png"
+          },
+          {
+            "y": 250,
+            "file": "fwd-y00250.png"
+          },
+          {
+            "y": 275,
+            "file": "fwd-y00275.png"
+          },
+          {
+            "y": 300,
+            "file": "fwd-y00300.png"
+          },
+          {
+            "y": 325,
+            "file": "fwd-y00325.png"
+          },
+          {
+            "y": 350,
+            "file": "fwd-y00350.png"
+          },
+          {
+            "y": 375,
+            "file": "fwd-y00375.png"
+          },
+          {
+            "y": 400,
+            "file": "fwd-y00400.png"
+          },
+          {
+            "y": 425,
+            "file": "fwd-y00425.png"
+          },
+          {
+            "y": 450,
+            "file": "fwd-y00450.png"
+          },
+          {
+            "y": 475,
+            "file": "fwd-y00475.png"
+          },
+          {
+            "y": 500,
+            "file": "fwd-y00500.png"
+          },
+          {
+            "y": 525,
+            "file": "fwd-y00525.png"
+          },
+          {
+            "y": 550,
+            "file": "fwd-y00550.png"
+          },
+          {
+            "y": 575,
+            "file": "fwd-y00575.png"
+          },
+          {
+            "y": 600,
+            "file": "fwd-y00600.png"
+          },
+          {
+            "y": 625,
+            "file": "fwd-y00625.png"
+          },
+          {
+            "y": 650,
+            "file": "fwd-y00650.png"
+          },
+          {
+            "y": 675,
+            "file": "fwd-y00675.png"
+          },
+          {
+            "y": 700,
+            "file": "fwd-y00700.png"
+          },
+          {
+            "y": 725,
+            "file": "fwd-y00725.png"
+          },
+          {
+            "y": 750,
+            "file": "fwd-y00750.png"
+          },
+          {
+            "y": 775,
+            "file": "fwd-y00775.png"
+          },
+          {
+            "y": 800,
+            "file": "fwd-y00800.png"
+          },
+          {
+            "y": 825,
+            "file": "fwd-y00825.png"
+          },
+          {
+            "y": 850,
+            "file": "fwd-y00850.png"
+          },
+          {
+            "y": 875,
+            "file": "fwd-y00875.png"
+          },
+          {
+            "y": 900,
+            "file": "fwd-y00900.png"
+          },
+          {
+            "y": 920,
+            "file": "fwd-y00920.png"
+          }
+        ],
+        "rev": [
+          {
+            "y": 920,
+            "file": "rev-y00920.png"
+          },
+          {
+            "y": 900,
+            "file": "rev-y00900.png"
+          },
+          {
+            "y": 875,
+            "file": "rev-y00875.png"
+          },
+          {
+            "y": 850,
+            "file": "rev-y00850.png"
+          },
+          {
+            "y": 825,
+            "file": "rev-y00825.png"
+          },
+          {
+            "y": 800,
+            "file": "rev-y00800.png"
+          },
+          {
+            "y": 775,
+            "file": "rev-y00775.png"
+          },
+          {
+            "y": 750,
+            "file": "rev-y00750.png"
+          },
+          {
+            "y": 725,
+            "file": "rev-y00725.png"
+          },
+          {
+            "y": 700,
+            "file": "rev-y00700.png"
+          },
+          {
+            "y": 675,
+            "file": "rev-y00675.png"
+          },
+          {
+            "y": 650,
+            "file": "rev-y00650.png"
+          },
+          {
+            "y": 625,
+            "file": "rev-y00625.png"
+          },
+          {
+            "y": 600,
+            "file": "rev-y00600.png"
+          },
+          {
+            "y": 575,
+            "file": "rev-y00575.png"
+          },
+          {
+            "y": 550,
+            "file": "rev-y00550.png"
+          },
+          {
+            "y": 525,
+            "file": "rev-y00525.png"
+          },
+          {
+            "y": 500,
+            "file": "rev-y00500.png"
+          },
+          {
+            "y": 475,
+            "file": "rev-y00475.png"
+          },
+          {
+            "y": 450,
+            "file": "rev-y00450.png"
+          },
+          {
+            "y": 425,
+            "file": "rev-y00425.png"
+          },
+          {
+            "y": 400,
+            "file": "rev-y00400.png"
+          },
+          {
+            "y": 375,
+            "file": "rev-y00375.png"
+          },
+          {
+            "y": 350,
+            "file": "rev-y00350.png"
+          },
+          {
+            "y": 325,
+            "file": "rev-y00325.png"
+          },
+          {
+            "y": 300,
+            "file": "rev-y00300.png"
+          },
+          {
+            "y": 275,
+            "file": "rev-y00275.png"
+          },
+          {
+            "y": 250,
+            "file": "rev-y00250.png"
+          },
+          {
+            "y": 225,
+            "file": "rev-y00225.png"
+          },
+          {
+            "y": 200,
+            "file": "rev-y00200.png"
+          },
+          {
+            "y": 175,
+            "file": "rev-y00175.png"
+          },
+          {
+            "y": 150,
+            "file": "rev-y00150.png"
+          },
+          {
+            "y": 125,
+            "file": "rev-y00125.png"
+          },
+          {
+            "y": 100,
+            "file": "rev-y00100.png"
+          },
+          {
+            "y": 75,
+            "file": "rev-y00075.png"
+          },
+          {
+            "y": 50,
+            "file": "rev-y00050.png"
+          },
+          {
+            "y": 25,
+            "file": "rev-y00025.png"
+          },
+          {
+            "y": 0,
+            "file": "rev-y00000.png"
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "reducedPuffPresent": null,
+      "cineActive": true
+    },
+    {
+      "name": "flujo-movil",
+      "mode": "flow",
+      "reduced": false,
+      "mobile": true,
+      "frames": {
+        "fwd": [
+          {
+            "y": 0,
+            "file": "fwd-y00000.png"
+          },
+          {
+            "y": 50,
+            "file": "fwd-y00050.png"
+          },
+          {
+            "y": 100,
+            "file": "fwd-y00100.png"
+          },
+          {
+            "y": 150,
+            "file": "fwd-y00150.png"
+          },
+          {
+            "y": 200,
+            "file": "fwd-y00200.png"
+          },
+          {
+            "y": 250,
+            "file": "fwd-y00250.png"
+          },
+          {
+            "y": 300,
+            "file": "fwd-y00300.png"
+          },
+          {
+            "y": 350,
+            "file": "fwd-y00350.png"
+          },
+          {
+            "y": 400,
+            "file": "fwd-y00400.png"
+          },
+          {
+            "y": 450,
+            "file": "fwd-y00450.png"
+          },
+          {
+            "y": 500,
+            "file": "fwd-y00500.png"
+          },
+          {
+            "y": 550,
+            "file": "fwd-y00550.png"
+          },
+          {
+            "y": 600,
+            "file": "fwd-y00600.png"
+          },
+          {
+            "y": 650,
+            "file": "fwd-y00650.png"
+          },
+          {
+            "y": 700,
+            "file": "fwd-y00700.png"
+          },
+          {
+            "y": 750,
+            "file": "fwd-y00750.png"
+          },
+          {
+            "y": 800,
+            "file": "fwd-y00800.png"
+          },
+          {
+            "y": 850,
+            "file": "fwd-y00850.png"
+          },
+          {
+            "y": 900,
+            "file": "fwd-y00900.png"
+          },
+          {
+            "y": 950,
+            "file": "fwd-y00950.png"
+          },
+          {
+            "y": 1000,
+            "file": "fwd-y01000.png"
+          },
+          {
+            "y": 1050,
+            "file": "fwd-y01050.png"
+          },
+          {
+            "y": 1100,
+            "file": "fwd-y01100.png"
+          },
+          {
+            "y": 1150,
+            "file": "fwd-y01150.png"
+          },
+          {
+            "y": 1200,
+            "file": "fwd-y01200.png"
+          },
+          {
+            "y": 1250,
+            "file": "fwd-y01250.png"
+          },
+          {
+            "y": 1300,
+            "file": "fwd-y01300.png"
+          },
+          {
+            "y": 1350,
+            "file": "fwd-y01350.png"
+          },
+          {
+            "y": 1400,
+            "file": "fwd-y01400.png"
+          }
+        ],
+        "rev": [
+          {
+            "y": 1400,
+            "file": "rev-y01400.png"
+          },
+          {
+            "y": 1350,
+            "file": "rev-y01350.png"
+          },
+          {
+            "y": 1300,
+            "file": "rev-y01300.png"
+          },
+          {
+            "y": 1250,
+            "file": "rev-y01250.png"
+          },
+          {
+            "y": 1200,
+            "file": "rev-y01200.png"
+          },
+          {
+            "y": 1150,
+            "file": "rev-y01150.png"
+          },
+          {
+            "y": 1100,
+            "file": "rev-y01100.png"
+          },
+          {
+            "y": 1050,
+            "file": "rev-y01050.png"
+          },
+          {
+            "y": 1000,
+            "file": "rev-y01000.png"
+          },
+          {
+            "y": 950,
+            "file": "rev-y00950.png"
+          },
+          {
+            "y": 900,
+            "file": "rev-y00900.png"
+          },
+          {
+            "y": 850,
+            "file": "rev-y00850.png"
+          },
+          {
+            "y": 800,
+            "file": "rev-y00800.png"
+          },
+          {
+            "y": 750,
+            "file": "rev-y00750.png"
+          },
+          {
+            "y": 700,
+            "file": "rev-y00700.png"
+          },
+          {
+            "y": 650,
+            "file": "rev-y00650.png"
+          },
+          {
+            "y": 600,
+            "file": "rev-y00600.png"
+          },
+          {
+            "y": 550,
+            "file": "rev-y00550.png"
+          },
+          {
+            "y": 500,
+            "file": "rev-y00500.png"
+          },
+          {
+            "y": 450,
+            "file": "rev-y00450.png"
+          },
+          {
+            "y": 400,
+            "file": "rev-y00400.png"
+          },
+          {
+            "y": 350,
+            "file": "rev-y00350.png"
+          },
+          {
+            "y": 300,
+            "file": "rev-y00300.png"
+          },
+          {
+            "y": 250,
+            "file": "rev-y00250.png"
+          },
+          {
+            "y": 200,
+            "file": "rev-y00200.png"
+          },
+          {
+            "y": 150,
+            "file": "rev-y00150.png"
+          },
+          {
+            "y": 100,
+            "file": "rev-y00100.png"
+          },
+          {
+            "y": 50,
+            "file": "rev-y00050.png"
+          },
+          {
+            "y": 0,
+            "file": "rev-y00000.png"
+          }
+        ]
+      },
+      "consoleErrors": [],
+      "reducedPuffPresent": null,
+      "cineActive": null
+    },
+    {
+      "name": "reduced-motion",
+      "mode": "flow",
+      "reduced": true,
+      "mobile": false,
+      "frames": {
+        "fwd": [
+          {
+            "y": 0,
+            "file": "fwd-y00000.png"
+          },
+          {
+            "y": 80,
+            "file": "fwd-y00080.png"
+          },
+          {
+            "y": 160,
+            "file": "fwd-y00160.png"
+          },
+          {
+            "y": 240,
+            "file": "fwd-y00240.png"
+          },
+          {
+            "y": 320,
+            "file": "fwd-y00320.png"
+          },
+          {
+            "y": 400,
+            "file": "fwd-y00400.png"
+          },
+          {
+            "y": 480,
+            "file": "fwd-y00480.png"
+          },
+          {
+            "y": 560,
+            "file": "fwd-y00560.png"
+          },
+          {
+            "y": 640,
+            "file": "fwd-y00640.png"
+          },
+          {
+            "y": 720,
+            "file": "fwd-y00720.png"
+          },
+          {
+            "y": 800,
+            "file": "fwd-y00800.png"
+          },
+          {
+            "y": 880,
+            "file": "fwd-y00880.png"
+          },
+          {
+            "y": 960,
+            "file": "fwd-y00960.png"
+          },
+          {
+            "y": 1040,
+            "file": "fwd-y01040.png"
+          },
+          {
+            "y": 1120,
+            "file": "fwd-y01120.png"
+          },
+          {
+            "y": 1200,
+            "file": "fwd-y01200.png"
+          },
+          {
+            "y": 1280,
+            "file": "fwd-y01280.png"
+          },
+          {
+            "y": 1360,
+            "file": "fwd-y01360.png"
+          },
+          {
+            "y": 1400,
+            "file": "fwd-y01400.png"
+          }
+        ],
+        "rev": [
+          {
+            "y": 1400,
+            "file": "rev-y01400.png"
+          },
+          {
+            "y": 1360,
+            "file": "rev-y01360.png"
+          },
+          {
+            "y": 1280,
+            "file": "rev-y01280.png"
+          },
+          {
+            "y": 1200,
+            "file": "rev-y01200.png"
+          },
+          {
+            "y": 1120,
+            "file": "rev-y01120.png"
+          },
+          {
+            "y": 1040,
+            "file": "rev-y01040.png"
+          },
+          {
+            "y": 960,
+            "file": "rev-y00960.png"
+          },
+          {
+            "y": 880,
+            "file": "rev-y00880.png"
+          },
+          {
+            "y": 800,
+            "file": "rev-y00800.png"
+          },
+          {
+            "y": 720,
+            "file": "rev-y00720.png"
+          },
+          {
+            "y": 640,
+            "file": "rev-y00640.png"
+          },
+          {
+            "y": 560,
+            "file": "rev-y00560.png"
+          },
+          {
+            "y": 480,
+            "file": "rev-y00480.png"
+          },
+          {
+            "y": 400,
+            "file": "rev-y00400.png"
+          },
+          {
+            "y": 320,
+            "file": "rev-y00320.png"
+          },
+          {
+            "y": 240,
+            "file": "rev-y00240.png"
+          },
+          {
+            "y": 160,
+            "file": "rev-y00160.png"
+          },
+          {
+            "y": 80,
+            "file": "rev-y00080.png"
+          },
+          {
+            "y": 0,
+            "file": "rev-y00000.png"
+          }
+        ]
+      },
+      "consoleErrors": [
+        "PAGEERROR Error: Target ref is defined but not hydrated. For more information and steps for solving, visit https://motion.dev/troubleshooting/use-scroll-ref"
+      ],
+      "reducedPuffPresent": false,
+      "cineActive": null
+    }
+  ]
+}

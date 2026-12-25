@@ -38,7 +38,7 @@ import {
 } from './map-model';
 import { METRIC_SERIES, MISSION_HISTORY, QUALITY_FIGURES } from './history';
 
-export const GENERATOR_VERSION = 2;
+export const GENERATOR_VERSION = 3;
 
 /** Fuentes canónicas leídas por la generación. */
 export const SOURCE_PATHS = {
@@ -230,7 +230,12 @@ function buildRisks(registerJson: unknown, riskRegisterMd: string): {
     throw new Error(`risk-register.json no valida contra el esquema: ${parsed.error.issues[0]?.message ?? 'error'}`);
   }
   const register = parsed.data;
-  const validStatuses = new Set(['VERIFIED', 'OPEN', 'SOLVED', 'ACCEPTED']);
+  // Vocabulario COMPLETO del RISK-REGISTER.md («Estado»: OPEN → IN_PROGRESS →
+  // IN_REVIEW → SOLVED → VERIFIED | ACCEPTED). IN_PROGRESS/IN_REVIEW son estados
+  // legítimos del ciclo (p. ej. R-20 IN_REVIEW en #1901): rechazarlos aquí
+  // rompería la generación del read model cada vez que un riesgo entra en
+  // revisión — el estado se conserva como cadena y NO cuenta como «open».
+  const validStatuses = new Set(['VERIFIED', 'OPEN', 'IN_PROGRESS', 'IN_REVIEW', 'SOLVED', 'ACCEPTED']);
   const risks: RiskItem[] = register.risks.map((r) => {
     if (!validStatuses.has(r.status)) {
       throw new Error(`risk-register.json: estado desconocido «${r.status}» en ${r.id}`);
