@@ -700,17 +700,34 @@ const probes = {
       const inert = code.split("");
       const readable = code.split("");
       let i = 0;
-      let state = "code"; // code | line | block | squote | dquote | template
+      let state = "code"; // code | line | block | squote | dquote | template | regex
+      let prevSig = ""; // último caracter significativo del estado code (para disambiguar / regex vs división)
       while (i < n) {
         const ch = code[i];
         const nx = i + 1 < n ? code[i + 1] : "";
         if (state === "code") {
           if (ch === "/" && nx === "/") { state = "line"; inert[i] = inert[i + 1] = " "; readable[i] = readable[i + 1] = " "; i += 2; continue; }
           if (ch === "/" && nx === "*") { state = "block"; inert[i] = inert[i + 1] = " "; readable[i] = readable[i + 1] = " "; i += 2; continue; }
+          // Ronda 9 (P2 «Mask regex literals»): un '/' en posición de
+          // EXPRESIÓN inicia un literal regex (p. ej. /return\s+\{ status:
+          // 401\}/): su contenido NO es código ejecutable — se neutraliza en
+          // ambas vistas (como una cadena). Posición de expresión = el último
+          // caracter significativo NO puede terminar una expresión (si no,
+          // es división: a / b).
+          if (ch === "/" && !/[[\w$)\]"]/.test(prevSig)) { state = "regex"; inert[i] = " "; readable[i] = " "; i += 1; continue; }
           if (ch === "'") { state = "squote"; inert[i] = " "; i += 1; continue; }
           if (ch === '"') { state = "dquote"; inert[i] = " "; i += 1; continue; }
           if (ch === "`") { state = "template"; inert[i] = " "; i += 1; continue; }
+          if (!/\s/.test(ch)) prevSig = ch;
           i += 1; continue;
+        }
+        if (state === "regex") {
+          // literal regex: hasta el '/' de cierre sin escapar (los flags tras
+          // el cierre son inofensivos); neutralizado en ambas vistas.
+          if (ch === "\\") { inert[i] = inert[i + 1] = " "; readable[i] = readable[i + 1] = " "; i += 2; continue; }
+          if (ch === "/") { inert[i] = " "; readable[i] = " "; state = "code"; prevSig = "/"; i += 1; continue; }
+          if (ch === "\n") { state = "code"; prevSig = ""; i += 1; continue; } // regex no cruza líneas: era división rota
+          inert[i] = " "; readable[i] = " "; i += 1; continue;
         }
         if (state === "line") {
           if (ch === "\n" || ch === "\r") { state = "code"; i += 1; continue; }
@@ -876,15 +893,25 @@ const probes = {
     // resultado no se ignora.
     const nestedFunctionRanges = (code, scanFrom) => {
       const out = [];
-      const re = /\bfunction\s+([A-Za-z_$][\w$]*)\s*\(|\b(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*=>/g;
+      // Ronda 9 (P2 «Exclude uncalled method helpers»): además de function
+      // declarada y flecha asignada, los MÉTODOS de objeto/clase
+      // (`{ async check(req) { … } }`, `class G { check() { … } }`) son
+      // funciones anidadas: sin invocación demostrada no certifican. Se
+      // detecta `NAME(...)  {` con NAME ajeno a las palabras clave de control
+      // y sin `.`/`new` precedentes (invocación de método, no declaración).
+      const CONTROL = new Set(["if", "for", "while", "switch", "catch", "with", "function", "return", "typeof", "await", "async", "do", "else", "try", "new"]);
+      const re = /\bfunction\s+([A-Za-z_$][\w$]*)\s*\(|\b(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*=>|(?:^|[^.\w$])\s*(?:async\s+)?([A-Za-z_$][\w$]*)\s*\(([^(){};]*)\)\s*\{/g;
       re.lastIndex = scanFrom;
       let m;
       while ((m = re.exec(code)) !== null) {
-        const name = m[1] || m[2];
+        const name = m[1] || m[2] || m[3];
+        // método aparente que es en realidad una palabra clave de control
+        // (if/for/while/switch/catch/…): NO es una declaración de función
+        if (m[3] && CONTROL.has(m[3])) continue;
         let end = -1;
         if (m[1]) {
           end = braceBlockEnd(code, m.index);
-        } else {
+        } else if (m[2]) {
           const arrowIdx = code.indexOf("=>", m.index);
           if (arrowIdx >= 0) {
             let j = arrowIdx + 2;
@@ -895,6 +922,10 @@ const probes = {
               end = semi >= 0 ? semi : Math.min(code.length, j + 200);
             }
           }
+        } else if (m[3]) {
+          // método: el cuerpo abre en la '{' que cierra el match
+          const braceIdx = m.index + m[0].length - 1;
+          end = braceBlockEnd(code, braceIdx);
         }
         if (end > m.index) out.push({ name, start: m.index, end });
       }
@@ -1046,11 +1077,13 @@ const probes = {
               while (stmtStart > 0 && !/[;{}]/.test(flow[stmtStart - 1])) stmtStart--;
               const stmtText = flow.slice(stmtStart, invRel).replace(/\bawait\b/g, "").trim();
               let resultUsed = /^(?:return|if)\b/.test(stmtText);
-              if (!resultUsed && /=\s*$/.test(stmtText)) {
-                // asignación: la variable capturada debe emplearse después
-                // (return X / if (X) / if (!X)) — si no puede demostrarse,
-                // el resultado está ignorado (fail-closed).
-                const varName = (stmtText.match(/([A-Za-z_$][\w$]*)\s*=\s*$/) || [])[1];
+              if (!resultUsed) {
+                // asignación (directa `… = await helper(` o de MÉTODO
+                // `… = await OBJ.helper(` — ronda 9): la variable capturada
+                // debe emplearse después; sin variable demostrable, el
+                // resultado está ignorado (fail-closed).
+                const varName = (stmtText.match(/([A-Za-z_$][\w$]*)\s*=\s*$/) || [])[1]
+                  ?? (stmtText.match(/([A-Za-z_$][\w$]*)\s*=\s*[A-Za-z_$][\w$.]*$/) || [])[1];
                 if (varName) {
                   const after = flow.slice(invRel, Math.min(flow.length, invRel + 600));
                   resultUsed = new RegExp("\\b(?:return\\s+" + varName + "\\b|if\\s*\\(\\s*!?" + varName + "\\b)").test(after);
