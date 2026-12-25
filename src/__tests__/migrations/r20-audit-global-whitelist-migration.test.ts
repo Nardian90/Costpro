@@ -252,6 +252,15 @@ describe('R-20 · política de whitelist EXPLÍCITA de tablas globales (SEC-001)
       expect(VALIDATOR).toContain("maybeFail('after-validate2-nv')");
     });
 
+    it('failpoints del flujo PRE-0 (P2 post-fusión #1901): HTTP no exitoso del ALTER y re-lectura transitoria nula', () => {
+      // pre0-alter-non2xx: simula el HTTP no exitoso SIN emitir el ALTER real
+      // (la BD queda intacta para verificar la preservación del baseline).
+      // pre0-reread-null: simula la lectura transitoria nula tras un ALTER
+      // real confirmado (la BD queda en la forma LAXA).
+      expect(VALIDATOR).toContain("FAILPOINT === 'pre0-alter-non2xx'");
+      expect(VALIDATOR).toContain("FAILPOINT === 'pre0-reread-null'");
+    });
+
     it('una corrida interrumpida sale con código de error (no éxito falso)', () => {
       expect(VALIDATOR).toMatch(/if \(fatal !== null\)\s*\{[\s\S]*process\.exit\(1\)/);
     });
@@ -270,7 +279,79 @@ describe('R-20 · política de whitelist EXPLÍCITA de tablas globales (SEC-001)
       // Tras un ALTER de recuperación CONFIRMADO, si la re-lectura falla de
       // forma transitoria, el baseline se fija a la forma laxa conocida y la
       // corrida aborta — jamás defBefore = null en el finally.
-      expect(VALIDATOR).toMatch(/const reRead = await readDef\(\);\s*\n\s*if \(reRead === null\) \{\s*\n\s*defBefore = LOOSE_DEF;/);
+      expect(VALIDATOR).toMatch(/const reRead = FAILPOINT === 'pre0-reread-null' \? null : await readDef\(\);/);
+      expect(VALIDATOR).toMatch(/if \(reRead === null\) \{[^}]*?defBefore = LOOSE_DEF;/);
+    });
+
+    it('ronda 6 / post-fusión (P2 Codex «Require PRE-0 success before adopting the loose baseline»): LOOSE_DEF SOLO se adopta tras PRE-0 confirmado', () => {
+      // El defecto: si el ALTER de PRE-0 devolvía HTTP no exitoso, el fallo se
+      // registraba con check() y la corrida CONTINUABA; una re-lectura
+      // transitoria nula convertía el estado desconocido en autorización para
+      // adoptar LOOSE_DEF como baseline y la limpieza reemplazaba la forma
+      // original reconocida (TIGHT/OPEN) aunque la recuperación nunca fue
+      // confirmada. Cierre exigido: abort preservando el baseline verificado.
+      const pre0Start = VALIDATOR.indexOf('if (defBefore !== null && defBefore !== LOOSE_DEF) {');
+      expect(pre0Start).toBeGreaterThan(-1);
+      const pre0Block = VALIDATOR.slice(pre0Start, pre0Start + 6000);
+      // 1. La confirmación del ALTER se exige ANTES de cualquier adopción:
+      //    `if (!restored) { … throw … }` con defBefore intacto.
+      const notRestoredIdx = pre0Block.indexOf('if (!restored) {');
+      const abortThrowIdx = pre0Block.indexOf('PRE-0 falló (HTTP');
+      expect(notRestoredIdx).toBeGreaterThan(-1);
+      expect(abortThrowIdx).toBeGreaterThan(notRestoredIdx);
+      const upToAbort = pre0Block.slice(0, abortThrowIdx);
+      // 2. Entre el inicio del bloque PRE-0 y el aborto NO hay adopción de
+      //    LOOSE_DEF ni reasignación de defBefore (el baseline queda intacto).
+      expect(upToAbort).not.toMatch(/defBefore\s*=/);
+      // 3. La adopción de LOOSE_DEF como baseline SOLO existe en la rama de
+      //    re-lectura nula, QUE ESTÁ DESPUÉS del aborto por HTTP no exitoso —
+      //    es decir, inalcanzable sin un ALTER confirmado.
+      const firstLooseAdoptIdx = pre0Block.indexOf('defBefore = LOOSE_DEF;');
+      expect(firstLooseAdoptIdx).toBeGreaterThan(abortThrowIdx);
+      // 4. La re-lectura nula declara explícitamente que el ALTER fue
+      //    CONFIRMADO (baseline fijado por confirmación DDL, no por observación).
+      expect(pre0Block).toMatch(/re-lectura tras PRE-0 CONFIRMADO = null/);
+      // 5. Una forma inesperada tras ALTER confirmado NO adopta nada: aborta
+      //    preservando el baseline verificado (análisis manual).
+      expect(pre0Block).toMatch(/forma INESPERADA[\s\S]*?requiere análisis manual/);
+    });
+
+    it('ronda 6 / post-fusión: la limpieza JAMÁS reporta OK con una lectura no verificada (null)', () => {
+      // En el finally, un readDef() = null NO es «constraint ya en su estado
+      // inicial»: el estado queda SIN VERIFICAR y se declara explícitamente
+      // (un estado desconocido no es una autorización, ni verde falso).
+      const finallyIdx = VALIDATOR.indexOf('finally {');
+      const tail = VALIDATOR.slice(finallyIdx);
+      expect(tail).toContain("} else if (nowDef === null) {");
+      expect(tail).toContain('CLEANUP-1 UNVERIFIED');
+      // el UNVERIFIED exige revisión manual explícita
+      expect(tail).toMatch(/CLEANUP-1 UNVERIFIED[\s\S]*?REVISAR MANUALMENTE/);
+    });
+
+    it('P1 Codex 2026-12-24 18:39Z («Add the required production guard before writing»): TODO escritor de Supabase pasa por assert-not-production', () => {
+      // AGENTS.md §55-60: todo script que escriba contra Supabase pasa por el
+      // guard del repo (CP-INFRA-019) — un script nuevo que escribe sin guard
+      // es bug de revisión (bloqueante). El validador y la utilidad adversarial
+      // de PRE-0 emiten DDL vía Management API: ambos deben invocar
+      // assertNotProduction({ mode: 'write', projectRef: REF }) ANTES de
+      // cualquier escritura, conservando además assertIsolatedDb (doble barrera).
+      const DEVIATE = readFileSync(
+        resolve(process.cwd(), 'scripts/r20/deviate-constraint-for-pre0-tests.mjs'),
+        'utf8'
+      );
+      for (const [name, src] of [['validate-r20.mjs', VALIDATOR], ['deviate-constraint-for-pre0-tests.mjs', DEVIATE]] as const) {
+        // etiqueta de contexto legible si la aserción falla
+        expect(src, `guard ausente en ${name}`).toContain("from '../lib/assert-not-production.mjs'");
+        expect(src, `guard sin modo write/projectRef en ${name}`).toMatch(/assertNotProduction\(\{\s*mode:\s*'write',\s*projectRef:\s*REF/);
+        // el guard precede a cualquier llamada de escritura (q/ALTER) — se
+        // invoca antes de la primera sentencia ALTER emisora
+        const guardIdx = src.indexOf('assertNotProduction({');
+        const firstAlter = src.search(/ALTER TABLE public\.audit_logs/);
+        expect(guardIdx, `guard no invocado en ${name}`).toBeGreaterThan(-1);
+        expect(firstAlter, `ALTER antes del guard en ${name}`).toBeGreaterThan(guardIdx);
+        // la barrera de aislamiento (centinela) se CONSERVA además del guard
+        expect(src, `centinela ausente en ${name}`).toMatch(/assertIsolatedDb/);
+      }
     });
   });
 });

@@ -54,8 +54,9 @@
  *      distintas (AdnHeroStage: arcos lentos, rocas que se ABREN, polvo).
  *   B. Profundidad: la moneda crece (dolly), el halo despierta, la viñeta
  *      cierra el túnel — penetrar en la escena, no ampliar una imagen.
- *   C. El cruce: PUSH/PUFF — destello + anillos de energía (AdnPuff),
- *      breve y elegante, cubre la sustitución de escena.
+ *   C. El cruce: PUSH/PUFF — luz ambiental + anillos contenidos (AdnPuff,
+ *      CINEMATIC-LIGHTING-001: sin destello), acompaña la sustitución de
+ *      escena con continuidad.
  *   D. La segunda presentación aparece como consecuencia natural del viaje;
  *      el scroll continúa con normalidad. Todo f(progreso real del scroll):
  *      reversible al subir, sin bloqueos, sin cortes.
@@ -351,7 +352,8 @@ export default function HeroSection({
              alimentado por heroExitMv — nunca dos puffs activos a la vez).
              Recibe el MISMO MotionValue del hero (fuente única de progreso).
              PORTAL-003: no se monta en reduced-motion (la composición estática
-             ya cuenta el relato — contrato documentado de AdnPuff). ── */}
+             ya cuenta el relato — contrato documentado de AdnPuff).
+             CINEMATIC-LIGHTING-001: luminancia ambiental, sin fogonazo. ── */}
         {!cine && !reduceMotion && <AdnPuff variant="flow" progress={progress} />}
 
         {/* ── Content layer: KICKER + DOS acciones BAJO la moneda (misión §3:

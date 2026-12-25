@@ -50,6 +50,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertIsolatedDb } from '../../e2e/fixtures/assert-isolated-db.cjs';
+import { assertNotProduction } from '../lib/assert-not-production.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO = join(__dirname, '..', '..');
@@ -59,6 +60,13 @@ const REGISTRY = join(REPO, 'docs/quality/business-rules/audit-table-classificat
 const REF = process.env.E2E_SUPABASE_URL?.match(/https:\/\/([a-z0-9]+)\.supabase\.co/)?.[1] ?? '';
 const TOKEN = process.env.SUPABASE_ACCESS_TOKEN ?? '';
 if (!REF || !TOKEN) { console.error('FALLO: E2E_SUPABASE_URL / SUPABASE_ACCESS_TOKEN requeridas (SOP §6).'); process.exit(2); }
+// GUARD OBLIGATORIO DEL REPO (AGENTS.md §55-60, P1 Codex 2026-12-24 18:39Z en
+// #1911: todo script que escribe contra Supabase pasa por
+// assert-not-production): la batería ejecuta DDL (DROP/ADD CONSTRAINT) vía
+// Management API — el destino comprobado es el ref REAL del proyecto; la
+// producción queda bloqueada por defecto y un ref desconocido/ausente bloquea
+// la escritura siempre. Se CONSERVA assertIsolatedDb (centinela fail-closed).
+assertNotProduction({ mode: 'write', projectRef: REF, context: 'scripts/r20/validate-r20.mjs' });
 await assertIsolatedDb();
 
 let pass = 0, fail = 0;
@@ -169,21 +177,60 @@ if (defBefore !== LOOSE_DEF && !KNOWN_DEVIATED.includes(defBefore)) {
 try {
 if (defBefore !== null && defBefore !== LOOSE_DEF) {
   // Corrida parcial previa (forma abierta o endurecida): restaurar la laxa viva.
-  const REC = await q(`ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check;
+  //
+  // P2 Codex 2026-12-24 16:42Z, post-fusión de #1901 («Require PRE-0 success
+  // before adopting the loose baseline»): el ALTER de recuperación de PRE-0
+  // puede devolver HTTP no exitoso — el fallo solo se registraba con check()
+  // y la corrida CONTINUABA. Con una re-lectura transitoria nula, el guard de
+  // ronda 5 fijaba el baseline a la forma LAXA SIN que la recuperación hubiera
+  // sido confirmada, y la limpieza del finally acababa reemplazando la
+  // definición original reconocida (ENDURECIDA/ABIERTA) por la LAXA aunque el
+  // ALTER de recuperación nunca se aplicó.
+  //
+  // Contrato de cierre (misión ADNEGOCIO-FINAL…-001 §3):
+  //   · LOOSE_DEF como baseline SOLO tras confirmar EXPLÍCITAMENTE que PRE-0
+  //     terminó correctamente (HTTP 2xx del ALTER).
+  //   · Si PRE-0 falla → ABORT preservando el baseline previamente verificado.
+  //   · Una lectura transitoria nula JAMÁS convierte un estado desconocido en
+  //     autorización para reemplazar el constraint.
+  // R20_VALIDATOR_FAILPOINT=pre0-alter-non2xx simula el HTTP no exitoso SIN
+  // emitir el ALTER real (la BD queda intacta para verificar la preservación
+  // del baseline); pre0-reread-null simula la lectura transitoria nula tras
+  // un ALTER real confirmado.
+  const REC = FAILPOINT === 'pre0-alter-non2xx'
+    ? { status: 503, body: { simulated: 'R20_VALIDATOR_FAILPOINT=pre0-alter-non2xx: ALTER de PRE-0 con HTTP no exitoso (simulado; la BD NO se modifica)' } }
+    : await q(`ALTER TABLE public.audit_logs DROP CONSTRAINT audit_logs_store_id_check;
     ALTER TABLE public.audit_logs ADD CONSTRAINT audit_logs_store_id_check ${LOOSE_DEF};`);
   const restored = okStatus(REC.status);
-  check('PRE-0', 'recuperación de estado desviado: forma viva LAXA restaurada',
-    restored && (await readDef()) === LOOSE_DEF, bodyStr(REC));
+  if (!restored) {
+    // PRE-0 NO confirmado: ABORT ANTES de tocar el baseline. defBefore conserva
+    // la forma verificada al inicio (ENDURECIDA/ABIERTA) y el finally la restaura
+    // si la live llegó a cambiar — jamás se adopta LOOSE_DEF sin confirmación.
+    check('PRE-0', 'recuperación de estado desviado: ALTER HTTP NO exitoso → ABORTA preservando el baseline verificado (LOOSE_DEF NO adoptado)', false,
+      `${REC.status} | ${bodyStr(REC).slice(0, 140)}`);
+    throw new Error(`PRE-0 falló (HTTP ${REC.status}): recuperación NO confirmada — abortando con el baseline verificado preservado (${defBefore === TIGHT_DEF ? 'ENDURECIDA' : 'ABIERTA'}); la limpieza restaura la forma original si la live cambió`);
+  }
   // REV. P2 Codex ronda 5 («Preserve the verified baseline after recovery»):
   // la re-lectura tras la recuperación puede fallar de forma transitoria —
   // NO se sobreescribe el baseline verificado con null (el finally intentaría
   // restaurar desde un valor inutilizable). Tras un ALTER CONFIRMADO el
   // estado ES la forma laxa: se fija como baseline y la corrida aborta con
   // la BD coherente (la limpieza del finally la mantiene en la forma laxa).
-  const reRead = await readDef();
+  const reRead = FAILPOINT === 'pre0-reread-null' ? null : await readDef();
+  check('PRE-0', 'recuperación de estado desviado: forma viva LAXA restaurada (ALTER confirmado + re-lectura verificada)',
+    reRead === LOOSE_DEF, `${REC.status} | reRead=${reRead === null ? 'null (transitoria)' : String(reRead).slice(0, 60)}`);
   if (reRead === null) {
+    // Solo alcanzable tras un ALTER CONFIRMADO: el estado ES la forma laxa
+    // (commit DDL) — el baseline se fija por confirmación, no por observación.
     defBefore = LOOSE_DEF;
-    throw new Error('re-lectura tras PRE-0 = null (Management API intermitente) — el ALTER confirmó la forma LAXA; baseline fijado a LOOSE_DEF y abortando sin deriva');
+    throw new Error('re-lectura tras PRE-0 CONFIRMADO = null (Management API intermitente) — el ALTER confirmó la forma LAXA; baseline fijado a LOOSE_DEF y abortando sin deriva');
+  }
+  if (reRead !== LOOSE_DEF) {
+    // Contradicción tras un ALTER confirmado (commit DDL = forma LAXA): la
+    // lectura muestra otra cosa — carrera externa o anomalía. NO se adopta
+    // nada ni se reemplaza el baseline verificado: aborta y exige análisis
+    // manual (un estado contradictorio no es autorización para reemplazar).
+    throw new Error(`re-lectura tras PRE-0 confirmado devolvió una forma INESPERADA (${String(reRead).slice(0, 80)}…) — abortando con el baseline verificado preservado; requiere análisis manual`);
   }
   defBefore = reRead;
 }
@@ -453,6 +500,13 @@ check('SCRUB-2 [caso 13]', 'cero residuos verificable', okStatus(LEFT.status) &&
       cleanupLines.push(okStatus(rec.status) && after === defBefore
         ? 'CLEANUP-1 OK: constraint restaurado al estado inicial (byte-idéntico) tras la interrupción'
         : `CLEANUP-1 FAIL: el constraint quedó en ${String(after)?.slice(0, 80)}…`);
+    } else if (nowDef === null) {
+      // P2 Codex post-fusión #1901 (cierre): si la lectura NO se recupera
+      // durante la limpieza, el estado de la BD queda SIN VERIFICAR — jamás se
+      // reporta como OK (un estado desconocido no es una autorización). La
+      // ausencia de restauración no ejecutada se declara explícitamente y
+      // exige revisión manual.
+      cleanupLines.push('CLEANUP-1 UNVERIFIED: readDef() = null durante la limpieza — estado del constraint NO verificado; REVISAR MANUALMENTE la base aislada');
     } else {
       cleanupLines.push('CLEANUP-1 OK: constraint ya en su estado inicial');
     }
