@@ -24,7 +24,7 @@
  * aquí ni en el diff.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync, copyFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync, copyFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -255,7 +255,173 @@ describe('Stripe future-only — exención del gate VINCULADA al stub inerte', (
     const gate = readFileSync(join(process.cwd(), 'scripts', 'ci-gate-ts-checks.js'), 'utf8');
     expect(gate).toContain('INERT_STUB');
     expect(gate).toContain('WEBHOOK_PROCESSING');
-    // la exención condicional exige marcador inerte Y ausencia de procesamiento
-    expect(gate).toMatch(/AUTH_EXEMPT\.has\(relOf\(file\)\) && INERT_STUB\.test\(content\) && !WEBHOOK_PROCESSING\.test\(content\)/);
+    expect(gate).toContain('isBillingWebhookInert');
+    // la exención de AUTH (Check 5) exige el análisis estructural de inercia
+    expect(gate).toMatch(/AUTH_EXEMPT\.has\(relOf\(file\)\) && isBillingWebhookInert\(content\)/);
+    // las exenciones CSRF/rate-limit (Checks 6-7) quedan VINCULADAS igualmente
+    expect(gate).toMatch(/rel !== 'billing\/webhook' \|\| isBillingWebhookInert\(content\)/);
+    // el análisis excluye comentarios/cadenas y declaraciones al detectar
+    // llamadas ejecutables, y vigila helpers importados (referencias de valor)
+    expect(gate).toContain('maskInertText');
+    expect(gate).toContain('inertStubReasons');
+    expect(gate).toContain('referencia de valor al símbolo importado');
+  });
+});
+
+// ─── Ronda 9 Codex (#1913) «Bind the exemption to the exact inert route
+// shape»: la excepción de webhook SOLO se acepta cuando la ruta es
+// ESTRUCTURALMENTE inerte. Conservar el marcador STRIPE_WEBHOOK_DISABLED (en
+// un comentario o en una llamada de log) y delegar A LA VEZ el procesamiento
+// a un helper importado es un BYPASS que el gate DEBE detectar — además de
+// aliases, passthrough e import dinámico. Comentarios, cadenas y
+// declaraciones de funciones quedan EXCLUIDOS al detectar llamadas
+// ejecutables (texto citado NO es código). El gate ANTERIOR (fe4284d18)
+// dejaba pasar estos bypass: la prueba de reproducción está documentada en
+// el comentario del commit — con el gate anterior exit=0, con el corregido
+// exit=1. ───
+describe('Stripe future-only — exención VINCULADA a la inercia ESTRUCTURAL (ronda 9)', () => {
+  function runGateOnRoute(routeSource: string): { code: number; out: string } {
+    const base = mkdtempSync(join(tmpdir(), 'gate-r9-'));
+    try {
+      mkdirSync(join(base, 'scripts'), { recursive: true });
+      mkdirSync(join(base, 'src', 'app', 'api', 'billing', 'webhook'), { recursive: true });
+      copyFileSync(join(process.cwd(), 'scripts', 'ci-gate-ts-checks.js'), join(base, 'scripts', 'ci-gate-ts-checks.js'));
+      writeFileSync(join(base, 'src', 'app', 'api', 'billing', 'webhook', 'route.ts'), routeSource);
+      try {
+        const out = execFileSync('node', [join(base, 'scripts', 'ci-gate-ts-checks.js')],
+          { encoding: 'utf8', timeout: 120_000, cwd: base });
+        return { code: 0, out };
+      } catch (e) {
+        return { code: (e as { status?: number }).status ?? 1, out: ((e as { stdout?: string }).stdout ?? '') };
+      }
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
+  }
+
+  it('BYPASS (el caso exacto del P2): marcador STRIPE_WEBHOOK_DISABLED en el handler + procesamiento delegado a un helper importado → el gate DETECTA la ruta', () => {
+    const { code, out } = runGateOnRoute(
+      `import { NextResponse } from 'next/server';\n` +
+      `import { logger } from '@/lib/logger';\n` +
+      `import { processWebhookEvent } from '@/lib/billing/webhook-processor';\n` +
+      `\n` +
+      `export async function POST(req: Request) {\n` +
+      `  logger.info('BILLING', 'STRIPE_WEBHOOK_DISABLED', { reason: 'future-only' });\n` +
+      `  await processWebhookEvent(req);\n` +
+      `  return NextResponse.json({ received: true });\n` +
+      `}\n`);
+    // Con el gate ANTERIOR esta ruta salía exit=0 (bypass no detectado);
+    // con el corregido DEBE fallar: la ruta ya no es estructuralmente inerte.
+    expect(code).not.toBe(0);
+    expect(out).toContain('billing/webhook');
+    expect(out).toContain('missing auth middleware');
+    // y la reactivación también reexpone CSRF y rate limiting
+    expect(out).toContain('escritura sin control CSRF');
+    expect(out).toContain('sin rate limiting');
+  });
+
+  it('marcador SOLO en un comentario + helper importado invocado → el gate DETECTA (el marcador citado no certifica)', () => {
+    const { code, out } = runGateOnRoute(
+      `import { NextResponse } from 'next/server';\n` +
+      `import { processWebhookEvent } from '@/lib/billing/webhook-processor';\n` +
+      `\n` +
+      `// STRIPE_WEBHOOK_DISABLED — Stripe es arquitectura futura\n` +
+      `export async function POST(req: Request) {\n` +
+      `  await processWebhookEvent(req);\n` +
+      `  return NextResponse.json({ received: true });\n` +
+      `}\n`);
+    expect(code).not.toBe(0);
+    expect(out).toContain('missing auth middleware');
+  });
+
+  it('ALIAS del helper importado (const handle = processWebhookEvent; handle(req)) → el gate DETECTA', () => {
+    const { code, out } = runGateOnRoute(
+      `import { NextResponse } from 'next/server';\n` +
+      `import { logger } from '@/lib/logger';\n` +
+      `import { processWebhookEvent } from '@/lib/billing/webhook-processor';\n` +
+      `\n` +
+      `export async function POST(req: Request) {\n` +
+      `  logger.info('BILLING', 'STRIPE_WEBHOOK_DISABLED', {});\n` +
+      `  const handle = processWebhookEvent;\n` +
+      `  await handle(req);\n` +
+      `  return NextResponse.json({ received: true });\n` +
+      `}\n`);
+    expect(code).not.toBe(0);
+    expect(out).toContain('missing auth middleware');
+  });
+
+  it('LLAMADA INDIRECTA razonable (helper como argumento de Promise.all) → el gate DETECTA', () => {
+    const { code, out } = runGateOnRoute(
+      `import { NextResponse } from 'next/server';\n` +
+      `import { logger } from '@/lib/logger';\n` +
+      `import { processWebhookEvent } from '@/lib/billing/webhook-processor';\n` +
+      `\n` +
+      `export async function POST(req: Request) {\n` +
+      `  logger.info('BILLING', 'STRIPE_WEBHOOK_DISABLED', {});\n` +
+      `  await Promise.all([processWebhookEvent(req)]);\n` +
+      `  return NextResponse.json({ received: true });\n` +
+      `}\n`);
+    expect(code).not.toBe(0);
+    expect(out).toContain('missing auth middleware');
+  });
+
+  it('PASSTHROUGH: export const POST = helper importado (delegación total, sin paréntesis) → el gate DETECTA', () => {
+    const { code, out } = runGateOnRoute(
+      `import { processWebhookHandler } from '@/lib/billing/webhook-processor';\n` +
+      `// STRIPE_WEBHOOK_DISABLED — future-only\n` +
+      `export const POST = processWebhookHandler;\n`);
+    expect(code).not.toBe(0);
+    expect(out).toContain('missing auth middleware');
+  });
+
+  it('EXCLUSIÓN de comentarios y cadenas: tokens de procesamiento SOLO citados + código inerte → la exención SIGUE (el texto citado no es código ejecutable)', () => {
+    const { code, out } = runGateOnRoute(
+      `import { NextResponse } from 'next/server';\n` +
+      `import { logger } from '@/lib/logger';\n` +
+      `\n` +
+      `// NOTA: la futura implementación usará verifyWebhookSignature/constructEvent.\n` +
+      `const NOTA = 'no existe procesamiento: createClient, .from(), managed_update_tenant_plan';\n` +
+      `\n` +
+      `export async function POST(req: Request) {\n` +
+      `  logger.info('BILLING', 'STRIPE_WEBHOOK_DISABLED', { nota: NOTA, implemented: false });\n` +
+      `  return NextResponse.json(\n` +
+      `    { error: 'Stripe webhook not implemented — Stripe is future-only architecture' },\n` +
+      `    { status: 503 },\n` +
+      `  );\n` +
+      `}\n`);
+    expect(code).toBe(0);
+    expect(out).toContain('All TypeScript security checks PASSED');
+  });
+
+  it('plantilla \${…}: una llamada REAL dentro de la interpolación de una plantilla es código ejecutable → el gate DETECTA', () => {
+    const { code, out } = runGateOnRoute(
+      `import { NextResponse } from 'next/server';\n` +
+      `import { logger } from '@/lib/logger';\n` +
+      `import { processWebhookEvent } from '@/lib/billing/webhook-processor';\n` +
+      `\n` +
+      `export async function POST(req: Request) {\n` +
+      `  logger.info('BILLING', 'STRIPE_WEBHOOK_DISABLED', {});\n` +
+      `  const result = \`processed:\${await processWebhookEvent(req)}\`;\n` +
+      `  return NextResponse.json({ result });\n` +
+      `}\n`);
+    expect(code).not.toBe(0);
+    expect(out).toContain('missing auth middleware');
+  });
+
+  it('comportamiento AMBIENTAL: marcador + process.env en código ejecutable → el gate DETECTA (la deshabilitación es estructural, no ambiental)', () => {
+    const { code, out } = runGateOnRoute(
+      `import { NextResponse } from 'next/server';\n` +
+      `import { logger } from '@/lib/logger';\n` +
+      `\n` +
+      `export async function POST(req: Request) {\n` +
+      `  logger.info('BILLING', 'STRIPE_WEBHOOK_DISABLED', {});\n` +
+      `  if (process.env.STRIPE_WEBHOOK_ENABLED === 'true') {\n` +
+      `    const mod = require('@/lib/billing/webhook-processor');\n` +
+      `    await mod.process(req);\n` +
+      `  }\n` +
+      `  return NextResponse.json({ received: true });\n` +
+      `}\n`);
+    expect(code).not.toBe(0);
+    expect(out).toContain('missing auth middleware');
   });
 });
