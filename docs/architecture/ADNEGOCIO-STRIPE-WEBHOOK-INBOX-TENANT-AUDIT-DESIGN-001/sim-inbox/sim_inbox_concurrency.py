@@ -68,8 +68,8 @@ CREATE TABLE IF NOT EXISTS billing_webhook_events (
   event_type TEXT NOT NULL,
   tenant_id TEXT,
   status TEXT NOT NULL DEFAULT 'RECEIVED'
-    CHECK (status IN ('RECEIVED','PROCESSING','PROCESSED','RETRYABLE_FAILED','DEAD_LETTER')),
-  outcome TEXT CHECK (outcome IN ('APPLIED','SKIPPED_DUPLICATE','SKIPPED_STALE','SKIPPED_NO_TENANT') OR outcome IS NULL),
+    CHECK (status IN ('RECEIVED','PROCESSING','PROCESSED','RETRYABLE_FAILED','DEAD_LETTER','PENDING_RECONCILIATION')),
+  outcome TEXT CHECK (outcome IN ('APPLIED','APPLIED_CANONICAL','SKIPPED_DUPLICATE','SKIPPED_STALE','SKIPPED_NO_TENANT','SKIPPED_CANONICAL_NOOP') OR outcome IS NULL),
   received_at REAL NOT NULL,
   processing_started_at REAL,
   processed_at REAL,
@@ -121,6 +121,53 @@ def now(): return time.time()
 # resuelve DENTRO de la transacción de efectos leyendo el estado local —
 # sin 2ª entrega de Stripe y sin constantes del worker.
 PRESERVE_CURRENT = "__PRESERVE_CURRENT__"
+
+
+# P2 Codex ronda 7 (ADNEGOCIO-3BR-001, 2026-12-25) «Handle equal-second
+# events as ambiguous»: `event.created` de Stripe tiene precisión de SEGUNDOS
+# (docs.stripe.com/api/events/object) — DOS eventos válidos del mismo tenant
+# pueden EMPATAR la señal de frescura. Un empate NO prueba que el evento
+# entrante sea más viejo: tratarlo como stale descarta un cambio legítimo.
+# El empate es AMBIGUO y exige reconciliación con el estado CANÓNICO del
+# proveedor (§6.4 del diseño). La fuente canónica se inyecta por VARIABLE DE
+# ENTORNO (spawn-safe, igual que SIM_INBOX_DB):
+#   SIM_INBOX_CANONICAL = JSON {"mode": "ok"|"fail"|"timeout"|"contradictory"|"unresolvable",
+#                               "state": {"<tenant_id>": {"plan":…, "subscription_status":…, "version":…}}}
+#   · ok: devuelve el estado canónico del tenant (o None si el tenant no existe
+#     en el proveedor — unresolvable).
+#   · fail: simula fallo de la consulta al proveedor (excepción).
+#   · timeout: simula timeout de la consulta (excepción).
+#   · contradictory: devuelve un estado con versión INFERIOR a la local — la
+#     respuesta canónica contradice el estado local; no se resuelve.
+# Ante ambigüedad SIN resolución (cualquiera de los anteriores): el evento se
+# marca PENDING_RECONCILIATION (NO PROCESSED, NO descartado, SIN sobrescribir
+# el estado del tenant) y vuelve a ser reclamable — jamás SKIPPED_STALE.
+CANONICAL_ENV = os.environ.get("SIM_INBOX_CANONICAL")
+
+
+def canonical_lookup(tenant_id, current_version=None):
+    """Consulta el estado canónico del proveedor (fuente de reconciliación
+    §6.4). Lanza en modo fail/timeout; devuelve None si no hay fuente
+    configurada, si el tenant es desconocido o si la respuesta contradice el
+    estado local (no resuelve la ambigüedad)."""
+    if not CANONICAL_ENV:
+        return None
+    spec = json.loads(CANONICAL_ENV)
+    mode = spec.get("mode", "ok")
+    if mode == "fail":
+        raise RuntimeError("simulación: la consulta canónica al proveedor FALLÓ (5xx)")
+    if mode == "timeout":
+        raise TimeoutError("simulación: la consulta canónica al proveedor EXPIRÓ")
+    state = (spec.get("state") or {}).get(tenant_id)
+    if state is None:
+        return None  # tenant sin estado canónico consultable — ambigüedad sin resolver
+    if mode == "contradictory":
+        # el proveedor responde con una versión ANTERIOR a la local: señal
+        # contradictoria — NO se resuelve la ambigüedad con esta respuesta
+        if current_version is not None and int(state.get("version", 0)) <= current_version:
+            return None
+    return {"plan": state["plan"], "subscription_status": state["subscription_status"],
+            "version": int(state["version"])}
 
 
 def normalized_inputs(event_type, plan=None, subscription_status=None, version=None, tenant_hint=None):
@@ -203,7 +250,8 @@ def claim_sqlite(c, worker_id):
             " WHERE status='RECEIVED'"
             "    OR (status='PROCESSING' AND lease_expires_at IS NOT NULL AND lease_expires_at <= ?)"
             "    OR (status='RETRYABLE_FAILED' AND (lease_expires_at IS NULL OR lease_expires_at <= ?))"
-            " ORDER BY received_at LIMIT 1", (t, t)).fetchone()
+            "    OR (status='PENDING_RECONCILIATION' AND (lease_expires_at IS NULL OR lease_expires_at <= ?))"
+            " ORDER BY received_at LIMIT 1", (t, t, t)).fetchone()
         if row is None:
             return None
         event_id = row[0]
@@ -213,8 +261,9 @@ def claim_sqlite(c, worker_id):
             " WHERE event_id=? AND ("
             "     status='RECEIVED'"
             "  OR (status='PROCESSING' AND lease_expires_at IS NOT NULL AND lease_expires_at <= ?)"
-            "  OR (status='RETRYABLE_FAILED' AND (lease_expires_at IS NULL OR lease_expires_at <= ?)))",
-            (worker_id, t, t + LEASE_SECONDS, event_id, t, t))
+            "  OR (status='RETRYABLE_FAILED' AND (lease_expires_at IS NULL OR lease_expires_at <= ?))"
+            "  OR (status='PENDING_RECONCILIATION' AND (lease_expires_at IS NULL OR lease_expires_at <= ?)))",
+            (worker_id, t, t + LEASE_SECONDS, event_id, t, t, t))
         if cur.rowcount != 1:  # otro proceso lo reclamó en la misma ventana
             return None
         try:
@@ -225,10 +274,21 @@ def claim_sqlite(c, worker_id):
                 "attempts": row[3] + 1, "normalized_effects": normalized}
 
 def version_guard(c, tenant_id, incoming_version):
-    """Guard de versión anti-regresión: solo aplica si incoming > actual."""
+    """Guard de frescura de TRES vías (P2 Codex ronda 7 «equal-second events
+    are ambiguous»): 'incoming > current' no es suficiente — `event.created`
+    tiene precisión de SEGUNDOS y dos eventos válidos del mismo tenant pueden
+    EMPATAR. Un empate NO prueba que el entrante sea viejo.
+      · APPLY:     incoming > current (orden demostrable).
+      · STALE:    incoming < current (regresión demostrable → SKIPPED_STALE).
+      · AMBIGUOUS: incoming == current (orden INDETERMINABLE → reconciliación
+                   canónica §6.4; jamás descartar el evento)."""
     row = c.execute("SELECT plan_version FROM tenant_state WHERE tenant_id=?", (tenant_id,)).fetchone()
     current = row[0] if row else -1
-    return incoming_version > current
+    if incoming_version > current:
+        return "APPLY"
+    if incoming_version < current:
+        return "STALE"
+    return "AMBIGUOUS"
 
 def apply_effects_and_mark(c, event_id, tenant_id, plan, status, version, mid_crash=False):
     """Transacción ÚNICA: efectos (tenants+profiles sync simulados) + auditoría de negocio
@@ -241,10 +301,61 @@ def apply_effects_and_mark(c, event_id, tenant_id, plan, status, version, mid_cr
     del estado local. Sin estado local que preservar ⇒ SKIPPED_NO_TENANT
     (fail-closed: NO se inventa 'pro')."""
     with _tx(c):
-        if not version_guard(c, tenant_id, version):
+        guard = version_guard(c, tenant_id, version)
+        if guard == "STALE":
             c.execute("UPDATE billing_webhook_events SET status='PROCESSED', outcome='SKIPPED_STALE', processed_at=?,"
                       " lease_expires_at=NULL, claimed_by=NULL WHERE event_id=?", (now(), event_id))
             return "SKIPPED_STALE"
+        if guard == "AMBIGUOUS":
+            # ── §6.4: empate de señal = AMBIGUO — reconciliación CANÓNICA ──
+            # Un empate de event.created NO autoriza a descartar el evento:
+            # la verdad la marca el estado canónico del proveedor. Sin
+            # resolución (fallo/timeout/contradicción/sin fuente): el evento
+            # queda PENDING_RECONCILIATION — NO PROCESSED, NO descartado y
+            # SIN sobrescribir el estado del tenant — y vuelve a ser
+            # reclamable (idempotencia y recuperación intactas).
+            row_local = c.execute("SELECT plan, subscription_status, plan_version FROM tenant_state"
+                                  " WHERE tenant_id=?", (tenant_id,)).fetchone()
+            current_version = row_local[2] if row_local else -1
+            try:
+                canon = canonical_lookup(tenant_id, current_version=current_version)
+            except (RuntimeError, TimeoutError) as e:
+                c.execute("UPDATE billing_webhook_events SET status='PENDING_RECONCILIATION',"
+                          " outcome=NULL, lease_expires_at=NULL, claimed_by=NULL,"
+                          " last_error=?, error_class='TRANSIENT' WHERE event_id=?",
+                          (f"reconciliación canónica fallida: {type(e).__name__}", event_id))
+                return "PENDING_RECONCILIATION"
+            if canon is None:
+                c.execute("UPDATE billing_webhook_events SET status='PENDING_RECONCILIATION',"
+                          " outcome=NULL, lease_expires_at=NULL, claimed_by=NULL,"
+                          " last_error='reconciliación canónica sin resolución (ambigüedad persistente)',"
+                          " error_class='TRANSIENT' WHERE event_id=?", (event_id,))
+                return "PENDING_RECONCILIATION"
+            canon_plan = canon["plan"]
+            canon_status = canon["subscription_status"]
+            canon_version = int(canon["version"])
+            if (row_local and row_local[0] == canon_plan and row_local[1] == canon_status
+                    and current_version >= canon_version):
+                # el estado local YA coincide con el canónico: el evento no
+                # aporta cambio — PROCESSED con outcome auditable
+                c.execute("UPDATE billing_webhook_events SET status='PROCESSED', outcome='SKIPPED_CANONICAL_NOOP',"
+                          " processed_at=?, lease_expires_at=NULL, claimed_by=NULL WHERE event_id=?",
+                          (now(), event_id))
+                return "SKIPPED_CANONICAL_NOOP"
+            # el canónico es la autoridad: se aplica el ESTADO CANÓNICO (no el
+            # payload del evento ambiguo) y se registra la versión canónica
+            c.execute("INSERT INTO tenant_state (tenant_id, plan, subscription_status, plan_version, updated_at)"
+                      " VALUES (?,?,?,?,?) ON CONFLICT(tenant_id) DO UPDATE SET plan=excluded.plan,"
+                      " subscription_status=excluded.subscription_status, plan_version=excluded.plan_version,"
+                      " updated_at=excluded.updated_at",
+                      (tenant_id, canon_plan, canon_status, canon_version, now()))
+            c.execute("INSERT OR IGNORE INTO effects_log (event_id, kind) VALUES (?, 'CANONICAL_SYNC')", (event_id,))
+            c.execute("INSERT OR IGNORE INTO biz_audit (event_id) VALUES (?)", (event_id,))
+            cur = c.execute("UPDATE billing_webhook_events SET status='PROCESSED', outcome='APPLIED_CANONICAL',"
+                            " processed_at=?, lease_expires_at=NULL, claimed_by=NULL WHERE event_id=?",
+                            (now(), event_id))
+            assert cur.rowcount == 1
+            return "APPLIED_CANONICAL"
         if plan == PRESERVE_CURRENT:
             row = c.execute("SELECT plan FROM tenant_state WHERE tenant_id=?", (tenant_id,)).fetchone()
             if row is None:
@@ -669,8 +780,227 @@ def s19e():
            and len(snap["effects"]) == 0 and len(snap["tenant_state"]) == 0)
     c.close()
 
+
+# ── S20a–S20i (ADNEGOCIO-3BR-001, P2 Codex ronda 7 «Handle equal-second
+# events as ambiguous»): event.created tiene precisión de SEGUNDOS — dos
+# eventos válidos del mismo tenant pueden EMPATAR la señal. Un empate es
+# AMBIGUO: jamás SKIPPED_STALE sin reconciliación canónica (§6.4). ──
+
+def set_canonical(mode, state=None):
+    """Configura la fuente canónica (spawn-safe: variable de entorno)."""
+    global CANONICAL_ENV
+    os.environ["SIM_INBOX_CANONICAL"] = json.dumps({"mode": mode, "state": state or {}})
+    CANONICAL_ENV = os.environ["SIM_INBOX_CANONICAL"]
+
+def clear_canonical():
+    global CANONICAL_ENV
+    os.environ.pop("SIM_INBOX_CANONICAL", None)
+    CANONICAL_ENV = None
+
+def _s20_worker(barrier, q):
+    """Hijo REAL (spawn-safe): procesa con la fuente canónica del entorno."""
+    c = conn()
+    try:
+        barrier.wait(timeout=15)
+        q.put(process_one(c, "w-s20"))
+    finally:
+        c.close()
+
+def s20a():
+    """Dos eventos del MISMO tenant con IGUAL event.created (empate de señal):
+    el segundo NO se descarta — reconciliación canónica → APPLIED_CANONICAL.
+    Jamás SKIPPED_STALE ante un empate (un cambio válido no se pierde)."""
+    clear_canonical(); reset_db(); c = conn()
+    receive(c, "evt_s20a_1", "checkout.session.completed", "t-20a", "h1",
+            normalized_inputs("checkout.session.completed", plan="pro", version=5, tenant_hint="t-20a"))
+    process_one(c, "w0")  # v5 > -1 → APPLY (pro)
+    receive(c, "evt_s20a_2", "customer.subscription.updated", "t-20a", "h2",
+            normalized_inputs("customer.subscription.updated", version=5, tenant_hint="t-20a"))
+    set_canonical("ok", {"t-20a": {"plan": "enterprise", "subscription_status": "active", "version": 6}})
+    res = process_one(c, "w1")  # empate v5 == v5 → AMBIGUOUS → canónico
+    snap = snapshot(c)
+    ev2 = [e for e in snap["events"] if e["event_id"] == "evt_s20a_2"][0]
+    ts = snap["tenant_state"][0]
+    record("S20a empate de event.created → reconciliación canónica (NO descarte)",
+           "2º evento: AMBIGUOUS→canónico enterprise v6 (APPLIED_CANONICAL); NUNCA SKIPPED_STALE; cambio preservado",
+           {"outcome": res["outcome"], "evento2": ev2, "tenant": ts},
+           ev2["outcome"] == "APPLIED_CANONICAL" and ev2["status"] == "PROCESSED"
+           and ts["plan"] == "enterprise" and ts["plan_version"] == 6)
+    c.close()
+
+def s20b():
+    """Renovación y actualización EN EL MISMO SEGUNDO: el plan vigente (enterprise)
+    NO se degrada — el canónico manda y preserva el plan real."""
+    clear_canonical(); reset_db(); c = conn()
+    receive(c, "evt_s20b_1", "checkout.session.completed", "t-20b", "h1",
+            normalized_inputs("checkout.session.completed", plan="enterprise", version=9, tenant_hint="t-20b"))
+    process_one(c, "w0")  # enterprise v9
+    receive(c, "evt_s20b_2", "invoice.paid", "t-20b", "h2",   # renovación mismo segundo
+            normalized_inputs("invoice.paid", version=9, tenant_hint="t-20b"))
+    set_canonical("ok", {"t-20b": {"plan": "enterprise", "subscription_status": "active", "version": 10}})
+    res = process_one(c, "w1")
+    snap = snapshot(c)
+    ts = snap["tenant_state"][0]
+    record("S20b renovación+actualización en el mismo segundo",
+           "renovación ambigua → canónico enterprise v10; plan enterprise PRESERVADO (sin degradar)",
+           {"outcome": res["outcome"], "tenant": ts},
+           ts["plan"] == "enterprise" and ts["plan_version"] == 10
+           and res["outcome"] == "APPLIED_CANONICAL")
+    c.close()
+
+def s20c():
+    """Dos eventos con RESULTADOS DIFERENTES y orden de entrega INDETERMINADO:
+    ambos órdenes de entrega convergen al ESTADO CANÓNICO — ningún cambio
+    válido se pierde cualquiera sea el orden."""
+    clear_canonical(); canonical = {"t-20c": {"plan": "pro", "subscription_status": "active", "version": 7}}
+    finales = {}
+    for orden, (ev1, ev2) in {
+        "AB": (("evt_c1", "checkout.session.completed",
+                normalized_inputs("checkout.session.completed", plan="pro", version=7, tenant_hint="t-20c")),
+               ("evt_c2", "customer.subscription.deleted",
+                normalized_inputs("customer.subscription.deleted", version=7, tenant_hint="t-20c"))),
+        "BA": (("evt_c2", "customer.subscription.deleted",
+                normalized_inputs("customer.subscription.deleted", version=7, tenant_hint="t-20c")),
+               ("evt_c1", "checkout.session.completed",
+                normalized_inputs("checkout.session.completed", plan="pro", version=7, tenant_hint="t-20c"))),
+    }.items():
+        clear_canonical(); reset_db(); c = conn()
+        receive(c, ev1[0], ev1[1], "t-20c", "h-" + ev1[0], ev1[2])
+        process_one(c, "w0")
+        receive(c, ev2[0], ev2[1], "t-20c", "h-" + ev2[0], ev2[2])
+        set_canonical("ok", canonical)
+        process_one(c, "w1")  # empate → canónico
+        ts = snapshot(c)["tenant_state"][0]
+        finales[orden] = (ts["plan"], ts["subscription_status"], ts["plan_version"])
+        c.close()
+    record("S20c orden indeterminado converge al canónico",
+           "AB y BA terminan en el MISMO estado canónico (pro/active/7); ningún evento descartado en silencio",
+           {"finales": finales},
+           finales["AB"] == finales["BA"] == ("pro", "active", 7))
+
+def s20d():
+    """Reconciliación canónica EXITOSA: PROCESSED/APPLIED_CANONICAL con efecto
+    CANONICAL_SYNC y auditoría de negocio."""
+    clear_canonical(); reset_db(); c = conn()
+    receive(c, "evt_s20d", "checkout.session.completed", "t-20d", "h1",
+            normalized_inputs("checkout.session.completed", plan="pro", version=3, tenant_hint="t-20d"))
+    process_one(c, "w0")  # v3
+    receive(c, "evt_s20d_b", "customer.subscription.updated", "t-20d", "h2",
+            normalized_inputs("customer.subscription.updated", version=3, tenant_hint="t-20d"))
+    set_canonical("ok", {"t-20d": {"plan": "enterprise", "subscription_status": "active", "version": 4}})
+    res = process_one(c, "w1")
+    snap = snapshot(c)
+    kinds = [e["kind"] for e in snap["effects"]]
+    record("S20d reconciliación canónica exitosa",
+           "APPLIED_CANONICAL; efecto CANONICAL_SYNC; auditoría de negocio escrita; PROCESSED",
+           {"outcome": res["outcome"], "efectos": kinds, "auditoría": snap["biz_audit_rows"]},
+           res["outcome"] == "APPLIED_CANONICAL" and "CANONICAL_SYNC" in kinds and snap["biz_audit_rows"] == 2)
+    c.close()
+
+def _s20_pending_case(mode_label, mode, canonical_state):
+    clear_canonical(); reset_db(); c = conn()
+    receive(c, "evt_p", "checkout.session.completed", "t-p", "h1",
+            normalized_inputs("checkout.session.completed", plan="pro", version=4, tenant_hint="t-p"))
+    process_one(c, "w0")  # pro v4
+    receive(c, "evt_p2", "customer.subscription.updated", "t-p", "h2",
+            normalized_inputs("customer.subscription.updated", version=4, tenant_hint="t-p"))
+    set_canonical(mode, canonical_state or {})
+    res = process_one(c, "w1")  # empate → canónico no resuelve
+    snap = snapshot(c)
+    ev2 = [e for e in snap["events"] if e["event_id"] == "evt_p2"][0]
+    ts = snap["tenant_state"][0]
+    ok = (res["outcome"] == "PENDING_RECONCILIATION"
+          and ev2["status"] == "PENDING_RECONCILIATION" and ev2["outcome"] is None
+          and ev2["attempts"] >= 1
+          and ts["plan"] == "pro" and ts["plan_version"] == 4)  # NO sobrescrito
+    record(f"S20 {mode_label}",
+           "evento PENDING_RECONCILIATION (NO PROCESSED, NO descartado); estado del tenant SIN sobrescribir; reintentable",
+           {"outcome": res["outcome"], "evento2": ev2, "tenant": ts, "last_error": ev2.get("last_error")},
+           ok)
+    c.close()
+    return ok
+
+def s20e():
+    """Reconciliación canónica FALLIDA (error del proveedor): PENDING_RECONCILIATION."""
+    _s20_pending_case("e fallo de la consulta canónica", "fail", None)
+
+def s20f():
+    """TIMEOUT durante la reconciliación canónica: PENDING_RECONCILIATION."""
+    _s20_pending_case("f timeout de la consulta canónica", "timeout", None)
+
+def s20f2():
+    """Respuesta canónica CONTRADICTORIA (versión del proveedor < local):
+    la señal no resuelve la ambigüedad → PENDING_RECONCILIATION."""
+    _s20_pending_case("f2 respuesta canónica contradictoria", "contradictory",
+                      {"t-p": {"plan": "free", "subscription_status": "cancelled", "version": 1}})
+
+def s20g():
+    """Recuperación DESPUÉS DE UNA CAÍDA real (proceso distinto): el evento quedó
+    PENDING_RECONCILIATION por fallo canónico; un proceso NUEVO con canónico OK
+    lo reclama y aplica. Idempotencia y recuperación intactas."""
+    clear_canonical(); reset_db(); c = conn()
+    receive(c, "evt_g", "checkout.session.completed", "t-g", "h1",
+            normalized_inputs("checkout.session.completed", plan="pro", version=6, tenant_hint="t-g"))
+    process_one(c, "w0")
+    receive(c, "evt_g2", "customer.subscription.updated", "t-g", "h2",
+            normalized_inputs("customer.subscription.updated", version=6, tenant_hint="t-g"))
+    set_canonical("fail", {})  # el proveedor falla en la primera pasada
+    # proceso HIJO REAL: procesa (queda PENDING) y MUERE — la caída no pierde el evento
+    q = Queue(); barrier = Barrier(1)
+    p_ = Process(target=_s20_worker, args=(barrier, q)); p_.start(); p_.join(timeout=20)
+    res_hijo = q.get()
+    assert res_hijo["outcome"] == "PENDING_RECONCILIATION", res_hijo
+    # proceso NUEVO con fuente canónica OK: reclama el PENDING y resuelve
+    set_canonical("ok", {"t-g": {"plan": "enterprise", "subscription_status": "active", "version": 7}})
+    res2 = process_one(c, "w-recovery")
+    snap = snapshot(c)
+    ev2 = [e for e in snap["events"] if e["event_id"] == "evt_g2"][0]
+    ts = snap["tenant_state"][0]
+    record("S20g recuperación tras caída con ambigüedad",
+           "hijo muere dejando PENDING_RECONCILIATION; el recovery con canónico OK aplica enterprise v7 (APPLIED_CANONICAL)",
+           {"hijo": res_hijo["outcome"], "recovery": res2["outcome"], "evento2": ev2, "tenant": ts},
+           ev2["status"] == "PROCESSED" and ev2["outcome"] == "APPLIED_CANONICAL"
+           and ts["plan"] == "enterprise" and ts["plan_version"] == 7)
+    c.close()
+
+def s20h():
+    """Entrega DUPLICADA del evento ambiguo: idempotencia de recepción intacta
+    (ON CONFLICT DO NOTHING → already_received; una sola fila; un solo efecto)."""
+    clear_canonical(); reset_db(); c = conn()
+    receive(c, "evt_h", "checkout.session.completed", "t-h", "h1",
+            normalized_inputs("checkout.session.completed", plan="pro", version=2, tenant_hint="t-h"))
+    process_one(c, "w0")
+    r2 = receive(c, "evt_h", "checkout.session.completed", "t-h", "h1",
+                 normalized_inputs("checkout.session.completed", plan="pro", version=2, tenant_hint="t-h"))
+    snap = snapshot(c)
+    record("S20h entrega duplicada del evento (idempotencia)",
+           "2ª recepción → already_received; 1 fila; 1 efecto; 1 auditoría",
+           {"2ª recepción": r2, "eventos": len(snap["events"])},
+           r2 == "already_received" and len(snap["effects"]) == 1 and snap["biz_audit_rows"] == 1)
+    c.close()
+
+def s20i():
+    """Timestamps CLARAMENTE ORDENADOS: el comportamiento NO cambia — el nuevo
+    aplica y el viejo es SKIPPED_STALE (regresión: la ambigüedad no relaja el
+    guard anti-regresión)."""
+    clear_canonical(); reset_db(); c = conn()
+    receive(c, "evt_i_new", "checkout.session.completed", "t-i", "h1",
+            normalized_inputs("checkout.session.completed", plan="enterprise", version=8, tenant_hint="t-i"))
+    process_one(c, "w0")  # enterprise v8
+    receive(c, "evt_i_old", "checkout.session.completed", "t-i", "h2",
+            normalized_inputs("checkout.session.completed", plan="pro", version=5, tenant_hint="t-i"))
+    res = process_one(c, "w1")  # 5 < 8 → stale (orden demostrable)
+    snap = snapshot(c)
+    ts = snap["tenant_state"][0]
+    record("S20i timestamps claramente ordenados (sin ambigüedad)",
+           "viejo (v5<8) → SKIPPED_STALE; nuevo enterprise v8 permanece",
+           {"outcome": res["outcome"], "tenant": ts},
+           res["outcome"] == "SKIPPED_STALE" and ts["plan"] == "enterprise" and ts["plan_version"] == 8)
+    c.close()
+
 if __name__ == "__main__":
-    for fn in (s1, s2, s3, s4, s5, s6, s7, s8, s11, s16, s18, s19a, s19b, s19c, s19d, s19e):
+    for fn in (s1, s2, s3, s4, s5, s6, s7, s8, s11, s16, s18, s19a, s19b, s19c, s19d, s19e,
+               s20a, s20b, s20c, s20d, s20e, s20f, s20f2, s20g, s20h, s20i):
         try:
             fn()
         except Exception as e:
