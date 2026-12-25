@@ -285,16 +285,30 @@ PASO 3  guard de frescura de TRES VÍAS (§6.3/§6.4 — ronda 7 «Handle equal-
         3b. señal entrante < vigente  → SKIPPED_STALE → UPDATE evento status='PROCESSED',
             outcome='SKIPPED_STALE' → COMMIT → return
         3c. señal entrante == vigente → **AMBIGUOUS** (event.created tiene precisión de SEGUNDOS:
-            el orden es INDETERMINABLE) → PASO 3' — reconciliación CANÓNICA (nunca aplicar el
-            payload de un evento ambiguo sin arbitraje):
-              · consultar el estado canónico del proveedor (o fuente aprobada por el propietario)
-              · con respuesta válida  → aplicar el ESTADO CANÓNICO (no el payload) →
-                  outcome='APPLIED_CANONICAL' (+ efecto CANONICAL_SYNC + auditoría) o
-                  'SKIPPED_CANONICAL_NOOP' si el local ya coincide → PROCESSED → COMMIT → return
-              · con fallo/timeout/respuesta contradictoria → UPDATE evento
+            el orden es INDETERMINABLE) → reconciliación CANÓNICA en DOS fases (ronda 9 «Move
+            canonical reconciliation out of the locked transaction» — la latencia del proveedor
+            NUNCA sostiene el lock del tenant):
+              3c-i. FUERA de la transacción (worker, TypeScript): pre-lectura del estado local
+                    (sin lock) → si hay posible empate, consultar el estado canónico del proveedor
+                    (`stripe.subscriptions.retrieve` o fuente aprobada por el propietario) con su
+                    propia latencia/reintentos, y pasar el resultado VERSIONADO al RPC como
+                    parámetros (p_canonical_plan, p_canonical_status, p_canonical_version,
+                    p_canonical_fetched_at). NO se define (ni se necesita) ningún puente HTTP desde
+                    el SQL al proveedor.
+              3c-ii. BAJO el lock (dentro del RPC): VALIDAR el resultado versionado — si el estado
+                    local cambió desde la pre-lectura o la respuesta es obsoleta para la versión
+                    actual → PENDING (re-reconciliar con datos frescos); si es vigente → aplicar
+                    el ESTADO CANÓNICO (no el payload del evento) → outcome='APPLIED_CANONICAL'
+                    (+ efecto CANONICAL_SYNC + auditoría) o 'SKIPPED_CANONICAL_NOOP' si el local
+                    ya coincide → PROCESSED → COMMIT → return
+              · sin respuesta válida (fallo/timeout/contradictoria/obsoleta) → UPDATE evento
                   status='PENDING_RECONCILIATION', outcome=NULL, error_class='TRANSIENT',
-                  lease_expires_at=NULL (re-claimable por el PASO 1 con backoff) → COMMIT → return
-                  — SIN efectos: el estado del tenant NO se sobrescribe y el evento NO se descarta
+                  lease_expires_at = now() + backoff_reconciliación(attempts) (ronda 9 «Gate
+                  pending-reconciliation claims on a retry deadline»: el lease del estado
+                  PENDING ES el deadline de reintento — el PASO 1 no lo reclama hasta que venza;
+                  sin esto, una caída del proveedor genera un bucle de reintentos inmediatos y
+                  llamadas innecesarias) → COMMIT → return — SIN efectos: el estado del tenant
+                  NO se sobrescribe y el evento NO se descarta
 PASO 4  aplicar efectos (solo tras 3a o la resolución canónica de 3c): UPDATE tenants(plan,
                     subscription_status) + UPDATE profiles.plan
                     (reutilizar o absorber managed_update_tenant_plan; resolver el defecto F11:
@@ -379,7 +393,8 @@ Señales disponibles sin llamadas extra a Stripe: `event.created` (unix), `subsc
 3. **No se descarta un evento legítimo**: el empate jamás produce `SKIPPED_STALE`.
 4. **No se sobrescribe el estado del tenant con señales ambiguas sin arbitrar**: se aplica el estado CANÓNICO (autoridad), no el payload del evento ambiguo.
 5. **No se confirma como procesado un evento que aún necesita reconciliación**: sin resolución canónica el evento queda en estado `PENDING_RECONCILIATION` (NO `PROCESSED`, NO descartado, `outcome` NULL, `error_class='TRANSIENT'`, lease liberado) y vuelve a ser reclamable por recovery/worker.
-6. **Idempotencia y recuperación intactas**: la re-entrega del evento ambiguo es inofensiva (`ON CONFLICT DO NOTHING`); el reclamo posterior reintentará la reconciliación con backoff.
+6. **Idempotencia y recuperación intactas**: la re-entrega del evento ambiguo es inofensiva (`ON CONFLICT DO NOTHING`); el reclamo posterior reintentará la reconciliación **tras el deadline de backoff** (el lease del estado `PENDING_RECONCILIATION` actúa de plazo: sin vencimiento, no hay reintento — evita bucles ante caída del proveedor).
+7. **La consulta canónica ocurre FUERA de la transacción que bloquea el tenant** (ronda 9): el worker consulta al proveedor sin sostener locks y pasa el resultado versionado, que el RPC valida bajo el lock — la latencia del proveedor nunca extiende la ventana de bloqueo.
 
 **Fallo de la consulta canónica:** el evento queda `PENDING_RECONCILIATION` con `last_error` estructurado y `error_class='TRANSIENT'`; NO se aplica ningún efecto; el tenant conserva su estado vigente; el reintento es automático (recovery/worker) con backoff.
 
@@ -563,6 +578,7 @@ RPC `redrive_billing_webhook_event(p_event_id, p_authorized_by uuid)` — `SECUR
 | **S20g** | Recuperación tras CAÍDA real con ambigüedad | hijo muere con `PENDING_RECONCILIATION` | proceso nuevo con canónico OK reclama | `APPLIED_CANONICAL` enterprise v7; evento no perdido | **SIM S20g PASS** |
 | **S20h** | Entrega duplicada del evento ambiguo | 2ª entrega del mismo `stripe_event_id` | `ON CONFLICT DO NOTHING` | `already_received`; 1 fila; 1 efecto; idempotencia intacta | **SIM S20h PASS** |
 | **S20i** | Timestamps claramente ordenados (regresión) | v8 aplicado, llega v5 | guard anti-regresión intacto | `SKIPPED_STALE` para v5; enterprise v8 permanece | **SIM S20i PASS** |
+| **S20j** | Deadline de reintento de reconciliación (ronda 9) | PENDING con lease futuro | NO reclamable antes del plazo; tras vencer: `APPLIED_CANONICAL` | sin bucle de reintentos ante caída del proveedor | **SIM S20j PASS** |
 | E13 | `profiles.plan` desactualizado | caché stale | guard antes del RPC | el guard de #1905 NO omite el RPC (reconcilia) | [MEDIDO] test #1905 «invoice.paid con caché desactualizado»; en el diseño el efecto incluye `profiles` en la transacción ⇒ invariantemente sincronizado |
 | E14 | Tenant inexistente | `stripe_customer_id` sin tenant | procesamiento | `SKIPPED_NO_TENANT` (PERMANENT, visible) o `DEAD_LETTER` con alerta; **sin** 500 eterno | diseño §5.4 paso 3; prueba pendiente de implementación |
 | E15 | Firma Stripe inválida | — | POST sin firma válida | 400; **cero persistencia** | [MEDIDO] route.ts:49-53 (+ test #1905 «firma inválida 400») |
