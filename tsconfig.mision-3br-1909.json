@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "next-env.d.ts",
+    "src/__tests__/setup.ts",
+    "src/__tests__/migrations/r29-create-sale-v2-signature-contract.test.ts"
+  ]
+}

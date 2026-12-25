@@ -34,7 +34,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, beforeAll, afterAll } from 'vitest';
 
 const repoRoot = process.cwd();
 const MIG_DIR = join(repoRoot, 'supabase/migrations');
