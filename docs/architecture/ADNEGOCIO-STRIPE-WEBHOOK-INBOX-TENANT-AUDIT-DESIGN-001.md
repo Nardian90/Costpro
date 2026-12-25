@@ -23,7 +23,7 @@
 1. **[MEDIDO]** El flujo actual de webhooks de Stripe (`src/app/api/billing/webhook/route.ts`, 101 líneas en `main`) deduplica mediante una **consulta no atómica** a `audit_logs.metadata->>stripe_event_id`, no verifica el `error` de sus efectos (en `main`), y persiste su única marca de idempotencia en `audit_logs` con `table_name='tenants'` **sin `store_id`**.
 2. **[MEDIDO]** La migración R-20 de #1901 (`20261222120000_cp_sec001_audit_global_tables_whitelist.sql`) endurece el CHECK `audit_logs_store_id_check` a la forma `store_id IS NOT NULL OR (table_name IS NOT NULL AND table_name ∈ {7 globales})`. `tenants` **no** está en la lista ⇒ **[INFERIDO]** tras la aplicación de #1901, el INSERT de auditoría del webhook falla de forma **determinista** (23514) ⇒ la deduplicación por `audit_logs` queda **estructuralmente muerta** para este flujo. #1905 no repara esto: hace el fallo visible (`audit_logged:false`) pero no restaura persistencia.
 3. **[MEDIDO]** Hallazgos adicionales de la lectura del código: (a) el SDK de `stripe` **no está** en `package.json` ni `bun.lock` ⇒ `verifyWebhookSignature` captura `MODULE_NOT_FOUND` y devuelve `null` ⇒ el endpoint responde **400 a toda entrega** (billing deshabilitado en runtime); (b) `audit_logs.record_id` es `uuid` [MEDIDO en E2E] y el webhook inserta `record_id: metadata.tenant_id || 'unknown'` ⇒ para eventos sin `tenant_id` en metadata (todos los `customer.subscription.*` e `invoice.paid` actuales) el INSERT falla con 22P02 [INFERIDO]; (c) el mapeo de estados de `customer.subscription.updated` convierte `trialing`/`unpaid`/`incomplete` en `cancelled` (route.ts:185 en #1905); (d) `invoice.paid` puede **resucitar** un estado `active` tras un `subscription.deleted`.
-4. **[PROPUESTA]** Se diseña un **inbox persistente** `billing_webhook_events` (independiente de `audit_logs`) con: unicidad de `stripe_event_id` garantizada por la BD, máquina de estados `RECEIVED → PROCESSING → PROCESSED` (+`RETRYABLE_FAILED`, `DEAD_LETTER`; `SKIPPED_STALE` no es un estado: es un **outcome** de `PROCESSED` — alineación P2-B Codex 2026-12-24), **reclamación atómica** por `UPDATE` condicional con lease temporal, guard de versión anti-regresión por tenant, persistencia de los **inputs de efecto normalizados** en la propia fila (P2-A: la recuperación no depende de una segunda entrega de Stripe) y una **única transacción** (RPC transaccional) que coordina reclamación → efectos (`tenants`+`profiles`) → auditoría de negocio (`user_audit_log`) → marcaje `PROCESSED` con `outcome`.
+4. **[PROPUESTA]** Se diseña un **inbox persistente** `billing_webhook_events` (independiente de `audit_logs`) con: unicidad de `stripe_event_id` garantizada por la BD, máquina de estados `RECEIVED → PROCESSING → PROCESSED` (+`RETRYABLE_FAILED`, `DEAD_LETTER`, `PENDING_RECONCILIATION` §6.4 — eventos ambiguos sin resolución canónica, reclamables; `SKIPPED_STALE`/`APPLIED_CANONICAL`/`SKIPPED_CANONICAL_NOOP` no son estados: son **outcomes** de `PROCESSED` — alineación P2-B Codex 2026-12-24 + ronda 7), **reclamación atómica** por `UPDATE` condicional con lease temporal, guard de versión anti-regresión por tenant, persistencia de los **inputs de efecto normalizados** en la propia fila (P2-A: la recuperación no depende de una segunda entrega de Stripe) y una **única transacción** (RPC transaccional) que coordina reclamación → efectos (`tenants`+`profiles`) → auditoría de negocio (`user_audit_log`) → marcaje `PROCESSED` con `outcome`.
 5. **[MEDIDO]** La garantía del mecanismo de bloqueo elegido fue **demostrada por simulación** con procesos reales paralelos (SQLite efímero local; **sin** tocar CostproBD ni CostproE2E): **26/26 escenarios PASS**, incluyendo dos entregas simultáneas del mismo `stripe_event_id`, dos workers reclamando el mismo evento, caída en cada punto del flujo (tras persistir, durante la transacción, tras commit antes de responder) y vencimiento de lease, la preservación del plan específico del tenant durante la recuperación (S19a–S19e: renovación de un tenant `enterprise` no lo degrada a `pro` — no existe plan por defecto; la eliminación establece `free`; sin estado local → `SKIPPED_NO_TENANT` fail-closed), **y el tratamiento de eventos del mismo segundo como AMBIGUOS con reconciliación canónica** (S20a–S20i: `event.created` tiene precisión de segundos — un empate jamás descarta un evento legítimo; sin resolución canónica el evento queda `PENDING_RECONCILIATION`, sin efectos y sin pérdida). La validación PostgreSQL real queda [PENDIENTE] de autorización de implementación (CostproE2E, transacciones reversibles).
 6. **[PROPUESTA]** Respuesta verificable a la pregunta rectora (§13): si Stripe entrega el mismo evento simultáneamente y el proceso se interrumpe en cualquier punto, la combinación (unicidad PK de recepción + claim atómico + transacción única de efectos+marcaje + lease expirable) produce **cero efectos duplicados, cero eventos perdidos y cero auditorías descartadas en silencio** — cada interrupción deja el sistema en un estado recuperable cuya continuación está definida por la máquina de estados.
 7. **[PROPUESTA]** #1905 debe conservarse como **mitigación temporal** (fallo visible, sin éxito falso) y ser **sustituido** por la arquitectura inbox/worker recomendada; no debe considerarse solución definitiva. **[MEDIDO]** su suite de 13 pruebas es secuencial y con mocks: no demuestra concurrencia.
@@ -273,12 +273,30 @@ PASO 1  reclamar:   UPDATE billing_webhook_events
                     WHERE stripe_event_id = p_event_id
                       AND (status='RECEIVED'
                            OR (status='PROCESSING'  AND lease_expires_at IS NOT NULL AND lease_expires_at <= now())
-                           OR (status='RETRYABLE_FAILED' AND (lease_expires_at IS NULL OR lease_expires_at <= now())))
+                           OR (status='RETRYABLE_FAILED' AND (lease_expires_at IS NULL OR lease_expires_at <= now()))
+                           OR (status='PENDING_RECONCILIATION' AND (lease_expires_at IS NULL OR lease_expires_at <= now())))
                     RETURNING …   -- rowcount 0 ⇒ no es de este worker (alguien lo tiene / ya PROCESSED)
+                    -- PENDING_RECONCILIATION ES reclamable (ronda 7, §6.4): un evento ambiguo sin
+                    -- resolución canónica NUNCA queda varado — recovery/worker lo reintenta con backoff
+                    -- (reintento de la RECONCILIACIÓN, no del efecto).
 PASO 2  sincronizar tenant: SELECT tenant … FOR UPDATE (serializa por tenant; refuerza S12)
-PASO 3  guard de frescura: comparar señal del evento (§6.3) contra el estado vigente
-                    ⇒ SKIPPED_STALE → UPDATE evento status='PROCESSED', outcome='SKIPPED_STALE' → COMMIT → return
-PASO 4  aplicar efectos: UPDATE tenants(plan, subscription_status) + UPDATE profiles.plan
+PASO 3  guard de frescura de TRES VÍAS (§6.3/§6.4 — ronda 7 «Handle equal-second events as ambiguous»):
+        3a. señal entrante > vigente  → continuar (APPLY)
+        3b. señal entrante < vigente  → SKIPPED_STALE → UPDATE evento status='PROCESSED',
+            outcome='SKIPPED_STALE' → COMMIT → return
+        3c. señal entrante == vigente → **AMBIGUOUS** (event.created tiene precisión de SEGUNDOS:
+            el orden es INDETERMINABLE) → PASO 3' — reconciliación CANÓNICA (nunca aplicar el
+            payload de un evento ambiguo sin arbitraje):
+              · consultar el estado canónico del proveedor (o fuente aprobada por el propietario)
+              · con respuesta válida  → aplicar el ESTADO CANÓNICO (no el payload) →
+                  outcome='APPLIED_CANONICAL' (+ efecto CANONICAL_SYNC + auditoría) o
+                  'SKIPPED_CANONICAL_NOOP' si el local ya coincide → PROCESSED → COMMIT → return
+              · con fallo/timeout/respuesta contradictoria → UPDATE evento
+                  status='PENDING_RECONCILIATION', outcome=NULL, error_class='TRANSIENT',
+                  lease_expires_at=NULL (re-claimable por el PASO 1 con backoff) → COMMIT → return
+                  — SIN efectos: el estado del tenant NO se sobrescribe y el evento NO se descarta
+PASO 4  aplicar efectos (solo tras 3a o la resolución canónica de 3c): UPDATE tenants(plan,
+                    subscription_status) + UPDATE profiles.plan
                     (reutilizar o absorber managed_update_tenant_plan; resolver el defecto F11:
                      performed_by explícito NULL→NULL no válido ⇒ usar action 'SYSTEM_PLAN_SYNC'
                      o un actor de sistema definido por el propietario)
@@ -287,7 +305,9 @@ PASO 6  cerrar: UPDATE billing_webhook_events SET status='PROCESSED', processed_
                   outcome=…, last_error=NULL WHERE stripe_event_id=p_event_id
 COMMIT único de los pasos 2-6
 EN ERROR: clasificar TRANSIENT (→ RETRYABLE_FAILED + backoff) vs PERMANENT (→ DEAD_LETTER)
-          en transacción propia separada (el rollback del paso 1-6 ya liberó los locks)
+          en transacción propia separada (el rollback del paso 1-6 ya liberó los locks);
+          el fallo de la CONSULTA canónica (3c) NO es un error del efecto: se marca
+          PENDING_RECONCILIATION con error_class='TRANSIENT' y backoff de reintento propio
 ```
 
 **Contrato de idempotencia:** para un `stripe_event_id` dado, los pasos 2–6 se ejecutan **exactamente una vez con COMMIT** o **cero veces** (rollback). Con N llamadas simultáneas al RPC con el mismo `p_event_id`: exactamente 1 ejecuta pasos 2–6; las demás reciben `rowcount=0` y terminan con `outcome` vigente (o `ALREADY_CLAIMED`). **No se afirma "exactly-once" en el sentido distributivo global**: el sistema garantiza **at-least-once en la recepción** (Stripe reintenta + recovery interno), **at-most-once en los efectos por evento** (transacción + unicidad), y **deduplicación duradera** (PK del inbox conservada con retención ≥ 90 días, §9.2).
