@@ -725,6 +725,85 @@ const probes = {
         : "contrato firma↔código create_sale_v2 íntegro: 1 definición en " + (latest ?? "?") + ", todas las claves enviadas por checkout/sync-batch ∈ firma y todo parámetro más allá de p_store_id/p_seller_id/p_items con DEFAULT (test r29 + sonda §9)",
     };
   },
+  "R-20": () => {
+    // SEC-001 — whitelist EXPLÍCITA de tablas globales de audit_logs (fail-closed).
+    // Corregida 2026-12-23 (ADNEGOCIO-R20-SEC001-EXPLICIT-AUDIT-SCOPE-001): el
+    // candidato null-safe (<> ALL store_scoped) fue RETIRADO por decisión del
+    // propietario — concedía store_id NULL por defecto a tablas desconocidas.
+    // Rev. P2 Codex 13:38Z: la forma instalada incorpora la guarda
+    // table_name IS NOT NULL ((store_id NULL, table_name NULL) se RECHAZA) y el
+    // PRE-CHEQUEO de filas violantes antes de cualquier swap.
+    // Conservadora (§9: un falso «resuelto» es peor que un «abierto» sin señal):
+    // enciende si (1) reaparece la clasificación abierta, (2) falta alguna global
+    // histórica en la whitelist del SQL, (3) el registro de clasificación diverge
+    // del SQL, (4) se pierden guards fail-closed / pre-chequeo / idempotencia /
+    // autocuración, (5) desaparece la guarda NULL (hueco NULL/NULL), (6) una
+    // tabla store-scoped de referencia entra en la whitelist, (7) la migración
+    // deja de ser la última definición viva del constraint, o (8) reaparece el
+    // archivo del candidato retirado.
+    const migFile = path.join(REPO, "supabase/migrations/20261222120000_cp_sec001_audit_global_tables_whitelist.sql");
+    const oldFile = path.join(REPO, "supabase/migrations/20261222120000_cp_sec001_audit_whitelist_null_safe.sql");
+    const regFile = path.join(REPO, "docs/quality/business-rules/audit-table-classification.json");
+    const problems = [];
+    if (exists(oldFile)) problems.push("candidato null-safe RETIRADO aún presente (clasificación abierta)");
+    let mig = null;
+    try { mig = read(migFile); } catch { /* ignore */ }
+    if (!mig) problems.push("migración 20261222120000 (whitelist explícita GLOBAL) ausente");
+    else {
+      // la lista instalada se define SOLO en la línea v_canonical (los LIKE de
+      // los guards mencionan centinelas que no forman parte de la whitelist).
+      const vcan = (mig.match(/v_canonical\s*:=\s*'(.*)';/) || [])[1] ?? "";
+      if (!vcan) problems.push("v_canonical ausente: lista GLOBAL no identificable");
+      if (vcan.includes("<> ALL")) problems.push("v_canonical instala la clasificación ABIERTA (prohibida por decisión del propietario)");
+      for (const sent of ["profiles", "stores", "system", "master_products", "master_parties", "fin_rule_versions", "legal_incidents"]) {
+        if (!vcan.includes("''" + sent + "''::text")) problems.push("global histórica ausente en la whitelist (" + sent + ")");
+      }
+      for (const sent of ["products", "transactions", "stock_movements", "store_cost_templates"]) {
+        if (vcan.includes("''" + sent + "''::text")) problems.push("tabla store-scoped de referencia DENTRO de la whitelist (" + sent + ")");
+      }
+      if (!vcan.includes("(table_name IS NOT NULL)")) problems.push("guarda table_name IS NOT NULL ausente en v_canonical (hueco NULL/NULL del P2-1 de Codex)");
+      if (!mig.includes("audit_logs_store_id_check no existe")) problems.push("guard fail-closed de existencia ausente");
+      if (!mig.includes("forma inesperada del constraint")) problems.push("guard fail-closed de forma ausente");
+      if (!mig.includes("INCOMPLETA")) problems.push("guard de regresión (whitelist incompleta) ausente");
+      if (!mig.includes("endurecimiento")) problems.push("guard de forma laxa con entradas adicionales ausente");
+      if (!mig.includes("CP-SEC-001-R20-PRECHECK")) problems.push("pre-chequeo de filas violantes (P2-2 de Codex) ausente");
+      if (!mig.includes("convalidated") || !mig.includes("VALIDATE CONSTRAINT audit_logs_store_id_check")) problems.push("validación de constraint NOT VALID (P2-3 de Codex) ausente: un NO-OP sobre datos sin verificar reportaría éxito espurio");
+      if (!mig.includes("v_def = v_canonical") || !mig.includes("NO coincide EXACTAMENTE")) problems.push("coincidencia EXACTA del predicado (P2-4 de Codex) ausente: el NO-OP por subcadenas bendeciría variantes permisivas (p. ej. disyuntiva extra OR table_name IS NULL)");
+      if (!mig.includes("v_def = v_open OR v_def = v_loose") || !mig.includes("clasificación ABIERTA con variante no reconocida")) problems.push("autocuración por coincidencia EXACTA del predicado abierto (P2-5 de Codex) ausente: el swap por subcadena descartaría condiciones adicionales silenciosamente");
+      try {
+        const cat = read(path.join(REPO, "docs/quality/business-rules/BUSINESS-RULES-CATALOG.md"));
+        if (!cat.includes("### SEC-007")) problems.push("catálogo CP-BRA-001 sin la regla SEC-007 (alcance de auditoría fail-closed)");
+        const tm = read(path.join(REPO, "docs/quality/business-rules/TRACEABILITY-MATRIX.md"));
+        if (!tm.includes("TR-SEC-007")) problems.push("matriz de trazabilidad CP-BRA-001 sin la fila TR-SEC-007");
+      } catch {
+        problems.push("catálogo/matríz CP-BRA-001 ilegibles");
+      }
+      if (!mig.includes("CP-SEC-001-R20-VERIFY")) problems.push("verificación post fail-closed ausente");
+      if (!mig.includes("NO-OP")) problems.push("guard de idempotencia (NO-OP) ausente");
+      if (!mig.includes("LIKE '%<> ALL (ARRAY[%'")) problems.push("autocuración de la forma abierta ausente");
+      try {
+        const reg = JSON.parse(read(regFile));
+        const sqlList = [...new Set([...vcan.matchAll(/''([a-z_][a-z0-9_]*)''::text/g)].map((m) => m[1]))].sort();
+        const regList = [...reg.global_audit_tables].sort();
+        if (JSON.stringify(sqlList) !== JSON.stringify(regList)) {
+          problems.push("divergencia registro↔SQL: registro=[" + regList.join(",") + "] sql=[" + sqlList.join(",") + "]");
+        }
+        if (!reg.store_scoped_tables || reg.store_scoped_tables.length === 0) {
+          problems.push("registro sin tablas store-scoped (enforcement documentado perdido)");
+        }
+      } catch {
+        problems.push("registro de clasificación audit-table-classification.json ausente o ilegible");
+      }
+    }
+    // la migración debe ser la ÚLTIMA que define audit_logs_store_id_check (viva)
+    const dir = path.join(REPO, "supabase/migrations");
+    const latest = exists(dir) ? readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()
+      .filter((f) => (read(path.join(dir, f)) ?? "").includes("ADD CONSTRAINT audit_logs_store_id_check")).pop() : null;
+    if (latest !== "20261222120000_cp_sec001_audit_global_tables_whitelist.sql") problems.push("la def viva de audit_logs_store_id_check NO es la whitelist explícita de R-20 (última: " + latest + ")");
+    return { open: problems.length > 0, note: problems.length
+      ? "PROBLEMAS: " + problems.join("; ")
+      : "whitelist EXPLÍCITA de audit_logs OK: 7 globales autorizadas con guarda NULL (par NULL/NULL rechazado), tablas store-scoped (42 documentadas) exigen store_id, desconocidas rechazadas 23514 (fail-closed); pre-chequeo de filas violantes antes de cualquier swap; registro↔SQL sin divergencia; guards, idempotencia y autocuración intactos" };
+  },
 };
 
 // ---------------------------------------------------------------- higiene general

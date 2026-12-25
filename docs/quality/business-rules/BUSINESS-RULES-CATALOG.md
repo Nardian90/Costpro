@@ -431,6 +431,14 @@ Método de construcción (resumen; detalle en STANDARD-CP-BRA-001.md §1):
 - **Descripción:** rate-limit Upstash (fallback in-memory dev) en 107 rutas; idempotencia NX lock en archive/restore/reset/bulk; token usage tables.
 - **Evidencia:** `src/lib/rate-limit.ts`; `src/lib/idempotency.ts`; `idempotency_keys`.
 
+### SEC-007 · Alcance de auditoría multi-tenant fail-closed: store_id NULL solo para tablas globales explícitamente autorizadas
+- **Estado:** CONFIRMADA (decisión del propietario 2026-12-23, misión ADNEGOCIO-R20-SEC001-EXPLICIT-AUDIT-SCOPE-001) · **Severidad:** ALTA · **Cumplimiento:** PARCIAL (política versionada y probada en PR #1901 — IN_REVIEW; fusión y aplicación §11g penden del propietario)
+- **Descripción:** una entrada en `audit_logs` puede tener `store_id = NULL` únicamente cuando `table_name` pertenece a una lista EXPLÍCITA y verificada de tablas globales autorizadas (7: profiles, stores, system, master_products, master_parties, fin_rule_versions, legal_incidents); las tablas de tienda (42 documentadas) exigen `store_id`; las desconocidas —incluido `table_name NULL` (guarda `table_name IS NOT NULL`)— fallan de forma visible (23514) sin pérdida silenciosa de trazabilidad. PROHIBIDA la clasificación abierta (`<> ALL store_scoped`) que concede NULL por defecto a lo desconocido; el registro de una tabla global nueva exige clasificación con evidencia + migración propia + pruebas (registro↔SQL sincronizados).
+- **P+:** batería aislada 43/43 — las 7 globales + NULL aceptadas (GLOBAL-ALL 7/7).
+- **P−:** desconocida+NULL → 23514; table_name NULL+store NULL → 23514 (guarda); 42 store-scoped+NULL → 23514 (SCOPED-ALL 42/42).
+- **P=R:** test estático de clasificación en CI 21/21 (registro↔SQL, guarda, pre-chequeo, coincidencia exacta) + sonda R-20 en `risk-scan.mjs`.
+- **Evidencia:** `supabase/migrations/20261222120000_cp_sec001_audit_global_tables_whitelist.sql`; `docs/quality/business-rules/audit-table-classification.json` (matriz de 52 tablas con writer/evidencia file:line) + `AUDIT-TABLE-CLASSIFICATION.md`; `scripts/r20/validate-r20.mjs`; R-20 (registro v2.38, IN_REVIEW).
+
 ---
 
 ## 12. FAMILIA HR — Recursos humanos
