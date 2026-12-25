@@ -76,6 +76,18 @@ try {
   const routeFiles = execSync(`find "${API_DIR}" -name "route.ts" -o -name "route.tsx"`, { encoding: 'utf-8' })
     .trim().split('\n').filter(Boolean);
 
+  // ADNEGOCIO-3BR-001 (2026-12-25): billing/webhook está DESACTIVADO (Stripe
+  // future-only): responde 503 de funcionalidad no implementada ANTES de
+  // cualquier operación — no verifica eventos, no autentica nada porque NO
+  // EJECUTA nada, no persiste y ninguna variable de entorno lo activa. La
+  // exención es la forma EXACTA de la ya existente para CSRF/rate-limit
+  // (Checks 6-7: firma HMAC — CSRF N/A): el endpoint no muta estado. Cuando
+  // la futura misión de implementación lo reactive, DEBERÁ verificar firma
+  // (verifyWebhookSignature) y esta exención DEBERÁ retirarse — el patrón de
+  // esta lista es revisado por la sonda R-22 (fail-closed si el gate regresa).
+  const AUTH_EXEMPT = new Set(['billing/webhook']);
+  const relOf = (f) => path.relative(path.join(__dirname, '..', 'src', 'app', 'api'), path.dirname(f));
+
   let authFailures = 0;
   for (const file of routeFiles) {
     const content = fs.readFileSync(file, 'utf-8');
@@ -83,6 +95,7 @@ try {
     // Check if file exports POST/DELETE/PATCH
     const hasMutation = /export\s+(const|async function)\s+(POST|DELETE|PATCH)/.test(content);
     if (!hasMutation) continue;
+    if (AUTH_EXEMPT.has(relOf(file))) continue;
 
     // Check if file uses the project's auth mechanisms:
     //  - auth-middleware HOFs (withAuth / withRole / withStoreAccess)
