@@ -24,8 +24,10 @@
  * aquí ni en el diff.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, mkdirSync, writeFileSync, copyFileSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { POST as webhookPOST } from '@/app/api/billing/webhook/route';
 import { logger } from '@/lib/logger';
 
@@ -207,5 +209,53 @@ describe('Stripe future-only — mejoras #1905 preservadas', () => {
     // El módulo NO fue alterado hacia Stripe: sin SDK.
     expect(readFileSync(join(SRC, 'lib', 'observability', 'health-alerts.ts'), 'utf-8'))
       .not.toMatch(/(from\s+['"]stripe['"]|require\(\s*['"]stripe['"]|import\(\s*['"]stripe['"])/);
+  });
+});
+
+// ─── Ronda 8 Codex (#1913) «Bind the auth exemption to the inert stub»: la
+// exención AUTH_EXEMPT del gate NO es incondicional — si un cambio futuro
+// reactiva el procesamiento del webhook sin retirar la exención, el gate
+// VUELVE A EXIGIR auth (fail-closed). Verificación REAL: el gate auténtico
+// ejecutado contra una copia temporal del árbol con la ruta reactivada. ───
+describe('Stripe future-only — exención del gate VINCULADA al stub inerte', () => {
+  it('el gate PASA con el stub inerte real (marcador + sin procesamiento)', () => {
+    const out = execFileSync('node', [join(process.cwd(), 'scripts', 'ci-gate-ts-checks.js')],
+      { encoding: 'utf8', timeout: 120_000 });
+    expect(out).toContain('All TypeScript security checks PASSED');
+  });
+
+  it('el gate FALLA si la ruta se reactiva con efectos y sin auth aunque AUTH_EXEMPT siga declarada', () => {
+    const base = mkdtempSync(join(tmpdir(), 'gate-neg-'));
+    try {
+      mkdirSync(join(base, 'scripts'), { recursive: true });
+      mkdirSync(join(base, 'src', 'app', 'api', 'billing', 'webhook'), { recursive: true });
+      copyFileSync(join(process.cwd(), 'scripts', 'ci-gate-ts-checks.js'), join(base, 'scripts', 'ci-gate-ts-checks.js'));
+      // ruta REACTIVADA: procesa eventos (efectos) pero SIN verificación de
+      // firma ni auth — el caso exacto del hallazgo
+      writeFileSync(join(base, 'src', 'app', 'api', 'billing', 'webhook', 'route.ts'),
+        `import { NextResponse } from 'next/server';\n` +
+        `export async function POST(req: Request) {\n` +
+        `  const supabase = getSupabaseAdmin();\n` +
+        `  await supabase.rpc('managed_update_tenant_plan', {});\n` +
+        `  return NextResponse.json({ ok: true });\n` +
+        `}\n`);
+      const out = execFileSync('node', [join(base, 'scripts', 'ci-gate-ts-checks.js')],
+        { encoding: 'utf8', timeout: 120_000, cwd: base });
+      // si no lanza, el gate debió reportar el fallo del check 5
+      expect(out).toContain('missing auth middleware');
+    } catch (e) {
+      // exit != 0: el gate falla como SE ESPERA ante la ruta reactivada sin auth
+      const out = (e as { stdout?: string }).stdout ?? '';
+      expect(out).toContain('billing/webhook');
+      expect(out).toContain('missing auth middleware');
+    }
+  });
+
+  it('la exención del gate está VINCULADA en el código fuente (contrato estático)', () => {
+    const gate = readFileSync(join(process.cwd(), 'scripts', 'ci-gate-ts-checks.js'), 'utf8');
+    expect(gate).toContain('INERT_STUB');
+    expect(gate).toContain('WEBHOOK_PROCESSING');
+    // la exención condicional exige marcador inerte Y ausencia de procesamiento
+    expect(gate).toMatch(/AUTH_EXEMPT\.has\(relOf\(file\)\) && INERT_STUB\.test\(content\) && !WEBHOOK_PROCESSING\.test\(content\)/);
   });
 });

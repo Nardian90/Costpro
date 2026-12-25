@@ -87,6 +87,15 @@ try {
   // esta lista es revisado por la sonda R-22 (fail-closed si el gate regresa).
   const AUTH_EXEMPT = new Set(['billing/webhook']);
   const relOf = (f) => path.relative(path.join(__dirname, '..', 'src', 'app', 'api'), path.dirname(f));
+  // La exención está VINCULADA al stub inerte (ronda 8 Codex sobre #1913
+  // «Bind the auth exemption to the inert webhook stub»): SOLO aplica si la
+  // ruta ES el webhook DESACTIVADO (marcador STRIPE_WEBHOOK_DISABLED y SIN
+  // ninguna señal de procesamiento). Si un cambio futuro reintroduce
+  // procesamiento (verificación de firma, cliente Supabase, operaciones) sin
+  // retirar AUTH_EXEMPT, el gate VUELVE A EXIGIR auth — la ruta reactivada
+  // debe protegerse de nuevo (fail-closed, AGENTS.md: autorizaciones).
+  const INERT_STUB = /STRIPE_WEBHOOK_DISABLED/;
+  const WEBHOOK_PROCESSING = /verifyWebhookSignature|constructEvent|getSupabaseAdmin|createClient|\.from\(|managed_update_tenant_plan/;
 
   let authFailures = 0;
   for (const file of routeFiles) {
@@ -95,7 +104,7 @@ try {
     // Check if file exports POST/DELETE/PATCH
     const hasMutation = /export\s+(const|async function)\s+(POST|DELETE|PATCH)/.test(content);
     if (!hasMutation) continue;
-    if (AUTH_EXEMPT.has(relOf(file))) continue;
+    if (AUTH_EXEMPT.has(relOf(file)) && INERT_STUB.test(content) && !WEBHOOK_PROCESSING.test(content)) continue;
 
     // Check if file uses the project's auth mechanisms:
     //  - auth-middleware HOFs (withAuth / withRole / withStoreAccess)
