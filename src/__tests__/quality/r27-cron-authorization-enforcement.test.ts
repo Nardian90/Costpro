@@ -1342,6 +1342,64 @@ export async function GET(req: NextRequest) {
     expect(r27.risk_still_open).toBe(false);
   });
 
+  // ── Ronda 11 (ADNEGOCIO-4BR): la EXPRESIÓN de función ANÓNIMA asignada a
+  // una variable («const ignored = async function (r) { … }») sin invocar
+  // tampoco certifica (P2 Codex «Mask uncalled anonymous function
+  // expressions» sobre #1904) ──
+
+  it('A1. ronda 11: expresión de función ANÓNIMA sin invocar → ROJA (declaraciones, flechas y métodos ya estaban cubiertos)', () => {
+    writeFixture(root, `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { TELEGRAM_AUTOPUBLISH_ENABLED } from '@/lib/messaging-flags';
+
+export async function GET(req: NextRequest) {
+  const ignored = async function (r: NextRequest) {
+    const auth = await verifyCronAuthorization(r);
+    if (!auth.authorized) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    return null;
+  };
+  if (!TELEGRAM_AUTOPUBLISH_ENABLED) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true });
+}
+`, ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/helper anidado ignored que el handler NUNCA invoca/);
+  });
+
+  it('A2. ronda 11 (control positivo): expresión de función anónima INVOCADA con resultado usado → VERDE', () => {
+    writeFixture(root, `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { TELEGRAM_AUTOPUBLISH_ENABLED } from '@/lib/messaging-flags';
+
+export async function GET(req: NextRequest) {
+  const guard = async function (r: NextRequest) {
+    const auth = await verifyCronAuthorization(r);
+    if (!auth.authorized) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    return null;
+  };
+  const rejected = await guard(req);
+  if (rejected) return rejected;
+  if (!TELEGRAM_AUTOPUBLISH_ENABLED) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true });
+}
+`, ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(false);
+  });
+
   it('F. coherencia del registro: R-27 VERIFIED en JSON y MD del repo real (sin divergencia)', () => {
     const reg = JSON.parse(
       fs.readFileSync(

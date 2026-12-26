@@ -899,19 +899,31 @@ const probes = {
       // funciones anidadas: sin invocación demostrada no certifican. Se
       // detecta `NAME(...)  {` con NAME ajeno a las palabras clave de control
       // y sin `.`/`new` precedentes (invocación de método, no declaración).
+      // Ronda 11 (P2 «Mask uncalled anonymous function expressions»): la
+      // EXPRESIÓN de función anónima asignada a una variable —
+      // `const ignored = async function (r) { … }` — también es una función
+      // anidada: sin invocación demostrada no certifica (el nombre de la
+      // VARIABLE es el nombre del helper a efectos de invocación).
       const CONTROL = new Set(["if", "for", "while", "switch", "catch", "with", "function", "return", "typeof", "await", "async", "do", "else", "try", "new"]);
-      const re = /\bfunction\s+([A-Za-z_$][\w$]*)\s*\(|\b(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*=>|(?:^|[^.\w$])\s*(?:async\s+)?([A-Za-z_$][\w$]*)\s*\(([^(){};]*)\)\s*\{/g;
+      const re = /\bfunction\s+([A-Za-z_$][\w$]*)\s*\(|\b(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?function\s*\(|\b(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^()]*\)|[A-Za-z_$][\w$]*)\s*=>|(?:^|[^.\w$])\s*(?:async\s+)?([A-Za-z_$][\w$]*)\s*\(([^(){};]*)\)\s*\{/g;
       re.lastIndex = scanFrom;
       let m;
       while ((m = re.exec(code)) !== null) {
-        const name = m[1] || m[2] || m[3];
+        const name = m[1] || m[2] || m[3] || m[4];
         // método aparente que es en realidad una palabra clave de control
         // (if/for/while/switch/catch/…): NO es una declaración de función
-        if (m[3] && CONTROL.has(m[3])) continue;
+        if (m[4] && CONTROL.has(m[4])) continue;
         let end = -1;
         if (m[1]) {
           end = braceBlockEnd(code, m.index);
         } else if (m[2]) {
+          // función ANÓNIMA asignada: el cuerpo abre en la '{' tras la lista
+          // de parámetros — balance desde esa llave
+          const fnIdx = m.index + m[0].length;
+          let braceIdx = code.indexOf("{", fnIdx);
+          // saltar la lista de parámetros (puede haber '(' anidados antes)
+          if (braceIdx >= 0) end = braceBlockEnd(code, braceIdx);
+        } else if (m[3]) {
           const arrowIdx = code.indexOf("=>", m.index);
           if (arrowIdx >= 0) {
             let j = arrowIdx + 2;
@@ -922,7 +934,7 @@ const probes = {
               end = semi >= 0 ? semi : Math.min(code.length, j + 200);
             }
           }
-        } else if (m[3]) {
+        } else if (m[4]) {
           // método: el cuerpo abre en la '{' que cierra el match
           const braceIdx = m.index + m[0].length - 1;
           end = braceBlockEnd(code, braceIdx);
