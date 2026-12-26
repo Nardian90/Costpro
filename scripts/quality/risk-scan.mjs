@@ -919,8 +919,11 @@ const probes = {
         // la llamada debe tener CUERPO + OPCIONES: el estado HTTP vive en las
         // opciones (último argumento). Una llamada de un solo argumento
         // (`NextResponse.json({ status: 403 })`) es una respuesta 200 con
-        // cuerpo decorativo — NO un rechazo.
-        if (parts.length < 2) continue;
+        // cuerpo decorativo — NO un rechazo. Ronda 13 (P2 «Treat responses
+        // without options as non-401 alternatives»): un constructor SIN
+        // opciones en una sentencia con alternativas seleccionables es una
+        // respuesta 200 implícita — cuenta como alternativa NO rechazante.
+        if (parts.length < 2) return false;
         const options = parts[parts.length - 1];
         const statuses = [...options.matchAll(/\bstatus\s*:\s*(\d+)\b/g)].map((x) => x[1]);
         // TODA alternativa con opciones debe rechazar: sin 40x, esa rama
@@ -1038,11 +1041,39 @@ const probes = {
         }
         return -1;
       };
+      // Ronda 13 (P2 «Reject guarded branches with any non-401 return»):
+      // TODO return ALCANZABLE de la rama — a CUALQUIER profundidad y sea o
+      // no condicional — debe rechazar: un solo return con estado no-40x (o
+      // un constructor sin opciones = 200 implícito) hace la rama NO
+      // terminante (ese camino devuelve una respuesta que no es de rechazo).
+      // La aceptación sigue exigiendo ≥1 return INCONDICIONAL (nivel 1,
+      // fuera de toda región condicional) que rechace.
       let i = branchOpen + 1;
       while (i < walkEnd && depth > 0) {
         const ch = inertCode[i];
         if (ch === "{") { depth++; i++; continue; }
         if (ch === "}") { depth--; i++; continue; }
+        if (inertCode.startsWith("return", i) && !/[A-Za-z0-9_$]/.test(inertCode[i + 6] ?? "")) {
+          const rejecting = rejectStatusInResponseOptions(inertCode.slice(i));
+          if (kind === "reject" && !rejecting) return false;
+          if (depth === 1) {
+            const conditional = conditionalSpans.some(([a, b]) => i >= a && i <= b);
+            if (!conditional) {
+              if (kind === "reject" && rejecting) return true;
+              if (kind === "disabled") {
+                const inertTail = inertCode.slice(i, i + 400);
+                const readableTail = readableCode.slice(i, i + 400);
+                const re = /\bstatus\s*:/g;
+                let m2;
+                while ((m2 = re.exec(inertTail)) !== null) {
+                  if (/^status\s*:\s*['"]disabled['"]/.test(readableTail.slice(m2.index, m2.index + 40))) return true;
+                }
+              }
+            }
+          }
+          i = skipStatementEnd(i) + 1;
+          continue;
+        }
         if (depth !== 1) { i++; continue; }
         const kwIf = inertCode.startsWith("if", i) && !/[A-Za-z0-9_$]/.test(inertCode[i + 2] ?? "");
         const kwFor = inertCode.startsWith("for", i) && !/[A-Za-z0-9_$]/.test(inertCode[i + 3] ?? "");
@@ -1068,29 +1099,6 @@ const probes = {
           const stEnd = skipStatementEnd(k);
           conditionalSpans.push([k, stEnd]);
           i = stEnd + 1;
-          continue;
-        }
-        if (inertCode.startsWith("return", i) && !/[A-Za-z0-9_$]/.test(inertCode[i + 6] ?? "")) {
-          const conditional = conditionalSpans.some(([a, b]) => i >= a && i <= b);
-          if (!conditional) {
-            const inertTail = inertCode.slice(i, i + 400);
-            const readableTail = readableCode.slice(i, i + 400);
-            if (kind === "reject") {
-              // P2 ronda 7 «Bind 401/403 to the returned HTTP response status»:
-              // el estado se exige en las OPCIONES del constructor de la
-              // respuesta (último argumento) — un `status: 401` EJECUTABLE en el
-              // CUERPO JSON con opciones { status: 200 } NO es un rechazo.
-              if (rejectStatusInResponseOptions(inertTail)) return true;
-            } else if (kind === "disabled") {
-              // clave `status:` ejecutable cuyo VALOR en readable es 'disabled'.
-              const re = /\bstatus\s*:/g;
-              let m;
-              while ((m = re.exec(inertTail)) !== null) {
-                if (/^status\s*:\s*['"]disabled['"]/.test(readableTail.slice(m.index, m.index + 40))) return true;
-              }
-            }
-          }
-          i = skipStatementEnd(i) + 1;
           continue;
         }
         i++;
@@ -1221,11 +1229,40 @@ const probes = {
             problems.push(file + " el handler exportado NO llama verifyCronAuthorization (una referencia o un helper sin llamar NO certifican la ruta; P2 Codex ronda 6)");
           }
         } else {
-          const guardRel = flow.search(/if\s*\(\s*!auth(?:\?\.)?\.authorized\b|if\s*\(\s*auth(?:\?\.)?\.authorized\s*===\s*false\b/);
+          // Ronda 13 (P2 «Prove the guard uses the helper result and full
+          // predicate»): la guarda se VINCULA a la VARIABLE que recibe el
+          // resultado del helper — una guarda sobre una variable ajena
+          // (`const session = await verifyCronAuthorization(...); if
+          // (!otro.authorized)`) NO certifica. Y el PREDICADO completo debe
+          // rechazar a TODO no autorizado: una conjunción de nivel superior
+          // (`!var.authorized && otra-cosa`) deja pasar a los que no cumplen la
+          // segunda condición.
+          const guardVarM = flow.slice(Math.max(0, callIdx - 200), callIdx).match(/([A-Za-z_$][\w$]*)\s*=\s*$/);
+          const guardVar = guardVarM ? guardVarM[1] : null;
+          const guardRe = guardVar
+            ? new RegExp("if\\s*\\(\\s*!" + guardVar + "(?:\\?\\.)?\\.authorized\\b|if\\s*\\(\\s*" + guardVar + "(?:\\?\\.)?\\.authorized\\s*===\\s*false\\b")
+            : /if\s*\(\s*!auth(?:\?\.)?\.authorized\b|if\s*\(\s*auth(?:\?\.)?\.authorized\s*===\s*false\b/;
+          const guardRel = flow.search(guardRe);
           const guardIdx = guardRel >= 0 ? handlerStart + guardRel : -1;
           if (guardIdx < 0 || guardIdx < handlerStart + callIdx) {
-            problems.push(file + " RESULTADO de verifyCronAuthorization IGNORADO: falta guarda 'if (!auth.authorized)' tras la llamada EN EL HANDLER (P2 Codex 2026-12-23)");
+            problems.push(file + " RESULTADO de verifyCronAuthorization IGNORADO: falta guarda sobre la variable del helper (" + (guardVar ? "!" + guardVar + ".authorized" : "sin variable asignada") + ") tras la llamada EN EL HANDLER (P2 Codex 2026-12-23 + ronda 13)");
           } else {
+            // predicado COMPLETO: conjunción de nivel superior ⇒ la guarda NO
+            // cubre a todos los no autorizados (fail-closed; P2 ronda 13)
+            const predOpen = inert.indexOf("(", guardIdx);
+            if (predOpen >= 0) {
+              let pd = 0, predClose = -1;
+              for (let j = predOpen; j < inert.length; j++) {
+                if (inert[j] === "(") pd++;
+                else if (inert[j] === ")") { pd--; if (pd === 0) { predClose = j; break; } }
+              }
+              if (predClose > predOpen) {
+                const predicate = inert.slice(predOpen + 1, predClose);
+                if (splitTopLevel(predicate, "&&").length > 1) {
+                  problems.push(file + " la guarda de autorización es una CONJUNCIÓN (if (!" + guardVar + ".authorized && …)): no cubre a todos los no autorizados — el rechazo solo ocurre si TAMBIÉN se cumple la segunda condición (P2 Codex ronda 13)");
+                }
+              }
+            }
             // (3) El rechazo vive DENTRO de la rama no autorizada, TERMINA en
             // TODOS los caminos y es un return con estado 401/403 EN LAS
             // OPCIONES de la respuesta (ronda 7: el estado HTTP real, no un
