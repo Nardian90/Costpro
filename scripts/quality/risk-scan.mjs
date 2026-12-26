@@ -702,6 +702,7 @@ const probes = {
       let i = 0;
       let state = "code"; // code | line | block | squote | dquote | template | regex
       let prevSig = ""; // último caracter significativo del estado code (para disambiguar / regex vs división)
+      const tplStack = []; // profundidades de interpolación ${…} para plantillas anidadas (ronda 12)
       while (i < n) {
         const ch = code[i];
         const nx = i + 1 < n ? code[i + 1] : "";
@@ -740,12 +741,36 @@ const probes = {
         }
         // cadenas: readable las conserva intactas; inert neutraliza contenido
         // y delimitadores (las llaves/paréntesis citados NO cuentan para el
-        // balance estructural; las interpolaciones ${…} de plantillas tampoco
-        // — dentro de una interpolación no puede vivir control de flujo).
-        if (state === "squote" || state === "dquote" || state === "template") {
+        // balance estructural).
+        // Ronda 12 (P2 «Inspect executable template interpolation bodies»):
+        // las INTERPOLACIONES ${…} de plantillas SÍ son código ejecutable —
+        // su contenido se CONSERVA en inert (una operación protegida dentro
+        // de `${…}` corre en runtime). Solo el TEXTO literal de la plantilla
+        // queda neutralizado. Plantillas anidadas soportadas con pila.
+        if (state === "squote" || state === "dquote") {
           if (ch === "\\") { inert[i] = inert[i + 1] = " "; i += 2; continue; }
-          if ((state === "squote" && ch === "'") || (state === "dquote" && ch === '"') || (state === "template" && ch === "`")) { inert[i] = " "; state = "code"; i += 1; continue; }
+          if ((state === "squote" && ch === "'") || (state === "dquote" && ch === '"')) { inert[i] = " "; state = "code"; i += 1; continue; }
           inert[i] = " "; i += 1; continue;
+        }
+        if (state === "template") {
+          if (ch === "\\") { inert[i] = inert[i + 1] = " "; i += 2; continue; }
+          if (ch === "`") { inert[i] = " "; state = "code"; i += 1; continue; }
+          if (ch === "$" && nx === "{") {
+            inert[i] = " "; inert[i + 1] = " ";
+            tplStack.push(1); state = "templateExpr"; i += 2; continue;
+          }
+          inert[i] = " "; i += 1; continue;
+        }
+        if (state === "templateExpr") {
+          if (ch === "{") { tplStack[tplStack.length - 1]++; i += 1; continue; }
+          if (ch === "}") {
+            tplStack[tplStack.length - 1]--;
+            if (tplStack[tplStack.length - 1] === 0) { tplStack.pop(); inert[i] = " "; state = "template"; i += 1; continue; }
+            i += 1; continue;
+          }
+          if (ch === "`") { state = "template"; i += 1; continue; } // plantilla anidada
+          // contenido de la interpolación: código EJECUTABLE — se conserva en inert
+          i += 1; continue;
         }
       }
       return { inert: inert.join(""), readable: readable.join("") };
@@ -862,28 +887,48 @@ const probes = {
     // segundo argumento de opciones cuyo `status:` sea 401/403 EJECUTABLE
     // (inert neutraliza cadenas/comentarios: un «status: 401» citado no existe).
     const rejectStatusInResponseOptions = (inertTail) => {
+      // Ronda 12 (P2 «Bind status verification to the returned response»): el
+      // estado se valida sobre la SENTENCIA return COMPLETA (hasta su ';' a
+      // profundidad 0 de paréntesis). Si la sentencia contiene VARIOS
+      // constructores de respuesta (ternario `cond ? R(401) : R(200)`, o
+      // alternativas encadenadas), TODAS las alternativas seleccionables
+      // deben rechazar: un solo estado no-401/403 hace el rechazo NO
+      // terminante (el no autorizado recibiría esa alternativa) → fail-closed.
+      let d0 = 0, stmtEnd = inertTail.length;
+      for (let i = 0; i < Math.min(inertTail.length, 2000); i++) {
+        const ch = inertTail[i];
+        if (ch === "(") d0++;
+        else if (ch === ")") d0--;
+        else if (ch === ";" && d0 <= 0) { stmtEnd = i; break; }
+      }
+      const stmt = inertTail.slice(0, stmtEnd);
       const callRe = /(?:NextResponse|Response)\s*\.\s*json\s*\(|\bnew\s+(?:NextResponse|Response)\b/g;
       let m;
-      while ((m = callRe.exec(inertTail)) !== null) {
-        const openIdx = inertTail.indexOf("(", m.index);
+      let sawReject = false;
+      while ((m = callRe.exec(stmt)) !== null) {
+        const openIdx = stmt.indexOf("(", m.index);
         if (openIdx < 0) continue;
         let d = 0, close = -1;
-        for (let i = openIdx; i < Math.min(inertTail.length, openIdx + 2000); i++) {
-          const ch = inertTail[i];
+        for (let i = openIdx; i < Math.min(stmt.length, openIdx + 2000); i++) {
+          const ch = stmt[i];
           if (ch === "(") d++;
           else if (ch === ")") { d--; if (d === 0) { close = i; break; } }
         }
         if (close < 0) continue;
-        const parts = splitTopArgs(inertTail.slice(openIdx + 1, close)).filter((p) => p.trim().length > 0);
+        const parts = splitTopArgs(stmt.slice(openIdx + 1, close)).filter((p) => p.trim().length > 0);
         // la llamada debe tener CUERPO + OPCIONES: el estado HTTP vive en las
         // opciones (último argumento). Una llamada de un solo argumento
         // (`NextResponse.json({ status: 403 })`) es una respuesta 200 con
         // cuerpo decorativo — NO un rechazo.
         if (parts.length < 2) continue;
         const options = parts[parts.length - 1];
-        if (/\bstatus\s*:\s*40[13]\b/.test(options)) return true;
+        const statuses = [...options.matchAll(/\bstatus\s*:\s*(\d+)\b/g)].map((x) => x[1]);
+        // TODA alternativa con opciones debe rechazar: sin 40x, esa rama
+        // seleccionable devuelve un estado que no es de rechazo
+        if (!statuses.some((st) => /^40[13]$/.test(st))) return false;
+        sawReject = true;
       }
-      return false;
+      return sawReject;
     };
     // P2 ronda 7 «Ignore authorization checks in uncalled nested helpers»: el
     // FLUJO REAL del handler excluye las funciones anidadas DECLARADAS dentro
@@ -1365,10 +1410,14 @@ const probes = {
       problems.push("server.ts ausente");
     } else {
       const { inert: srv, readable: srvReadable } = lexViews(serverTs);
-      const attachIdx = srv.search(/attachRealtimeServer\s*\(/);
+      // Ronda 12 (P2 «Check every Socket.IO attachment call»): se enumeran
+      // TODAS las llamadas a attachRealtimeServer — con `.search()` solo se
+      // comprobaba la PRIMERA: una segunda llamada incondicional adjuntaría
+      // Socket.IO con la bandera false sin ser detectada.
+      const attachIdxs = [...srv.matchAll(/attachRealtimeServer\s*\(/g)].map((m) => m.index);
       // Si NO hay llamada a attachRealtimeServer, no hay camino realtime que
       // gatear: cualquier estado del flag es seguro (no se adjunta nada).
-      if (attachIdx >= 0) {
+      if (attachIdxs.length > 0) {
         // La derivación compara con el VALOR 'true' (cadena): se busca en la
         // vista readable (cadenas intactas) PERO exigiendo que la misma
         // posición sea código ejecutable en inert — una derivación citada
@@ -1431,8 +1480,8 @@ const probes = {
               }
               if (enabledEnd < 0) {
                 problems.push("server.ts: la decisión sobre " + varName + " no define rama habilitada (else) que contenga attachRealtimeServer — con la bandera false no debe adjuntarse y no existe camino habilitado");
-              } else if (attachIdx < enabledStart || attachIdx > enabledEnd) {
-                problems.push("server.ts: attachRealtimeServer FUERA de la rama HABILITADA por " + varName + " — se adjunta con MESSAGING_REALTIME_ENABLED=false (rama deshabilitada: if (!var) / if (var === false) / if (var !== true)) o sin decisión (la llamada debe vivir en la rama que solo la bandera true habilita; P2 Codex ronda 5)");
+              } else if (attachIdxs.some((idx) => idx < enabledStart || idx > enabledEnd)) {
+                problems.push("server.ts: attachRealtimeServer FUERA de la rama HABILITADA por " + varName + " (se comprueba CADA llamada — P2 Codex ronda 12) — se adjunta con MESSAGING_REALTIME_ENABLED=false (rama deshabilitada: if (!var) / if (var === false) / if (var !== true)) o sin decisión (toda llamada debe vivir en la rama que solo la bandera true habilita)");
               }
             }
           }

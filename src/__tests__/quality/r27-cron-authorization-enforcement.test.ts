@@ -350,7 +350,7 @@ export const TELEGRAM_AUTOPUBLISH_ENABLED: boolean = readFlag('TELEGRAM_AUTOPUBL
 export const WHATSAPP_AUTOPUBLISH_ENABLED: boolean = readFlag('WHATSAPP_AUTOPUBLISH_ENABLED');
 `;
 
-function writeFixture(root: string, telegramRoute: string, whatsappRoute: string): void {
+function writeFixture(root: string, telegramRoute: string, whatsappRoute: string, opts?: { serverTs?: string }): void {
   const w = (rel: string, content: string) => {
     const p = path.join(root, rel);
     fs.mkdirSync(path.dirname(p), { recursive: true });
@@ -369,6 +369,9 @@ function writeFixture(root: string, telegramRoute: string, whatsappRoute: string
   w('server.ts', "const messagingRealtimeEnabled = process.env.MESSAGING_REALTIME_ENABLED === 'true';\n");
   w('src/app/api/cron/telegram-auto-publish/route.ts', telegramRoute);
   w('src/app/api/cron/whatsapp-auto-publish/route.ts', whatsappRoute);
+  // ronda 12: el fixture puede sustituir server.ts (T3 — segunda llamada
+  // incondicional a attachRealtimeServer)
+  if (opts?.serverTs) w('server.ts', opts.serverTs);
 }
 
 // ─── Tests ──────────────────────────────────────────────────────────────────
@@ -1398,6 +1401,117 @@ export async function GET(req: NextRequest) {
 `, ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
     const { r27 } = runProbe(root);
     expect(r27.risk_still_open).toBe(false);
+  });
+
+  // ── Ronda 12 (ADNEGOCIO-4BR): tres P2 Codex — ternario con 401 NO
+  // seleccionado, operación protegida dentro de ${…} antes de la guarda, y
+  // segunda llamada incondicional a attachRealtimeServer ──
+
+  it('T1. ronda 12: ternario que devuelve 200 al no autorizado (el 401 está en la alternativa NO seleccionada) → ROJA', () => {
+    writeFixture(root, `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { TELEGRAM_AUTOPUBLISH_ENABLED } from '@/lib/messaging-flags';
+
+export async function GET(req: NextRequest) {
+  const auth = await verifyCronAuthorization(req);
+  if (!auth.authorized) {
+    return auth.authorized ? NextResponse.json({}, { status: 401 }) : NextResponse.json({}, { status: 200 });
+  }
+  if (!TELEGRAM_AUTOPUBLISH_ENABLED) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true });
+}
+`, ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/NO rechaza terminantemente/);
+  });
+
+  it('T1b. ronda 12 (control positivo): ternario donde TODAS las alternativas rechazan → VERDE', () => {
+    writeFixture(root, `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { TELEGRAM_AUTOPUBLISH_ENABLED } from '@/lib/messaging-flags';
+
+export async function GET(req: NextRequest) {
+  const auth = await verifyCronAuthorization(req);
+  if (!auth.authorized) {
+    return auth.authorized ? NextResponse.json({}, { status: 401 }) : NextResponse.json({}, { status: 403 });
+  }
+  if (!TELEGRAM_AUTOPUBLISH_ENABLED) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true });
+}
+`, ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(false);
+  });
+
+  it('T2. ronda 12: operación protegida DENTRO de una interpolación \${…} ANTES de la guarda → ROJA (la interpolación ejecuta en runtime)', () => {
+    writeFixture(root, `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { TELEGRAM_AUTOPUBLISH_ENABLED } from '@/lib/messaging-flags';
+
+export async function GET(req: NextRequest) {
+  const probe = \`warm:\${await createClient(process.env.URL!, process.env.KEY!).from('configs').select('*')}\`;
+  const auth = await verifyCronAuthorization(req);
+  if (!auth.authorized) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (!TELEGRAM_AUTOPUBLISH_ENABLED) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true });
+}
+`, ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/DESPUÉS de una operación protegida/);
+  });
+
+  it('T3. ronda 12: SEGUNDA llamada incondicional a attachRealtimeServer fuera de la rama habilitada → ROJA (se comprueba CADA llamada)', () => {
+    writeFixture(root, `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { TELEGRAM_AUTOPUBLISH_ENABLED } from '@/lib/messaging-flags';
+
+export async function GET(req: NextRequest) {
+  const auth = await verifyCronAuthorization(req);
+  if (!auth.authorized) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (!TELEGRAM_AUTOPUBLISH_ENABLED) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true });
+}
+`, ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'), {
+      serverTs: `import { createServer } from 'http';
+import { attachRealtimeServer } from './src/lib/realtime';
+
+const MESSAGING_REALTIME_ENABLED = process.env.MESSAGING_REALTIME_ENABLED === 'true';
+const io = createServer();
+
+if (MESSAGING_REALTIME_ENABLED) {
+  attachRealtimeServer(io);
+}
+
+attachRealtimeServer(io);
+
+export { io };
+`,
+    });
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/attachRealtimeServer FUERA de la rama HABILITADA/);
   });
 
   it('F. coherencia del registro: R-27 VERIFIED en JSON y MD del repo real (sin divergencia)', () => {
