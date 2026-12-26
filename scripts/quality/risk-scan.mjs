@@ -651,8 +651,11 @@ const probes = {
     // ACTIVAS aplicando la secuencia histórica de migraciones en orden:
     //   · CREATE [OR REPLACE] FUNCTION (args) → reemplaza la firma con los
     //     MISMOS tipos; AÑADE overload si los tipos difieren;
-    //   · DROP FUNCTION [IF EXISTS] (args) → retira la firma EXACTA (los
-    //     nombres p_* del drop se ignoran — PostgreSQL matchea por tipos);
+    //   · DROP FUNCTION [IF EXISTS] (args) [CASCADE|RESTRICT] → retira la
+    //     firma EXACTA (los nombres p_* del drop se ignoran — PostgreSQL
+    //     matchea por tipos; el sufijo CASCADE/RESTRICT es opcional y válido:
+    //     un drop con él DEBE retirar la firma igualmente — P2 Codex ronda 3
+    //     «Parse CASCADE when replaying function drops»);
     //   · DROP FUNCTION [IF EXISTS] sin paréntesis → solo es válido con UNA
     //     firma activa; con varias, el propio stream aborta (42725).
     // Falla si (d) tras aplicar la secuencia quedan ≠ 1 firmas activas
@@ -701,15 +704,15 @@ const probes = {
       if (!raw) continue;
       const t = stripSqlComments(raw);
       if (!/create_sale_v2/.test(t)) continue;
-      // drops calificados: DROP FUNCTION [IF EXISTS] [public.]create_sale_v2 (args)
+      // drops calificados: DROP FUNCTION [IF EXISTS] [public.]create_sale_v2 (args) [CASCADE|RESTRICT]
       let qualifiedDrops = 0;
-      for (const m of t.matchAll(/DROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?(?:public\.)?create_sale_v2\s*\(([^;]*?)\)\s*;/gi)) {
+      for (const m of t.matchAll(/DROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?(?:public\.)?create_sale_v2\s*\(([^;]*?)\)\s*(?:CASCADE|RESTRICT)?\s*;/gi)) {
         const types = splitTopLevelSql(m[1]).filter((p) => p.trim()).map((p) => normType(p));
         active.delete(types.join(","));
         qualifiedDrops++;
       }
       // drop SIN calificar (sin paréntesis): solo válido con una firma activa
-      if (/\bDROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?(?:public\.)?create_sale_v2\s*(;|--|$)/im.test(t.replace(/create_sale_v2\s*\(/i, "create_sale_v2_NOCALL("))) {
+      if (/\bDROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?(?:public\.)?create_sale_v2\s*(?:(?:CASCADE|RESTRICT)\s*)?(?:;|--|$)/im.test(t.replace(/create_sale_v2\s*\(/i, "create_sale_v2_NOCALL("))) {
         if (active.size > 1) {
           problems.push(f + ": DROP FUNCTION sin calificar con " + active.size + " firmas activas de create_sale_v2 — el stream aborta con 42725 (lección 20261024140000)");
           unqualifiedDropAmbiguous = true;

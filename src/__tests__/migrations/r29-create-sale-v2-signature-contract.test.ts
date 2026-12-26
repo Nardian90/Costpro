@@ -412,6 +412,47 @@ describe('CP-SYS-004 (R-29) — firmas ACUMULADAS: sonda real contra fixtures (P
     expect(r.risk_still_open).toBe(false);
   });
 
+  // ── Ronda 3 (ADNEGOCIO-4BR): P2 Codex «Parse CASCADE when replaying function
+  // drops» — un DROP FUNCTION válido con sufijo CASCADE/RESTRICT debe retirar
+  // la firma del replay igual que uno sin sufijo ──
+
+  test('FX3c. ronda 3: DROP calificado con CASCADE que elimina la ÚLTIMA firma (sin reemplazo) → ROJA (el replay anterior la daba por viva: falso verde)', () => {
+    writeR29Repo(root, [
+      ['20260101000001_a.sql', SIG_A()],
+      ['20260102000002_b.sql', `DROP FUNCTION IF EXISTS public.create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_optional text) CASCADE;\n`],
+    ]);
+    const r = runR29Probe(root);
+    expect(r.risk_still_open).toBe(true);
+    expect(r.note).toMatch(/firmas ACTIVAS de create_sale_v2 tras la secuencia de migraciones: 0/);
+  });
+
+  test('FX3d. ronda 3: DROP calificado con CASCADE + firma NUEVA (DEFAULTs correctos) → VERDE (el drop retiró la legada)', () => {
+    writeR29Repo(root, [
+      ['20260101000001_a.sql', SIG_A()],
+      ['20260102000002_b.sql', `DROP FUNCTION IF EXISTS public.create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_optional text) CASCADE;\n` + SIG_B],
+    ]);
+    const r = runR29Probe(root);
+    expect(r.risk_still_open).toBe(false);
+  });
+
+  test('FX3e. ronda 3: DROP calificado con RESTRICT también retira la firma → VERDE', () => {
+    writeR29Repo(root, [
+      ['20260101000001_a.sql', SIG_A()],
+      ['20260102000002_b.sql', `DROP FUNCTION IF EXISTS public.create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_optional text) RESTRICT;\n` + SIG_A()],
+    ]);
+    const r = runR29Probe(root);
+    expect(r.risk_still_open).toBe(false);
+  });
+
+  test('FX3f. ronda 3: DROP SIN paréntesis con CASCADE (una firma activa) → retira y la firma nueva queda VERDE', () => {
+    writeR29Repo(root, [
+      ['20260101000001_a.sql', SIG_A()],
+      ['20260102000002_b.sql', `DROP FUNCTION IF EXISTS public.create_sale_v2 CASCADE;\n` + SIG_B],
+    ]);
+    const r = runR29Probe(root);
+    expect(r.risk_still_open).toBe(false);
+  });
+
   test('FX4: dos firmas activas incompatibles (sin drop) → ROJA', () => {
     writeR29Repo(root, [
       ['20260101000001_a.sql', SIG_A()],
