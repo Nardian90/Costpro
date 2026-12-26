@@ -16,16 +16,15 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { execSync } from "node:child_process";
 import path from "node:path";
-
+import { compareCoverageDoc } from "./lib/r30-coverage-doc-sync.mjs";
 // P2 Codex ronda 4 (#1909): UN solo motor de replay de firmas de create_sale_v2
 // para la sonda R-29 y el test de contrato — sin parsers duplicados divergentes.
 import { replayCreateSaleV2Signatures } from "./lib/r29-replay.mjs";
 
-
 // REPO raíz de fuentes: el repo real por defecto; RISK_SCAN_REPO permite
-// apuntar la sonda a un árbol de fixtures para pruebas adversariales (los
-// tests de la sonda R-27 lo usan para verificar que el mecanismo detecta
-// helpers ignorados — mismo código de producción, fixture controlado).
+// apuntar el escáner a un árbol de fixtures para pruebas adversariales (los
+// tests de las sondas R-27 y R-30 lo usan para verificar que el mecanismo
+// detecta los defectos — mismo código de producción, fixture controlado).
 const REPO = process.env.RISK_SCAN_REPO
   ? path.resolve(process.env.RISK_SCAN_REPO)
   : path.resolve(import.meta.dirname, "..", "..");
@@ -153,12 +152,26 @@ const probes = {
     return { open: !ok, note: `referencia de transferencia en componentes (POS-003): última re-emisión de create_sale_v2=${latest ?? "ninguna"}; guard ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED en ella=${guard} (true = riesgo cerrado)` };
   },
   "R-30": () => {
+    // OPS-001 — sincronía doc↔config de umbrales de cobertura (P2 Codex
+    // #1912, comentario 5055506807). La versión anterior comprobaba presencia
+    // GLOBAL de los 10 números (doc.includes(n+"%")): si un ámbito cambiaba a
+    // un porcentaje ya documentado en OTRA fila (services 30→40 con 40% ya
+    // presente en cost-engine) daba FALSO VERDE. Ahora cada ámbito se asocia a
+    // SU fila documental y se compara el umbral EXACTO de esa fila, columna a
+    // columna; filas ausentes/duplicadas/ambiguas y citas viejas del registro
+    // también encienden la sonda. Lógica compartida (sonda y test importan el
+    // MISMO parser): scripts/quality/lib/r30-coverage-doc-sync.mjs.
     const vit = read(path.join(REPO, "vitest.config.ts")) ?? "";
     const doc = read(path.join(REPO, "docs/branch-protection.md")) ?? "";
-    const m = vit.match(/global:\s*\{\s*lines:\s*(\d+),\s*functions:\s*(\d+),\s*branches:\s*(\d+),\s*statements:\s*(\d+)/);
-    const docSays80 = doc.includes("80%");
-    const ok = !m || !docSays80;
-    return { open: !ok, note: `umbrales reales=${m ? m.slice(1).join("/") : "no encontrados"}; doc menciona 80%=${docSays80}` };
+    const reg = (() => {
+      try { return JSON.parse(read(path.join(REPO, "docs/quality/business-rules/risk-register.json")) ?? "null"); }
+      catch { return null; }
+    })();
+    const r = compareCoverageDoc({ config: vit, doc, register: reg });
+    return {
+      open: !r.ok,
+      note: `${r.detail}; ${r.ok ? "todas las filas coinciden con vitest.config.ts" : r.problems.join("; ")}`,
+    };
   },
   "R-32": () => {
     const f = read(path.join(REPO, "src/lib/auth-middleware.ts")) ?? "";
@@ -580,13 +593,21 @@ const probes = {
     return { open: true, note: `secretos en archivos versionados=${hits.length ? hits.join(",") : "0 (correcto)"}; .env ignorado=${envIgnored}. El riesgo se considera OPEN mientras exista rotacion pendiente (ver nota del JSON)`, secret_hits: hits };
   },
   "R-36": () => {
+    // OPS-002 — protección real de main (reabierto por regresión 2026-12-25).
+    // Hueco corregido: el probe anterior solo contaba ABIERTO con HTTP 404 de
+    // /branches/main/protection; un 403 de plan (repo privado en el plan
+    // gratuito) se trataba como CERRADO — exactamente el caso en que la
+    // protección aplicada el 12-12 desapareció al volver el repo a privado.
+    // §9 conservadora: se exige protected===true vía GET /branches/main
+    // (endpoint legible con PAT estándar); 403/404/error = abierto.
     if (!process.env.REMOTE_CHECK) {
-      return { open: true, note: "verificacion local: docs/branch-protection.md existe=" + exists(path.join(REPO, "docs/branch-protection.md")) + ". Para verificar contra GitHub: REMOTE_CHECK=1 GITHUB_PAT=<pat> node scripts/quality/risk-scan.mjs --probe R-36" };
+      return { open: true, note: "verificacion local conservadora (sin REMOTE_CHECK no se puede confirmar la proteccion). Contra GitHub: REMOTE_CHECK=1 GITHUB_PAT=<pat> node scripts/quality/risk-scan.mjs --probe R-36" };
     }
     try {
-      const out = execSync("curl -s -o /dev/null -w '%{http_code}' -H \"Authorization: Bearer $GITHUB_PAT\" https://api.github.com/repos/Nardian90/Costpro/branches/main/protection", { encoding: "utf8" });
-      const code = parseInt(out, 10);
-      return { open: code === 404, note: `GET branches/main/protection HTTP=${code} (404 = SIN proteccion, riesgo abierto; 200 = protegido)` };
+      const out = execSync("curl -s -H \"Authorization: Bearer $GITHUB_PAT\" https://api.github.com/repos/Nardian90/Costpro/branches/main", { encoding: "utf8" });
+      const prot = (JSON.parse(out) || {}).protected;
+      const ok = prot === true;
+      return { open: !ok, note: `GET branches/main -> protected=${prot} (se exige true; false / 403 de plan / error = abierto — leccion 2026-12-25: el repo volvio a privado y la proteccion aplicada el 12-12 se perdio)` };
     } catch (e) {
       return { open: true, note: "verificacion remota fallo: " + e.message.slice(0, 120) };
     }

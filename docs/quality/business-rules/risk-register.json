@@ -1,5 +1,5 @@
 {
-  "version": "2.45",
+  "version": "2.46",
   "updated": "2026-12-26",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
@@ -614,17 +614,19 @@
     },
     {
       "id": "R-30",
-      "title": "docs/branch-protection.md obsoleto (cobre >=80% vs umbrales reales 50/40/40/45; describe proteccion que no existe)",
+      "title": "docs/branch-protection.md re-sincronizado con la realidad (umbrales 50/40/40/45; 7 workflows reales; protección de main descripta según su estado real); sonda R-30 fila↔ámbito exacta (P2 Codex #1912)",
       "rule": "OPS-001",
       "severity": "BAJO",
       "klass": "AUTO",
-      "status": "OPEN",
+      "status": "IN_REVIEW",
       "priority": "P4",
       "owner": "agente-diario",
-      "last_action": "2026-11-30",
+      "last_action": "2026-12-26",
       "evidence": [
         "vitest.config.ts:50 global 50/40/40/45 + src/services 30",
-        "docs/branch-protection.md afirma cobertura >=80%"
+        "docs/branch-protection.md afirmaba cobertura >=80% (defecto original)",
+        "FIX 2026-12-25 (PR del ciclo): docs/branch-protection.md re-sincronizado con evidencia — umbrales REALES de vitest.config.ts (global 50/40/40/45; services 30/30; cost-engine 40/40; api 50/45; el doc declaraba ≥80%), 7 workflows reales (el doc listaba jobs inexistentes), estado REAL de la protección (repo privado → 403 de plan, protected:false), secretos verificados por grep secrets.*; sonda R-30 fortalecida (10 números EXACTOS doc↔config) y sonda R-36 corregida en el mismo PR",
+        "P2 Codex #1912 (comentario 5055506807, 2026-12-26): la sonda R-30 daba FALSO VERDE por presencia global de números (services 30→40 con 40% ya presente en cost-engine pasaba). Detector reescrito fila↔ámbito: módulo compartido scripts/quality/lib/r30-coverage-doc-sync.mjs + sonda sobre él + test adversarial src/__tests__/quality/r30-coverage-doc-sync.test.ts 10/10 (reproduce el falso verde original; cambio aislado rojo; intercambio entre ámbitos rojo; fila ausente/duplicada/ambigua roja; registro divergente rojo cuando corresponde; integración RISK_SCAN_REPO)"
       ]
     },
     {
@@ -648,7 +650,7 @@
       "rule": "SEC-005",
       "severity": "BAJO",
       "klass": "AUTO",
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "priority": "P4",
       "owner": "agente-diario",
       "last_action": "2026-12-26",
@@ -656,7 +658,8 @@
         "auth-middleware.ts:137",
         "análisis (2026-12-26): withAuth era el ÚNICO wrapper sin fail-closed ante cliente admin ausente — withRole y withStoreAccess ya devolvían 500 «Servicio de autenticación no disponible»; withAuth solo console.warn y continuaba con el role del JWT sin verificación server-side (auth-middleware.ts:137)",
         "fix (rama `fix/risk-32-20261226`, commit `c71972306`): guard fail-closed en withAuth — 500 «Error de configuración» y handler NUNCA ejecutado; dev-bypass intacto (se evalúa antes del guard); test `auth-middleware-r32-failclosed.test.ts` 3/3; suites de regresión auth-middleware 12/12; tsc --noEmit exit 0; eslint 0 errores; sonda R-32 verde tras el fix (0 warnings fail-silent)",
-        "PR del ciclo abierto (2026-12-26); SOLVED al fusionar (§6 fila 2: código AUTO P4 sin tocar reglas certificadas FIN/POS-001/INV-003/005/PUR-001; CI plataforma roja por R-38 → fusión pendiente)"
+        "PR del ciclo abierto (2026-12-26); SOLVED al fusionar (§6 fila 2: código AUTO P4 sin tocar reglas certificadas FIN/POS-001/INV-003/005/PUR-001; CI plataforma roja por R-38 → fusión pendiente)",
+        "2026-12-26 (reconciliación post-fusión): PR #1914 FUSIONADO (merge `64b682ca0`, método merge con expected_head_sha ec09969a0 bajo la puerta §6 del encargo) — fix verificado en main: guard fail-closed presente en src/lib/auth-middleware.ts (500 «Error de configuración», handler nunca ejecutado, console.warn degradado eliminado, dev-bypass intacto); sonda R-32 verde en main (0 warnings fail-silent); test auth-middleware-r32-failclosed 3/3 + regresiones with-store-access 9/9 y dedup-profiles 3/3; Vercel READY del HEAD ec09969a0 (Deployment has completed, autor verificado). Sin §11g: código de app vivo en main (patrón R-22/R-29)"
       ]
     },
     {
@@ -779,8 +782,13 @@
       "note": "Bloquea §6: ningún merge con checks rojos ⇒ los PRs en cola (p. ej. el bookkeeping del ciclo) quedan ABIERTOS hasta el retorno de CI verde. Acción del propietario: revisar Settings→Actions (billing/spending limit, minutos del plan) y status.github.com; el agente re-ejecuta a diario (rerun-failed-jobs) y fusiona la cola cuando decaiga. La sonda R-37 (sonda de ci.yml) permanece verde: este riesgo es de PLATAFORMA, no de contenido."
     }
   ],
-  "generated": "2026-12-26 (v2.45 — P2 Codex #1914: R-36 reabierto OPEN por regresión `protected: false` observada 12-25/12-26 en repo privado; VERIFIED 25→24, ABIERTOS 8→9; R-29/R-20/R-32/R-38 intactos) · 2026-12-26 (ciclo diario v2.44 — R-32 IN_REVIEW con withAuth fail-closed; R-29 VERIFIED post-fusión #1909; limpieza de filas obsoletas de la unión v2.41/v2.42 y saldos re-sincronizados; R-38 persiste 6.º día) · 2026-12-26 (ADNEGOCIO-MERGE-003 — integración conjunta de los cuatro PR abiertos: unión de los registros v2.42 de #1904 y v2.41 de #1909, sin pérdida de movimientos)",
+  "generated": "2026-12-26 (v2.46 — sync de #1912 con main post-#1914: R-32 → VERIFIED por reconciliación (merge 64b682ca0, sonda verde en main, sin §11g); R-30 → IN_REVIEW con detector fila↔ámbito del P2 Codex; R-36 OPEN, R-20 SOLVED, R-29 VERIFIED y R-38 (evidencia 12-26) conservados de main) · 2026-12-26 (v2.45 — P2 Codex #1914: R-36 reabierto OPEN por regresión `protected: false` observada 12-25/12-26 en repo privado; VERIFIED 25→24, ABIERTOS 8→9; R-29/R-20/R-32/R-38 intactos) · 2026-12-26 (ciclo diario v2.44 — R-32 IN_REVIEW con withAuth fail-closed; R-29 VERIFIED post-fusión #1909; limpieza de filas obsoletas de la unión v2.41/v2.42 y saldos re-sincronizados; R-38 persiste 6.º día) · 2026-12-26 (ADNEGOCIO-MERGE-003 — integración conjunta de los cuatro PR abiertos: unión de los registros v2.42 de #1904 y v2.41 de #1909, sin pérdida de movimientos)",
   "movements": [
+    {
+      "date": "2026-12-26",
+      "risk": "R-32/R-30",
+      "change": "Sync de #1912 con main 64b682ca0 (post-fusión #1914, ADNEGOCIO-1912-1914-RECONCILIATION-001): (1) R-32 → VERIFIED por reconciliación — #1914 fusionado (merge 64b682ca0), fix verificado en main, sonda R-32 verde, sin §11g (patrón R-22/R-29); (2) R-30 → IN_REVIEW con el trabajo del ciclo: docs/branch-protection.md re-sincronizado + detector fila↔ámbito exacto del P2 Codex 5055506807 (el falso verde por presencia global queda cerrado: test adversarial 10/10 reproduce el caso y lo detecta); (3) conflictos del registro resueltos SEMÁNTICAMENTE sobre v2.45 de main: R-36 OPEN, R-20 SOLVED, R-29 VERIFIED y R-38 con evidencia del 12-26 conservados — sin restaurar versiones antiguas; contadores re-sincronizados (Verificados 24→25, Abiertos 9→8, En revisión: R-30)"
+    },
     {
       "date": "2026-12-26",
       "risk": "R-36",
