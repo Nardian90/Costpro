@@ -17,6 +17,11 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from "
 import { execSync } from "node:child_process";
 import path from "node:path";
 
+// P2 Codex ronda 4 (#1909): UN solo motor de replay de firmas de create_sale_v2
+// para la sonda R-29 y el test de contrato — sin parsers duplicados divergentes.
+import { replayCreateSaleV2Signatures } from "./lib/r29-replay.mjs";
+
+
 // REPO raíz de fuentes: el repo real por defecto; RISK_SCAN_REPO permite
 // apuntar la sonda a un árbol de fixtures para pruebas adversariales (los
 // tests de la sonda R-27 lo usan para verificar que el mecanismo detecta
@@ -1617,6 +1622,167 @@ const probes = {
     };
   },
 
+  "R-29": () => {
+    // SYS-004 — contrato de firma PostgREST ↔ código create_sale_v2 (2026-12-24).
+    // Las claves condicionales (patrón CP-MONEY-002: p_customer_ci, p_customer_phone,
+    // p_payment_components, p_transfer_pending) hacen que la resolución de overloads
+    // de PostgREST dependa del estado operativo-deployment de la BD: omitir una
+    // clave resuelve solo si el parámetro lleva DEFAULT; enviar una clave exige
+    // que exista en la firma; dos definiciones simultáneas provocan PGRST203.
+    // Nada enforcementaba ese contrato (defecto R-29) hasta el guardrail del ciclo
+    // 2026-12-24 (test r29-create-sale-v2-signature-contract). Sonda conservadora
+    // (§9): falla si (a) la ÚLTIMA migración que define create_sale_v2 deja de
+    // tener UNA sola definición (overloads ⇒ PGRST203), (b) alguna clave p_* que
+    // envían las rutas checkout o sync/batch deja de existir en esa firma
+    // (PGRST202), (c) algún parámetro más allá de las 3 obligatorias históricas
+    // (p_store_id/p_seller_id/p_items) pierde su DEFAULT — toda llamada que lo
+    // omita deja de resolver y la fragilidad original de R-29 regresa.
+    //
+    // P2 Codex ronda 2 (ADNEGOCIO-3BR-001, 2026-12-25) «Check the accumulated
+    // function signatures»: inspeccionar SOLO la última migración da un FALSO
+    // VERDE — PostgreSQL identifica una función por NOMBRE + LISTA DE TIPOS:
+    // un `CREATE OR REPLACE` con lista de argumentos DISTINTA no reemplaza,
+    // AÑADE un overload, y el overload legado sigue vivo aunque la última
+    // migración contenga una única definición (lección 42725 del 2026-10-24,
+    // documentada en 20261024140000_replay_unblock_legacy_create_sale_v2.sql:
+    // el replay abortó con `function name "public.create_sale_v2" is not unique`
+    // por firmas /26 y /31 legadas). La sonda ahora RECONSTRUYE las firmas
+    // ACTIVAS aplicando la secuencia histórica de migraciones en orden:
+    //   · CREATE [OR REPLACE] FUNCTION (args) → reemplaza la firma con los
+    //     MISMOS tipos; AÑADE overload si los tipos difieren;
+    //   · DROP FUNCTION [IF EXISTS] (args) [CASCADE|RESTRICT] → retira la
+    //     firma EXACTA (los nombres p_* del drop se ignoran — PostgreSQL
+    //     matchea por tipos; el sufijo CASCADE/RESTRICT es opcional y válido:
+    //     un drop con él DEBE retirar la firma igualmente — P2 Codex ronda 3
+    //     «Parse CASCADE when replaying function drops»);
+    //   · DROP FUNCTION [IF EXISTS] sin paréntesis → solo es válido con UNA
+    //     firma activa; con varias, el propio stream aborta (42725).
+    // Falla si (d) tras aplicar la secuencia quedan ≠ 1 firmas activas
+    // (overloads residuales ⇒ PGRST203 / stream que aborta) o (e) un drop sin
+    // calificar se ejecuta con overloads activos (42725 determinista).
+    const problems = [];
+    const stripComments = (s) =>
+      s.split("\n").map((l) => l.replace(/(^|\s)\/\/.*$/, "$1")).join("\n");
+    const stripSqlComments = (s) =>
+      s.split("\n").map((l) => l.replace(/(^|\s)--.*$/, "$1")).join("\n");
+    const migDir = path.join(REPO, "supabase/migrations");
+    let migFiles = [];
+    try {
+      migFiles = readdirSync(migDir).filter((f) => /^\d{14}_.*\.sql$/.test(f)).sort();
+    } catch { /* ignore */ }
+    // ── Reconstrucción de las firmas ACTIVAS (secuencia histórica) ──
+    // P2 Codex ronda 4 «Replay function DDL in statement order» (#1909): el
+    // análisis por FASES (todos los drops y luego todos los creates) re-agregaba
+    // una firma que PostgreSQL eliminó cuando el MISMO archivo trae
+    // `CREATE OR REPLACE …; DROP FUNCTION …;`. El motor COMPARTIDO aplica los
+    // eventos EN ORDEN REAL DE SENTENCIA, acepta listas separadas por comas
+    // (`DROP FUNCTION a(…), b(…);`) y sufijos CASCADE/RESTRICT — el test de
+    // contrato usa el MISMO módulo (sin gramáticas divergentes).
+    const replay = replayCreateSaleV2Signatures(
+      migFiles.map((f) => ({ file: f, sql: read(path.join(migDir, f)) ?? "" })));
+    const active = replay.active;
+    problems.push(...replay.problems);
+    let latest = null;
+    let latestSql = null;
+    // la «última» definición sigue siendo la referencia para el mensaje y para
+    // el archivo que el test cita (coincide con la firma activa cuando es única)
+    for (const f of migFiles) {
+      const t = read(path.join(migDir, f));
+      if (t && stripSqlComments(t).match(/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.create_sale_v2\s*\(/i)) {
+        latest = f;
+        latestSql = stripSqlComments(t);
+      }
+    }
+    if (!latest) {
+      problems.push("ninguna migración define CREATE OR REPLACE FUNCTION public.create_sale_v2");
+    } else {
+      const defCount = (latestSql.match(/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.create_sale_v2\s*\(/gi) ?? []).length;
+      if (defCount !== 1) {
+        problems.push(latest + ": " + defCount + " definiciones de create_sale_v2 en la última migración (debe ser 1 — overloads ⇒ PGRST203)");
+      }
+      // ── Firmas ACUMULADAS: la última definición única NO basta — se exige
+      // que tras aplicar la secuencia histórica quede EXACTAMENTE UNA firma
+      // activa (P2 Codex «Check the accumulated function signatures»).
+      if (active.size !== 1) {
+        const resumen = [...active.entries()].map(([types, v]) => v.file + " (" + types.split(",").length + " args)").join(" + ");
+        problems.push("firmas ACTIVAS de create_sale_v2 tras la secuencia de migraciones: " + active.size + " [" + resumen + "] — un CREATE OR REPLACE con lista de argumentos distinta AÑADE un overload sin retirar la anterior (PGRST203 / 42725; lección 20261024140000). Inspeccionar solo la última migración da un falso verde: retirar la firma legada con DROP calificado o no crear firmas divergentes");
+      }
+      // la firma activa (única) es la referencia del contrato; si la
+      // reconstrucción no pudo determinar el estado, se analizan todas las
+      // activas (fail-closed: cualquier incompatibilidad se reporta).
+      const activeDefs = active.size >= 1 ? [...active.values()] : [{ file: latest, argList: null }];
+      for (const def of activeDefs) {
+        const sigArgList = def.argList
+          ?? (latestSql.match(/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+public\.create_sale_v2\s*\(([\s\S]*?)\)\s*RETURNS/i) ?? [])[1];
+        if (!sigArgList) {
+          problems.push(def.file + ": no se pudo aislar la lista de parámetros de create_sale_v2");
+          continue;
+        }
+        // partir params por comas a profundidad 0 (ignorando paréntesis y literales)
+        const params = [];
+        let depth = 0, cur = "", inStr = false;
+        for (const ch of sigArgList) {
+          if (inStr) { cur += ch; if (ch === "'") inStr = false; continue; }
+          if (ch === "'") { inStr = true; cur += ch; continue; }
+          if (ch === "(") { depth++; cur += ch; continue; }
+          if (ch === ")") { depth--; cur += ch; continue; }
+          if (ch === "," && depth === 0) { params.push(cur); cur = ""; continue; }
+          cur += ch;
+        }
+        if (cur.trim()) params.push(cur);
+        const parsed = params
+          .map((p) => ({ name: (p.match(/^\s*(p_[a-z0-9_]+)\s/i) ?? [])[1], hasDefault: /DEFAULT/i.test(p) }))
+          .filter((p) => p.name);
+        const paramNames = new Set(parsed.map((p) => p.name));
+        const REQUIRED_OK = new Set(["p_store_id", "p_seller_id", "p_items"]);
+        for (const p of parsed) {
+          if (!p.hasDefault && !REQUIRED_OK.has(p.name)) {
+            problems.push(def.file + ": parámetro " + p.name + " sin DEFAULT (las llamadas que lo omiten dejan de resolver — fragilidad R-29)");
+          }
+        }
+        // claves p_* enviadas por las 2 rutas al RPC
+        const extractKeys = (rel, anchor) => {
+          const src = read(path.join(REPO, rel));
+          if (!src) return { file: rel, keys: null, why: "archivo ausente" };
+          const code = stripComments(src);
+          const i = code.indexOf(anchor);
+          if (i < 0) return { file: rel, keys: null, why: "ancla '" + anchor.slice(0, 40) + "…' no encontrada" };
+          let depth = 0, end = -1;
+          for (let j = i + anchor.length - 1; j < code.length; j++) {
+            if (code[j] === "{") depth++;
+            else if (code[j] === "}") { depth--; if (depth === 0) { end = j; break; } }
+          }
+          if (end < 0) return { file: rel, keys: null, why: "bloque sin cerrar" };
+          const block = code.slice(i, end);
+          const keys = new Set([...block.matchAll(/\b(p_[a-z0-9_]+)\s*:/g)].map((m) => m[1]));
+          return { file: rel, keys };
+        };
+        const callers = [
+          extractKeys("src/app/api/pos/checkout/route.ts", ".rpc('create_sale_v2', {"),
+          extractKeys("src/app/api/sync/batch/route.ts", "const v2Payload = {"),
+        ];
+        for (const c of callers) {
+          if (!c.keys) { problems.push(c.file + ": " + c.why); continue; }
+          for (const k of c.keys) {
+            if (!paramNames.has(k)) {
+              problems.push(c.file + ": envía " + k + " que NO existe en la firma vigente (" + def.file + ") — PGRST202");
+            }
+          }
+          for (const req of REQUIRED_OK) {
+            if (!c.keys.has(req)) {
+              problems.push(c.file + ": no envía " + req + " (obligatorio sin DEFAULT en " + def.file + ") — PGRST202");
+            }
+          }
+        }
+      }
+    }
+    return {
+      open: problems.length > 0,
+      note: problems.length
+        ? problems.join("; ")
+        : "contrato firma↔código create_sale_v2 íntegro: UNA firma ACTIVA tras la secuencia histórica de migraciones (" + (latest ?? "?") + "; sin overloads residuales), todas las claves enviadas por checkout/sync-batch ∈ firma y todo parámetro más allá de p_store_id/p_seller_id/p_items con DEFAULT (test r29 + sonda §9; firmas acumuladas verificadas)",
+    };
+  },
   "R-20": () => {
     // SEC-001 — whitelist EXPLÍCITA de tablas globales de audit_logs (fail-closed).
     // Corregida 2026-12-23 (ADNEGOCIO-R20-SEC001-EXPLICIT-AUDIT-SCOPE-001): el

@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-26T01:16:02.659Z",
-    "sourceCommit": "18d3540db077febb01ac76eed91dca7a7c7d1bba",
+    "generatedAt": "2026-12-26T13:23:33.468Z",
+    "sourceCommit": "2c24f94c2f1a65e230af9cb16828dc837a405cda",
     "generatorVersion": 3,
     "sources": [
       {
@@ -42,13 +42,13 @@
       },
       {
         "path": "docs/quality/business-rules/risk-register.json",
-        "sha256": "57554b0ed0e65f87bb4ae6a2f5be9cd72809a63032db5ecc0a2353ed1797cabc",
+        "sha256": "25a4f83cb50d3aef17c08940a00a5f0df3af07c86c21904314e15e80f0632073",
         "parsedOk": true,
         "projection": "derived"
       },
       {
         "path": "docs/quality/business-rules/RISK-REGISTER.md",
-        "sha256": "72045fe47aee6875df31ba8d5476c67ad7274e53362a2a3071c76c8fa92a84ea",
+        "sha256": "d5c727e739f3460d11194088150cef1e7c98f3c94f2753780525c2fe0b417d6e",
         "parsedOk": true,
         "projection": "derived"
       },
@@ -1413,12 +1413,17 @@
       "rule": "SYS-004",
       "severity": "MEDIO",
       "klass": "AUTO",
-      "status": "OPEN",
+      "status": "IN_REVIEW",
       "priority": "P4",
       "owner": "agente-diario",
-      "lastAction": "2026-11-30",
+      "lastAction": "2026-12-26",
       "evidence": [
-        "route.ts:353,399"
+        "route.ts:353,399 (hallazgo original)",
+        "análisis del contrato (2026-12-24): firma vigente = 20261211130000_cp_pos003_component_transfer_reference.sql — UNA definición de create_sale_v2 con 38 params (3 obligatorios p_store_id/p_seller_id/p_items + 35 con DEFAULT); claves enviadas por /api/pos/checkout (34) y /api/sync/batch (21) TODAS ∈ firma; todo condicional con DEFAULT",
+        "guardrail ronda 4 (2026-12-26, ADNEGOCIO-4BR-002): MOTOR DE REPLAY COMPARTIDO scripts/quality/lib/r29-replay.mjs — la sonda y el test usan el MISMO parser (P2-2 «mismos sufijos que la sonda»): replay en ORDEN REAL DE SENTENCIAS por archivo (P2-1: CREATE+DROP en la misma migración ⇒ función AUSENTE — antes el análisis por fases re-agregaba la firma eliminada), drops con LISTA separada por comas respetando tipos/paréntesis anidados/argumentos (P2-3: `DROP FUNCTION public.create_sale_v2(…), public.other_rpc(…);`), sufijos CASCADE/RESTRICT (ronda 3), drop sin paréntesis con overloads = 42725 determinista",
+        "test de contrato 34/34 (T1-T5 + FX1-FX12 + 9 unitarias del motor compartido); FX9: CREATE OR REPLACE + DROP de la MISMA función en la MISMA migración → función ausente → ROJA; FX10/FX11/FX11b/FX12: listas separadas por comas y tipos compuestos; verificación adversarial antes/después: el scanner del HEAD anterior da VERDE (falso) en FX9 y FX10; el corregido los rechaza",
+        "sonda R-29 verde con el repo real: UNA firma activa (20261211130000, 37 tipos — sin cambio de comportamiento respecto al HEAD previo); escáner completo 24 checks con los mismos 5 riesgos ajenos abiertos que antes (R-30/R-32/R-33/R-35/R-36); consistencia MD↔JSON regenerada",
+        "validación local: eslint 0 errores; tsc -p tsconfig.mision-3br-1909.json exit 0; modelo de control de ingeniería regenerado (--check verde); SIN tocar rutas, ni el RPC, ni migraciones (guardrail puro — §6 fila 1)"
       ]
     },
     {
@@ -1562,7 +1567,7 @@
       "status": "OPEN",
       "priority": "P3",
       "owner": "propietario",
-      "lastAction": "2026-12-22",
+      "lastAction": "2026-12-24",
       "evidence": [
         "5+ runs con la MISMA firma: CI main 50697846486 (head c4aba6111, 23:59:13Z), 50697899200 (e2a6748c5, 23:59:46Z) y 50698310635 (5be745858, 00:03:32Z; re-run attempt 2 incluido) + Test Coverage 50698310631 + programados 50725369334 (Exchange rates capture, 04:03:49Z) y 50731160811 (Daily AI System Audit, 04:53:02Z) — TODOS jobs con 0 pasos ejecutados y ~8-10s de duración (clase startup_failure; logs inexistentes — descarga da HTTP 404 BlobNotFound)",
         "frontera exacta: última actividad VERDE 22:56-22:57Z en ramas de PR con el YAML IDÉNTICO al de main (#1895: run 50691558962 CI SUCCESS; #1897: CI + Security CI Gate SUCCESS) → el YAML de los workflows es válido; primer rojo 23:59:13Z con head c4aba6111 = merge docs-only de #1894 (sin tocar workflows)",
@@ -1570,19 +1575,20 @@
         "afecta TODOS los tipos de workflow y eventos (push a main + schedule) ⇒ condición de cuenta/infra de Actions (billing/límite de minutos o incidente de plataforma), NO del código del repo",
         "2026-12-22 la firma PERSISTE: CI 51061073470 + Test Coverage 51061073595 (head d982c8ce0, 12:46:32Z) y CI 51060998321 + Test Coverage 51060998252 + Security CI Gate 51060998084 (head 1a66c87e1, 12:46:09Z) — jobs con 0 pasos y ~8s; programados 50982883840 (Exchange rates, 05:39:11Z) y 50987463635 (Daily AI System Audit, 06:09:09Z) — misma clase startup_failure",
         "2026-12-22: el propietario fusionó manualmente #1899 (registro v2.36 → main d982c8ce0, 08:46 EDT) y #1897 (ADNEGOCIO-ARCH-GW-F7 → main 1a66c87e1) CON checks rojos (R-38 persistente) — prerrogativa del propietario; el agente NO fuerza merges con checks rojos (§6) y mantiene su cola (#1901) ABIERTA hasta CI verde",
+        "2026-12-24: la firma persiste (4º día) — main 35d433c46 CI 51586240588 + Test Coverage 51586240417 y 53e03cbdc CI 51586211701 + TC 51586211695 (12:35Z, jobs con 0 pasos en ~6-7s verificado vía jobs API); #1901 head nuevo b79da3833 del propietario: 5 workflows (CI 51597036687, TC 51597036718, E2E 51597036727, SQL Security Gate 51597036949, Security CI Gate 51597037694) 13:42Z con 0 pasos; programados Exchange rates 51513434504 (04:57Z) + Daily AI System Audit 51518970475 (05:35Z); NOVEDAD 12-24: los runs de la rama del ciclo se CREAN con retraso (~8 min tras el push) — los 3 workflows del head del ciclo 2e5c2b91f (14:18Z: CI 51603038256, TC 51603038280, E2E 51603038225) fallan con la firma clásica 0 pasos en ~6-8s; decisión del propietario (billing/límite o incidente) sigue pendiente y bloquea la fusión de la cola §6",
         "2026-12-23: la firma persiste — main f8140bac4 CI 51338393458 + Test Coverage 51338393564 + Security CI Gate 51338393457 (13:00:30Z) y los 5 workflows de ambos heads nuevos de #1901 (61c2d1ad1 13:30:58Z; a42feb2a2 13:48:35Z), todos 0 pasos en ~8s; programados Exchange rates 51250877282 (04:52Z) y Daily AI Audit 51256877800 (05:30Z) con la misma clase; 15+ runs de evidencia en 3 días (12-20 → 12-23) — cuenta/infra de Actions, decisión del propietario pendiente"
       ]
     }
   ],
   "riskSummary": {
-    "version": "2.42",
-    "updated": "2026-12-25",
+    "version": "2.43",
+    "updated": "2026-12-26",
     "total": 39,
     "verified": 24,
-    "open": 10,
+    "open": 9,
     "solved": 4,
     "accepted": 1,
-    "openAuto": 6,
+    "openAuto": 5,
     "openHuman": 3,
     "openHybrid": 1,
     "probes": 21
