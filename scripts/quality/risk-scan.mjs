@@ -949,30 +949,94 @@ const probes = {
     //     'disabled' como cadena en readable en la MISMA posición (los índices
     //     son intercambiables por compartir longitud).
     const branchHasReturn = (inertCode, readableCode, branchOpen, branchEnd, kind) => {
+      // Ronda 10 (P2 Codex «Track unbraced conditionals when validating gate
+      // returns»): un return que vive en el cuerpo SIN LLAVES de un
+      // if/else/for/while anidado NO es un rechazo incondicional de la rama —
+      // p. ej. `if (!auth.authorized) { if (diag) return 401; }` deja pasar al
+      // resto de peticiones no autorizadas. Se rastrean las REGIONES
+      // condicionales (cuerpos sin llaves en el nivel 1 de la rama): un return
+      // DENTRO de una región condicional no cuenta; un return FUERA de toda
+      // región (y a profundidad 1) sí. Los cuerpos CON llaves siguen excluidos
+      // por el control de profundidad (depth ≥ 2).
       let depth = 1;
       const walkEnd = branchEnd > 0 ? branchEnd : Math.min(inertCode.length, branchOpen + 700);
-      for (let i = branchOpen + 1; i < walkEnd && depth > 0; i++) {
+      const conditionalSpans = [];
+      const skipStatementEnd = (from) => {
+        let pd = 0;
+        for (let s = from; s < walkEnd; s++) {
+          const c = inertCode[s];
+          if (c === "(") pd++;
+          else if (c === ")") pd--;
+          else if (c === ";" && pd === 0) return s;
+        }
+        return walkEnd - 1;
+      };
+      const condParenEnd = (kwEnd) => {
+        const open = inertCode.indexOf("(", kwEnd);
+        if (open < 0) return -1;
+        let p = 0;
+        for (let j = open; j < walkEnd; j++) {
+          if (inertCode[j] === "(") p++;
+          else if (inertCode[j] === ")") { p--; if (p === 0) return j; }
+        }
+        return -1;
+      };
+      let i = branchOpen + 1;
+      while (i < walkEnd && depth > 0) {
         const ch = inertCode[i];
-        if (ch === "{") { depth++; continue; }
-        if (ch === "}") { depth--; continue; }
-        if (depth === 1 && inertCode.startsWith("return", i) && !/[A-Za-z0-9_$]/.test(inertCode[i + 6] ?? "")) {
-          const inertTail = inertCode.slice(i, i + 400);
-          const readableTail = readableCode.slice(i, i + 400);
-          if (kind === "reject") {
-            // P2 ronda 7 «Bind 401/403 to the returned HTTP response status»:
-            // el estado se exige en las OPCIONES del constructor de la
-            // respuesta (último argumento) — un `status: 401` EJECUTABLE en el
-            // CUERPO JSON con opciones { status: 200 } NO es un rechazo.
-            if (rejectStatusInResponseOptions(inertTail)) return true;
-          } else if (kind === "disabled") {
-            // clave `status:` ejecutable cuyo VALOR en readable es 'disabled'.
-            const re = /\bstatus\s*:/g;
-            let m;
-            while ((m = re.exec(inertTail)) !== null) {
-              if (/^status\s*:\s*['"]disabled['"]/.test(readableTail.slice(m.index, m.index + 40))) return true;
+        if (ch === "{") { depth++; i++; continue; }
+        if (ch === "}") { depth--; i++; continue; }
+        if (depth !== 1) { i++; continue; }
+        const kwIf = inertCode.startsWith("if", i) && !/[A-Za-z0-9_$]/.test(inertCode[i + 2] ?? "");
+        const kwFor = inertCode.startsWith("for", i) && !/[A-Za-z0-9_$]/.test(inertCode[i + 3] ?? "");
+        const kwWhile = inertCode.startsWith("while", i) && !/[A-Za-z0-9_$]/.test(inertCode[i + 5] ?? "");
+        if (kwIf || kwFor || kwWhile) {
+          const kwLen = kwIf ? 2 : kwFor ? 3 : 5;
+          const parenEnd = condParenEnd(i + kwLen);
+          if (parenEnd < 0) { i += kwLen; continue; }
+          let k = parenEnd + 1;
+          while (k < walkEnd && /\s/.test(inertCode[k])) k++;
+          if (inertCode[k] === "{") { i = k; continue; } // con llaves: la profundidad lo excluye
+          // cuerpo SIN llaves: región condicional hasta el fin de la sentencia
+          const stEnd = skipStatementEnd(k);
+          conditionalSpans.push([k, stEnd]);
+          i = stEnd + 1;
+          continue;
+        }
+        if (inertCode.startsWith("else", i) && !/[A-Za-z0-9_$]/.test(inertCode[i + 4] ?? "")) {
+          let k = i + 4;
+          while (k < walkEnd && /\s/.test(inertCode[k])) k++;
+          if (inertCode[k] === "{") { i = k; continue; }
+          if (inertCode.startsWith("if", k) && !/[A-Za-z0-9_$]/.test(inertCode[k + 2] ?? "")) { i = k; continue; } // else if → lo procesa la rama del if
+          const stEnd = skipStatementEnd(k);
+          conditionalSpans.push([k, stEnd]);
+          i = stEnd + 1;
+          continue;
+        }
+        if (inertCode.startsWith("return", i) && !/[A-Za-z0-9_$]/.test(inertCode[i + 6] ?? "")) {
+          const conditional = conditionalSpans.some(([a, b]) => i >= a && i <= b);
+          if (!conditional) {
+            const inertTail = inertCode.slice(i, i + 400);
+            const readableTail = readableCode.slice(i, i + 400);
+            if (kind === "reject") {
+              // P2 ronda 7 «Bind 401/403 to the returned HTTP response status»:
+              // el estado se exige en las OPCIONES del constructor de la
+              // respuesta (último argumento) — un `status: 401` EJECUTABLE en el
+              // CUERPO JSON con opciones { status: 200 } NO es un rechazo.
+              if (rejectStatusInResponseOptions(inertTail)) return true;
+            } else if (kind === "disabled") {
+              // clave `status:` ejecutable cuyo VALOR en readable es 'disabled'.
+              const re = /\bstatus\s*:/g;
+              let m;
+              while ((m = re.exec(inertTail)) !== null) {
+                if (/^status\s*:\s*['"]disabled['"]/.test(readableTail.slice(m.index, m.index + 40))) return true;
+              }
             }
           }
+          i = skipStatementEnd(i) + 1;
+          continue;
         }
+        i++;
       }
       return false;
     };
