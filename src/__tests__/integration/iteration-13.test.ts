@@ -97,19 +97,23 @@ describe('PT-13.9 — validate_tenant_access', () => {
 });
 
 describe('PT-13.10 — API routes existen', () => {
-  it('POST /api/billing/checkout existe', () => {
+  it('POST /api/billing/checkout existe (future-only: 503 fail-closed)', () => {
     const src = readFileSync(join(process.cwd(), 'src', 'app', 'api', 'billing', 'checkout', 'route.ts'), 'utf-8');
     expect(src).toContain('export const POST');
-    expect(src).toContain('createCheckoutSession');
+    expect(src).toContain('STRIPE_FUTURE_ONLY_DISABLED');
+    expect(src).toContain('503');
   });
-  it('POST /api/billing/webhook existe', () => {
+  it('POST /api/billing/webhook existe (future-only: 503 fail-closed)', () => {
     const src = readFileSync(join(process.cwd(), 'src', 'app', 'api', 'billing', 'webhook', 'route.ts'), 'utf-8');
-    expect(src).toContain('verifyWebhookSignature');
-    expect(src).toContain('stripe_event_id');
+    expect(src).toContain('export const POST');
+    expect(src).toContain('STRIPE_WEBHOOK_DISABLED');
+    expect(src).toContain('503');
   });
-  it('POST /api/billing/portal existe', () => {
+  it('POST /api/billing/portal existe (future-only: 503 fail-closed)', () => {
     const src = readFileSync(join(process.cwd(), 'src', 'app', 'api', 'billing', 'portal', 'route.ts'), 'utf-8');
-    expect(src).toContain('createCustomerPortalSession');
+    expect(src).toContain('export const POST');
+    expect(src).toContain('STRIPE_FUTURE_ONLY_DISABLED');
+    expect(src).toContain('503');
   });
   it('GET+PATCH /api/tenants/[id] existe', () => {
     const src = readFileSync(join(process.cwd(), 'src', 'app', 'api', 'tenants', '[id]', 'route.ts'), 'utf-8');
@@ -143,11 +147,18 @@ describe('PT-13.11 — Frontend cambios', () => {
     expect(src).toContain('upgradeMutation');
     expect(src).toContain('saveMutation');
   });
-  it('stripe.ts lib existe con checkout + webhook', () => {
+  it('stripe.ts lib existe como módulo future-only (sin SDK)', () => {
     const src = readFileSync(join(process.cwd(), 'src', 'lib', 'billing', 'stripe.ts'), 'utf-8');
+    // ADNEGOCIO-3BR-001: Stripe es arquitectura futura — el módulo conserva
+    // las operaciones como deshabilitadas (fail-closed, devuelven null) y
+    // NO puede cargar el SDK.
     expect(src).toContain('createCheckoutSession');
     expect(src).toContain('verifyWebhookSignature');
     expect(src).toContain('createCustomerPortalSession');
+    expect(src).toContain('STRIPE_FUTURE_ONLY_DISABLED');
+    expect(src).not.toMatch(/import\(\s*['"]stripe['"]\s*\)/);
+    expect(src).not.toMatch(/createRequire/);
+    expect(src).not.toMatch(/require\(\s*['"]stripe['"]\s*\)/);
   });
 });
 
@@ -175,11 +186,21 @@ describe('PT-13.14 — Migración default tenant', () => {
   it('plan enterprise para default', () => expect(sql).toContain("'enterprise'::plan_t"));
 });
 
-describe('PT-13.15 — Webhook idempotency', () => {
+describe('PT-13.15 — Webhook Stripe DESACTIVADO (future-only, ADNEGOCIO-3BR-001)', () => {
   const src = readFileSync(join(process.cwd(), 'src', 'app', 'api', 'billing', 'webhook', 'route.ts'), 'utf-8');
-  it('verifica firma', () => expect(src).toContain('verifyWebhookSignature'));
-  it('check idempotency via stripe_event_id', () => expect(src).toContain('stripe_event_id'));
-  it('handles checkout.session.completed', () => expect(src).toContain('checkout.session.completed'));
-  it('handles customer.subscription.deleted', () => expect(src).toContain('customer.subscription.deleted'));
-  it('handles invoice.paid', () => expect(src).toContain('invoice.paid'));
+  it('responde 503 fail-closed antes de cualquier operación', () => {
+    expect(src).toContain('503');
+    expect(src).toContain('STRIPE_WEBHOOK_DISABLED');
+  });
+  it('NO verifica firma ni procesa eventos', () => {
+    expect(src).not.toContain('verifyWebhookSignature');
+    expect(src).not.toContain('checkout.session.completed');
+    expect(src).not.toContain('customer.subscription.deleted');
+    expect(src).not.toContain('invoice.paid');
+    expect(src).not.toContain('stripe_event_id');
+    expect(src).not.toContain('managed_update_tenant_plan');
+  });
+  it('ninguna variable de entorno puede activarlo', () => {
+    expect(src).not.toMatch(/process\.env/);
+  });
 });

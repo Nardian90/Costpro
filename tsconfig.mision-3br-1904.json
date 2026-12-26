@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "next-env.d.ts",
+    "src/__tests__/setup.ts",
+    "src/__tests__/quality/r27-cron-authorization-enforcement.test.ts"
+  ]
+}

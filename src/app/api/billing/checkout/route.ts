@@ -1,73 +1,32 @@
-import { isAdminLevel } from '@/lib/roles';
 import { NextRequest, NextResponse } from 'next/server';
 import { withAuth, AuthenticatedSession } from '@/lib/auth-middleware';
 import { withTracing } from '@/lib/observability';
-import { getSupabaseAdminSafe as getSupabaseAdmin } from '@/lib/supabase-admin';
-import { createCheckoutSession, createCustomer } from '@/lib/billing/stripe';
 import { logger } from '@/lib/logger';
 import { withSecurity } from '@/lib/with-security';
-import { z } from 'zod';
 
-const checkoutSchema = z.object({
-  plan: z.enum(['pro', 'enterprise']),
-});
-
+/**
+ * Checkout de Stripe — FAIL-CLOSED PERMANENTE (decisión del propietario,
+ * 2026-12-25: Stripe es arquitectura futura, no integración activa).
+ *
+ * Responde 503 (funcionalidad no implementada) ANTES de cualquier operación
+ * de negocio o persistencia: no valida payload de facturación, no consulta
+ * profiles/tenants, no crea clientes ni sesiones y no escribe
+ * stripe_customer_id. Ninguna combinación de variables de entorno lo activa:
+ * no hay SDK, no hay cliente y no hay llamada de red a Stripe en runtime.
+ * La arquitectura futura: docs/architecture/ADNEGOCIO-STRIPE-WEBHOOK-INBOX-
+ * TENANT-AUDIT-DESIGN-001 (PR #1908).
+ */
 async function postHandler(req: NextRequest, session: AuthenticatedSession) {
-  const body = await req.json();
-  const parsed = checkoutSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: 'Invalid plan' }, { status: 400 });
-  }
-
-  const supabaseAdmin = getSupabaseAdmin();
-  if (!supabaseAdmin) return NextResponse.json({ error: 'Server config error' }, { status: 500 });
-
-  const { data: profile } = await supabaseAdmin
-    .from('profiles')
-    .select('tenant_id, email')
-    .eq('id', session.user.id)
-    .single();
-
-  if (!profile?.tenant_id) {
-    return NextResponse.json({ error: 'No tenant found' }, { status: 404 });
-  }
-
-  const { data: tenant } = await supabaseAdmin
-    .from('tenants')
-    .select('id, stripe_customer_id, owner_id')
-    .eq('id', profile.tenant_id)
-    .single();
-
-  if (!tenant) return NextResponse.json({ error: 'Tenant not found' }, { status: 404 });
-
-  // CP-ORG-001 ciclo 5: nivel administrativo transversal (admin|superadmin)
-  if (tenant.owner_id !== session.user.id && !isAdminLevel(session.user.role)) {
-    return NextResponse.json({ error: 'Only tenant owner can upgrade plan' }, { status: 403 });
-  }
-
-  let customerId = tenant.stripe_customer_id;
-  if (!customerId) {
-    customerId = await createCustomer(profile.email, tenant.id);
-    if (customerId) {
-      await supabaseAdmin.from('tenants').update({ stripe_customer_id: customerId }).eq('id', tenant.id);
-    }
-  }
-
-  const origin = req.headers.get('origin') || 'http://localhost:3000';
-  const result = await createCheckoutSession(
-    customerId || undefined,
-    tenant.id,
-    parsed.data.plan,
-    `${origin}/settings/billing?status=success`,
-    `${origin}/settings/billing?status=cancelled`
+  logger.info('BILLING', 'STRIPE_FUTURE_ONLY_DISABLED', {
+    route: 'billing-checkout',
+    reason: 'stripe-future-only-architecture',
+    implemented: false,
+    userId: session.user?.id,
+  });
+  return NextResponse.json(
+    { error: 'Billing not implemented — Stripe is future-only architecture' },
+    { status: 503 },
   );
-
-  if (!result) {
-    return NextResponse.json({ error: 'Stripe not configured. Contact support.' }, { status: 503 });
-  }
-
-  logger.info('BILLING', 'CHECKOUT_SESSION_CREATED', { tenantId: tenant.id, plan: parsed.data.plan });
-  return NextResponse.json({ url: result.url });
 }
 
 export const POST = withTracing(
