@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-24T20:01:46.958Z",
-    "sourceCommit": "58577397955258a8bda8fc4acd81d2e69e1a7290",
+    "generatedAt": "2026-12-26T01:16:02.659Z",
+    "sourceCommit": "18d3540db077febb01ac76eed91dca7a7c7d1bba",
     "generatorVersion": 3,
     "sources": [
       {
@@ -42,13 +42,13 @@
       },
       {
         "path": "docs/quality/business-rules/risk-register.json",
-        "sha256": "3023c6ca9dd986f21842f9a2c7f0068b0aa51125901b32ae7b5b4ce45f4dcfd3",
+        "sha256": "57554b0ed0e65f87bb4ae6a2f5be9cd72809a63032db5ecc0a2353ed1797cabc",
         "parsedOk": true,
         "projection": "derived"
       },
       {
         "path": "docs/quality/business-rules/RISK-REGISTER.md",
-        "sha256": "7403fa1f7e03de5f84cd7f4b990f02fca66222a8ecf257d502ca3427d736c3a2",
+        "sha256": "72045fe47aee6875df31ba8d5476c67ad7274e53362a2a3071c76c8fa92a84ea",
         "parsedOk": true,
         "projection": "derived"
       },
@@ -1575,8 +1575,8 @@
     }
   ],
   "riskSummary": {
-    "version": "2.38",
-    "updated": "2026-12-23",
+    "version": "2.42",
+    "updated": "2026-12-25",
     "total": 39,
     "verified": 24,
     "open": 10,
