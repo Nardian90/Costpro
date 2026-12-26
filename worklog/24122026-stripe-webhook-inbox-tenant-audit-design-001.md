@@ -89,3 +89,105 @@ Resolución de los 3 P2 de Codex + integración de `main` `35d433c46` (merge nor
 - `claim_sqlite` devuelve ahora los `normalized_effects` PERSISTIDOS de la fila; `process_one` conduce los efectos por esos inputs (plan/subscription_status/version), NO por constantes del worker — la simulación demuestra lo que §7.3 garantiza: la recuperación tras caída re-ejecuta exactamente el efecto pretendido sin segunda entrega.
 - **S5 reforzado**: la recepción persiste un plan DISTINTIVO (`enterprise`); tras la caída del worker y la recuperación, se verifica que el tenant queda en `enterprise` (si el worker usara constantes, quedaría en `pro` y el test fallaría).
 - Re-validación: simulador **11/11** en fork y en **spawn forzado** (0 errores de pickle); evidence.json regenerado por el código actual.
+
+---
+
+## 2026-12-26 — Ronda 10 (ADNEGOCIO-4BR-002): los 8 P2 de #1908 resueltos localmente
+
+**Contexto:** cuota de Codex agotada en el ciclo (§7 de la misión ADNEGOCIO-4BR-002): los
+hallazgos se cierran con pruebas locales adversariales; cada hilo recibe respuesta
+documentada con SHA, y el trabajo queda PENDIENTE de re-revisión Codex (no se certifica por
+recibo). HEAD de partida `d41e92c362b88a7de7116cd255af3d1ab720e3b5`.
+
+### P2-1 «Pass the retry override to forkserver workers»
+
+- `process_one`/`apply_from_event`/`apply_effects_and_mark` aceptan `retry_seconds` y
+  `canonical_spec` COMO ARGUMENTOS; `_s20_worker` los recibe por `Process(args=…)`. Las
+  variables de entorno (`SIM_INBOX_PENDING_RETRY`/`SIM_INBOX_CANONICAL`) quedan como SOLO
+  defaults de CLI: bajo forkserver (default de Python 3.14 POSIX) el servidor arranca con el
+  contexto ORIGINAL y los cambios de entorno del padre POSTERIORES a su arranque NO llegan
+  a los hijos (el hallazgo lo reproducía: S20g salía 1 porque el hijo conservaba el deadline
+  de 5 s).
+- **S20l nuevo (adversarial):** arranca un forkserver explícito (`mp.get_context`),
+  demuestra con un hijo-sonda que el override de entorno NO llega (`env_del_hijo=null`) y
+  AUN ASÍ el worker aplica el deadline correcto porque viaja como ARGUMENTO: PENDING
+  reclamable de inmediato → `APPLIED_CANONICAL` enterprise v7. Además
+  `SIM_INBOX_START_METHOD=fork|spawn|forkserver` permite correr TODA la batería bajo el
+  start method indicado (forkserver = default 3.14).
+
+### P2-2 «Add canonical reconciliation inputs to the RPC contract»
+
+- `canonical_lookup` devuelve un HANDOFF VERSIONADO CON PROCEDENCIA: `{tenant, plan,
+  subscription_status, version, fetched_at, event_id, observed_local{plan,status,version}}`.
+  §5.4 3c-i/3c-ii y §12-C actualizados: el RPC declara `p_claim_token` + `p_canonical jsonb`
+  con el struct completo; SIN procedencia verificable el resultado NO se acepta (→ PENDING).
+  No existe resultado canónico sin procedencia.
+
+### P2-3 «Enforce the advertised retry cap»
+
+- `claim_sqlite` APLICA el tope: el candidato con `attempts >= MAX_ATTEMPTS` transita a
+  `DEAD_LETTER` (error/motivo PERSISTIDOS, `error_class='PERMANENT'`, lease/next_attempt/
+  claim limpiados) y sale del conjunto reclamable; el recovery continúa con el siguiente
+  candidato. **S21 nuevo:** 5 fallos transitorios → DEAD_LETTER terminal verificado
+  (claims posteriores `NO_EVENT`; cero efectos/auditoría).
+
+### P2-4 «Reject equal-version canonical snapshots after a concurrent update»
+
+- Validación CONJUNTA bajo el lock en el bloque AMBIGUOUS: (1) procedencia; (2) REVISIÓN
+  LOCAL PREVIA (`observed_local`) vs estado actual — si el local cambió desde la pre-lectura
+  (concurrencia) → CONFLICTO → PENDING (nueva reconciliación; no se acepta el resultado
+  antiguo); (3) versión canónica vs actual; (4) igualdad de contenido (igual versión + igual
+  contenido → NOOP; igual versión + distinto contenido CON premisa vigente → corrección de
+  divergencia local→proveedor, S20c converge en ambos órdenes). **S20k nuevo (adversarial):**
+  W1 commitea enterprise/7; el snapshot de W2 (free/7, igual versión, premisa OBSOLETA) se
+  RECHAZA — el código anterior lo aceptaba y sobrescribía el estado recién confirmado.
+
+### P2-5 «Preserve organization deletion when adding inbox rows»
+
+- §12-D: nueva política «Ciclo de vida del tenant y filas retenidas del inbox» con las 5
+  alternativas evaluadas (NO ACTION descartada por bloquear el DELETE real de
+  `organizations/[id]/route.ts:246-283`; CASCADE descartada por destruir evidencia;
+  tombstone/archivado pospuestos) y la **adoptada**: `tenant_ref text NOT NULL` histórico +
+  `tenant_id uuid REFERENCES … ON DELETE SET NULL` — auditoría intacta, eliminación normal.
+  §4.1/§9.2 alineados. SOLO documento: **sin DDL ejecutado**.
+
+### P2-6 «Fence the claim across the external lookup»
+
+- `claim_sqlite` emite `claim_token` (`worker:attempt:nonce`); `apply_effects_and_mark`
+  re-valida bajo el lock ANTES de cualquier efecto: owner + token + lease VIGENTE + estado
+  `'PROCESSING'`; si no → `LOST_CLAIM` (sin efectos, sin auditoría, sin tocar la fila).
+  §5.4 PASO 2bis + §6.4.8. **S22 nuevo (adversarial):** el lease VENCE durante la consulta
+  canónica; recovery reclama y aplica; la respuesta TARDÍA del worker original se RECHAZA
+  (LOST_CLAIM) — antes ambos podían alcanzar los efectos.
+
+### P2-7 «Include reconciliation-pending rows in recovery claims»
+
+- `PENDING_RECONCILIATION` incluido EXPLÍCITAMENTE en el contrato de recuperación (§12-C):
+  reclamable SOLO con `next_attempt_at IS NOT NULL AND next_attempt_at <= now()` — NULL
+  NUNCA es permiso de reintento inmediato. Columna `next_attempt_at` persistida (deadline
+  para PENDING y RETRYABLE_FAILED; `lease_expires_at` queda SOLO para el lease de
+  PROCESSING). §5.4 PASO 1, §4.1, §4.2, §4.3, DDL §12-D e índice
+  `idx_bwe_status_next_attempt` actualizados; simulador y pruebas unificados con el
+  documento.
+
+### P2-8 «Include reconciliation errors in the simulator snapshot»
+
+- `snapshot()` incluye `last_error`, `error_class`, `next_attempt_at`, `claim_token`,
+  `lease_expires_at`, `received_at`; `_s20_pending_case` verifica el valor PERSISTIDO
+  (`last_error` no vacío + `error_class='TRANSIENT'` + deadline vigente) — regresión: si el
+  snapshot deja de incluir la columna, KeyError → FAIL.
+
+### Validación (batería completa)
+
+| Modo | Resultado |
+|---|---|
+| fork (default) | **31/31 PASS** (evidence.json regenerado) |
+| spawn (`SIM_INBOX_START_METHOD=spawn`) | **31/31 PASS** |
+| forkserver (`SIM_INBOX_START_METHOD=forkserver` — default de Python 3.14) | **31/31 PASS** |
+| desde directorio externo | **31/31 PASS** |
+| `python3 -O` | **31/31 PASS** |
+| `crash_sqlite_test.py` | rollback sin COMMIT + durabilidad ✓ |
+| `crash_sqlite_test.py --self-test` | ambos modos negativos fallan por el marcador correcto ✓ |
+
+Pendiente: re-revisión Codex de los 8 hilos cuando se restablezca la cuota (HEAD exacto del
+cierre, sin reutilizar recibos anteriores).

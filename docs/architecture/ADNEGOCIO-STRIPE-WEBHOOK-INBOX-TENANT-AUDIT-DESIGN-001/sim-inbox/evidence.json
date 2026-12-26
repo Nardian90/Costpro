@@ -16,7 +16,13 @@
        "status": "PROCESSED",
        "outcome": "APPLIED",
        "attempts": 1,
-       "claimed_by": null
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257298.5343285
       }
      ],
      "tenant_state": [
@@ -25,7 +31,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798210915.378556
+       "updated_at": 1798257298.5348752
       }
      ],
      "effects": [
@@ -50,7 +56,13 @@
        "status": "PROCESSED",
        "outcome": "APPLIED",
        "attempts": 1,
-       "claimed_by": null
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257298.5357792
       }
      ],
      "tenant_state": [
@@ -59,7 +71,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798210915.3797941
+       "updated_at": 1798257298.53613
       }
      ],
      "effects": [
@@ -94,7 +106,13 @@
        "status": "PROCESSED",
        "outcome": "APPLIED",
        "attempts": 1,
-       "claimed_by": null
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257298.5572598
       }
      ],
      "tenant_state": [
@@ -103,7 +121,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798210915.4053755
+       "updated_at": 1798257298.5615866
       }
      ],
      "effects": [
@@ -139,7 +157,13 @@
        "status": "PROCESSED",
        "outcome": "APPLIED",
        "attempts": 1,
-       "claimed_by": null
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257298.5627937
       }
      ],
      "tenant_state": [
@@ -148,7 +172,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798210915.4124923
+       "updated_at": 1798257298.5671837
       }
      ],
      "effects": [
@@ -172,7 +196,13 @@
        "status": "RECEIVED",
        "outcome": null,
        "attempts": 0,
-       "claimed_by": null
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257298.5722096
       }
      ],
      "tenant_state": [],
@@ -186,7 +216,13 @@
        "status": "PROCESSED",
        "outcome": "APPLIED",
        "attempts": 1,
-       "claimed_by": null
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257298.5722096
       }
      ],
      "tenant_state": [
@@ -195,7 +231,7 @@
        "plan": "enterprise",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798210915.4183803
+       "updated_at": 1798257298.5758882
       }
      ],
      "effects": [
@@ -220,7 +256,13 @@
        "status": "PROCESSING",
        "outcome": null,
        "attempts": 1,
-       "claimed_by": "worker-0"
+       "claimed_by": "worker-0",
+       "claim_token": "worker-0:1:f406a056",
+       "lease_expires_at": 1798257300.579073,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257298.5767932
       }
      ],
      "tenant_state": [],
@@ -234,7 +276,13 @@
        "status": "PROCESSED",
        "outcome": "APPLIED",
        "attempts": 2,
-       "claimed_by": null
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257298.5767932
       }
      ],
      "tenant_state": [
@@ -243,7 +291,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798210917.7238703
+       "updated_at": 1798257300.8816216
       }
      ],
      "effects": [
@@ -268,7 +316,13 @@
        "status": "PROCESSED",
        "outcome": "APPLIED",
        "attempts": 1,
-       "claimed_by": null
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257300.8828921
       }
      ],
      "tenant_state": [
@@ -277,7 +331,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798210917.7288969
+       "updated_at": 1798257300.88694
       }
      ],
      "effects": [
@@ -297,7 +351,13 @@
        "status": "PROCESSED",
        "outcome": "APPLIED",
        "attempts": 1,
-       "claimed_by": null
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257300.8828921
       }
      ],
      "tenant_state": [
@@ -306,7 +366,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798210917.7288969
+       "updated_at": 1798257300.88694
       }
      ],
      "effects": [
@@ -330,7 +390,13 @@
        "status": "PROCESSED",
        "outcome": "APPLIED",
        "attempts": 2,
-       "claimed_by": null
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": 1798257300.890194,
+       "last_error": "pg unavailable",
+       "error_class": "TRANSIENT",
+       "received_at": 1798257300.8898022
       }
      ],
      "tenant_state": [
@@ -339,7 +405,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798210917.7319984
+       "updated_at": 1798257300.890286
       }
      ],
      "effects": [
@@ -372,7 +438,13 @@
      "status": "PROCESSED",
      "outcome": "SKIPPED_STALE",
      "attempts": 1,
-     "claimed_by": null
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": null,
+     "last_error": null,
+     "error_class": null,
+     "received_at": 1798257300.8922677
     },
     "snapshot": {
      "events": [
@@ -381,21 +453,39 @@
        "status": "PROCESSED",
        "outcome": "APPLIED",
        "attempts": 1,
-       "claimed_by": null
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257300.8912158
       },
       {
        "event_id": "evt_s11_new",
        "status": "PROCESSED",
        "outcome": "APPLIED",
        "attempts": 1,
-       "claimed_by": null
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257300.891789
       },
       {
        "event_id": "evt_s11_old",
        "status": "PROCESSED",
        "outcome": "SKIPPED_STALE",
        "attempts": 1,
-       "claimed_by": null
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257300.8922677
       }
      ],
      "tenant_state": [
@@ -404,7 +494,7 @@
        "plan": "enterprise",
        "subscription_status": "past_due",
        "plan_version": 5,
-       "updated_at": 1798210917.733717
+       "updated_at": 1798257300.8921318
       }
      ],
      "effects": [
@@ -433,7 +523,13 @@
        "status": "PROCESSED",
        "outcome": "APPLIED",
        "attempts": 1,
-       "claimed_by": null
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257300.8936083
       }
      ],
      "tenant_state": [
@@ -442,7 +538,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798210917.7356205
+       "updated_at": 1798257300.8941004
       }
      ],
      "effects": [
@@ -468,7 +564,13 @@
        "status": "PROCESSED",
        "outcome": "APPLIED",
        "attempts": 2,
-       "claimed_by": null
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257300.8958917
       }
      ],
      "tenant_state": [
@@ -477,7 +579,7 @@
        "plan": "pro",
        "subscription_status": "active",
        "plan_version": 2,
-       "updated_at": 1798210920.0389798
+       "updated_at": 1798257303.1970282
       }
      ],
      "effects": [
@@ -500,7 +602,7 @@
       "plan": "enterprise",
       "subscription_status": "active",
       "plan_version": 4,
-      "updated_at": 1798210920.0405953
+      "updated_at": 1798257303.1985915
      }
     ],
     "después": {
@@ -508,7 +610,7 @@
      "plan": "enterprise",
      "subscription_status": "active",
      "plan_version": 5,
-     "updated_at": 1798210920.0451467
+     "updated_at": 1798257303.2034109
     },
     "outcome": "APPLIED"
    },
@@ -522,7 +624,7 @@
      "plan": "pro",
      "subscription_status": "active",
      "plan_version": 5,
-     "updated_at": 1798210922.3513987
+     "updated_at": 1798257305.5102298
     },
     "outcome": "APPLIED"
    },
@@ -536,7 +638,7 @@
      "plan": "enterprise",
      "subscription_status": "past_due",
      "plan_version": 5,
-     "updated_at": 1798210922.3577986
+     "updated_at": 1798257305.51655
     },
     "outcome": "APPLIED"
    },
@@ -550,7 +652,7 @@
      "plan": "free",
      "subscription_status": "cancelled",
      "plan_version": 5,
-     "updated_at": 1798210922.3637424
+     "updated_at": 1798257305.5219963
     },
     "outcome": "APPLIED"
    },
@@ -566,7 +668,13 @@
        "status": "PROCESSED",
        "outcome": "SKIPPED_NO_TENANT",
        "attempts": 1,
-       "claimed_by": null
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257305.5229821
       }
      ],
      "tenant_state": [],
@@ -586,14 +694,20 @@
      "status": "PROCESSED",
      "outcome": "APPLIED_CANONICAL",
      "attempts": 1,
-     "claimed_by": null
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": null,
+     "last_error": null,
+     "error_class": null,
+     "received_at": 1798257305.5245728
     },
     "tenant": {
      "tenant_id": "t-20a",
      "plan": "enterprise",
      "subscription_status": "active",
      "plan_version": 6,
-     "updated_at": 1798210922.366682
+     "updated_at": 1798257305.5247169
     }
    },
    "OK": true
@@ -607,7 +721,7 @@
      "plan": "enterprise",
      "subscription_status": "active",
      "plan_version": 10,
-     "updated_at": 1798210922.3681033
+     "updated_at": 1798257305.5261514
     }
    },
    "OK": true
@@ -643,7 +757,7 @@
    "OK": true
   },
   "S20 e fallo de la consulta canónica": {
-   "esperado": "evento PENDING_RECONCILIATION (NO PROCESSED, NO descartado); estado del tenant SIN sobrescribir; reintentable",
+   "esperado": "evento PENDING_RECONCILIATION (NO PROCESSED, NO descartado); estado del tenant SIN sobrescribir; last_error PERSISTIDO y TRANSIENT; deadline next_attempt_at vigente; reintentable tras el plazo",
    "observado": {
     "outcome": "PENDING_RECONCILIATION",
     "evento2": {
@@ -651,21 +765,27 @@
      "status": "PENDING_RECONCILIATION",
      "outcome": null,
      "attempts": 1,
-     "claimed_by": null
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": 1798257310.5315359,
+     "last_error": "reconciliación canónica sin resolución vigente (fallo/timeout/obsoleta/contradictoria)",
+     "error_class": "TRANSIENT",
+     "received_at": 1798257305.531406
     },
     "tenant": {
      "tenant_id": "t-p",
      "plan": "pro",
      "subscription_status": "active",
      "plan_version": 4,
-     "updated_at": 1798210922.3734534
+     "updated_at": 1798257305.531306
     },
-    "last_error": null
+    "last_error": "reconciliación canónica sin resolución vigente (fallo/timeout/obsoleta/contradictoria)"
    },
    "OK": true
   },
   "S20 f timeout de la consulta canónica": {
-   "esperado": "evento PENDING_RECONCILIATION (NO PROCESSED, NO descartado); estado del tenant SIN sobrescribir; reintentable",
+   "esperado": "evento PENDING_RECONCILIATION (NO PROCESSED, NO descartado); estado del tenant SIN sobrescribir; last_error PERSISTIDO y TRANSIENT; deadline next_attempt_at vigente; reintentable tras el plazo",
    "observado": {
     "outcome": "PENDING_RECONCILIATION",
     "evento2": {
@@ -673,21 +793,27 @@
      "status": "PENDING_RECONCILIATION",
      "outcome": null,
      "attempts": 1,
-     "claimed_by": null
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": 1798257310.532912,
+     "last_error": "reconciliación canónica sin resolución vigente (fallo/timeout/obsoleta/contradictoria)",
+     "error_class": "TRANSIENT",
+     "received_at": 1798257305.5327587
     },
     "tenant": {
      "tenant_id": "t-p",
      "plan": "pro",
      "subscription_status": "active",
      "plan_version": 4,
-     "updated_at": 1798210922.3747487
+     "updated_at": 1798257305.5326622
     },
-    "last_error": null
+    "last_error": "reconciliación canónica sin resolución vigente (fallo/timeout/obsoleta/contradictoria)"
    },
    "OK": true
   },
   "S20 f2 respuesta canónica contradictoria": {
-   "esperado": "evento PENDING_RECONCILIATION (NO PROCESSED, NO descartado); estado del tenant SIN sobrescribir; reintentable",
+   "esperado": "evento PENDING_RECONCILIATION (NO PROCESSED, NO descartado); estado del tenant SIN sobrescribir; last_error PERSISTIDO y TRANSIENT; deadline next_attempt_at vigente; reintentable tras el plazo",
    "observado": {
     "outcome": "PENDING_RECONCILIATION",
     "evento2": {
@@ -695,16 +821,22 @@
      "status": "PENDING_RECONCILIATION",
      "outcome": null,
      "attempts": 1,
-     "claimed_by": null
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": 1798257310.5342698,
+     "last_error": "reconciliación canónica sin resolución vigente (fallo/timeout/obsoleta/contradictoria)",
+     "error_class": "TRANSIENT",
+     "received_at": 1798257305.534146
     },
     "tenant": {
      "tenant_id": "t-p",
      "plan": "pro",
      "subscription_status": "active",
      "plan_version": 4,
-     "updated_at": 1798210922.376173
+     "updated_at": 1798257305.534032
     },
-    "last_error": null
+    "last_error": "reconciliación canónica sin resolución vigente (fallo/timeout/obsoleta/contradictoria)"
    },
    "OK": true
   },
@@ -718,14 +850,20 @@
      "status": "PROCESSED",
      "outcome": "APPLIED_CANONICAL",
      "attempts": 2,
-     "claimed_by": null
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": 1798257305.5384452,
+     "last_error": "reconciliación canónica sin resolución vigente (fallo/timeout/obsoleta/contradictoria)",
+     "error_class": "TRANSIENT",
+     "received_at": 1798257305.5354853
     },
     "tenant": {
      "tenant_id": "t-g",
      "plan": "enterprise",
      "subscription_status": "active",
      "plan_version": 7,
-     "updated_at": 1798210922.3826609
+     "updated_at": 1798257305.5436523
     }
    },
    "OK": true
@@ -747,32 +885,181 @@
      "plan": "enterprise",
      "subscription_status": "active",
      "plan_version": 8,
-     "updated_at": 1798210922.385374
+     "updated_at": 1798257305.546422
     }
    },
    "OK": true
   },
   "S20j deadline de reintento de reconciliación respetado": {
-   "esperado": "PENDING con lease futuro (NO reclamable antes del plazo); tras vencer: APPLIED_CANONICAL",
+   "esperado": "PENDING con deadline next_attempt_at futuro (NO reclamable antes del plazo; lease NULL); tras vencer: APPLIED_CANONICAL",
    "observado": {
     "primera": "PENDING_RECONCILIATION",
     "antes_del_plazo": "NO_EVENT",
     "tras_plazo": "APPLIED_CANONICAL",
-    "lease_vigente": true,
+    "deadline_vigente": true,
     "evento2": {
      "event_id": "evt_j2",
      "status": "PROCESSED",
      "outcome": "APPLIED_CANONICAL",
      "attempts": 2,
-     "claimed_by": null
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": 1798257305.5476584,
+     "last_error": "reconciliación canónica sin resolución vigente (fallo/timeout/obsoleta/contradictoria)",
+     "error_class": "TRANSIENT",
+     "received_at": 1798257305.5483837
     },
     "tenant": {
      "tenant_id": "t-j",
      "plan": "enterprise",
      "subscription_status": "active",
      "plan_version": 5,
-     "updated_at": 1798210922.387109
+     "updated_at": 1798257305.5487504
     }
+   },
+   "OK": true
+  },
+  "S20k snapshot canónico de igual versión tras actualización concurrente": {
+   "esperado": "W1 commitea enterprise/7; el snapshot de W2 (free/7, igual versión, premisa OBSOLETA) se RECHAZA: conflicto → PENDING con nueva reconciliación; el estado confirmado NO se sobrescribe",
+   "observado": {
+    "w1": "APPLIED_CANONICAL",
+    "w2_tardío": "PENDING_RECONCILIATION",
+    "evento_de_w2": {
+     "event_id": "evt_k1",
+     "status": "PENDING_RECONCILIATION",
+     "outcome": null,
+     "attempts": 1,
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": 1798257310.551211,
+     "last_error": "conflicto de concurrencia: el estado local cambió desde la pre-lectura (pre-lectura pro/active/v7 → bajo lock enterprise/active/v7) — el snapshot canónico de igual versión no puede sobrescribir el estado ya actualizado; se solicita NUEVA reconciliación",
+     "error_class": "TRANSIENT",
+     "received_at": 1798257305.5505135
+    },
+    "evento_de_w1": {
+     "event_id": "evt_k2",
+     "status": "PROCESSED",
+     "outcome": "APPLIED_CANONICAL",
+     "attempts": 1,
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": null,
+     "last_error": null,
+     "error_class": null,
+     "received_at": 1798257305.5505633
+    },
+    "tenant": {
+     "tenant_id": "t-k",
+     "plan": "enterprise",
+     "subscription_status": "active",
+     "plan_version": 7,
+     "updated_at": 1798257305.5510097
+    },
+    "last_error_w2": "conflicto de concurrencia: el estado local cambió desde la pre-lectura (pre-lectura pro/active/v7 → bajo lock enterprise/active/v7) — el snapshot canónico de igual versión no puede sobrescribir el estado ya actualizado; se solicita NUEVA reconciliación"
+   },
+   "OK": true
+  },
+  "S20l forkserver iniciado ANTES del cambio de contexto: config explícita al worker": {
+   "esperado": "el hijo NO recibe el cambio de entorno del padre (forkserver conserva el contexto original) y AUN ASÍ aplica el deadline correcto porque la configuración viaja COMO ARGUMENTO: PENDING reclamable de inmediato → APPLIED_CANONICAL enterprise v7",
+   "observado": {
+    "env_del_hijo": null,
+    "env_al_arrancar": null,
+    "hijo": "PENDING_RECONCILIATION",
+    "recovery": "APPLIED_CANONICAL",
+    "evento2": {
+     "event_id": "evt_l2",
+     "status": "PROCESSED",
+     "outcome": "APPLIED_CANONICAL",
+     "attempts": 2,
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": 1798257305.668642,
+     "last_error": "reconciliación canónica sin resolución vigente (fallo/timeout/obsoleta/contradictoria)",
+     "error_class": "TRANSIENT",
+     "received_at": 1798257305.6382713
+    },
+    "tenant": {
+     "tenant_id": "t-l",
+     "plan": "enterprise",
+     "subscription_status": "active",
+     "plan_version": 7,
+     "updated_at": 1798257305.670234
+    }
+   },
+   "OK": true
+  },
+  "S21 tope de reintentos (MAX_ATTEMPTS) → DEAD_LETTER terminal": {
+   "esperado": "tras 5 fallos transitorios el evento NO se reintenta más: DEAD_LETTER con error y motivo PERSISTIDOS (error_class=PERMANENT), sin lease ni deadline; claims posteriores devuelven NO_EVENT",
+   "observado": {
+    "intento_final": {
+     "worker": "w-final",
+     "outcome": "NO_EVENT"
+    },
+    "intento_posterior": {
+     "worker": "w-final-2",
+     "outcome": "NO_EVENT"
+    },
+    "antes_del_tope": {
+     "event_id": "evt_s21",
+     "status": "RETRYABLE_FAILED",
+     "outcome": null,
+     "attempts": 5,
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": 1798257305.672122,
+     "last_error": "pg unavailable (transitorio)",
+     "error_class": "TRANSIENT",
+     "received_at": 1798257305.6716077
+    },
+    "evento_terminal": {
+     "event_id": "evt_s21",
+     "status": "DEAD_LETTER",
+     "outcome": null,
+     "attempts": 5,
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": null,
+     "last_error": "límite de reintentos alcanzado (MAX_ATTEMPTS=5, attempts=5): fallo transitorio persistente — revisión/redrive manual autorizado (§9.6)",
+     "error_class": "PERMANENT",
+     "received_at": 1798257305.6716077
+    },
+    "last_error": "límite de reintentos alcanzado (MAX_ATTEMPTS=5, attempts=5): fallo transitorio persistente — revisión/redrive manual autorizado (§9.6)"
+   },
+   "OK": true
+  },
+  "S22 fencing del claim durante la consulta externa": {
+   "esperado": "el lease VENCE durante la consulta canónica; recovery reclama y aplica; la respuesta TARDÍA del worker original se RECHAZA bajo el lock (LOST_CLAIM): sin efectos, sin auditoría y sin modificar la fila del evento",
+   "observado": {
+    "worker_tardío": "LOST_CLAIM",
+    "recovery": "APPLIED_CANONICAL",
+    "evento": {
+     "event_id": "evt_s22",
+     "status": "PROCESSED",
+     "outcome": "APPLIED_CANONICAL",
+     "attempts": 2,
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": null,
+     "last_error": null,
+     "error_class": null,
+     "received_at": 1798257305.673461
+    },
+    "tenant": {
+     "tenant_id": "t-22",
+     "plan": "enterprise",
+     "subscription_status": "active",
+     "plan_version": 4,
+     "updated_at": 1798257308.0741446
+    },
+    "efectos_totales": 2,
+    "auditoría_total": 2
    },
    "OK": true
   }

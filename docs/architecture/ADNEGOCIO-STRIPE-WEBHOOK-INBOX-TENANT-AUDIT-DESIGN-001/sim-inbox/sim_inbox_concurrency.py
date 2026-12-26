@@ -19,6 +19,14 @@ inbox de webhooks de Stripe PROPUESTO en el diseño
 · REPRODUCIBLE desde cualquier checkout (P2-C Codex 2026-12-24): cero rutas
   absolutas — BD en directorio temporal y evidencia junto al script
   (repo-relativa). Sobreescribibles: SIM_INBOX_DB / SIM_INBOX_EVIDENCE.
+· CONFIGURACIÓN EXPLÍCITA A LOS WORKERS (P2-1 Codex ronda 10, «Pass the retry
+  override to forkserver workers»): en Python 3.14 POSIX el start method por
+  defecto es forkserver — el servidor arranca con el contexto ORIGINAL y los
+  hijos NO ven los cambios de entorno del padre posteriores a su arranque.
+  La configuración de reintento (retry_seconds) y la fuente canónica
+  (canonical_spec) se pasan COMO ARGUMENTOS explícitos de worker/Process; las
+  variables de entorno (SIM_INBOX_PENDING_RETRY / SIM_INBOX_CANONICAL) son
+  SOLO defaults de línea de comandos, jamás el único canal (S20g/S20l).
 · LÍMITES declarados: SQLite serializa escritores a nivel de base completa
   (PostgreSQL usa MVCC + bloqueos de fila; bajo READ COMMITTED el UPDATE
   re-evalúa el predicado sobre la versión más reciente de la fila — mismo
@@ -27,7 +35,14 @@ inbox de webhooks de Stripe PROPUESTO en el diseño
   (validación PostgreSQL real PENDIENTE de implementación autorizada en
   CostproE2E con transacciones reversibles).
 
-Escenarios: S1..S7, S8, S11, S16, S18 (mapa en la matriz §10 del informe).
+Escenarios: S1..S8, S11, S16, S18, S19a-e, S20a-l, S21, S22 (mapa en la
+matriz §10 del informe). P2 ronda 10 (#1908): P2-1 config explícita a
+forkserver (S20g/S20l); P2-2 procedencia canónica verificable (handoff
+versionado); P2-3 MAX_ATTEMPTS → DEAD_LETTER (S21); P2-4 conflicto de
+snapshots canónicos de igual versión tras actualización concurrente (S20k);
+P2-6 fencing del claim durante la consulta externa (S22); P2-7 PENDING en el
+contrato de recuperación con deadline explícito next_attempt_at (claim);
+P2-8 last_error/error_class/next_attempt_at en el snapshot de evidencia.
 """
 import json, os, sqlite3, tempfile, time, sys, uuid
 import multiprocessing as mp
@@ -77,7 +92,10 @@ CREATE TABLE IF NOT EXISTS billing_webhook_events (
   last_error TEXT,
   error_class TEXT,
   claimed_by TEXT,
-  lease_expires_at REAL,
+  claim_token TEXT,                                -- P2-6: token de fencing del claim (worker+attempt+uuid)
+  lease_expires_at REAL,                           -- lease del estado PROCESSING (claim)
+  next_attempt_at REAL,                            -- P2-7: deadline EXPLÍCITO de reintento (PENDING_RECONCILIATION / RETRYABLE_FAILED); NULL = NO reclamable
+  tenant_ref TEXT NOT NULL DEFAULT '__UNKNOWN__',  -- P2-5: identificador histórico del tenant (auditoría sin FK bloqueante)
   payload_hash TEXT NOT NULL,
   normalized_effects TEXT NOT NULL DEFAULT '{}'   -- inputs de efecto (P2-A): la recuperación NO depende de 2ª entrega
 );
@@ -149,25 +167,44 @@ def pending_retry_seconds():
     """Plazo de reintento de reconciliación (backoff, ronda 9 «Gate
     pending-reconciliation claims on a retry deadline»): un evento en
     PENDING_RECONCILIATION NO es reclamable hasta que venza — sin esto, una
-    caída del proveedor genera un bucle de reintentos inmediatos. El lease
-    cumple el papel de deadline de reintento para este estado."""
+    caída del proveedor genera un bucle de reintentos inmediatos. La columna
+    next_attempt_at persiste el deadline (P2-7); este valor es SOLO el DEFAULT
+    (línea de comandos): los workers reciben el plazo COMO ARGUMENTO explícito
+    (retry_seconds) porque bajo forkserver (default de Python 3.14 POSIX) los
+    cambios de entorno del padre POSTERIORES al arranque del servidor NO
+    llegan a los hijos (P2-1 ronda 10, S20g/S20l)."""
     return float(os.environ.get("SIM_INBOX_PENDING_RETRY", "5"))
 
 
-def canonical_lookup(tenant_id, current_version=None):
+def canonical_lookup(tenant_id, current_version=None, spec=None, event_id=None, observed_local=None):
     """Consulta el estado canónico del proveedor (fuente de reconciliación
     §6.4). Lanza en modo fail/timeout; devuelve None si no hay fuente
     configurada, si el tenant es desconocido o si la respuesta contradice el
-    estado local (no resuelve la ambigüedad)."""
-    if not CANONICAL_ENV:
+    estado local (no resuelve la ambigüedad).
+
+    P2-2 (ronda 10, «Add canonical reconciliation inputs to the RPC
+    contract»): el resultado es un HANDOFF VERSIONADO CON PROCEDENCIA
+    VERIFICABLE — sin tenant/instante de observación/evento motivador/
+    revisión local previa, la transacción de efectos LO RECHAZA (no existe
+    resultado canónico sin procedencia). La fuente llega COMO ARGUMENTO
+    (spec) o por entorno (SIM_INBOX_CANONICAL — default de CLI, no canal
+    exclusivo: P2-1). El struct devuelto es el contrato del handoff:
+      · tenant — identificador de tenant (debe coincidir con el del evento)
+      · plan / subscription_status — estado canónico
+      · version — token de revisión canónico
+      · fetched_at — instante de observación de la consulta
+      · event_id — evento que MOTIVÓ la consulta (vinculación inequívoca)
+      · observed_local — revisión local previa {plan, subscription_status,
+        version} leída SIN lock antes de consultar (premisa del resultado)"""
+    src = spec if spec is not None else (json.loads(CANONICAL_ENV) if CANONICAL_ENV else None)
+    if src is None:
         return None
-    spec = json.loads(CANONICAL_ENV)
-    mode = spec.get("mode", "ok")
+    mode = src.get("mode", "ok")
     if mode == "fail":
         raise RuntimeError("simulación: la consulta canónica al proveedor FALLÓ (5xx)")
     if mode == "timeout":
         raise TimeoutError("simulación: la consulta canónica al proveedor EXPIRÓ")
-    state = (spec.get("state") or {}).get(tenant_id)
+    state = (src.get("state") or {}).get(tenant_id)
     if state is None:
         return None  # tenant sin estado canónico consultable — ambigüedad sin resolver
     if mode == "contradictory":
@@ -175,8 +212,15 @@ def canonical_lookup(tenant_id, current_version=None):
         # contradictoria — NO se resuelve la ambigüedad con esta respuesta
         if current_version is not None and int(state.get("version", 0)) <= current_version:
             return None
-    return {"plan": state["plan"], "subscription_status": state["subscription_status"],
-            "version": int(state["version"])}
+    return {
+        "tenant": tenant_id,
+        "plan": state["plan"],
+        "subscription_status": state["subscription_status"],
+        "version": int(state["version"]),
+        "fetched_at": now(),
+        "event_id": event_id,
+        "observed_local": dict(observed_local) if observed_local else None,
+    }
 
 
 def normalized_inputs(event_type, plan=None, subscription_status=None, version=None, tenant_hint=None):
@@ -216,9 +260,9 @@ def receive(c, event_id, event_type, tenant_id, payload_hash, normalized_effects
     if normalized_effects is None:
         raise ValueError("normalized_effects es OBLIGATORIO (ver normalized_inputs): los inputs de efecto se derivan del tipo de evento §6.1 — no existe plan por defecto")
     cur = c.execute(
-        "INSERT OR IGNORE INTO billing_webhook_events (event_id,event_type,tenant_id,received_at,payload_hash,normalized_effects)"
-        " VALUES (?,?,?,?,?,?)",
-        (event_id, event_type, tenant_id, now(), payload_hash, json.dumps(normalized_effects)))
+        "INSERT OR IGNORE INTO billing_webhook_events (event_id,event_type,tenant_id,tenant_ref,received_at,payload_hash,normalized_effects)"
+        " VALUES (?,?,?,?,?,?,?)",
+        (event_id, event_type, tenant_id, tenant_id or "__UNKNOWN__", now(), payload_hash, json.dumps(normalized_effects)))
     return "created" if cur.rowcount == 1 else "already_received"
 
 def claim(c, worker_id):
@@ -251,36 +295,64 @@ class _tx:
 # SQLite no soporta UPDATE...RETURNING con subconsulta FOR UPDATE: reemplazo fiel del
 # patrón claim: transacción inmediata → SELECT candidato → UPDATE condicional (rowcount).
 
-def claim_sqlite(c, worker_id):
+def claim_sqlite(c, worker_id, max_attempts=None):
+    """Reclamación atómica: gana exactamente un worker.
+
+    P2-7 (ronda 10, «Include reconciliation-pending rows in recovery claims»):
+    PENDING_RECONCILIATION ES reclamable por recovery, PERO solo cuando su
+    deadline explícito next_attempt_at VENCIÓ — un lease/next_attempt_at NULL
+    NO es permiso para reintentar inmediatamente (sin deadline, no hay
+    reintento: evita bucles ante caída del proveedor). El deadline vive en la
+    COLUMNA (persistido), no en memoria del worker.
+
+    P2-3 (ronda 10, «Enforce the advertised retry cap»): un candidato cuyo
+    número de intentos AGOTÓ el máximo (attempts >= MAX_ATTEMPTS) NO se
+    reclama: transición a DEAD_LETTER con error y motivo PERSISTIDOS
+    (error_class='PERMANENT'), lease/next_attempt limpiados y el evento fuera
+    del conjunto reclamable — sin reintentos infinitos. El recovery continúa
+    con el siguiente candidato del lote."""
+    max_att = MAX_ATTEMPTS if max_attempts is None else max_attempts
     t = now()
     with _tx(c):
-        row = c.execute(
-            "SELECT event_id, event_type, tenant_id, attempts, normalized_effects FROM billing_webhook_events"
-            " WHERE status='RECEIVED'"
-            "    OR (status='PROCESSING' AND lease_expires_at IS NOT NULL AND lease_expires_at <= ?)"
-            "    OR (status='RETRYABLE_FAILED' AND (lease_expires_at IS NULL OR lease_expires_at <= ?))"
-            "    OR (status='PENDING_RECONCILIATION' AND (lease_expires_at IS NULL OR lease_expires_at <= ?))"
-            " ORDER BY received_at LIMIT 1", (t, t, t)).fetchone()
-        if row is None:
-            return None
-        event_id = row[0]
-        cur = c.execute(
-            "UPDATE billing_webhook_events SET status='PROCESSING', claimed_by=?,"
-            " processing_started_at=?, attempts=attempts+1, lease_expires_at=?"
-            " WHERE event_id=? AND ("
-            "     status='RECEIVED'"
-            "  OR (status='PROCESSING' AND lease_expires_at IS NOT NULL AND lease_expires_at <= ?)"
-            "  OR (status='RETRYABLE_FAILED' AND (lease_expires_at IS NULL OR lease_expires_at <= ?))"
-            "  OR (status='PENDING_RECONCILIATION' AND (lease_expires_at IS NULL OR lease_expires_at <= ?)))",
-            (worker_id, t, t + LEASE_SECONDS, event_id, t, t, t))
-        if cur.rowcount != 1:  # otro proceso lo reclamó en la misma ventana
-            return None
-        try:
-            normalized = json.loads(row[4]) if row[4] else {}
-        except (ValueError, TypeError):
-            normalized = {}
-        return {"event_id": row[0], "event_type": row[1], "tenant_id": row[2],
-                "attempts": row[3] + 1, "normalized_effects": normalized}
+        while True:
+            row = c.execute(
+                "SELECT event_id, event_type, tenant_id, attempts, normalized_effects FROM billing_webhook_events"
+                " WHERE status='RECEIVED'"
+                "    OR (status='PROCESSING' AND lease_expires_at IS NOT NULL AND lease_expires_at <= ?)"
+                "    OR (status IN ('RETRYABLE_FAILED','PENDING_RECONCILIATION') AND next_attempt_at IS NOT NULL AND next_attempt_at <= ?)"
+                " ORDER BY received_at LIMIT 1", (t, t)).fetchone()
+            if row is None:
+                return None
+            event_id = row[0]
+            # ── P2-3: tope de intentos → DEAD_LETTER (estado terminal visible) ──
+            if row[3] >= max_att:
+                c.execute(
+                    "UPDATE billing_webhook_events SET status='DEAD_LETTER',"
+                    " last_error=?, error_class='PERMANENT', lease_expires_at=NULL,"
+                    " next_attempt_at=NULL, claimed_by=NULL, claim_token=NULL"
+                    " WHERE event_id=? AND status != 'PROCESSED'",
+                    (f"límite de reintentos alcanzado (MAX_ATTEMPTS={max_att}, attempts={row[3]}):"
+                     " fallo transitorio persistente — revisión/redrive manual autorizado (§9.6)", event_id))
+                continue  # el lote de recovery sigue con el siguiente candidato
+            token = f"{worker_id}:{row[3] + 1}:{uuid.uuid4().hex[:8]}"
+            cur = c.execute(
+                "UPDATE billing_webhook_events SET status='PROCESSING', claimed_by=?, claim_token=?,"
+                " processing_started_at=?, attempts=attempts+1, lease_expires_at=?"
+                " WHERE event_id=? AND ("
+                "     status='RECEIVED'"
+                "  OR (status='PROCESSING' AND lease_expires_at IS NOT NULL AND lease_expires_at <= ?)"
+                "  OR (status='RETRYABLE_FAILED' AND next_attempt_at IS NOT NULL AND next_attempt_at <= ?)"
+                "  OR (status='PENDING_RECONCILIATION' AND next_attempt_at IS NOT NULL AND next_attempt_at <= ?))",
+                (worker_id, token, t, t + LEASE_SECONDS, event_id, t, t, t))
+            if cur.rowcount != 1:  # otro proceso lo reclamó en la misma ventana
+                continue
+            try:
+                normalized = json.loads(row[4]) if row[4] else {}
+            except (ValueError, TypeError):
+                normalized = {}
+            return {"event_id": row[0], "event_type": row[1], "tenant_id": row[2],
+                    "attempts": row[3] + 1, "normalized_effects": normalized,
+                    "claim": {"worker": worker_id, "token": token}}
 
 def version_guard(c, tenant_id, incoming_version):
     """Guard de frescura de TRES vías (P2 Codex ronda 7 «equal-second events
@@ -299,7 +371,21 @@ def version_guard(c, tenant_id, incoming_version):
         return "STALE"
     return "AMBIGUOUS"
 
-def apply_effects_and_mark(c, event_id, tenant_id, plan, status, version, mid_crash=False, canonical_result=None):
+def _pending_transition(c, event_id, reason, retry_seconds):
+    """Escribe PENDING_RECONCILIATION con deadline EXPLÍCITO persistido
+    (P2-7): lease liberado (NULL) + next_attempt_at = now + backoff. El
+    deadline vive en la fila — el recovery NO reclama hasta que venza; un
+    deadline ausente NO es permiso de reintento inmediato."""
+    backoff = pending_retry_seconds() if retry_seconds is None else retry_seconds
+    c.execute("UPDATE billing_webhook_events SET status='PENDING_RECONCILIATION',"
+              " outcome=NULL, lease_expires_at=NULL, next_attempt_at=?, claimed_by=NULL,"
+              " claim_token=NULL, last_error=?, error_class='TRANSIENT' WHERE event_id=?",
+              (now() + backoff, reason, event_id))
+    return "PENDING_RECONCILIATION"
+
+
+def apply_effects_and_mark(c, event_id, tenant_id, plan, status, version, mid_crash=False,
+                           canonical_result=None, claim=None, retry_seconds=None):
     """Transacción ÚNICA: efectos (tenants+profiles sync simulados) + auditoría de negocio
     + marcaje PROCESSED con outcome. Un fallo aquí ⇒ ROLLBACK total ⇒ el evento
     vuelve a ser reclamable.
@@ -308,12 +394,33 @@ def apply_effects_and_mark(c, event_id, tenant_id, plan, status, version, mid_cr
     P2-A (ronda 6): la resolución del plan ocurre DENTRO de la transacción —
     plan explícito (SET de §6.1) o PRESERVE_CURRENT leyendo el plan VIGENTE
     del estado local. Sin estado local que preservar ⇒ SKIPPED_NO_TENANT
-    (fail-closed: NO se inventa 'pro')."""
+    (fail-closed: NO se inventa 'pro').
+    P2-6 (ronda 10, «Fence the claim across the external lookup»): la
+    transacción de efectos RE-VALIDA el claim BAJO el lock ANTES de aplicar
+    nada — owner (claimed_by), token (claim_token), lease VIGENTE y estado
+    esperado 'PROCESSING'. Una respuesta tardía de un worker que PERDIÓ el
+    claim NO aplica efectos ni escribe auditoría: FENCING (fail-closed).
+    P2-2/P2-4 (ronda 10): el resultado canónico solo se acepta con PROCEDENCIA
+    VERIFICABLE y VALIDACIÓN CONJUNTA bajo el lock (ver el bloque AMBIGUOUS)."""
     with _tx(c):
+        # ── P2-6: FENCING del claim — primera operación bajo el lock ──
+        if claim is None:
+            raise ValueError("fencing: apply exige un claim verificado (worker+token) — "
+                             "no existen efectos sin claim (fail-closed, §5.4 PASO 2bis)")
+        row_ev = c.execute(
+            "SELECT status, claimed_by, claim_token, lease_expires_at FROM billing_webhook_events"
+            " WHERE event_id=?", (event_id,)).fetchone()
+        if (row_ev is None or row_ev[0] != "PROCESSING" or row_ev[1] != claim["worker"]
+                or row_ev[2] != claim["token"]
+                or row_ev[3] is None or row_ev[3] <= now()):
+            # el claim se PERDIÓ (lease vencido y reclamado por recovery, o
+            # lease caducado sin reclamar): NO se aplican efectos, NO se
+            # escribe auditoría, NO se modifica la fila (el dueño vigente manda)
+            return "LOST_CLAIM"
         guard = version_guard(c, tenant_id, version)
         if guard == "STALE":
             c.execute("UPDATE billing_webhook_events SET status='PROCESSED', outcome='SKIPPED_STALE', processed_at=?,"
-                      " lease_expires_at=NULL, claimed_by=NULL WHERE event_id=?", (now(), event_id))
+                      " lease_expires_at=NULL, claimed_by=NULL, claim_token=NULL WHERE event_id=?", (now(), event_id))
             return "SKIPPED_STALE"
         if guard == "AMBIGUOUS":
             # ── §6.4: empate de señal = AMBIGUO — reconciliación CANÓNICA ──
@@ -322,35 +429,55 @@ def apply_effects_and_mark(c, event_id, tenant_id, plan, status, version, mid_cr
             # resolución (fallo/timeout/contradicción/sin fuente): el evento
             # queda PENDING_RECONCILIATION — NO PROCESSED, NO descartado y
             # SIN sobrescribir el estado del tenant — y vuelve a ser
-            # reclamable (idempotencia y recuperación intactas).
+            # reclamable tras el deadline (idempotencia y recuperación intactas).
             row_local = c.execute("SELECT plan, subscription_status, plan_version FROM tenant_state"
                                   " WHERE tenant_id=?", (tenant_id,)).fetchone()
             current_version = row_local[2] if row_local else -1
-            # VALIDACIÓN bajo el lock del resultado canónico VERSIONADO obtenido
-            # FUERA de la transacción (ronda 9): si el estado local cambió desde
-            # la pre-lectura, el resultado pre-cargado YA NO aplica (stale) →
-            # PENDING con deadline para re-reconciliar con datos frescos.
             canon = canonical_result
+            # ── P2-2: PROCEDENCIA VERIFICABLE del handoff canónico ──
+            # Sin tenant / instante de observación (fetched_at) / evento
+            # motivador (event_id) / revisión local previa (observed_local),
+            # el resultado NO es aceptable: no existe resultado canónico sin
+            # procedencia verificable.
+            if canon is not None and (
+                    not isinstance(canon, dict)
+                    or canon.get("tenant") != tenant_id
+                    or canon.get("event_id") != event_id
+                    or not canon.get("fetched_at")
+                    or not isinstance(canon.get("observed_local"), dict)):
+                return _pending_transition(
+                    c, event_id, "resultado canónico SIN procedencia verificable "
+                    "(tenant/evento motivador/instante de observación/revisión local previa ausentes)",
+                    retry_seconds)
+            # ── P2-4: VALIDACIÓN CONJUNTA bajo el lock ──
+            # (1) revisión local previa (pre-lectura sin lock) vs (3) estado
+            # actual bajo el lock: si el estado local CAMBIÓ desde la
+            # pre-lectura (concurrencia — otro worker commiteó), el snapshot
+            # canónico fue consultado contra una premisa OBSOLETA y NO puede
+            # sobrescribir el estado recién confirmado: CONFLICTO → nueva
+            # reconciliación (deadline propio). No se acepta el resultado antiguo.
+            if canon is not None:
+                obs = canon["observed_local"]
+                if (obs.get("plan"), obs.get("subscription_status"), obs.get("version")) \
+                        != (row_local[0], row_local[1], current_version):
+                    return _pending_transition(
+                        c, event_id,
+                        "conflicto de concurrencia: el estado local cambió desde la pre-lectura "
+                        f"(pre-lectura {obs.get('plan')}/{obs.get('subscription_status')}/v{obs.get('version')} → "
+                        f"bajo lock {row_local[0]}/{row_local[1]}/v{current_version}) — el snapshot canónico "
+                        "de igual versión no puede sobrescribir el estado ya actualizado; se solicita NUEVA reconciliación",
+                        retry_seconds)
+            # (2) revisión canónica vs (3) versión actual: una respuesta
+            # obsoleta (versión inferior a la local) no resuelve la ambigüedad
             if canon is not None and int(canon.get("version", 0)) < current_version:
                 canon = None  # respuesta canónica obsoleta para el estado actual
             if canon is None:
                 # sin resultado pre-cargado válido: la consulta canónica YA
                 # ocurrió fuera (o falló) — no se sostiene el lock esperando
                 # red: PENDING con deadline de reintento (backoff).
-                c.execute("UPDATE billing_webhook_events SET status='PENDING_RECONCILIATION',"
-                          " outcome=NULL, lease_expires_at=?, claimed_by=NULL,"
-                          " last_error='reconciliación canónica sin resolución vigente (fallo/timeout/obsoleta)',"
-                          " error_class='TRANSIENT' WHERE event_id=?",
-                          (now() + pending_retry_seconds(), event_id))
-                return "PENDING_RECONCILIATION"
-            try:
-                canon = {k: canon[k] for k in ("plan", "subscription_status", "version")}
-            except KeyError as e:
-                c.execute("UPDATE billing_webhook_events SET status='PENDING_RECONCILIATION',"
-                          " outcome=NULL, lease_expires_at=?, claimed_by=NULL,"
-                          " last_error=?, error_class='TRANSIENT' WHERE event_id=?",
-                          (now() + pending_retry_seconds(), f"reconciliación canónica fallida: {type(e).__name__}", event_id))
-                return "PENDING_RECONCILIATION"
+                return _pending_transition(
+                    c, event_id, "reconciliación canónica sin resolución vigente (fallo/timeout/obsoleta/contradictoria)",
+                    retry_seconds)
             canon_plan = canon["plan"]
             canon_status = canon["subscription_status"]
             canon_version = int(canon["version"])
@@ -359,11 +486,15 @@ def apply_effects_and_mark(c, event_id, tenant_id, plan, status, version, mid_cr
                 # el estado local YA coincide con el canónico: el evento no
                 # aporta cambio — PROCESSED con outcome auditable
                 c.execute("UPDATE billing_webhook_events SET status='PROCESSED', outcome='SKIPPED_CANONICAL_NOOP',"
-                          " processed_at=?, lease_expires_at=NULL, claimed_by=NULL WHERE event_id=?",
+                          " processed_at=?, lease_expires_at=NULL, claimed_by=NULL, claim_token=NULL WHERE event_id=?",
                           (now(), event_id))
                 return "SKIPPED_CANONICAL_NOOP"
             # el canónico es la autoridad: se aplica el ESTADO CANÓNICO (no el
-            # payload del evento ambiguo) y se registra la versión canónica
+            # payload del evento ambiguo) y se registra la versión canónica.
+            # Con premisa vigente (P2-4: la revisión local previa NO cambió),
+            # un canónico de igual versión con contenido distinto es corrección
+            # de divergencia local→proveedor (S20c convergencia BA); con
+            # premisa obsoleta YA fue rechazado arriba (conflicto).
             c.execute("INSERT INTO tenant_state (tenant_id, plan, subscription_status, plan_version, updated_at)"
                       " VALUES (?,?,?,?,?) ON CONFLICT(tenant_id) DO UPDATE SET plan=excluded.plan,"
                       " subscription_status=excluded.subscription_status, plan_version=excluded.plan_version,"
@@ -372,7 +503,7 @@ def apply_effects_and_mark(c, event_id, tenant_id, plan, status, version, mid_cr
             c.execute("INSERT OR IGNORE INTO effects_log (event_id, kind) VALUES (?, 'CANONICAL_SYNC')", (event_id,))
             c.execute("INSERT OR IGNORE INTO biz_audit (event_id) VALUES (?)", (event_id,))
             cur = c.execute("UPDATE billing_webhook_events SET status='PROCESSED', outcome='APPLIED_CANONICAL',"
-                            " processed_at=?, lease_expires_at=NULL, claimed_by=NULL WHERE event_id=?",
+                            " processed_at=?, lease_expires_at=NULL, claimed_by=NULL, claim_token=NULL WHERE event_id=?",
                             (now(), event_id))
             assert cur.rowcount == 1
             return "APPLIED_CANONICAL"
@@ -383,7 +514,7 @@ def apply_effects_and_mark(c, event_id, tenant_id, plan, status, version, mid_cr
                 # el tenant no existe — se marca PROCESSED sin efecto (no se
                 # fabrica un plan; ver §6.1: invoice.paid/updated sin tenant).
                 c.execute("UPDATE billing_webhook_events SET status='PROCESSED', outcome='SKIPPED_NO_TENANT', processed_at=?,"
-                          " lease_expires_at=NULL, claimed_by=NULL WHERE event_id=?", (now(), event_id))
+                          " lease_expires_at=NULL, claimed_by=NULL, claim_token=NULL WHERE event_id=?", (now(), event_id))
                 return "SKIPPED_NO_TENANT"
             plan = row[0]  # el plan VIGENTE del tenant (enterprise sigue enterprise)
         elif not isinstance(plan, str) or not plan or plan == PRESERVE_CURRENT:
@@ -397,12 +528,13 @@ def apply_effects_and_mark(c, event_id, tenant_id, plan, status, version, mid_cr
         if mid_crash:
             os._exit(1)   # caída ANTES del COMMIT → SQLite rueda atrás la transacción
         cur = c.execute("UPDATE billing_webhook_events SET status='PROCESSED', outcome='APPLIED', processed_at=?,"
-                        " lease_expires_at=NULL, claimed_by=NULL WHERE event_id=?", (now(), event_id))
+                        " lease_expires_at=NULL, claimed_by=NULL, claim_token=NULL WHERE event_id=?", (now(), event_id))
         assert cur.rowcount == 1
         return "APPLIED"
 
 
-def apply_from_event(c, ev, mid_crash=False):
+def apply_from_event(c, ev, mid_crash=False, retry_seconds=None, canonical_spec=None,
+                    canonical_result=None, pre_read=None):
     """Aplica los efectos CONDUCIDOS POR LOS INPUTS PERSISTIDOS en la fila del
     inbox (P2-A ronda 4+6): plan explícito (SET) o PRESERVE_CURRENT — sin
     constantes del worker y sin fallback 'pro'. Llamado tanto por el worker
@@ -413,8 +545,21 @@ def apply_from_event(c, ev, mid_crash=False):
     efectos — el worker lee el estado local (sin lock), detecta el posible
     EMPATE de señal de frescura, consulta al proveedor con su propia latencia
     SIN sostener el lock del tenant, y pasa el resultado VERSIONADO a la
-    transacción, que lo VALIDA bajo el lock (si el estado local cambió entre
-    la consulta y el lock, o la respuesta caducó, → PENDING con deadline)."""
+    transacción, que lo VALIDA bajo el lock.
+
+    P2-2/P2-4 (ronda 10): la pre-lectura captura la REVISIÓN LOCAL PREVIA
+    completa {plan, subscription_status, version} (premisa de la consulta) y
+    el resultado canónico viaja CON PROCEDENCIA (tenant, fetched_at, event_id,
+    observed_local). La validación conjunta bajo el lock rechaza snapshots
+    premisados en un estado local que ya cambió (concurrencia).
+
+    P2-6: el claim del worker (worker+token) se pasa a la transacción de
+    efectos para el FENCING bajo el lock.
+
+    P2-1 (ronda 10): retry_seconds/canonical_spec llegan COMO ARGUMENTOS
+    (forkserver-safe); el entorno es solo default de CLI. canonical_result +
+    pre_read permiten inyectar un handoff PRE-CARGADO (carrera reproducida en
+    S20k: la consulta ocurrió contra una premisa que quedó obsoleta)."""
     ne = ev.get("normalized_effects") or {}
     if ne.get("plan"):
         plan = ne["plan"]                                   # SET explícito (checkout / deleted→free)
@@ -426,33 +571,47 @@ def apply_from_event(c, ev, mid_crash=False):
     if not status:
         raise ValueError(f"inputs de efecto sin subscription_status (evento {ev['event_id']})")
     version = int(ne.get("version", 0))
-    # ── pre-lectura SIN lock: ¿posible empate? → consulta canónica FUERA de la tx ──
-    row = c.execute("SELECT plan_version FROM tenant_state WHERE tenant_id=?", (ev["tenant_id"],)).fetchone()
-    current = row[0] if row else -1
-    canonical_result = None
-    if version == current:  # empate detectable ya en la pre-lectura
-        try:
-            canonical_result = canonical_lookup(ev["tenant_id"], current_version=current)
-        except (RuntimeError, TimeoutError):
-            canonical_result = None  # la tx lo marcará PENDING con deadline
+    if canonical_result is not None:
+        # handoff PRE-CARGADO (carrera reproducida): usar la premisa dada
+        canon = canonical_result
+    else:
+        # ── pre-lectura SIN lock: ¿posible empate? → consulta canónica FUERA de la tx ──
+        row = c.execute("SELECT plan, subscription_status, plan_version FROM tenant_state"
+                        " WHERE tenant_id=?", (ev["tenant_id"],)).fetchone()
+        pre_read = {"plan": row[0], "subscription_status": row[1], "version": row[2]} if row \
+            else {"plan": None, "subscription_status": None, "version": -1}
+        canon = None
+        if version == pre_read["version"]:  # empate detectable ya en la pre-lectura
+            try:
+                canon = canonical_lookup(ev["tenant_id"], current_version=pre_read["version"],
+                                        spec=canonical_spec, event_id=ev["event_id"],
+                                        observed_local=pre_read)
+            except (RuntimeError, TimeoutError):
+                canon = None  # la tx lo marcará PENDING con deadline
     return apply_effects_and_mark(c, ev["event_id"], ev["tenant_id"], plan, status,
                                   version=version, mid_crash=mid_crash,
-                                  canonical_result=canonical_result)
+                                  canonical_result=canon, claim=ev.get("claim"),
+                                  retry_seconds=retry_seconds)
 
-def process_one(c, worker_id, crash_after=None):
+def process_one(c, worker_id, crash_after=None, retry_seconds=None, canonical_spec=None):
     """Ciclo completo de un worker: claim → (opcional crash) → efectos+marcaje.
     P2 Codex ronda 4 («drive recovery from persisted normalized effects»)+
     ronda 6 («preserve the event-specific plan»): los efectos se conducen
     EXCLUSIVAMENTE por los INPUTS PERSISTIDOS en la fila — plan explícito o
     PRESERVE_CURRENT resuelto con el estado local DENTRO de la transacción —
     sin constantes del worker y SIN FALLBACK 'pro': una renovación de un
-    tenant enterprise jamás se degrada, y una eliminación establece free."""
+    tenant enterprise jamás se degrada, y una eliminación establece free.
+    P2-1 (ronda 10): la configuración de reintento y la fuente canónica se
+    reciben COMO ARGUMENTOS — bajo forkserver (default de Python 3.14 POSIX)
+    los cambios de entorno del padre POSTERIORES al arranque del servidor NO
+    llegan a los hijos: el entorno NO es canal fiable de configuración."""
     ev = claim_sqlite(c, worker_id)
     if ev is None:
         return {"worker": worker_id, "outcome": "NO_EVENT"}
     if crash_after == "claim":   # caída tras reclamar, antes de efectos
         os._exit(1)
-    outcome = apply_from_event(c, ev, mid_crash=(crash_after == "mid_effect"))
+    outcome = apply_from_event(c, ev, mid_crash=(crash_after == "mid_effect"),
+                               retry_seconds=retry_seconds, canonical_spec=canonical_spec)
     if crash_after == "commit":  # caída tras COMMIT, antes de responder a Stripe
         os._exit(1)
     return {"worker": worker_id, "outcome": outcome, "event_id": ev["event_id"]}
@@ -490,9 +649,15 @@ def _spawn_work(i, barrier, results_q, crash_after):
         c.close()
 
 def snapshot(c):
+    # P2-8 (ronda 10, «Include reconciliation errors in the simulator
+    # snapshot»): last_error/error_class/next_attempt_at forman parte del
+    # snapshot — la evidencia S20e/S20f verifica el valor PERSISTIDO (no uno
+    # fabricado) y una columna eliminada rompe la prueba (KeyError → FAIL).
     return {
         "events": [dict(r) for r in c.execute(
-            "SELECT event_id,status,outcome,attempts,claimed_by FROM billing_webhook_events").fetchall()],
+            "SELECT event_id,status,outcome,attempts,claimed_by,claim_token,"
+            "lease_expires_at,next_attempt_at,last_error,error_class,received_at"
+            " FROM billing_webhook_events").fetchall()],
         "tenant_state": [dict(r) for r in c.execute("SELECT * FROM tenant_state").fetchall()],
         "effects": [dict(r) for r in c.execute("SELECT event_id,kind FROM effects_log").fetchall()],
         "biz_audit_rows": c.execute("SELECT count(*) FROM biz_audit").fetchone()[0],
@@ -647,10 +812,12 @@ def s8():
     receive(c, "evt_s8", "checkout.session.completed", "t-8", "h8",
             normalized_inputs("checkout.session.completed", plan="pro", version=2, tenant_hint="t-8"))
     ev = claim_sqlite(c, "w0")
-    with _tx(c):  # fallo temporal clasificado: se libera el lease con RETRYABLE_FAILED
+    with _tx(c):  # fallo temporal clasificado: RETRYABLE_FAILED con deadline de reintento PERSISTIDO
         c.execute("UPDATE billing_webhook_events SET status='RETRYABLE_FAILED', last_error='pg unavailable',"
-                  " error_class='TRANSIENT', lease_expires_at=NULL WHERE event_id=?", (ev["event_id"],))
-    ev2 = claim_sqlite(c, "w1")   # recovery reclama los RETRYABLE_FAILED con lease NULL
+                  " error_class='TRANSIENT', lease_expires_at=NULL, next_attempt_at=?,"
+                  " claimed_by=NULL, claim_token=NULL WHERE event_id=?",
+                  (now(), ev["event_id"]))
+    ev2 = claim_sqlite(c, "w1")   # recovery reclama RETRYABLE_FAILED con next_attempt_at VENCIDO (NULL no es permiso inmediato)
     out = apply_from_event(c, ev2)
     snap = snapshot(c)
     record("S8 fallo temporal de PostgreSQL → reintento",
@@ -836,12 +1003,17 @@ def clear_canonical():
     os.environ.pop("SIM_INBOX_CANONICAL", None)
     CANONICAL_ENV = None
 
-def _s20_worker(barrier, q):
-    """Hijo REAL (spawn-safe): procesa con la fuente canónica del entorno."""
+def _s20_worker(barrier, q, retry_seconds=None, canonical_spec=None):
+    """Hijo REAL (spawn/forkserver-safe, P2-1 ronda 10): la configuración de
+    reintento y la fuente canónica llegan COMO ARGUMENTOS del Process — bajo
+    forkserver (default de Python 3.14 POSIX) los cambios de entorno del
+    padre POSTERIORES al arranque del servidor NO son visibles para los
+    hijos: confiar solo en variables de entorno haría que S20g falle (el
+    hijo conservaría el deadline por defecto de 5 s)."""
     c = conn()
     try:
         barrier.wait(timeout=15)
-        q.put(process_one(c, "w-s20"))
+        q.put(process_one(c, "w-s20", retry_seconds=retry_seconds, canonical_spec=canonical_spec))
     finally:
         c.close()
 
@@ -948,13 +1120,23 @@ def _s20_pending_case(mode_label, mode, canonical_state):
     snap = snapshot(c)
     ev2 = [e for e in snap["events"] if e["event_id"] == "evt_p2"][0]
     ts = snap["tenant_state"][0]
+    # P2-8: la evidencia verifica el valor PERSISTIDO en la fila (columna
+    # last_error del snapshot), NO un valor fabricado ni recuperado de otra
+    # variable — si el snapshot deja de incluir la columna, KeyError → FAIL
+    # (regresión). P2-7: el deadline de reintento queda PERSISTIDO en
+    # next_attempt_at con lease liberado (NULL ≠ permiso de reintento).
     ok = (res["outcome"] == "PENDING_RECONCILIATION"
           and ev2["status"] == "PENDING_RECONCILIATION" and ev2["outcome"] is None
           and ev2["attempts"] >= 1
+          and isinstance(ev2["last_error"], str) and ev2["last_error"].strip() != ""
+          and ev2["error_class"] == "TRANSIENT"
+          and ev2["lease_expires_at"] is None
+          and ev2["next_attempt_at"] is not None and ev2["next_attempt_at"] > ev2["received_at"]
           and ts["plan"] == "pro" and ts["plan_version"] == 4)  # NO sobrescrito
     record(f"S20 {mode_label}",
-           "evento PENDING_RECONCILIATION (NO PROCESSED, NO descartado); estado del tenant SIN sobrescribir; reintentable",
-           {"outcome": res["outcome"], "evento2": ev2, "tenant": ts, "last_error": ev2.get("last_error")},
+           "evento PENDING_RECONCILIATION (NO PROCESSED, NO descartado); estado del tenant SIN sobrescribir; "
+           "last_error PERSISTIDO y TRANSIENT; deadline next_attempt_at vigente; reintentable tras el plazo",
+           {"outcome": res["outcome"], "evento2": ev2, "tenant": ts, "last_error": ev2["last_error"]},
            ok)
     c.close()
     return ok
@@ -983,12 +1165,14 @@ def s20g():
     process_one(c, "w0")
     receive(c, "evt_g2", "customer.subscription.updated", "t-g", "h2",
             normalized_inputs("customer.subscription.updated", version=6, tenant_hint="t-g"))
-    set_canonical("fail", {})  # el proveedor falla en la primera pasada
-    # deadline de reintento corto para la demostración (backoff configurable)
-    os.environ["SIM_INBOX_PENDING_RETRY"] = "0"
+    # P2-1 (ronda 10): el plazo de reintento y la fuente canónica se pasan
+    # COMO ARGUMENTOS al hijo — bajo forkserver (default de Python 3.14 POSIX)
+    # el cambio de entorno del padre NO llega al hijo tras arrancarse el
+    # servidor (S20l reproduce el escenario con forkserver explícito).
+    spec_fail = {"mode": "fail"}
     # proceso HIJO REAL: procesa (queda PENDING) y MUERE — la caída no pierde el evento
     q = Queue(); barrier = Barrier(1)
-    p_ = Process(target=_s20_worker, args=(barrier, q)); p_.start(); p_.join(timeout=20)
+    p_ = Process(target=_s20_worker, args=(barrier, q, 0, spec_fail)); p_.start(); p_.join(timeout=20)
     res_hijo = q.get()
     assert res_hijo["outcome"] == "PENDING_RECONCILIATION", res_hijo
     # proceso NUEVO con fuente canónica OK: reclama el PENDING y resuelve
@@ -1015,28 +1199,29 @@ def s20j():
     process_one(c, "w0")  # pro v4
     receive(c, "evt_j2", "customer.subscription.updated", "t-j", "h2",
             normalized_inputs("customer.subscription.updated", version=4, tenant_hint="t-j"))
-    os.environ["SIM_INBOX_PENDING_RETRY"] = "30"   # deadline largo: NO reclamable aún
+    # P2-7: deadline EXPLÍCITO persistido en next_attempt_at (30 s: NO
+    # reclamable aún). El plazo se pasa COMO ARGUMENTO (P2-1) y vive en la
+    # FILA, no en memoria ni en el entorno del worker.
     set_canonical("fail", {})
-    res1 = process_one(c, "w1")                     # ambiguo + fallo canónico → PENDING con deadline
+    res1 = process_one(c, "w1", retry_seconds=30)   # ambiguo + fallo canónico → PENDING con deadline
     assert res1["outcome"] == "PENDING_RECONCILIATION", res1
-    row = c.execute("SELECT status, lease_expires_at FROM billing_webhook_events WHERE event_id='evt_j2'").fetchone()
-    lease_vigente = row[1] and row[1] > now()
+    row = c.execute("SELECT status, next_attempt_at, lease_expires_at FROM billing_webhook_events WHERE event_id='evt_j2'").fetchone()
+    deadline_vigente = row[1] is not None and row[1] > now() and row[2] is None  # lease liberado
     set_canonical("ok", {"t-j": {"plan": "enterprise", "subscription_status": "active", "version": 5}})
     res2 = process_one(c, "w2")                     # ANTES del plazo → NO reclamable
     # vencemos el plazo simulando el paso del tiempo (el recovery real espera)
-    c.execute("UPDATE billing_webhook_events SET lease_expires_at=? WHERE event_id='evt_j2'", (now() - 0.001,))
+    c.execute("UPDATE billing_webhook_events SET next_attempt_at=? WHERE event_id='evt_j2'", (now() - 0.001,))
     res3 = process_one(c, "w3")                     # tras el plazo → reclamado y resuelto
     snap = snapshot(c)
     ev2 = [e for e in snap["events"] if e["event_id"] == "evt_j2"][0]
     ts = snap["tenant_state"][0]
     record("S20j deadline de reintento de reconciliación respetado",
-           "PENDING con lease futuro (NO reclamable antes del plazo); tras vencer: APPLIED_CANONICAL",
+           "PENDING con deadline next_attempt_at futuro (NO reclamable antes del plazo; lease NULL); tras vencer: APPLIED_CANONICAL",
            {"primera": res1["outcome"], "antes_del_plazo": res2["outcome"], "tras_plazo": res3["outcome"],
-            "lease_vigente": bool(lease_vigente), "evento2": ev2, "tenant": ts},
-           bool(lease_vigente) and res2["outcome"] == "NO_EVENT"
+            "deadline_vigente": bool(deadline_vigente), "evento2": ev2, "tenant": ts},
+           bool(deadline_vigente) and res2["outcome"] == "NO_EVENT"
            and ev2["status"] == "PROCESSED" and ev2["outcome"] == "APPLIED_CANONICAL"
            and ts["plan"] == "enterprise" and ts["plan_version"] == 5)
-    os.environ.pop("SIM_INBOX_PENDING_RETRY", None)
     c.close()
 
 def s20h():
@@ -1074,9 +1259,244 @@ def s20i():
            res["outcome"] == "SKIPPED_STALE" and ts["plan"] == "enterprise" and ts["plan_version"] == 8)
     c.close()
 
+# ── S20k (P2-4 ronda 10, «Reject equal-version canonical snapshots after a
+# concurrent update»): DOS workers con snapshots canónicos de la MISMA
+# versión pero contenido DISTINTO (réplicas/flapping del proveedor). El
+# primero commitea; el resultado del segundo fue consultado contra una
+# premisa local que YA cambió — NO puede sobrescribir el estado recién
+# confirmado: CONFLICTO → PENDING con nueva reconciliación solicitada.
+# El código anterior solo rechazaba versiones ESTRICTAMENTE más antiguas y
+# aceptaba el snapshot de igual versión, sobrescribiendo lo confirmado. ──
+def s20k():
+    clear_canonical(); reset_db(); c = conn()
+    # local: pro/active/7 (checkout v7)
+    receive(c, "evt_k0", "checkout.session.completed", "t-k", "h0",
+            normalized_inputs("checkout.session.completed", plan="pro", version=7, tenant_hint="t-k"))
+    process_one(c, "w0")  # pro/active/7
+    # dos eventos ambiguos del MISMO segundo (v7 == v7 frente al local v7)
+    receive(c, "evt_k1", "customer.subscription.updated", "t-k", "h1",
+            normalized_inputs("customer.subscription.updated", version=7, tenant_hint="t-k"))
+    receive(c, "evt_k2", "customer.subscription.updated", "t-k", "h2",
+            normalized_inputs("customer.subscription.updated", version=7, tenant_hint="t-k"))
+    # W2 (TARDÍO): claim del PRIMER evento ambiguo (evt_k1 por received_at) +
+    # pre-lectura (pro/active/7) + consulta canónica FUERA de la tx → snapshot
+    # {free, cancelled, 7} (misma versión, contenido DISTINTO)
+    c2 = conn()
+    ev_w2 = claim_sqlite(c2, "w2")
+    assert ev_w2 and ev_w2["event_id"] == "evt_k1", ev_w2
+    pre_row = c2.execute("SELECT plan, subscription_status, plan_version FROM tenant_state"
+                         " WHERE tenant_id='t-k'").fetchone()
+    pre_w2 = {"plan": pre_row[0], "subscription_status": pre_row[1], "version": pre_row[2]}
+    canon_w2 = canonical_lookup("t-k", current_version=pre_w2["version"],
+                                spec={"mode": "ok", "state": {"t-k": {
+                                    "plan": "free", "subscription_status": "cancelled", "version": 7}}},
+                                event_id="evt_k1", observed_local=pre_w2)
+    # W1 corre COMPLETO entretanto (claim del SEGUNDO evento ambiguo): su
+    # pre-lectura aún ve pro/active/7 y su snapshot {enterprise, active, 7}
+    # se aplica → commitea enterprise/7
+    res1 = process_one(c, "w1", canonical_spec={"mode": "ok", "state": {"t-k": {
+        "plan": "enterprise", "subscription_status": "active", "version": 7}}})
+    assert res1["outcome"] == "APPLIED_CANONICAL", res1
+    # W2, TARDE, aplica con su snapshot PRE-CARGADO (premisa obsoleta):
+    # el estado local ya cambió desde su pre-lectura → CONFLICTO, no sobrescribe
+    res2 = apply_from_event(c2, ev_w2, canonical_result=canon_w2, pre_read=pre_w2)
+    snap = snapshot(c)
+    ev_k1 = [e for e in snap["events"] if e["event_id"] == "evt_k1"][0]
+    ev_k2 = [e for e in snap["events"] if e["event_id"] == "evt_k2"][0]
+    ts = snap["tenant_state"][0]
+    record("S20k snapshot canónico de igual versión tras actualización concurrente",
+           "W1 commitea enterprise/7; el snapshot de W2 (free/7, igual versión, premisa OBSOLETA) se RECHAZA: "
+           "conflicto → PENDING con nueva reconciliación; el estado confirmado NO se sobrescribe",
+           {"w1": res1["outcome"], "w2_tardío": res2, "evento_de_w2": ev_k1, "evento_de_w1": ev_k2,
+            "tenant": ts, "last_error_w2": ev_k1["last_error"]},
+           res2 == "PENDING_RECONCILIATION"
+           and ev_k1["status"] == "PENDING_RECONCILIATION"
+           and isinstance(ev_k1["last_error"], str) and "conflicto" in ev_k1["last_error"]
+           and ts["plan"] == "enterprise" and ts["plan_version"] == 7   # NO sobrescrito por free
+           and ev_k2["status"] == "PROCESSED" and ev_k2["outcome"] == "APPLIED_CANONICAL")
+    c.close(); c2.close()
+# (nota: apply_from_event devuelve el outcome STRING; process_one lo envuelve)
+
+# ── S21 (P2-3 ronda 10, «Enforce the advertised retry cap»): fallos
+# transitorios REPETIDOS hasta superar MAX_ATTEMPTS → transición terminal
+# DEAD_LETTER con error y motivo PERSISTIDOS, fuera del conjunto reclamable
+# (sin reintentos infinitos: los claims posteriores NO lo devuelven). ──
+def s21():
+    clear_canonical(); reset_db(); c = conn()
+    receive(c, "evt_s21", "checkout.session.completed", "t-21", "h21",
+            normalized_inputs("checkout.session.completed", plan="pro", version=2, tenant_hint="t-21"))
+    # MAX_ATTEMPTS intentos que terminan en fallo transitorio clasificado
+    for i in range(MAX_ATTEMPTS):
+        ev = claim_sqlite(c, f"w{i}")
+        assert ev is not None, f"intento {i}: el evento debía ser reclamable"
+        with _tx(c):  # fallo TRANSIENTE persistente (p. ej. PostgreSQL caído)
+            c.execute("UPDATE billing_webhook_events SET status='RETRYABLE_FAILED',"
+                      " last_error='pg unavailable (transitorio)', error_class='TRANSIENT',"
+                      " lease_expires_at=NULL, next_attempt_at=?, claimed_by=NULL, claim_token=NULL"
+                      " WHERE event_id=?",
+                      (now(), ev["event_id"]))
+    snap_mid = snapshot(c)
+    ev_mid = snap_mid["events"][0]
+    # el siguiente claim ya NO reintenta: tope alcanzado → DEAD_LETTER terminal
+    res_fin = process_one(c, "w-final")
+    res_fin2 = process_one(c, "w-final-2")   # ni el siguiente: fuera del conjunto reclamable
+    snap = snapshot(c)
+    ev = snap["events"][0]
+    record("S21 tope de reintentos (MAX_ATTEMPTS) → DEAD_LETTER terminal",
+           f"tras {MAX_ATTEMPTS} fallos transitorios el evento NO se reintenta más: DEAD_LETTER con error y motivo "
+           "PERSISTIDOS (error_class=PERMANENT), sin lease ni deadline; claims posteriores devuelven NO_EVENT",
+           {"intento_final": res_fin, "intento_posterior": res_fin2, "antes_del_tope": ev_mid,
+            "evento_terminal": ev, "last_error": ev["last_error"]},
+           ev_mid["status"] == "RETRYABLE_FAILED" and ev_mid["attempts"] == MAX_ATTEMPTS
+           and res_fin["outcome"] == "NO_EVENT" and res_fin2["outcome"] == "NO_EVENT"
+           and ev["status"] == "DEAD_LETTER" and ev["outcome"] is None
+           and isinstance(ev["last_error"], str) and "MAX_ATTEMPTS" in ev["last_error"]
+           and ev["error_class"] == "PERMANENT"
+           and ev["lease_expires_at"] is None and ev["next_attempt_at"] is None
+           and ev["claimed_by"] is None and ev["claim_token"] is None
+           and len(snap["effects"]) == 0 and snap["biz_audit_rows"] == 0)  # cero efectos: jamás se aplicó
+    c.close()
+
+# ── S22 (P2-6 ronda 10, «Fence the claim across the external lookup»): la
+# consulta canónica externa puede superar el LEASE — recovery reclama el
+# evento mientras el worker original sigue esperando al proveedor. La
+# transacción de efectos del worker original RE-VALIDA el claim bajo el
+# lock (owner + token + lease vigente + estado esperado 'PROCESSING'): su
+# respuesta tardía NO aplica efectos NI escribe auditoría (LOST_CLAIM) y NO
+# modifica la fila. El código anterior aplicaba con el claim ya perdido
+# (doble procesador potencial: el recovery aplica y el tardío sobrescribe
+# marcaje/estado). ──
+def s22():
+    clear_canonical(); reset_db(); c = conn()
+    # local: pro/active/3 (checkout v3)
+    receive(c, "evt_s22_setup", "checkout.session.completed", "t-22", "h0",
+            normalized_inputs("checkout.session.completed", plan="pro", version=3, tenant_hint="t-22"))
+    process_one(c, "w0")
+    # evento AMBIGUO (v3 == v3): dispara la consulta canónica EXTERNA
+    receive(c, "evt_s22", "customer.subscription.updated", "t-22", "h22",
+            normalized_inputs("customer.subscription.updated", subscription_status="past_due", version=3, tenant_hint="t-22"))
+    # worker A: claim + pre-lectura + consulta canónica FUERA de la tx —
+    # la consulta tarda MÁS que el lease (proveedor lento: réplica remota)
+    cA = conn()
+    evA = claim_sqlite(cA, "w-a")
+    assert evA and evA["event_id"] == "evt_s22", evA
+    rowA = cA.execute("SELECT plan, subscription_status, plan_version FROM tenant_state"
+                      " WHERE tenant_id='t-22'").fetchone()
+    preA = {"plan": rowA[0], "subscription_status": rowA[1], "version": rowA[2]}
+    time.sleep(LEASE_SECONDS + 0.4)          # el lease de A VENCE durante la consulta externa
+    # recovery reclama el PROCESSING con lease vencido y aplica el canónico
+    evB = claim_sqlite(c, "w-recovery")
+    assert evB and evB["event_id"] == "evt_s22", evB
+    resB = apply_from_event(c, evB, canonical_spec={"mode": "ok", "state": {"t-22": {
+        "plan": "enterprise", "subscription_status": "active", "version": 4}}})
+    assert resB == "APPLIED_CANONICAL", resB
+    snap_b = snapshot(c)
+    n_efectos_b = len(snap_b["effects"]); n_audit_b = snap_b["biz_audit_rows"]
+    # el worker A, TARDE, recibe su respuesta y aplica con el claim PERDIDO:
+    # el fencing bajo el lock lo rechaza SIN efectos, SIN auditoría, SIN tocar la fila
+    canonA = canonical_lookup("t-22", current_version=preA["version"],
+                              spec={"mode": "ok", "state": {"t-22": {
+                                  "plan": "free", "subscription_status": "cancelled", "version": 9}}},
+                              event_id="evt_s22", observed_local=preA)
+    resA = apply_from_event(cA, evA, canonical_result=canonA, pre_read=preA)
+    assert resA == "LOST_CLAIM", resA
+    snap = snapshot(c)
+    ev = [e for e in snap["events"] if e["event_id"] == "evt_s22"][0]
+    ts = snap["tenant_state"][0]
+    record("S22 fencing del claim durante la consulta externa",
+           "el lease VENCE durante la consulta canónica; recovery reclama y aplica; la respuesta TARDÍA del worker "
+           "original se RECHAZA bajo el lock (LOST_CLAIM): sin efectos, sin auditoría y sin modificar la fila del evento",
+           {"worker_tardío": resA, "recovery": resB, "evento": ev, "tenant": ts,
+            "efectos_totales": len(snap["effects"]), "auditoría_total": snap["biz_audit_rows"]},
+           resA == "LOST_CLAIM"
+           and ev["status"] == "PROCESSED" and ev["outcome"] == "APPLIED_CANONICAL"
+           and ev["claimed_by"] is None and ev["claim_token"] is None  # liberado por el COMMIT del recovery; el tardío NO escribió nada
+           and ts["plan"] == "enterprise" and ts["plan_version"] == 4   # el canónico del recovery NO regresó a free
+           and len(snap["effects"]) == n_efectos_b       # el tardío no añadió efectos
+           and snap["biz_audit_rows"] == n_audit_b)      # ni auditoría
+    c.close(); cA.close()
+
+# ── S20l (P2-1 ronda 10, «Pass the retry override to forkserver workers»):
+# en Python 3.14 POSIX el start method por defecto es forkserver — el
+# servidor se arranca con el contexto ORIGINAL y los hijos NO ven los
+# cambios de entorno del padre posteriores a su arranque. Reproducción:
+# arrancar el forkserver ANTES de cambiar el contexto; el hijo demuestra
+# que el env NO le llegó y AUN ASÍ aplica el deadline CORRECTO porque la
+# configuración viaja COMO ARGUMENTO explícito del Process. ──
+def _s20l_env_probe(barrier, q):
+    """Hijo dummy que arranca el forkserver con el contexto ORIGINAL y
+    reporta el entorno que heredará cualquier hijo posterior."""
+    barrier.wait(timeout=15)
+    q.put({"pending_retry_env": os.environ.get("SIM_INBOX_PENDING_RETRY")})
+
+def _s20l_config_worker(barrier, q, retry_seconds, canonical_spec):
+    """Hijo con configuración EXPLÍCITA (P2-1): recibe el plazo de reintento
+    y la fuente canónica COMO ARGUMENTOS; reporta además el env que él ve
+    (demostración de que el cambio del padre NO llegó)."""
+    c = conn()
+    try:
+        env_seen = os.environ.get("SIM_INBOX_PENDING_RETRY")
+        barrier.wait(timeout=15)
+        res = process_one(c, "w-fs", retry_seconds=retry_seconds, canonical_spec=canonical_spec)
+        q.put({"pending_retry_env": env_seen, "res": res})
+    finally:
+        c.close()
+
+def s20l():
+    clear_canonical(); reset_db(); c = conn()
+    # 1) el forkserver arranca AHORA, con el contexto ORIGINAL (sin overrides)
+    os.environ.pop("SIM_INBOX_PENDING_RETRY", None)   # estado limpio y determinista
+    ctx = mp.get_context("forkserver")
+    b0 = ctx.Barrier(1); q0 = ctx.Queue()
+    p0 = ctx.Process(target=_s20l_env_probe, args=(b0, q0)); p0.start(); p0.join(timeout=25)
+    env_arranque = q0.get()
+    # 2) el padre cambia el contexto DESPUÉS de arrancado el forkserver:
+    #    el hijo siguiente, horneado del MISMO servidor, NO verá este cambio
+    os.environ["SIM_INBOX_PENDING_RETRY"] = "0"
+    # 3) eventos: checkout pro/6 y un evento ambiguo del mismo segundo
+    receive(c, "evt_l", "checkout.session.completed", "t-l", "h1",
+            normalized_inputs("checkout.session.completed", plan="pro", version=6, tenant_hint="t-l"))
+    process_one(c, "w0")
+    receive(c, "evt_l2", "customer.subscription.updated", "t-l", "h2",
+            normalized_inputs("customer.subscription.updated", version=6, tenant_hint="t-l"))
+    # 4) hijo vía forkserver con config EXPLÍCITA (deadline 0 + canónico fail)
+    #    → PENDING con deadline inmediato pese a que su env NO tiene el override
+    b1 = ctx.Barrier(1); q1 = ctx.Queue()
+    p1 = ctx.Process(target=_s20l_config_worker, args=(b1, q1, 0, {"mode": "fail"}))
+    p1.start(); p1.join(timeout=25)
+    out = q1.get()
+    assert out["res"]["outcome"] == "PENDING_RECONCILIATION", out
+    # 5) el recovery reclama YA (deadline explícito 0 vencido) y resuelve
+    res2 = process_one(c, "w-recovery", canonical_spec={"mode": "ok", "state": {"t-l": {
+        "plan": "enterprise", "subscription_status": "active", "version": 7}}})
+    snap = snapshot(c)
+    ev2 = [e for e in snap["events"] if e["event_id"] == "evt_l2"][0]
+    ts = snap["tenant_state"][0]
+    record("S20l forkserver iniciado ANTES del cambio de contexto: config explícita al worker",
+           "el hijo NO recibe el cambio de entorno del padre (forkserver conserva el contexto original) y AUN ASÍ "
+           "aplica el deadline correcto porque la configuración viaja COMO ARGUMENTO: PENDING reclamable de "
+           "inmediato → APPLIED_CANONICAL enterprise v7",
+           {"env_del_hijo": out["pending_retry_env"], "env_al_arrancar": env_arranque["pending_retry_env"],
+            "hijo": out["res"]["outcome"], "recovery": res2["outcome"], "evento2": ev2, "tenant": ts},
+           out["pending_retry_env"] is None and env_arranque["pending_retry_env"] is None
+           and ev2["status"] == "PROCESSED" and ev2["outcome"] == "APPLIED_CANONICAL"
+           and ts["plan"] == "enterprise" and ts["plan_version"] == 7)
+    os.environ.pop("SIM_INBOX_PENDING_RETRY", None)
+    c.close()
+
+
 if __name__ == "__main__":
+    # SIM_INBOX_START_METHOD=fork|spawn|forkserver permite ejecutar TODA la
+    # batería bajo el start method indicado (reproduce el default de Python
+    # 3.14 POSIX = forkserver, donde los cambios de entorno posteriores al
+    # arranque del servidor NO llegan a los hijos — P2-1: por eso TODA la
+    # configuración de los workers viaja como ARGUMENTO explícito).
+    _sm = os.environ.get("SIM_INBOX_START_METHOD", "")
+    if _sm:
+        mp.set_start_method(_sm, force=True)
     for fn in (s1, s2, s3, s4, s5, s6, s7, s8, s11, s16, s18, s19a, s19b, s19c, s19d, s19e,
-               s20a, s20b, s20c, s20d, s20e, s20f, s20f2, s20g, s20h, s20i, s20j):
+               s20a, s20b, s20c, s20d, s20e, s20f, s20f2, s20g, s20h, s20i, s20j,
+               s20k, s20l, s21, s22):
         try:
             fn()
         except Exception as e:

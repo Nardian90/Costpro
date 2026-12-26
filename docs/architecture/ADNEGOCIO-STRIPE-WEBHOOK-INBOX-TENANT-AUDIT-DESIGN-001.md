@@ -24,7 +24,7 @@
 2. **[MEDIDO]** La migración R-20 de #1901 (`20261222120000_cp_sec001_audit_global_tables_whitelist.sql`) endurece el CHECK `audit_logs_store_id_check` a la forma `store_id IS NOT NULL OR (table_name IS NOT NULL AND table_name ∈ {7 globales})`. `tenants` **no** está en la lista ⇒ **[INFERIDO]** tras la aplicación de #1901, el INSERT de auditoría del webhook falla de forma **determinista** (23514) ⇒ la deduplicación por `audit_logs` queda **estructuralmente muerta** para este flujo. #1905 no repara esto: hace el fallo visible (`audit_logged:false`) pero no restaura persistencia.
 3. **[MEDIDO]** Hallazgos adicionales de la lectura del código: (a) el SDK de `stripe` **no está** en `package.json` ni `bun.lock` ⇒ `verifyWebhookSignature` captura `MODULE_NOT_FOUND` y devuelve `null` ⇒ el endpoint responde **400 a toda entrega** (billing deshabilitado en runtime); (b) `audit_logs.record_id` es `uuid` [MEDIDO en E2E] y el webhook inserta `record_id: metadata.tenant_id || 'unknown'` ⇒ para eventos sin `tenant_id` en metadata (todos los `customer.subscription.*` e `invoice.paid` actuales) el INSERT falla con 22P02 [INFERIDO]; (c) el mapeo de estados de `customer.subscription.updated` convierte `trialing`/`unpaid`/`incomplete` en `cancelled` (route.ts:185 en #1905); (d) `invoice.paid` puede **resucitar** un estado `active` tras un `subscription.deleted`.
 4. **[PROPUESTA]** Se diseña un **inbox persistente** `billing_webhook_events` (independiente de `audit_logs`) con: unicidad de `stripe_event_id` garantizada por la BD, máquina de estados `RECEIVED → PROCESSING → PROCESSED` (+`RETRYABLE_FAILED`, `DEAD_LETTER`, `PENDING_RECONCILIATION` §6.4 — eventos ambiguos sin resolución canónica, reclamables; `SKIPPED_STALE`/`APPLIED_CANONICAL`/`SKIPPED_CANONICAL_NOOP` no son estados: son **outcomes** de `PROCESSED` — alineación P2-B Codex 2026-12-24 + ronda 7), **reclamación atómica** por `UPDATE` condicional con lease temporal, guard de versión anti-regresión por tenant, persistencia de los **inputs de efecto normalizados** en la propia fila (P2-A: la recuperación no depende de una segunda entrega de Stripe) y una **única transacción** (RPC transaccional) que coordina reclamación → efectos (`tenants`+`profiles`) → auditoría de negocio (`user_audit_log`) → marcaje `PROCESSED` con `outcome`.
-5. **[MEDIDO]** La garantía del mecanismo de bloqueo elegido fue **demostrada por simulación** con procesos reales paralelos (SQLite efímero local; **sin** tocar CostproBD ni CostproE2E): **26/26 escenarios PASS**, incluyendo dos entregas simultáneas del mismo `stripe_event_id`, dos workers reclamando el mismo evento, caída en cada punto del flujo (tras persistir, durante la transacción, tras commit antes de responder) y vencimiento de lease, la preservación del plan específico del tenant durante la recuperación (S19a–S19e: renovación de un tenant `enterprise` no lo degrada a `pro` — no existe plan por defecto; la eliminación establece `free`; sin estado local → `SKIPPED_NO_TENANT` fail-closed), **y el tratamiento de eventos del mismo segundo como AMBIGUOS con reconciliación canónica** (S20a–S20i: `event.created` tiene precisión de segundos — un empate jamás descarta un evento legítimo; sin resolución canónica el evento queda `PENDING_RECONCILIATION`, sin efectos y sin pérdida). La validación PostgreSQL real queda [PENDIENTE] de autorización de implementación (CostproE2E, transacciones reversibles).
+5. **[MEDIDO]** La garantía del mecanismo de bloqueo elegido fue **demostrada por simulación** con procesos reales paralelos (SQLite efímero local; **sin** tocar CostproBD ni CostproE2E): **31/31 escenarios PASS** (ronda 10 ADNEGOCIO-4BR-002: +S20k/S20l/S21/S22), incluyendo dos entregas simultáneas del mismo `stripe_event_id`, dos workers reclamando el mismo evento, caída en cada punto del flujo (tras persistir, durante la transacción, tras commit antes de responder) y vencimiento de lease, la preservación del plan específico del tenant durante la recuperación (S19a–S19e: renovación de un tenant `enterprise` no lo degrada a `pro` — no existe plan por defecto; la eliminación establece `free`; sin estado local → `SKIPPED_NO_TENANT` fail-closed), **y el tratamiento de eventos del mismo segundo como AMBIGUOS con reconciliación canónica** (S20a–S20i: `event.created` tiene precisión de segundos — un empate jamás descarta un evento legítimo; sin resolución canónica el evento queda `PENDING_RECONCILIATION`, sin efectos y sin pérdida). La validación PostgreSQL real queda [PENDIENTE] de autorización de implementación (CostproE2E, transacciones reversibles).
 6. **[PROPUESTA]** Respuesta verificable a la pregunta rectora (§13): si Stripe entrega el mismo evento simultáneamente y el proceso se interrumpe en cualquier punto, la combinación (unicidad PK de recepción + claim atómico + transacción única de efectos+marcaje + lease expirable) produce **cero efectos duplicados, cero eventos perdidos y cero auditorías descartadas en silencio** — cada interrupción deja el sistema en un estado recuperable cuya continuación está definida por la máquina de estados.
 7. **[PROPUESTA]** #1905 debe conservarse como **mitigación temporal** (fallo visible, sin éxito falso) y ser **sustituido** por la arquitectura inbox/worker recomendada; no debe considerarse solución definitiva. **[MEDIDO]** su suite de 13 pruebas es secuencial y con mocks: no demuestra concurrencia.
 8. **[PROPUESTA]** Para el alcance de auditoría se propone una clasificación de **cuatro ámbitos** (GLOBAL / TENANT_SCOPED / STORE_SCOPED / UNKNOWN) con la columna `tenant_id` en `audit_logs` como DDL **propuesto en documento** (no ejecutado). **No se clasifica `tenants` ni `system_metrics` como GLOBAL**; su clasificación queda como decisión pendiente del propietario (§8.6). Las 7 globales históricas y las 42 STORE_SCOPED documentadas se preservan.
@@ -182,14 +182,17 @@ Stripe ──entrega──► [verify firma: require('stripe')] ──► [SELEC
 | `stripe_event_id` | `text NOT NULL` + **UNIQUE** (o PK directa) | Clave de idempotencia **garantizada por la BD** (no por consulta) |
 | `event_type` | `text NOT NULL` | Enrutamiento y métricas por tipo |
 | `api_version` | `text NULL` | Detección de cambios de contrato de Stripe |
-| `tenant_id` | `uuid NULL` | Tenant identificado en recepción (session/subscription/invoice metadata o lookup); NULL si desconocido — se resuelve en procesamiento |
+| `tenant_id` | `uuid NULL REFERENCES public.tenants(id) ON DELETE SET NULL` | Tenant identificado en recepción (session/subscription/invoice metadata o lookup); NULL si desconocido — se resuelve en procesamiento. **P2-5 (ronda 10): `ON DELETE SET NULL` + `tenant_ref` — la FK NO bloquea el ciclo de vida del tenant** (§9.7) |
+| `tenant_ref` | `text NOT NULL` | **P2-5: identificador histórico del tenant grabado en recepción** — la auditoría/dedup sobrevive a la eliminación de la organización (`tenant_id` pasa a NULL; `tenant_ref` conserva la procedencia) |
 | `stripe_customer_id` | `text NULL` | Asociación directa entrega→cliente |
 | `status` | `text NOT NULL DEFAULT 'RECEIVED'` con CHECK de la máquina de estados | Ver §4.2 |
 | `received_at` / `processing_started_at` / `processed_at` | `timestamptz` | Trazabilidad temporal y métrica de antigüedad |
 | `attempts` | `int NOT NULL DEFAULT 0` | Límite de reintentos → `DEAD_LETTER` |
 | `last_error_code` / `last_error_message` / `error_class` | `text NULL` | Clasificación: `TRANSIENT` (Postgres/red) vs `PERMANENT` (payload inválido, tenant inexistente, regresión) |
 | `claimed_by` | `text NULL` | Identidad del worker/instancia (`hostname:pid:runid`) |
-| `lease_expires_at` | `timestamptz NULL` | Bloqueo temporal anti-doble-procesador |
+| `claim_token` | `text NULL` | **P2-6 (ronda 10): token de fencing del claim** (`worker:attempt:nonce`) — la transacción de efectos lo re-valida bajo el lock antes de aplicar; un worker que perdió el claim NO aplica efectos ni escribe auditoría |
+| `lease_expires_at` | `timestamptz NULL` | Bloqueo temporal anti-doble-procesador — **solo para el estado `PROCESSING`** (claim vigente) |
+| `next_attempt_at` | `timestamptz NULL` | **P2-7 (ronda 10): deadline EXPLÍCITO de reintento para `PENDING_RECONCILIATION` y `RETRYABLE_FAILED`** — el recovery NO reclama hasta que venza; **NULL NO es permiso de reintento inmediato** (sin deadline no hay reclamo: evita bucles ante caída del proveedor) |
 | `payload_hash` | `text NOT NULL` (sha256 del body crudo verificado) | Integridad y deduplicación forense sin guardar PII |
 | `payload` | `jsonb NULL` | Contenido original **opcional y con política de retención** (§9.2); diseño por defecto: no persistir el payload completo |
 | `normalized_effects` | `jsonb NOT NULL DEFAULT '{}'` | **Inputs de efecto normalizados** derivados del payload VERIFICADO en recepción (P2-A Codex 2026-12-24): para `checkout.session.completed` → `{tenant_id, plan, stripe_customer_id, freshness}`; para `customer.subscription.updated/deleted` → `{stripe_customer_id, subscription_status, freshness}`; para `invoice.paid` → `{stripe_customer_id, freshness}`. **P2-A ronda 6 (2026-12-25, «Preserve the event-specific plan during recovery»): la semántica de plan es EXPLÍCITA por evento** — `checkout.session.completed` y `customer.subscription.deleted` llevan `plan` (SET: el plan comprado / `free` respectivamente); `invoice.paid` (renovación) y `customer.subscription.updated` llevan `plan_resolution: 'PRESERVE_CURRENT'` — la recuperación resuelve el plan VIGENTE leyendo el estado local DENTRO de la transacción de efectos (sin 2ª entrega de Stripe y sin constantes del worker). **NO existe plan por defecto**: una recepción sin inputs → error (la fila exige inputs explícitos); un evento de preservación sin estado local → `SKIPPED_NO_TENANT` (fail-closed, jamás se inventa `pro`). **La fila es autocontenida para su recuperación**: el worker de recovery re-ejecuta los efectos desde estos inputs SIN una segunda entrega de Stripe y sin el payload crudo. Solo IDs/estados ya persistidos en la fila — sin PII adicional (§9.2) |
@@ -204,10 +207,10 @@ stateDiagram-v2
     [*] --> RECEIVED: INSERT ... ON CONFLICT (stripe_event_id) DO NOTHING<br/>(tras verificación de firma)
     RECEIVED --> PROCESSING: CLAIM atómico (UPDATE condicional + lease)
     PROCESSING --> PROCESSED: transacción única: efectos + auditoría + marcaje<br/>outcome = APPLIED | SKIPPED_DUPLICATE | SKIPPED_STALE | SKIPPED_NO_TENANT | APPLIED_CANONICAL | SKIPPED_CANONICAL_NOOP
-    PROCESSING --> PENDING_RECONCILIATION: señal de frescura EMPATADA (event.created en segundos §6.4)<br/>sin resolución canónica (fallo/timeout/contradictoria); SIN efectos; lease liberado
-    PENDING_RECONCILIATION --> PROCESSING: recovery/worker re-claima y reintenta la reconciliación canónica (backoff)
-    PROCESSING --> RETRYABLE_FAILED: error TRANSIENT; lease liberado o backoff
-    PROCESSING --> DEAD_LETTER: error PERMANENTE o attempts >= MAX
+    PROCESSING --> PENDING_RECONCILIATION: señal de frescura EMPATADA (event.created en segundos §6.4)<br/>sin resolución canónica (fallo/timeout/contradictoria/CONFLICTO de concurrencia §6.4); SIN efectos<br/>lease liberado + deadline PERSISTIDO en next_attempt_at (P2-7: NULL no es permiso de reintento)
+    PENDING_RECONCILIATION --> PROCESSING: recovery/worker re-claima SOLO tras vencer next_attempt_at (backoff)
+    PROCESSING --> RETRYABLE_FAILED: error TRANSIENT; lease liberado + next_attempt_at = now()+backoff(attempts)
+    PROCESSING --> DEAD_LETTER: error PERMANENTE o attempts >= MAX_ATTEMPTS (P2-3: el tope se APLICA en el claim<br/>— el candidato agotado transita a DEAD_LETTER con error persistido y sale del conjunto reclamable)
     RETRYABLE_FAILED --> PROCESSING: recovery re-claima (lease vencido / backoff vencido)
     DEAD_LETTER --> PROCESSING: redrive MANUAL autorizado (§9.6)
     PROCESSED --> [*]
@@ -225,7 +228,7 @@ stateDiagram-v2
 | DENTRO de la transacción de efectos | `PROCESSING` + **rollback completo** (efectos no aplicados) | al vencer el lease, recovery procesa 1 vez | **S6 PASS** |
 | tras COMMIT de efectos+marcaje, antes de responder 200 | `PROCESSED` | el reenvío de Stripe → `already_received` → 200 inmediato sin re-proceso | **S7 PASS** |
 | durante un fallo transitorio de PostgreSQL | `RETRYABLE_FAILED` (lease NULL o backoff) | recovery re-claima y procesa | **S8 PASS** |
-| durante una ambigüedad sin resolución canónica (§6.4: empate de `event.created`, consulta canónica fallida/timeout/contradictoria) | `PENDING_RECONCILIATION` (lease NULL, outcome NULL) | recovery/worker re-claima y reintenta la reconciliación canónica; SIN efectos aplicados, SIN pérdida del evento | **S20e/S20f/S20f2/S20g PASS** |
+| durante una ambigüedad sin resolución canónica (§6.4: empate de `event.created`, consulta canónica fallida/timeout/contradictoria/conflicto de concurrencia) | `PENDING_RECONCILIATION` (lease NULL, outcome NULL, **deadline PERSISTIDO en `next_attempt_at`** — P2-7) | recovery/worker re-claima SOLO tras vencer `next_attempt_at` y reintenta la reconciliación canónica; SIN efectos aplicados, SIN pérdida del evento | **S20e/S20f/S20f2/S20g/S20k PASS** |
 | tras N intentos fallidos | `DEAD_LETTER` | redrive manual autorizado con auditoría (§9.6) | matriz §10.2 |
 
 ---
@@ -268,17 +271,43 @@ La solución de diseño no es "más guards en el webhook", sino **mover la decis
 ```
 ENTRADA: p_event_id text (stripe_event_id)          — clave de idempotencia
 PASO 1  reclamar:   UPDATE billing_webhook_events
-                      SET status='PROCESSING', claimed_by=$worker, lease_expires_at=now()+lease,
+                      SET status='PROCESSING', claimed_by=$worker, claim_token=$fencing_token,
+                          lease_expires_at=now()+lease,
                           attempts = attempts + 1, processing_started_at = now()
                     WHERE stripe_event_id = p_event_id
                       AND (status='RECEIVED'
                            OR (status='PROCESSING'  AND lease_expires_at IS NOT NULL AND lease_expires_at <= now())
-                           OR (status='RETRYABLE_FAILED' AND (lease_expires_at IS NULL OR lease_expires_at <= now()))
-                           OR (status='PENDING_RECONCILIATION' AND (lease_expires_at IS NULL OR lease_expires_at <= now())))
+                           OR (status='RETRYABLE_FAILED'
+                               AND next_attempt_at IS NOT NULL AND next_attempt_at <= now())
+                           OR (status='PENDING_RECONCILIATION'
+                               AND next_attempt_at IS NOT NULL AND next_attempt_at <= now()))
                     RETURNING …   -- rowcount 0 ⇒ no es de este worker (alguien lo tiene / ya PROCESSED)
                     -- PENDING_RECONCILIATION ES reclamable (ronda 7, §6.4): un evento ambiguo sin
                     -- resolución canónica NUNCA queda varado — recovery/worker lo reintenta con backoff
                     -- (reintento de la RECONCILIACIÓN, no del efecto).
+                    -- P2-7 (ronda 10 «Include reconciliation-pending rows in recovery claims»): el
+                    -- deadline es la columna next_attempt_at — NO lease_expires_at. NULL NO es permiso
+                    -- de reintento inmediato: sin deadline no hay reclamo (bucle imposible ante caída
+                    -- del proveedor). RETRYABLE_FAILED sigue el MISMO contrato de deadline.
+                    -- P2-6 (ronda 10): el claim emite un claim_token (worker:attempt:nonce) que
+                    -- FENCINGA la transacción de efectos (PASO 2bis).
+                    -- P2-3 (ronda 10 «Enforce the advertised retry cap»): el candidato con
+                    -- attempts >= MAX_ATTEMPTS NO se reclama: transita a DEAD_LETTER (error y motivo
+                    -- PERSISTIDOS, error_class='PERMANENT', lease/next_attempt/claim limpiados) y
+                    -- sale del conjunto reclamable — el recovery sigue con el siguiente candidato
+                    -- del lote. Sin esta transición, un fallo transitorio persistente genera
+                    -- reintentos INFINITOS que las pruebas no detectaban.
+PASO 2bis FENCING:  la transacción de efectos (pasos 3-6) RE-VALIDA bajo el lock, ANTES de
+                    aplicar nada (P2-6 «Fence the claim across the external lookup»):
+                      · claimed_by = $worker (owner vigente)
+                      · claim_token = $fencing_token (token del claim que motiva los efectos)
+                      · lease_expires_at > now() (lease VIGENTE)
+                      · status = 'PROCESSING' (estado esperado)
+                    La consulta canónica (3c-i) ocurre FUERA de la transacción y PUEDE superar el
+                    lease: si el recovery reclamó el evento mientras el worker original esperaba al
+                    proveedor, la respuesta tardía del original NO aplica efectos NI escribe
+                    auditoría NI modifica la fila (el dueño vigente manda). Sin fencing, DOS workers
+                    alcanzan los efectos y escriben auditoría de negocio duplicada.
 PASO 2  sincronizar tenant: SELECT tenant … FOR UPDATE (serializa por tenant; refuerza S12)
 PASO 3  guard de frescura de TRES VÍAS (§6.3/§6.4 — ronda 7 «Handle equal-second events as ambiguous»):
         3a. señal entrante > vigente  → continuar (APPLY)
@@ -287,28 +316,57 @@ PASO 3  guard de frescura de TRES VÍAS (§6.3/§6.4 — ronda 7 «Handle equal-
         3c. señal entrante == vigente → **AMBIGUOUS** (event.created tiene precisión de SEGUNDOS:
             el orden es INDETERMINABLE) → reconciliación CANÓNICA en DOS fases (ronda 9 «Move
             canonical reconciliation out of the locked transaction» — la latencia del proveedor
-            NUNCA sostiene el lock del tenant):
+            NUNCA sostiene el lock del tenant; P2-2 ronda 10 «Add canonical reconciliation inputs
+            to the RPC contract»: el handoff es un STRUCT VERSIONADO CON PROCEDENCIA):
               3c-i. FUERA de la transacción (worker, TypeScript): pre-lectura del estado local
                     (sin lock) → si hay posible empate, consultar el estado canónico del proveedor
                     (`stripe.subscriptions.retrieve` o fuente aprobada por el propietario) con su
-                    propia latencia/reintentos, y pasar el resultado VERSIONADO al RPC como
-                    parámetros (p_canonical_plan, p_canonical_status, p_canonical_version,
-                    p_canonical_fetched_at). NO se define (ni se necesita) ningún puente HTTP desde
-                    el SQL al proveedor.
-              3c-ii. BAJO el lock (dentro del RPC): VALIDAR el resultado versionado — si el estado
-                    local cambió desde la pre-lectura o la respuesta es obsoleta para la versión
-                    actual → PENDING (re-reconciliar con datos frescos); si es vigente → aplicar
-                    el ESTADO CANÓNICO (no el payload del evento) → outcome='APPLIED_CANONICAL'
-                    (+ efecto CANONICAL_SYNC + auditoría) o 'SKIPPED_CANONICAL_NOOP' si el local
-                    ya coincide → PROCESSED → COMMIT → return
-              · sin respuesta válida (fallo/timeout/contradictoria/obsoleta) → UPDATE evento
+                    propia latencia/reintentos, y pasar el HANDOFF VERSIONADO al RPC como
+                    parámetro p_canonical (jsonb). NO se define (ni se necesita) ningún puente
+                    HTTP desde el SQL al proveedor. El handoff EXIGE procedencia completa:
+                      · p_canonical.tenant — identificador de tenant (debe coincidir con el del evento)
+                      · p_canonical.plan / .subscription_status — estado canónico
+                      · p_canonical.version — token de revisión canónico
+                      · p_canonical.fetched_at — instante de observación de la consulta
+                      · p_canonical.event_id — evento que MOTIVÓ la consulta (vinculación)
+                      · p_canonical.observed_local — revisión local previa {plan, status, version}
+                        leída sin lock ANTES de consultar (premisa del resultado)
+                    Un resultado canónico SIN procedencia verificable NO se acepta (→ PENDING):
+                    no existe handoff sin tenant/evento/instante/premisa declarados.
+              3c-ii. BAJO el lock (dentro del RPC): VALIDACIÓN CONJUNTA del handoff (P2-4 ronda
+                    10 «Reject equal-version canonical snapshots after a concurrent update»):
+                      (1) procedencia verificable (3c-i; sin ella → PENDING);
+                      (2) REVISIÓN LOCAL PREVIA (p_canonical.observed_local) vs ESTADO ACTUAL bajo
+                          el lock: si el estado local CAMBIÓ desde la pre-lectura (concurrencia —
+                          otro worker commiteó entre la consulta y el lock) → CONFLICTO → PENDING:
+                          el snapshot de igual versión fue consultado contra una premisa OBSOLETA y
+                          NO puede sobrescribir el estado ya actualizado; se solicita NUEVA
+                          reconciliación (deadline propio). NO se acepta el resultado antiguo;
+                      (3) REVISIÓN CANÓNICA (p_canonical.version) vs versión actual: una respuesta
+                          obsoleta (versión inferior a la local) no resuelve → PENDING;
+                      (4) IGUALDAD DEL CONTENIDO con la versión vigente: si la versión canónica es
+                          IGUAL a la local y el contenido COINCIDE → SKIPPED_CANONICAL_NOOP; si la
+                          versión es IGUAL pero el contenido DIFIERE (con premisa vigente — el
+                          estado local NO cambió desde la pre-lectura) → corrección de divergencia
+                          local→proveedor: se APLICA el estado canónico (el proveedor es la
+                          autoridad; S20c converge en ambos órdenes de entrega); si difiere con
+                          premisa OBSOLETA ya fue rechazado en (2) — JAMÁS se sobrescribe un estado
+                          confirmado con un snapshot de igual versión y premisa antigua;
+                      (5) versión canónica SUPERIOR → aplicar el ESTADO CANÓNICO (no el payload
+                          del evento) → outcome='APPLIED_CANONICAL' (+ efecto CANONICAL_SYNC +
+                          auditoría) → PROCESSED → COMMIT → return.
+              · sin respuesta válida (fallo/timeout/contradictoria/obsoleta/sin procedencia/
+                conflicto de concurrencia) → UPDATE evento
                   status='PENDING_RECONCILIATION', outcome=NULL, error_class='TRANSIENT',
-                  lease_expires_at = now() + backoff_reconciliación(attempts) (ronda 9 «Gate
-                  pending-reconciliation claims on a retry deadline»: el lease del estado
-                  PENDING ES el deadline de reintento — el PASO 1 no lo reclama hasta que venza;
+                  lease_expires_at = NULL, claimed_by = NULL, claim_token = NULL,
+                  next_attempt_at = now() + backoff_reconciliación(attempts)
+                  (ronda 9 «Gate pending-reconciliation claims on a retry deadline» + P2-7
+                  ronda 10: el deadline de reintento ES la columna next_attempt_at — el PASO 1
+                  no lo reclama hasta que venza; NULL no es permiso de reintento inmediato;
                   sin esto, una caída del proveedor genera un bucle de reintentos inmediatos y
-                  llamadas innecesarias) → COMMIT → return — SIN efectos: el estado del tenant
-                  NO se sobrescribe y el evento NO se descarta
+                  llamadas innecesarias) con last_error estructurado PERSISTIDO (P2-8: la
+                  evidencia verifica la columna, no una variable del worker) → COMMIT → return
+                  — SIN efectos: el estado del tenant NO se sobrescribe y el evento NO se descarta
 PASO 4  aplicar efectos (solo tras 3a o la resolución canónica de 3c): UPDATE tenants(plan,
                     subscription_status) + UPDATE profiles.plan
                     (reutilizar o absorber managed_update_tenant_plan; resolver el defecto F11:
@@ -318,10 +376,13 @@ PASO 5  auditoría de negocio: INSERT user_audit_log (dentro de la transacción)
 PASO 6  cerrar: UPDATE billing_webhook_events SET status='PROCESSED', processed_at=now(),
                   outcome=…, last_error=NULL WHERE stripe_event_id=p_event_id
 COMMIT único de los pasos 2-6
-EN ERROR: clasificar TRANSIENT (→ RETRYABLE_FAILED + backoff) vs PERMANENT (→ DEAD_LETTER)
-          en transacción propia separada (el rollback del paso 1-6 ya liberó los locks);
-          el fallo de la CONSULTA canónica (3c) NO es un error del efecto: se marca
-          PENDING_RECONCILIATION con error_class='TRANSIENT' y backoff de reintento propio
+EN ERROR: clasificar TRANSIENT (→ RETRYABLE_FAILED con lease liberado + next_attempt_at =
+          now()+backoff(attempts)) vs PERMANENT (→ DEAD_LETTER) en transacción propia separada
+          (el rollback del paso 1-6 ya liberó los locks); P2-3: si attempts >= MAX_ATTEMPTS
+          al reclamar, la transición es DEAD_LETTER con error/motivo PERSISTIDOS y salida del
+          conjunto reclamable (tope APLICADO — sin reintentos infinitos); el fallo de la
+          CONSULTA canónica (3c) NO es un error del efecto: se marca PENDING_RECONCILIATION
+          con error_class='TRANSIENT' y deadline de reintento propio (next_attempt_at)
 ```
 
 **Contrato de idempotencia:** para un `stripe_event_id` dado, los pasos 2–6 se ejecutan **exactamente una vez con COMMIT** o **cero veces** (rollback). Con N llamadas simultáneas al RPC con el mismo `p_event_id`: exactamente 1 ejecuta pasos 2–6; las demás reciben `rowcount=0` y terminan con `outcome` vigente (o `ALREADY_CLAIMED`). **No se afirma "exactly-once" en el sentido distributivo global**: el sistema garantiza **at-least-once en la recepción** (Stripe reintenta + recovery interno), **at-most-once en los efectos por evento** (transacción + unicidad), y **deduplicación duradera** (PK del inbox conservada con retención ≥ 90 días, §9.2).
@@ -393,8 +454,10 @@ Señales disponibles sin llamadas extra a Stripe: `event.created` (unix), `subsc
 3. **No se descarta un evento legítimo**: el empate jamás produce `SKIPPED_STALE`.
 4. **No se sobrescribe el estado del tenant con señales ambiguas sin arbitrar**: se aplica el estado CANÓNICO (autoridad), no el payload del evento ambiguo.
 5. **No se confirma como procesado un evento que aún necesita reconciliación**: sin resolución canónica el evento queda en estado `PENDING_RECONCILIATION` (NO `PROCESSED`, NO descartado, `outcome` NULL, `error_class='TRANSIENT'`, lease liberado) y vuelve a ser reclamable por recovery/worker.
-6. **Idempotencia y recuperación intactas**: la re-entrega del evento ambiguo es inofensiva (`ON CONFLICT DO NOTHING`); el reclamo posterior reintentará la reconciliación **tras el deadline de backoff** (el lease del estado `PENDING_RECONCILIATION` actúa de plazo: sin vencimiento, no hay reintento — evita bucles ante caída del proveedor).
-7. **La consulta canónica ocurre FUERA de la transacción que bloquea el tenant** (ronda 9): el worker consulta al proveedor sin sostener locks y pasa el resultado versionado, que el RPC valida bajo el lock — la latencia del proveedor nunca extiende la ventana de bloqueo.
+6. **Idempotencia y recuperación intactas**: la re-entrega del evento ambiguo es inofensiva (`ON CONFLICT DO NOTHING`); el reclamo posterior reintentará la reconciliación **tras el deadline persistido en `next_attempt_at`** (P2-7 ronda 10: NULL no es permiso de reintento — sin vencimiento, no hay reclamo; evita bucles ante caída del proveedor).
+7. **La consulta canónica ocurre FUERA de la transacción que bloquea el tenant** (ronda 9): el worker consulta al proveedor sin sostener locks y pasa el handoff versionado CON PROCEDENCIA (P2-2: tenant, estado, versión, instante de observación, evento motivador, revisión local previa), que el RPC valida bajo el lock — la latencia del proveedor nunca extiende la ventana de bloqueo.
+8. **Fencing del claim a través de la consulta externa** (P2-6 ronda 10): la consulta puede superar el lease y el recovery puede reclamar el evento mientras el worker original espera al proveedor. La transacción de efectos re-valida bajo el lock (owner + claim_token + lease vigente + estado 'PROCESSING') ANTES de aplicar: la respuesta tardía del worker que perdió el claim NO aplica efectos NI escribe auditoría (S22).
+9. **Snapshots canónicos de igual versión tras actualización concurrente** (P2-4 ronda 10): dos consultas simultáneas pueden devolver estados DISTINTOS con la MISMA versión (réplicas/flapping del proveedor). El handoff viaja con la revisión local previa (premisa); bajo el lock se validan CONJUNTAMENTE premisa, revisión canónica, estado actual e igualdad de contenido. Si el estado local cambió desde la pre-lectura, el snapshot premiado en un estado obsoleto se RECHAZA: conflicto → PENDING con nueva reconciliación solicitada — jamás se sobrescribe un estado ya confirmado con un resultado antiguo de igual versión (S20k).
 
 **Fallo de la consulta canónica:** el evento queda `PENDING_RECONCILIATION` con `last_error` estructurado y `error_class='TRANSIENT'`; NO se aplica ningún efecto; el tenant conserva su estado vigente; el reintento es automático (recovery/worker) con backoff.
 
@@ -521,6 +584,7 @@ La verificación de firma precede a toda persistencia (comportamiento actual cor
 - **Por defecto NO se persiste el payload completo**: solo `payload_hash` (sha256) + campos mínimos ya extraídos (`event_type`, ids). El payload crudo verificado nunca contiene secretos ni tokens Stripe (Stripe no los envía); sí puede contener email del cliente en algunos eventos ⇒ minimización: no almacenar por defecto.
 - **Modo forense opcional** (flag por tipo de evento o global): persistir `payload` truncado (p. ej. 16 KB) para `DEAD_LETTER` con fin de diagnóstico, con **retención corta (14–30 días)** y purga automática (`cron` de purga ya existente como patrón: `/api/cron/purge-snapshots`). `processed_at` + política: filas `PROCESSED` ≥ 90 días se purgan (la unicidad del inbox se conserva vía `payload_hash`… **[PROPUESTA]** mantener la fila completa de `stripe_event_id` en la tabla para deduplicación duradera y purgar solo `payload`; el coste de almacenamiento de la fila ligera es trivial).
 - Retención propuesta: `RECEIVED/PROCESSING/RETRYABLE/DEAD` sin límite mientras no estén resueltos + alerta de antigüedad; `PROCESSED` 90 días; `payload` (si existe) 14–30 días.
+- **Ciclo de vida del tenant (P2-5, ronda 10)**: la retención NO puede bloquear la eliminación de una organización apta — la FK degradada con `ON DELETE SET NULL` + `tenant_ref` histórico preserva la auditoría y el ciclo de vida (ver la política completa y las alternativas evaluadas en §12-D, «Ciclo de vida del tenant y filas retenidas del inbox»).
 
 ### 9.3 Acceso y RLS [PROPUESTA]
 
@@ -578,7 +642,11 @@ RPC `redrive_billing_webhook_event(p_event_id, p_authorized_by uuid)` — `SECUR
 | **S20g** | Recuperación tras CAÍDA real con ambigüedad | hijo muere con `PENDING_RECONCILIATION` | proceso nuevo con canónico OK reclama | `APPLIED_CANONICAL` enterprise v7; evento no perdido | **SIM S20g PASS** |
 | **S20h** | Entrega duplicada del evento ambiguo | 2ª entrega del mismo `stripe_event_id` | `ON CONFLICT DO NOTHING` | `already_received`; 1 fila; 1 efecto; idempotencia intacta | **SIM S20h PASS** |
 | **S20i** | Timestamps claramente ordenados (regresión) | v8 aplicado, llega v5 | guard anti-regresión intacto | `SKIPPED_STALE` para v5; enterprise v8 permanece | **SIM S20i PASS** |
-| **S20j** | Deadline de reintento de reconciliación (ronda 9) | PENDING con lease futuro | NO reclamable antes del plazo; tras vencer: `APPLIED_CANONICAL` | sin bucle de reintentos ante caída del proveedor | **SIM S20j PASS** |
+| **S20j** | Deadline de reintento de reconciliación (ronda 9) | PENDING con deadline `next_attempt_at` futuro (lease NULL) | NO reclamable antes del plazo; tras vencer: `APPLIED_CANONICAL` | sin bucle de reintentos ante caída del proveedor (P2-7: NULL no es permiso) | **SIM S20j PASS** |
+| **S20k** | Snapshots canónicos de IGUAL versión tras actualización concurrente (P2-4) | 2 workers, 2 eventos ambiguos, snapshots provider distintos misma versión | W1 commitea; el snapshot premiado en premisa OBSOLETA de W2 se RECHAZA | CONFLICTO → `PENDING_RECONCILIATION` con nueva reconciliación; estado confirmado NO sobrescrito | **SIM S20k PASS** |
+| **S20l** | Forkserver arrancado ANTES del cambio de contexto (P2-1) | hijo vía forkserver sin el override de entorno | config EXPLÍCITA como argumento al worker | `PENDING` reclamable de inmediato → `APPLIED_CANONICAL` aunque el env NO llegó | **SIM S20l PASS** |
+| **S21** | Tope de reintentos (P2-3) | fallos transitorios repetidos hasta `MAX_ATTEMPTS` | claim del candidato agotado | `DEAD_LETTER` terminal con error/motivo PERSISTIDOS; fuera del conjunto reclamable; sin reintentos infinitos | **SIM S21 PASS** |
+| **S22** | Fencing del claim durante la consulta externa (P2-6) | lease VENCE durante la consulta canónica; recovery reclama y aplica | respuesta TARDÍA del worker original | `LOST_CLAIM`: sin efectos, sin auditoría, sin tocar la fila; el canónico del recovery permanece | **SIM S22 PASS** |
 | E13 | `profiles.plan` desactualizado | caché stale | guard antes del RPC | el guard de #1905 NO omite el RPC (reconcilia) | [MEDIDO] test #1905 «invoice.paid con caché desactualizado»; en el diseño el efecto incluye `profiles` en la transacción ⇒ invariantemente sincronizado |
 | E14 | Tenant inexistente | `stripe_customer_id` sin tenant | procesamiento | `SKIPPED_NO_TENANT` (PERMANENT, visible) o `DEAD_LETTER` con alerta; **sin** 500 eterno | diseño §5.4 paso 3; prueba pendiente de implementación |
 | E15 | Firma Stripe inválida | — | POST sin firma válida | 400; **cero persistencia** | [MEDIDO] route.ts:49-53 (+ test #1905 «firma inválida 400») |
@@ -596,11 +664,11 @@ RPC `redrive_billing_webhook_event(p_event_id, p_authorized_by uuid)` — `SECUR
 - **Artefactos:** `docs/architecture/ADNEGOCIO-STRIPE-WEBHOOK-INBOX-TENANT-AUDIT-DESIGN-001/sim-inbox/sim_inbox_concurrency.py` (proyección SQLite del contrato §5.4; procesos del SO reales con `multiprocessing`, WAL, `busy_timeout`, BEGIN IMMEDIATE como análogo de bloqueo de escritura) y `evidence.json` (resultados íntegros, regenerado junto al script). **Reproducible desde cualquier checkout limpio (P2-C Codex 2026-12-24): cero rutas absolutas — la BD va a un directorio temporal por corrida (`tempfile.mkdtemp`) y la evidencia se escribe repo-relativa; sobreescribibles con `SIM_INBOX_DB`/`SIM_INBOX_EVIDENCE`:**
 
   ```bash
-  python3 docs/architecture/ADNEGOCIO-STRIPE-WEBHOOK-INBOX-TENANT-AUDIT-DESIGN-001/sim-inbox/sim_inbox_concurrency.py   # exit 0 ⇔ 26/26 OK
+  python3 docs/architecture/ADNEGOCIO-STRIPE-WEBHOOK-INBOX-TENANT-AUDIT-DESIGN-001/sim-inbox/sim_inbox_concurrency.py   # exit 0 ⇔ 31/31 OK
   python3 docs/architecture/ADNEGOCIO-STRIPE-WEBHOOK-INBOX-TENANT-AUDIT-DESIGN-001/sim-inbox/crash_sqlite_test.py              # aserciones duras: exit != 0 ante fila inesperada
   python3 docs/architecture/ADNEGOCIO-STRIPE-WEBHOOK-INBOX-TENANT-AUDIT-DESIGN-001/sim-inbox/crash_sqlite_test.py --self-test  # demuestra que los modos negativos fallan (exit != 0)
   ```
-- **Ejecutado:** 26 escenarios, **26/26 PASS** (2026-12-25, misión ADNEGOCIO-3BR-001 §5: P2 Codex ronda 7 «Handle equal-second events as ambiguous» resuelto — los empates de `event.created` (precisión de SEGUNDOS, docs.stripe.com/api/events/object) son AMBIGUOS y exigen reconciliación canónica (§6.4): S20a empate → `APPLIED_CANONICAL` jamás `SKIPPED_STALE`; S20b renovación+actualización mismo segundo sin degradar `enterprise`; S20c ambos órdenes de entrega convergen al canónico; S20d reconciliación exitosa con efecto `CANONICAL_SYNC` y auditoría; S20e/S20f/S20f2 fallo/timeout/contradictorio → `PENDING_RECONCILIATION` sin efectos ni sobrescritura; S20g recuperación tras caída real de proceso hijo con `PENDING_RECONCILIATION` → `APPLIED_CANONICAL`; S20h entrega duplicada inofensiva; S20i timestamps ordenados: guard anti-regresión intacto. **Verificación negativa:** reintroducido el defecto (empate→stale), 8 escenarios fallan y el exit code es 1 — la simulación FALLA de verdad ante un resultado incorrecto. S19a–S19e preservados (semántica de plan explícita por evento, `PRESERVE_CURRENT`, `SKIPPED_NO_TENANT` fail-closed). Regenerado en fork (por defecto), **spawn** y **desde directorio externo** — todos 26/26, evidencia repo-relativa junto al script).
+- **Ejecutado:** **31 escenarios, 31/31 PASS** (2026-12-26, misión ADNEGOCIO-4BR-002 §3: ronda 10 de P2 sobre #1908 — los 8 hallazgos resueltos): **P2-1** (S20g/S20l) la configuración de reintento y la fuente canónica viajan COMO ARGUMENTOS explícitos al worker — bajo forkserver (start method por defecto de Python 3.14 POSIX) el servidor arranca con el contexto original y los cambios de entorno del padre POSTERIORES a su arranque NO llegan a los hijos (S20l lo demuestra: `env_del_hijo=null` y el deadline correcto AUN ASÍ); **P2-2** el handoff canónico es un struct versionado CON PROCEDENCIA (tenant/estado/versión/fetched_at/evento motivador/revisión local previa) y sin procedencia NO se acepta; **P2-3** (S21) el tope `MAX_ATTEMPTS` se APLICA en el claim: el candidato agotado transita a `DEAD_LETTER` con error/motivo PERSISTIDOS y sale del conjunto reclamable (sin reintentos infinitos); **P2-4** (S20k) los snapshots canónicos de IGUAL versión tras actualización concurrente se RECHAZAN (conflicto → PENDING, nueva reconciliación): el código anterior solo rechazaba versiones estrictamente más antiguas y sobrescribía el estado recién confirmado; **P2-6** (S22) la transacción de efectos re-valida el claim bajo el lock (owner+token+lease+estado): la respuesta tardía del worker que perdió el claim NO aplica efectos ni escribe auditoría (`LOST_CLAIM`); **P2-7** el estado `PENDING_RECONCILIATION` está incluido en el contrato de recuperación (§12-C) con deadline explícito `next_attempt_at` — NULL NO es permiso de reintento inmediato; **P2-8** el snapshot de evidencia incluye `last_error`/`error_class`/`next_attempt_at` y la evidencia S20e/S20f/S20f2 verifica el valor PERSISTIDO (regresión: si la columna desaparece del snapshot, KeyError → FAIL). S19a–S19e y S20a–S20j preservados (semántica de plan explícita por evento, `PRESERVE_CURRENT`, `SKIPPED_NO_TENANT` fail-closed, convergencia S20c en ambos órdenes intacta bajo validación conjunta). **Verificación negativa:** reintroducido el defecto (empate→stale), los escenarios fallan y el exit code es 1 — la simulación FALLA de verdad ante un resultado incorrecto. Regenerado en **fork** (por defecto), **spawn**, **forkserver** (`SIM_INBOX_START_METHOD=forkserver` — reproduce el default de Python 3.14 POSIX), **desde directorio externo** y con **`python3 -O`** — todos 31/31, evidencia repo-relativa junto al script).
 - **Crash-safety con aserciones DURAS** (`crash_sqlite_test.py`, P2-B ronda 6 «Fail the crash-safety script on unexpected rows»): antes solo imprimía los estados de las filas — ahora la fila no confirmada NO sobrevivir al crash, la confirmada perderse, o cualquier desviación del resultado exacto `[(‘y’, 2)]` ⇒ `AssertionError` + **exit != 0** (un resultado incorrecto jamás queda como PASS). **Pruebas negativas:** `SIM_INBOX_CRASH_NEGATIVE=rollback|durable` invierten una expectativa documentada y el script DEBE fallar; la corrida `--self-test` ejecuta ambos modos en subproceses y exige que fallen — verificado: ambos fallan con `AssertionError` específico (no un error accidental).
 - **Límites declarados (honestidad de evidencia):**
   1. SQLite serializa escritores a nivel de BD completa; PostgreSQL usa MVCC + bloqueos de fila. El mecanismo validado (UPDATE condicional con re-evaluación de predicado + PK única) es semánticamente equivalente bajo `READ COMMITTED` (PostgreSQL re-evalúa el predicado del UPDATE sobre la versión más reciente de la fila bloqueada), pero la **ejecución PostgreSQL real no se ejecutó en esta misión**.
@@ -673,9 +741,9 @@ flowchart LR
 |---|---|
 | Stripe → webhook | verificación de firma **antes** de persistir; respuesta 2xx solo tras recepción durable (INSERT confirmado) |
 | webhook → inbox | `INSERT … ON CONFLICT (stripe_event_id) DO NOTHING RETURNING` — devuelve `created|already_received`; si `already_received` y `status=PROCESSED` → 200 inmediato |
-| webhook/worker → RPC | `process_billing_webhook_event(p_event_id, p_claimed_by)`; devuelve `PROCESSED(APPLIED|SKIPPED_*)|ALREADY_CLAIMED|NOT_CLAIMABLE` |
-| RPC → datos | transacción única: `FOR UPDATE tenants` → guard frescura → efectos `tenants`+`profiles` → `user_audit_log` → marcaje inbox |
-| recovery → inbox | reclama por lease vencido (`RECEIVED` sin dueño, `PROCESSING` expirado, `RETRYABLE_FAILED` vencido) con límite de lote y `attempts<MAX` |
+| webhook/worker → RPC | `process_billing_webhook_event(p_event_id, p_claimed_by, p_claim_token, p_canonical jsonb NULL)`; devuelve `PROCESSED(APPLIED\|SKIPPED_*)\|APPLIED_CANONICAL\|LOST_CLAIM\|ALREADY_CLAIMED\|NOT_CLAIMABLE`. **P2-2 (ronda 10)**: `p_claim_token` fencia la transacción de efectos (P2-6) y `p_canonical` es el HANDOFF VERSIONADO CON PROCEDENCIA de la reconciliación (§5.4 3c-i): `{tenant, plan, subscription_status, version, fetched_at, event_id, observed_local{plan,status,version}}` — sin procedencia completa el RPC lo rechaza (→ PENDING); con premisa local obsoleta (concurrencia) declara CONFLICTO (→ PENDING, P2-4). Un resultado canónico sin procedencia verificable NO es aceptable.
+| RPC → datos | transacción única: **fencing del claim** (re-validación owner+token+lease+estado bajo el lock, P2-6) → `FOR UPDATE tenants` → guard frescura → validación conjunta del handoff canónico (P2-2/P2-4) → efectos `tenants`+`profiles` → `user_audit_log` → marcaje inbox |
+| recovery → inbox | reclama por lease vencido o deadline de reintento (`RECEIVED` sin dueño; `PROCESSING` con `lease_expires_at` vencido; `RETRYABLE_FAILED` y **`PENDING_RECONCILIATION` con `next_attempt_at` VENCIDO** — P2-7 ronda 10: incluidos EXPLÍCITAMENTE en el contrato de recuperación; NULL nunca es permiso de reintento inmediato) con límite de lote; el candidato con `attempts >= MAX_ATTEMPTS` transita a `DEAD_LETTER` y sale del conjunto reclamable (P2-3) |
 | inbox → observabilidad | vista de salud (`status`, antigüedad, `error_class`) + alertas persistentes de `DEAD_LETTER`/antigüedad |
 | redrive (humano) | RPC autorizado admin: `DEAD_LETTER → RETRYABLE_FAILED` + auditoría del redrive |
 
@@ -692,7 +760,8 @@ CREATE TABLE IF NOT EXISTS public.billing_webhook_events (
   stripe_event_id text NOT NULL UNIQUE,
   event_type text NOT NULL,
   api_version text,
-  tenant_id uuid REFERENCES public.tenants(id),
+  tenant_id uuid REFERENCES public.tenants(id) ON DELETE SET NULL,  -- P2-5: NO bloquea el ciclo de vida del tenant (§9.7)
+  tenant_ref text NOT NULL,                     -- P2-5: identificador histórico (auditoría sin FK bloqueante)
   stripe_customer_id text,
   status text NOT NULL DEFAULT 'RECEIVED'
     CHECK (status IN ('RECEIVED','PROCESSING','PROCESSED','RETRYABLE_FAILED','DEAD_LETTER','PENDING_RECONCILIATION')),
@@ -702,7 +771,9 @@ CREATE TABLE IF NOT EXISTS public.billing_webhook_events (
   processed_at timestamptz,
   attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
   last_error_code text, last_error_message text, error_class text CHECK (error_class IN ('TRANSIENT','PERMANENT') OR error_class IS NULL),
-  claimed_by text, lease_expires_at timestamptz,
+  claimed_by text, claim_token text,            -- P2-6: fencing del claim (worker:attempt:nonce)
+  lease_expires_at timestamptz,                  -- lease del estado PROCESSING (claim vigente)
+  next_attempt_at timestamptz,                   -- P2-7: deadline de reintento (PENDING_RECONCILIATION / RETRYABLE_FAILED); NULL = NO reclamable
   payload_hash text NOT NULL,
   payload jsonb,                       -- solo en modo forense; purga 14-30 días
   normalized_effects jsonb NOT NULL DEFAULT '{}',  -- inputs de efecto (§7.3, P2-A): recovery sin 2ª entrega
@@ -712,11 +783,46 @@ CREATE TABLE IF NOT EXISTS public.billing_webhook_events (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_bwe_status_lease ON public.billing_webhook_events (status, lease_expires_at);
+CREATE INDEX idx_bwe_status_next_attempt ON public.billing_webhook_events (status, next_attempt_at);  -- P2-7: claim de recovery por deadline
 CREATE INDEX idx_bwe_tenant ON public.billing_webhook_events (tenant_id) WHERE tenant_id IS NOT NULL;
 CREATE INDEX idx_bwe_received_at ON public.billing_webhook_events (received_at DESC);
 ALTER TABLE public.billing_webhook_events ENABLE ROW LEVEL SECURITY;
 -- default-deny: 0 policies para anon/authenticated; escritura solo service_role (BYPASSRLS medido)
 ```
+
+**Ciclo de vida del tenant y filas retenidas del inbox (P2-5, ronda 10 «Preserve organization
+deletion when adding inbox rows» — SOLO documento, sin DDL ejecutado):**
+
+El `DELETE /api/organizations/[id]` real (`src/app/api/organizations/[id]/route.ts`, líneas
+246-283) elimina la organización cuando NO tiene tiendas ni usuarios activos (verificación
+explícita 409 con conteos; "Nada de cascadas"). Con la FK en su forma por defecto (`NO
+ACTION`), cualquier fila del inbox retenida ≥ 90 días (§9.2) haría FALLAR esa eliminación con
+23503 — la actividad de facturación haría indeleble a una organización apta. Se evalúan las
+alternativas y se decide:
+
+| Alternativa | Efecto sobre auditoría | Efecto sobre el ciclo de vida | Decisión |
+|---|---|---|---|
+| `NO ACTION` (por defecto) | intacta | **BLOQUEA la eliminación del tenant durante toda la retención** | descartada (defecto P2-5) |
+| `ON DELETE CASCADE` | **DESTRUYE la evidencia** del inbox (dedup forense ≥ 90 días §9.2) | eliminación normal | descartada (viola la retención) |
+| Tombstone en `tenants` (borrado lógico) | intacta | cambia la semántica de organización (el `DELETE` real ya existe y el propietario no ha pedido borrado lógico) | descartada (decisión de propietario, no técnica) |
+| Archivado previo a tabla fría | intacta (duplicada en frío) | eliminación normal tras copiar | posponible (operación extra; innecesaria mientras el volumen sea trivial §12-D) |
+| **`tenant_ref` histórico + `tenant_id uuid ON DELETE SET NULL`** | **INTACTA: `tenant_ref` conserva la procedencia; la fila sigue siendo deduplicable y auditable** | **eliminación normal del tenant: la FK degrada a NULL sin bloquear** | **adoptada** |
+
+Política resultante (propuesta, para la fase 1 de §12-D):
+
+1. La recepción graba SIEMPRE `tenant_ref` (identificador histórico, texto, PII-free) además
+   de `tenant_id` (optimización de lookup mientras el tenant existe).
+2. `ON DELETE SET NULL`: la eliminación de la organización (según el comportamiento REAL de
+   la ruta, que ya exige cero tiendas y cero usuarios activos) degrada `tenant_id` a NULL y
+   NO se ve bloqueada por la retención del inbox.
+3. La deduplicación (PK `stripe_event_id`) y la auditoría de facturía NO dependen de la FK:
+   `tenant_ref` conserva la trazabilidad hasta la purga (§9.2: PROCESSED ≥ 90 días).
+4. Anonimización adicional: no aplica (el `tenant_ref` es un uuid, no PII); si el
+   propietario define una política de privacidad más estricta, la purga de §9.2 es el punto
+   de aplicación — decisión D8 ya registrada.
+5. Alineación explícita con la ruta: la ruta NO se modifica en esta propuesta; el DDL
+   propuesto evita que la tabla nueva introduzca una restricción que la ruta actual no
+   puede satisfacer. **No se ejecuta DDL en esta misión** (regla §12-D: solo documento).
 
 **Estrategia de despliegue por fases (propuesta):**
 
@@ -778,12 +884,12 @@ En **todas** las interrupciones: **ningún evento perdido** (o está duradero en
 
 - Preflight completo con API oficial de GitHub e introspección read-only de CostproE2E (Management API; guard anti-ref + anti-DDL/DML en el script).
 - Lectura integral del webhook (main y #1905), RPC y sus 4 migraciones, esquemas reales (5 tablas), R-20 y registro de clasificación, gobernanza (AGENTS.md, docs/quality/business-rules, worklog), infraestructura de ejecución (pg_cron, Vercel Cron, PM2).
-- Simulación de concurrencia del mecanismo propuesto: 16/16 PASS con procesos reales (SQLite efímero local; crash-safety verificada con aserciones duras y pruebas negativas).
+- Simulación de concurrencia del mecanismo propuesto: **31/31 PASS** con procesos reales (SQLite efímero local; crash-safety verificada con aserciones duras y pruebas negativas; fork/spawn/forkserver/`python3 -O`/directorio externo — ronda 10 ADNEGOCIO-4BR-002: 8 P2 Codex de #1908 resueltos localmente con escenarios adversariales S20k/S20l/S21/S22 y el contrato de handoff canónico con procedencia + fencing + `next_attempt_at` + tope de intentos).
 - Este informe (documento de arquitectura) + worklog + PR de documentación (sin cambios de comportamiento).
 
 ### 13.3 Hechos medidos / inferidos / propuestas / pendientes (recapitulación)
 
-- **Hechos medidos:** §2.1 (PRs), §2.4-2.5 (esquema, infra), §3.2 (F1-F13 con ruta:línea), §10.3 (16/16 PASS).
+- **Hechos medidos:** §2.1 (PRs), §2.4-2.5 (esquema, infra), §3.2 (F1-F13 con ruta:línea), §10.3 (31/31 PASS; ronda 10: 8 P2 Codex de #1908 resueltos localmente con pruebas adversariales — pendientes de re-revisión Codex, cuota agotada).
 - **Hechos inferidos (con cadena de razonamiento):** muerte de la dedup tras #1901 (§11.2-1), 22P02 de `record_id` (F6), 23514 de `user_audit_log` en el RPC (F11/§2.4), 400 universal por SDK ausente (F1), carrera del guard bajo concurrencia (§5.2).
 - **Decisiones propuestas:** §12-C (alternativa C), §12-D (fases 0-5), §9 (seguridad/observabilidad), §8.2-8.4 (taxonomía).
 - **Decisiones pendientes del propietario:** D1-D11 (§12-F), especialmente D5/D6 (clasificación de `tenants`/`system_metrics` — **no decididas aquí**).
