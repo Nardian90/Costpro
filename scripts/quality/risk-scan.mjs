@@ -16,8 +16,13 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { execSync } from "node:child_process";
 import path from "node:path";
+import { compareCoverageDoc } from "./lib/r30-coverage-doc-sync.mjs";
 
-const REPO = path.resolve(import.meta.dirname, "..", "..");
+// REPO raíz de fuentes: el repo real por defecto; RISK_SCAN_REPO permite
+// apuntar el escáner a un árbol de fixtures (usado por los tests adversariales).
+const REPO = process.env.RISK_SCAN_REPO
+  ? path.resolve(process.env.RISK_SCAN_REPO)
+  : path.resolve(import.meta.dirname, "..", "..");
 const REG_JSON = path.join(REPO, "docs/quality/business-rules/risk-register.json");
 const REG_MD = path.join(REPO, "docs/quality/business-rules/RISK-REGISTER.md");
 
@@ -142,23 +147,26 @@ const probes = {
     return { open: !ok, note: `referencia de transferencia en componentes (POS-003): última re-emisión de create_sale_v2=${latest ?? "ninguna"}; guard ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED en ella=${guard} (true = riesgo cerrado)` };
   },
   "R-30": () => {
-    // OPS-001 — doc de branch-protection obsoleto (cierre 2026-12-25).
-    // §9 conservadora: el doc está sincronizado SOLO si cita los 10 números
-    // EXACTOS del config vivo (global + services + cost-engine + api);
-    // cualquier divergencia o cambio futuro de umbrales sin actualizar el
-    // doc = abierto. El substring «80%» del probe original solo detectaba
-    // la afirmación vieja y dejaba pasar cualquier otro desajuste.
+    // OPS-001 — sincronía doc↔config de umbrales de cobertura (P2 Codex
+    // #1912, comentario 5055506807). La versión anterior comprobaba presencia
+    // GLOBAL de los 10 números (doc.includes(n+"%")): si un ámbito cambiaba a
+    // un porcentaje ya documentado en OTRA fila (services 30→40 con 40% ya
+    // presente en cost-engine) daba FALSO VERDE. Ahora cada ámbito se asocia a
+    // SU fila documental y se compara el umbral EXACTO de esa fila, columna a
+    // columna; filas ausentes/duplicadas/ambiguas y citas viejas del registro
+    // también encienden la sonda. Lógica compartida (sonda y test importan el
+    // MISMO parser): scripts/quality/lib/r30-coverage-doc-sync.mjs.
     const vit = read(path.join(REPO, "vitest.config.ts")) ?? "";
     const doc = read(path.join(REPO, "docs/branch-protection.md")) ?? "";
-    const m = vit.match(/global:\s*\{\s*lines:\s*(\d+),\s*functions:\s*(\d+),\s*branches:\s*(\d+),\s*statements:\s*(\d+)/);
-    const svc = vit.match(/'src\/services\/\*\*':\s*\{\s*lines:\s*(\d+),\s*functions:\s*(\d+)/);
-    const ce = vit.match(/'src\/lib\/cost-engine\/\*\*':\s*\{\s*lines:\s*(\d+),\s*functions:\s*(\d+)/);
-    const api = vit.match(/'src\/app\/api\/\*\*':\s*\{\s*lines:\s*(\d+),\s*functions:\s*(\d+)/);
-    const nums = m && svc && ce && api
-      ? [m[1], m[2], m[3], m[4], svc[1], svc[2], ce[1], ce[2], api[1], api[2]]
-      : null;
-    const ok = !!nums && nums.every((n) => doc.includes(n + "%"));
-    return { open: !ok, note: `umbrales reales global=${m ? m.slice(1).join("/") : "?"} services=${svc ? svc.slice(1).join("/") : "?"} cost-engine=${ce ? ce.slice(1).join("/") : "?"} api=${api ? api.slice(1).join("/") : "?"}; doc sincronizado con config=${ok} (se exigen los 10 números exactos)` };
+    const reg = (() => {
+      try { return JSON.parse(read(path.join(REPO, "docs/quality/business-rules/risk-register.json")) ?? "null"); }
+      catch { return null; }
+    })();
+    const r = compareCoverageDoc({ config: vit, doc, register: reg });
+    return {
+      open: !r.ok,
+      note: `${r.detail}; ${r.ok ? "todas las filas coinciden con vitest.config.ts" : r.problems.join("; ")}`,
+    };
   },
   "R-32": () => {
     const f = read(path.join(REPO, "src/lib/auth-middleware.ts")) ?? "";
