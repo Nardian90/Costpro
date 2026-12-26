@@ -703,7 +703,19 @@ const probes = {
       let state = "code"; // code | line | block | squote | dquote | template | regex
       let prevSig = ""; // último caracter significativo del estado code (para disambiguar / regex vs división)
       let regexClass = false; // dentro de una clase de caracteres de un literal regex (ronda 17)
-      let tplPrevSig = ""; // último caracter significativo del código DENTRO de una interpolación (ronda 16)
+      let tplPrevSig = "";
+      // Ronda 18 (P2 «Recognize regex literals after case»): tras una PALABRA
+      // CLAVE que inicia expresión (case/return/typeof/…), un '/' abre un
+      // literal regex, no una división — aunque el carácter previo sea de
+      // palabra. Se extrae la palabra que termina justo antes del '/'.
+      const EXPR_START_KEYWORDS = new Set(["case", "return", "typeof", "delete", "void", "in", "of", "instanceof", "do", "else", "new", "await", "yield", "throw"]);
+      const wordBefore = (codeStr, idx) => {
+        let j = idx - 1;
+        while (j >= 0 && /\s/.test(codeStr[j])) j--; // saltar espacios previos
+        const end = j + 1;
+        while (j >= 0 && /[A-Za-z0-9_$]/.test(codeStr[j])) j--;
+        return { word: codeStr.slice(j + 1, end), start: j + 1 };
+      }; // último caracter significativo del código DENTRO de una interpolación (ronda 16)
       const tplStack = []; // profundidades de interpolación ${…} para plantillas anidadas (ronda 12)
       while (i < n) {
         const ch = code[i];
@@ -717,7 +729,7 @@ const probes = {
           // ambas vistas (como una cadena). Posición de expresión = el último
           // caracter significativo NO puede terminar una expresión (si no,
           // es división: a / b).
-          if (ch === "/" && !/[[\w$)\]"]/.test(prevSig)) { state = "regex"; regexClass = false; inert[i] = " "; readable[i] = " "; i += 1; continue; }
+          if (ch === "/" && (!/[[\w$)\]"]/.test(prevSig) || EXPR_START_KEYWORDS.has(wordBefore(code, i).word))) { state = "regex"; regexClass = false; inert[i] = " "; readable[i] = " "; i += 1; continue; }
           if (ch === "'") { state = "squote"; inert[i] = " "; i += 1; continue; }
           if (ch === '"') { state = "dquote"; inert[i] = " "; i += 1; continue; }
           if (ch === "`") { state = "template"; inert[i] = " "; i += 1; continue; }
@@ -786,7 +798,7 @@ const probes = {
           // una expresión) — sus llaves NO cuentan. P. ej.
           // \${/}/.test('x') ? 'ok' : await createClient(…)…}: el '}' del
           // regex no cierra la interpolación.
-          if (ch === "/" && !/[[\w$)\]"]/.test(tplPrevSig)) {
+          if (ch === "/" && (!/[[\w$)\]"]/.test(tplPrevSig) || EXPR_START_KEYWORDS.has(wordBefore(code, i).word))) {
             inert[i] = " "; i += 1;
             let inClass = false; // ronda 17: '/' dentro de [/.../] no cierra
             while (i < n) {
