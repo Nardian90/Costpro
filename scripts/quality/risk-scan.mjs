@@ -702,6 +702,7 @@ const probes = {
       let i = 0;
       let state = "code"; // code | line | block | squote | dquote | template | regex
       let prevSig = ""; // último caracter significativo del estado code (para disambiguar / regex vs división)
+      let tplPrevSig = ""; // último caracter significativo del código DENTRO de una interpolación (ronda 16)
       const tplStack = []; // profundidades de interpolación ${…} para plantillas anidadas (ronda 12)
       while (i < n) {
         const ch = code[i];
@@ -759,7 +760,7 @@ const probes = {
           if (ch === "`") { inert[i] = " "; state = tplStack.length > 0 ? "templateExpr" : "code"; i += 1; continue; }
           if (ch === "$" && nx === "{") {
             inert[i] = " "; inert[i + 1] = " ";
-            tplStack.push(1); state = "templateExpr"; i += 2; continue;
+            tplStack.push(1); tplPrevSig = ""; state = "templateExpr"; i += 2; continue;
           }
           inert[i] = " "; i += 1; continue;
         }
@@ -772,19 +773,37 @@ const probes = {
           if (ch === '"') { inert[i] = " "; state = "tplExprDquote"; i += 1; continue; }
           if (ch === "/" && nx === "/") { inert[i] = inert[i + 1] = " "; state = "tplExprLine"; i += 2; continue; }
           if (ch === "/" && nx === "*") { inert[i] = inert[i + 1] = " "; state = "tplExprBlock"; i += 2; continue; }
-          if (ch === "{") { tplStack[tplStack.length - 1]++; i += 1; continue; }
+          // Ronda 16 (P2 «Lex regex literals before counting interpolation
+          // braces»): un literal regex DENTRO de la interpolación (posición
+          // de expresión: el último caracter significativo previo no termina
+          // una expresión) — sus llaves NO cuentan. P. ej.
+          // \${/}/.test('x') ? 'ok' : await createClient(…)…}: el '}' del
+          // regex no cierra la interpolación.
+          if (ch === "/" && !/[[\w$)\]"]/.test(tplPrevSig)) {
+            inert[i] = " "; i += 1;
+            while (i < n) {
+              if (code[i] === "\\") { inert[i] = inert[i + 1] = " "; i += 2; continue; }
+              if (code[i] === "/") { inert[i] = " "; i += 1; break; }
+              if (code[i] === "\n") break; // regex no cruza líneas
+              inert[i] = " "; i += 1;
+            }
+            tplPrevSig = "/";
+            continue;
+          }
+          if (ch === "{") { tplStack[tplStack.length - 1]++; tplPrevSig = ch; i += 1; continue; }
           if (ch === "}") {
             tplStack[tplStack.length - 1]--;
             if (tplStack[tplStack.length - 1] === 0) { tplStack.pop(); inert[i] = " "; state = "template"; i += 1; continue; }
-            i += 1; continue;
+            tplPrevSig = ch; i += 1; continue;
           }
           if (ch === "`") { state = "template"; i += 1; continue; } // plantilla anidada
           // contenido de la interpolación: código EJECUTABLE — se conserva en inert
+          if (!/\s/.test(ch)) tplPrevSig = ch;
           i += 1; continue;
         }
         if (state === "tplExprSquote" || state === "tplExprDquote") {
           if (ch === "\\") { inert[i] = inert[i + 1] = " "; i += 2; continue; }
-          if ((state === "tplExprSquote" && ch === "'") || (state === "tplExprDquote" && ch === '"')) { inert[i] = " "; state = "templateExpr"; i += 1; continue; }
+          if ((state === "tplExprSquote" && ch === "'") || (state === "tplExprDquote" && ch === '"')) { inert[i] = " "; state = "templateExpr"; tplPrevSig = "'"; i += 1; continue; }
           if (ch === "\n") { state = "templateExpr"; i += 1; continue; } // cadena rota
           inert[i] = " "; i += 1; continue;
         }
