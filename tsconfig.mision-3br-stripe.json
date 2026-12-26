@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true },
+  "include": [
+    "next-env.d.ts",
+    "src/__tests__/setup.ts",
+    "src/__tests__/billing/stripe-future-only-deactivation.test.ts",
+    "src/__tests__/api/billing-webhook-audit-reconciliation.test.ts",
+    "src/__tests__/integration/iteration-13.test.ts"
+  ]
+}

@@ -132,9 +132,16 @@ export function withAuth(handler: AuthHandler) {
     };
 
     if (!admin) {
-      // FIX-SEC-WITHAUTH-LOG: Warn when admin client is unavailable — memberships won't be enriched
-      // This causes fail-closed behavior (empty memberships = no store access for non-admins)
-      console.warn('[withAuth] SUPABASE_SERVICE_ROLE_KEY not configured — session will lack memberships. Store-dependent routes will deny access to non-admins.');
+      // R-32 (SEC-005) fail-closed: sin cliente admin NO hay enriquecimiento RBAC
+      // fiable (role/memberships verificados server-side). Continuar con la sesión
+      // degradada solo dejaría una advertencia en consola mientras el `role` del JWT
+      // pasa sin verificación. Misma postura que withRole y withStoreAccess:
+      // 500 «Servicio de autenticación no disponible».
+      console.error('[withAuth] SUPABASE_SERVICE_ROLE_KEY not configured — refusing authentication without RBAC enrichment (fail-closed).');
+      return NextResponse.json(
+        { error: 'Error de configuración', message: 'Servicio de autenticación no disponible' },
+        { status: 500 }
+      );
     }
 
     if (admin) {

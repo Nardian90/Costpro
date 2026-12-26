@@ -1,0 +1,1067 @@
+{
+ "todos_OK": true,
+ "escenarios": {
+  "S1 primer evento válido": {
+   "esperado": "1 fila PROCESSED; 1 efecto PLAN_SYNC; 1 fila de auditoría",
+   "observado": {
+    "res": {
+     "worker": "w0",
+     "outcome": "APPLIED",
+     "event_id": "evt_s1"
+    },
+    "snapshot": {
+     "events": [
+      {
+       "event_id": "evt_s1",
+       "status": "PROCESSED",
+       "outcome": "APPLIED",
+       "attempts": 1,
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257298.5343285
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-1",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798257298.5348752
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s1",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    }
+   },
+   "OK": true
+  },
+  "S2 redelivery secuencial": {
+   "esperado": "2ª recepción → already_received (0 filas nuevas); estado SIN cambios extra; auditoría=1",
+   "observado": {
+    "2ª recepción": "already_received",
+    "snapshot": {
+     "events": [
+      {
+       "event_id": "evt_s2",
+       "status": "PROCESSED",
+       "outcome": "APPLIED",
+       "attempts": 1,
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257298.5357792
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-2",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798257298.53613
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s2",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    }
+   },
+   "OK": true
+  },
+  "S3 dos entregas simultáneas del mismo stripe_event_id": {
+   "esperado": "exactamente 1 recepción 'created' (PK); 1 efecto; 1 auditoría",
+   "observado": {
+    "recepciones": [
+     [
+      1,
+      "created"
+     ],
+     [
+      0,
+      "already_received"
+     ]
+    ],
+    "created_count": 1,
+    "snapshot": {
+     "events": [
+      {
+       "event_id": "evt_s3",
+       "status": "PROCESSED",
+       "outcome": "APPLIED",
+       "attempts": 1,
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257298.5572598
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-3",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798257298.5615866
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s3",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    }
+   },
+   "OK": true
+  },
+  "S4 dos workers reclaman el mismo evento": {
+   "esperado": "exactamente 1 ganador; 1 efecto; attempts=1",
+   "observado": {
+    "claims": [
+     [
+      "claim",
+      1,
+      true
+     ],
+     [
+      "claim",
+      0,
+      false
+     ]
+    ],
+    "snapshot": {
+     "events": [
+      {
+       "event_id": "evt_s4",
+       "status": "PROCESSED",
+       "outcome": "APPLIED",
+       "attempts": 1,
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257298.5627937
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-4",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798257298.5671837
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s4",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    }
+   },
+   "OK": true
+  },
+  "S5 caída tras persistir el inbox": {
+   "esperado": "evento queda RECEIVED (durable); la recuperación aplica los inputs PERSISTIDOS (plan enterprise) 1 vez",
+   "observado": {
+    "antes_recovery": {
+     "events": [
+      {
+       "event_id": "evt_s5",
+       "status": "RECEIVED",
+       "outcome": null,
+       "attempts": 0,
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257298.5722096
+      }
+     ],
+     "tenant_state": [],
+     "effects": [],
+     "biz_audit_rows": 0
+    },
+    "después": {
+     "events": [
+      {
+       "event_id": "evt_s5",
+       "status": "PROCESSED",
+       "outcome": "APPLIED",
+       "attempts": 1,
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257298.5722096
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-5",
+       "plan": "enterprise",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798257298.5758882
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s5",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    },
+    "outcome": "APPLIED"
+   },
+   "OK": true
+  },
+  "S6 caída durante la transacción (efecto sin confirmar)": {
+   "esperado": "ROLLBACK: sin efectos ni marcaje; recovery procesa 1 vez (efectos=1)",
+   "observado": {
+    "tras_crash": {
+     "events": [
+      {
+       "event_id": "evt_s6",
+       "status": "PROCESSING",
+       "outcome": null,
+       "attempts": 1,
+       "claimed_by": "worker-0",
+       "claim_token": "worker-0:1:f406a056",
+       "lease_expires_at": 1798257300.579073,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257298.5767932
+      }
+     ],
+     "tenant_state": [],
+     "effects": [],
+     "biz_audit_rows": 0
+    },
+    "tras_recovery": {
+     "events": [
+      {
+       "event_id": "evt_s6",
+       "status": "PROCESSED",
+       "outcome": "APPLIED",
+       "attempts": 2,
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257298.5767932
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-6",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798257300.8816216
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s6",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    },
+    "outcome": "APPLIED"
+   },
+   "OK": true
+  },
+  "S7 caída tras commit, antes de responder 200": {
+   "esperado": "evento ya PROCESSED; redelivery → already_received; claim → None (sin re-proceso)",
+   "observado": {
+    "tras_crash": {
+     "events": [
+      {
+       "event_id": "evt_s7",
+       "status": "PROCESSED",
+       "outcome": "APPLIED",
+       "attempts": 1,
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257300.8828921
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-7",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798257300.88694
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s7",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    },
+    "redelivery": "already_received",
+    "claim": null,
+    "final": {
+     "events": [
+      {
+       "event_id": "evt_s7",
+       "status": "PROCESSED",
+       "outcome": "APPLIED",
+       "attempts": 1,
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257300.8828921
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-7",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798257300.88694
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s7",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    }
+   },
+   "OK": true
+  },
+  "S8 fallo temporal de PostgreSQL → reintento": {
+   "esperado": "attempts=2; estado PROCESSED; 1 efecto",
+   "observado": {
+    "snapshot": {
+     "events": [
+      {
+       "event_id": "evt_s8",
+       "status": "PROCESSED",
+       "outcome": "APPLIED",
+       "attempts": 2,
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": 1798257300.890194,
+       "last_error": "pg unavailable",
+       "error_class": "TRANSIENT",
+       "received_at": 1798257300.8898022
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-8",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798257300.890286
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s8",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    },
+    "outcome": "APPLIED"
+   },
+   "OK": true
+  },
+  "S11 evento antiguo tras uno nuevo (anti-regresión + plan preservado)": {
+   "esperado": "el viejo NO regresa el estado (PROCESSED+SKIPPED_STALE, versión sigue 5); updated PRESERVÓ el plan enterprise; factura antigua no resucita 'active' (F8)",
+   "observado": {
+    "outcome_viejo": {
+     "worker": "w2",
+     "outcome": "SKIPPED_STALE",
+     "event_id": "evt_s11_old"
+    },
+    "estado": {
+     "plan": "enterprise",
+     "plan_version": 5,
+     "subscription_status": "past_due"
+    },
+    "evento_viejo": {
+     "event_id": "evt_s11_old",
+     "status": "PROCESSED",
+     "outcome": "SKIPPED_STALE",
+     "attempts": 1,
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": null,
+     "last_error": null,
+     "error_class": null,
+     "received_at": 1798257300.8922677
+    },
+    "snapshot": {
+     "events": [
+      {
+       "event_id": "evt_s11_checkout",
+       "status": "PROCESSED",
+       "outcome": "APPLIED",
+       "attempts": 1,
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257300.8912158
+      },
+      {
+       "event_id": "evt_s11_new",
+       "status": "PROCESSED",
+       "outcome": "APPLIED",
+       "attempts": 1,
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257300.891789
+      },
+      {
+       "event_id": "evt_s11_old",
+       "status": "PROCESSED",
+       "outcome": "SKIPPED_STALE",
+       "attempts": 1,
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257300.8922677
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-11",
+       "plan": "enterprise",
+       "subscription_status": "past_due",
+       "plan_version": 5,
+       "updated_at": 1798257300.8921318
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s11_checkout",
+       "kind": "PLAN_SYNC"
+      },
+      {
+       "event_id": "evt_s11_new",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 2
+    }
+   },
+   "OK": true
+  },
+  "S16 re-procesamiento de un evento PROCESSED": {
+   "esperado": "claim → None (estado terminal); sin efectos adicionales",
+   "observado": {
+    "claim": null,
+    "snapshot": {
+     "events": [
+      {
+       "event_id": "evt_s16",
+       "status": "PROCESSED",
+       "outcome": "APPLIED",
+       "attempts": 1,
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257300.8936083
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-16",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798257300.8941004
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s16",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    }
+   },
+   "OK": true
+  },
+  "S18 lease vencido de un proceso interrumpido": {
+   "esperado": "reclamado por recovery tras expirar lease; 1 efecto; attempts=2",
+   "observado": {
+    "claim2": true,
+    "outcome": "APPLIED",
+    "snapshot": {
+     "events": [
+      {
+       "event_id": "evt_s18",
+       "status": "PROCESSED",
+       "outcome": "APPLIED",
+       "attempts": 2,
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257300.8958917
+      }
+     ],
+     "tenant_state": [
+      {
+       "tenant_id": "t-18",
+       "plan": "pro",
+       "subscription_status": "active",
+       "plan_version": 2,
+       "updated_at": 1798257303.1970282
+      }
+     ],
+     "effects": [
+      {
+       "event_id": "evt_s18",
+       "kind": "PLAN_SYNC"
+      }
+     ],
+     "biz_audit_rows": 1
+    }
+   },
+   "OK": true
+  },
+  "S19a renovación ENTERPRISE no se degrada (P2-A)": {
+   "esperado": "invoice.paid sin plan → PRESERVA enterprise (jamás 'pro'); estado active; versión 5; 2 efectos (checkout+renovación)",
+   "observado": {
+    "antes": [
+     {
+      "tenant_id": "t-19a",
+      "plan": "enterprise",
+      "subscription_status": "active",
+      "plan_version": 4,
+      "updated_at": 1798257303.1985915
+     }
+    ],
+    "después": {
+     "tenant_id": "t-19a",
+     "plan": "enterprise",
+     "subscription_status": "active",
+     "plan_version": 5,
+     "updated_at": 1798257303.2034109
+    },
+    "outcome": "APPLIED"
+   },
+   "OK": true
+  },
+  "S19b renovación PRO preserva pro (fixture diferenciado)": {
+   "esperado": "crash durante efectos → ROLLBACK; recovery aplica active/pro 1 vez; sin efectos duplicados",
+   "observado": {
+    "después": {
+     "tenant_id": "t-19b",
+     "plan": "pro",
+     "subscription_status": "active",
+     "plan_version": 5,
+     "updated_at": 1798257305.5102298
+    },
+    "outcome": "APPLIED"
+   },
+   "OK": true
+  },
+  "S19c actualización de suscripción ENTERPRISE conserva el plan": {
+   "esperado": "customer.subscription.updated sin plan → PRESERVA enterprise; estado → past_due; versión 5",
+   "observado": {
+    "después": {
+     "tenant_id": "t-19c",
+     "plan": "enterprise",
+     "subscription_status": "past_due",
+     "plan_version": 5,
+     "updated_at": 1798257305.51655
+    },
+    "outcome": "APPLIED"
+   },
+   "OK": true
+  },
+  "S19d eliminación de suscripción → free/cancelled": {
+   "esperado": "customer.subscription.deleted → plan free, estado cancelled (§6.1); el plan anterior NO se preserva",
+   "observado": {
+    "después": {
+     "tenant_id": "t-19d",
+     "plan": "free",
+     "subscription_status": "cancelled",
+     "plan_version": 5,
+     "updated_at": 1798257305.5219963
+    },
+    "outcome": "APPLIED"
+   },
+   "OK": true
+  },
+  "S19e renovación sin estado local → SKIPPED_NO_TENANT (sin plan inventado)": {
+   "esperado": "evento PROCESSED con outcome SKIPPED_NO_TENANT; cero efectos; cero filas en tenant_state",
+   "observado": {
+    "después": {
+     "events": [
+      {
+       "event_id": "evt_s19e_renewal",
+       "status": "PROCESSED",
+       "outcome": "SKIPPED_NO_TENANT",
+       "attempts": 1,
+       "claimed_by": null,
+       "claim_token": null,
+       "lease_expires_at": null,
+       "next_attempt_at": null,
+       "last_error": null,
+       "error_class": null,
+       "received_at": 1798257305.5229821
+      }
+     ],
+     "tenant_state": [],
+     "effects": [],
+     "biz_audit_rows": 0
+    },
+    "outcome": "SKIPPED_NO_TENANT"
+   },
+   "OK": true
+  },
+  "S20a empate de event.created → reconciliación canónica (NO descarte)": {
+   "esperado": "2º evento: AMBIGUOUS→canónico enterprise v6 (APPLIED_CANONICAL); NUNCA SKIPPED_STALE; cambio preservado",
+   "observado": {
+    "outcome": "APPLIED_CANONICAL",
+    "evento2": {
+     "event_id": "evt_s20a_2",
+     "status": "PROCESSED",
+     "outcome": "APPLIED_CANONICAL",
+     "attempts": 1,
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": null,
+     "last_error": null,
+     "error_class": null,
+     "received_at": 1798257305.5245728
+    },
+    "tenant": {
+     "tenant_id": "t-20a",
+     "plan": "enterprise",
+     "subscription_status": "active",
+     "plan_version": 6,
+     "updated_at": 1798257305.5247169
+    }
+   },
+   "OK": true
+  },
+  "S20b renovación+actualización en el mismo segundo": {
+   "esperado": "renovación ambigua → canónico enterprise v10; plan enterprise PRESERVADO (sin degradar)",
+   "observado": {
+    "outcome": "APPLIED_CANONICAL",
+    "tenant": {
+     "tenant_id": "t-20b",
+     "plan": "enterprise",
+     "subscription_status": "active",
+     "plan_version": 10,
+     "updated_at": 1798257305.5261514
+    }
+   },
+   "OK": true
+  },
+  "S20c orden indeterminado converge al canónico": {
+   "esperado": "AB y BA terminan en el MISMO estado canónico (pro/active/7); ningún evento descartado en silencio",
+   "observado": {
+    "finales": {
+     "AB": [
+      "pro",
+      "active",
+      7
+     ],
+     "BA": [
+      "pro",
+      "active",
+      7
+     ]
+    }
+   },
+   "OK": true
+  },
+  "S20d reconciliación canónica exitosa": {
+   "esperado": "APPLIED_CANONICAL; efecto CANONICAL_SYNC; auditoría de negocio escrita; PROCESSED",
+   "observado": {
+    "outcome": "APPLIED_CANONICAL",
+    "efectos": [
+     "PLAN_SYNC",
+     "CANONICAL_SYNC"
+    ],
+    "auditoría": 2
+   },
+   "OK": true
+  },
+  "S20 e fallo de la consulta canónica": {
+   "esperado": "evento PENDING_RECONCILIATION (NO PROCESSED, NO descartado); estado del tenant SIN sobrescribir; last_error PERSISTIDO y TRANSIENT; deadline next_attempt_at vigente; reintentable tras el plazo",
+   "observado": {
+    "outcome": "PENDING_RECONCILIATION",
+    "evento2": {
+     "event_id": "evt_p2",
+     "status": "PENDING_RECONCILIATION",
+     "outcome": null,
+     "attempts": 1,
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": 1798257310.5315359,
+     "last_error": "reconciliación canónica sin resolución vigente (fallo/timeout/obsoleta/contradictoria)",
+     "error_class": "TRANSIENT",
+     "received_at": 1798257305.531406
+    },
+    "tenant": {
+     "tenant_id": "t-p",
+     "plan": "pro",
+     "subscription_status": "active",
+     "plan_version": 4,
+     "updated_at": 1798257305.531306
+    },
+    "last_error": "reconciliación canónica sin resolución vigente (fallo/timeout/obsoleta/contradictoria)"
+   },
+   "OK": true
+  },
+  "S20 f timeout de la consulta canónica": {
+   "esperado": "evento PENDING_RECONCILIATION (NO PROCESSED, NO descartado); estado del tenant SIN sobrescribir; last_error PERSISTIDO y TRANSIENT; deadline next_attempt_at vigente; reintentable tras el plazo",
+   "observado": {
+    "outcome": "PENDING_RECONCILIATION",
+    "evento2": {
+     "event_id": "evt_p2",
+     "status": "PENDING_RECONCILIATION",
+     "outcome": null,
+     "attempts": 1,
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": 1798257310.532912,
+     "last_error": "reconciliación canónica sin resolución vigente (fallo/timeout/obsoleta/contradictoria)",
+     "error_class": "TRANSIENT",
+     "received_at": 1798257305.5327587
+    },
+    "tenant": {
+     "tenant_id": "t-p",
+     "plan": "pro",
+     "subscription_status": "active",
+     "plan_version": 4,
+     "updated_at": 1798257305.5326622
+    },
+    "last_error": "reconciliación canónica sin resolución vigente (fallo/timeout/obsoleta/contradictoria)"
+   },
+   "OK": true
+  },
+  "S20 f2 respuesta canónica contradictoria": {
+   "esperado": "evento PENDING_RECONCILIATION (NO PROCESSED, NO descartado); estado del tenant SIN sobrescribir; last_error PERSISTIDO y TRANSIENT; deadline next_attempt_at vigente; reintentable tras el plazo",
+   "observado": {
+    "outcome": "PENDING_RECONCILIATION",
+    "evento2": {
+     "event_id": "evt_p2",
+     "status": "PENDING_RECONCILIATION",
+     "outcome": null,
+     "attempts": 1,
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": 1798257310.5342698,
+     "last_error": "reconciliación canónica sin resolución vigente (fallo/timeout/obsoleta/contradictoria)",
+     "error_class": "TRANSIENT",
+     "received_at": 1798257305.534146
+    },
+    "tenant": {
+     "tenant_id": "t-p",
+     "plan": "pro",
+     "subscription_status": "active",
+     "plan_version": 4,
+     "updated_at": 1798257305.534032
+    },
+    "last_error": "reconciliación canónica sin resolución vigente (fallo/timeout/obsoleta/contradictoria)"
+   },
+   "OK": true
+  },
+  "S20g recuperación tras caída con ambigüedad": {
+   "esperado": "hijo muere dejando PENDING_RECONCILIATION; el recovery con canónico OK aplica enterprise v7 (APPLIED_CANONICAL)",
+   "observado": {
+    "hijo": "PENDING_RECONCILIATION",
+    "recovery": "APPLIED_CANONICAL",
+    "evento2": {
+     "event_id": "evt_g2",
+     "status": "PROCESSED",
+     "outcome": "APPLIED_CANONICAL",
+     "attempts": 2,
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": 1798257305.5384452,
+     "last_error": "reconciliación canónica sin resolución vigente (fallo/timeout/obsoleta/contradictoria)",
+     "error_class": "TRANSIENT",
+     "received_at": 1798257305.5354853
+    },
+    "tenant": {
+     "tenant_id": "t-g",
+     "plan": "enterprise",
+     "subscription_status": "active",
+     "plan_version": 7,
+     "updated_at": 1798257305.5436523
+    }
+   },
+   "OK": true
+  },
+  "S20h entrega duplicada del evento (idempotencia)": {
+   "esperado": "2ª recepción → already_received; 1 fila; 1 efecto; 1 auditoría",
+   "observado": {
+    "2ª recepción": "already_received",
+    "eventos": 1
+   },
+   "OK": true
+  },
+  "S20i timestamps claramente ordenados (sin ambigüedad)": {
+   "esperado": "viejo (v5<8) → SKIPPED_STALE; nuevo enterprise v8 permanece",
+   "observado": {
+    "outcome": "SKIPPED_STALE",
+    "tenant": {
+     "tenant_id": "t-i",
+     "plan": "enterprise",
+     "subscription_status": "active",
+     "plan_version": 8,
+     "updated_at": 1798257305.546422
+    }
+   },
+   "OK": true
+  },
+  "S20j deadline de reintento de reconciliación respetado": {
+   "esperado": "PENDING con deadline next_attempt_at futuro (NO reclamable antes del plazo; lease NULL); tras vencer: APPLIED_CANONICAL",
+   "observado": {
+    "primera": "PENDING_RECONCILIATION",
+    "antes_del_plazo": "NO_EVENT",
+    "tras_plazo": "APPLIED_CANONICAL",
+    "deadline_vigente": true,
+    "evento2": {
+     "event_id": "evt_j2",
+     "status": "PROCESSED",
+     "outcome": "APPLIED_CANONICAL",
+     "attempts": 2,
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": 1798257305.5476584,
+     "last_error": "reconciliación canónica sin resolución vigente (fallo/timeout/obsoleta/contradictoria)",
+     "error_class": "TRANSIENT",
+     "received_at": 1798257305.5483837
+    },
+    "tenant": {
+     "tenant_id": "t-j",
+     "plan": "enterprise",
+     "subscription_status": "active",
+     "plan_version": 5,
+     "updated_at": 1798257305.5487504
+    }
+   },
+   "OK": true
+  },
+  "S20k snapshot canónico de igual versión tras actualización concurrente": {
+   "esperado": "W1 commitea enterprise/7; el snapshot de W2 (free/7, igual versión, premisa OBSOLETA) se RECHAZA: conflicto → PENDING con nueva reconciliación; el estado confirmado NO se sobrescribe",
+   "observado": {
+    "w1": "APPLIED_CANONICAL",
+    "w2_tardío": "PENDING_RECONCILIATION",
+    "evento_de_w2": {
+     "event_id": "evt_k1",
+     "status": "PENDING_RECONCILIATION",
+     "outcome": null,
+     "attempts": 1,
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": 1798257310.551211,
+     "last_error": "conflicto de concurrencia: el estado local cambió desde la pre-lectura (pre-lectura pro/active/v7 → bajo lock enterprise/active/v7) — el snapshot canónico de igual versión no puede sobrescribir el estado ya actualizado; se solicita NUEVA reconciliación",
+     "error_class": "TRANSIENT",
+     "received_at": 1798257305.5505135
+    },
+    "evento_de_w1": {
+     "event_id": "evt_k2",
+     "status": "PROCESSED",
+     "outcome": "APPLIED_CANONICAL",
+     "attempts": 1,
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": null,
+     "last_error": null,
+     "error_class": null,
+     "received_at": 1798257305.5505633
+    },
+    "tenant": {
+     "tenant_id": "t-k",
+     "plan": "enterprise",
+     "subscription_status": "active",
+     "plan_version": 7,
+     "updated_at": 1798257305.5510097
+    },
+    "last_error_w2": "conflicto de concurrencia: el estado local cambió desde la pre-lectura (pre-lectura pro/active/v7 → bajo lock enterprise/active/v7) — el snapshot canónico de igual versión no puede sobrescribir el estado ya actualizado; se solicita NUEVA reconciliación"
+   },
+   "OK": true
+  },
+  "S20l forkserver iniciado ANTES del cambio de contexto: config explícita al worker": {
+   "esperado": "el hijo NO recibe el cambio de entorno del padre (forkserver conserva el contexto original) y AUN ASÍ aplica el deadline correcto porque la configuración viaja COMO ARGUMENTO: PENDING reclamable de inmediato → APPLIED_CANONICAL enterprise v7",
+   "observado": {
+    "env_del_hijo": null,
+    "env_al_arrancar": null,
+    "hijo": "PENDING_RECONCILIATION",
+    "recovery": "APPLIED_CANONICAL",
+    "evento2": {
+     "event_id": "evt_l2",
+     "status": "PROCESSED",
+     "outcome": "APPLIED_CANONICAL",
+     "attempts": 2,
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": 1798257305.668642,
+     "last_error": "reconciliación canónica sin resolución vigente (fallo/timeout/obsoleta/contradictoria)",
+     "error_class": "TRANSIENT",
+     "received_at": 1798257305.6382713
+    },
+    "tenant": {
+     "tenant_id": "t-l",
+     "plan": "enterprise",
+     "subscription_status": "active",
+     "plan_version": 7,
+     "updated_at": 1798257305.670234
+    }
+   },
+   "OK": true
+  },
+  "S21 tope de reintentos (MAX_ATTEMPTS) → DEAD_LETTER terminal": {
+   "esperado": "tras 5 fallos transitorios el evento NO se reintenta más: DEAD_LETTER con error y motivo PERSISTIDOS (error_class=PERMANENT), sin lease ni deadline; claims posteriores devuelven NO_EVENT",
+   "observado": {
+    "intento_final": {
+     "worker": "w-final",
+     "outcome": "NO_EVENT"
+    },
+    "intento_posterior": {
+     "worker": "w-final-2",
+     "outcome": "NO_EVENT"
+    },
+    "antes_del_tope": {
+     "event_id": "evt_s21",
+     "status": "RETRYABLE_FAILED",
+     "outcome": null,
+     "attempts": 5,
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": 1798257305.672122,
+     "last_error": "pg unavailable (transitorio)",
+     "error_class": "TRANSIENT",
+     "received_at": 1798257305.6716077
+    },
+    "evento_terminal": {
+     "event_id": "evt_s21",
+     "status": "DEAD_LETTER",
+     "outcome": null,
+     "attempts": 5,
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": null,
+     "last_error": "límite de reintentos alcanzado (MAX_ATTEMPTS=5, attempts=5): fallo transitorio persistente — revisión/redrive manual autorizado (§9.6)",
+     "error_class": "PERMANENT",
+     "received_at": 1798257305.6716077
+    },
+    "last_error": "límite de reintentos alcanzado (MAX_ATTEMPTS=5, attempts=5): fallo transitorio persistente — revisión/redrive manual autorizado (§9.6)"
+   },
+   "OK": true
+  },
+  "S22 fencing del claim durante la consulta externa": {
+   "esperado": "el lease VENCE durante la consulta canónica; recovery reclama y aplica; la respuesta TARDÍA del worker original se RECHAZA bajo el lock (LOST_CLAIM): sin efectos, sin auditoría y sin modificar la fila del evento",
+   "observado": {
+    "worker_tardío": "LOST_CLAIM",
+    "recovery": "APPLIED_CANONICAL",
+    "evento": {
+     "event_id": "evt_s22",
+     "status": "PROCESSED",
+     "outcome": "APPLIED_CANONICAL",
+     "attempts": 2,
+     "claimed_by": null,
+     "claim_token": null,
+     "lease_expires_at": null,
+     "next_attempt_at": null,
+     "last_error": null,
+     "error_class": null,
+     "received_at": 1798257305.673461
+    },
+    "tenant": {
+     "tenant_id": "t-22",
+     "plan": "enterprise",
+     "subscription_status": "active",
+     "plan_version": 4,
+     "updated_at": 1798257308.0741446
+    },
+    "efectos_totales": 2,
+    "auditoría_total": 2
+   },
+   "OK": true
+  }
+ }
+}
