@@ -702,6 +702,7 @@ const probes = {
       let i = 0;
       let state = "code"; // code | line | block | squote | dquote | template | regex
       let prevSig = ""; // último caracter significativo del estado code (para disambiguar / regex vs división)
+      let regexClass = false; // dentro de una clase de caracteres de un literal regex (ronda 17)
       let tplPrevSig = ""; // último caracter significativo del código DENTRO de una interpolación (ronda 16)
       const tplStack = []; // profundidades de interpolación ${…} para plantillas anidadas (ronda 12)
       while (i < n) {
@@ -716,7 +717,7 @@ const probes = {
           // ambas vistas (como una cadena). Posición de expresión = el último
           // caracter significativo NO puede terminar una expresión (si no,
           // es división: a / b).
-          if (ch === "/" && !/[[\w$)\]"]/.test(prevSig)) { state = "regex"; inert[i] = " "; readable[i] = " "; i += 1; continue; }
+          if (ch === "/" && !/[[\w$)\]"]/.test(prevSig)) { state = "regex"; regexClass = false; inert[i] = " "; readable[i] = " "; i += 1; continue; }
           if (ch === "'") { state = "squote"; inert[i] = " "; i += 1; continue; }
           if (ch === '"') { state = "dquote"; inert[i] = " "; i += 1; continue; }
           if (ch === "`") { state = "template"; inert[i] = " "; i += 1; continue; }
@@ -726,9 +727,15 @@ const probes = {
         if (state === "regex") {
           // literal regex: hasta el '/' de cierre sin escapar (los flags tras
           // el cierre son inofensivos); neutralizado en ambas vistas.
+          // Ronda 17 (P2 «Track regex character classes before treating
+          // slash as a terminator»): un '/' DENTRO de una clase de
+          // caracteres [/.../] NO cierra el regex — sin esto, el patrón
+          // restante se escanea como código y puede falsear evidencia.
           if (ch === "\\") { inert[i] = inert[i + 1] = " "; readable[i] = readable[i + 1] = " "; i += 2; continue; }
-          if (ch === "/") { inert[i] = " "; readable[i] = " "; state = "code"; prevSig = "/"; i += 1; continue; }
-          if (ch === "\n") { state = "code"; prevSig = ""; i += 1; continue; } // regex no cruza líneas: era división rota
+          if (ch === "[" && !regexClass) { regexClass = true; inert[i] = " "; readable[i] = " "; i += 1; continue; }
+          if (ch === "]" && regexClass) { regexClass = false; inert[i] = " "; readable[i] = " "; i += 1; continue; }
+          if (ch === "/" && !regexClass) { inert[i] = " "; readable[i] = " "; state = "code"; prevSig = "/"; i += 1; continue; }
+          if (ch === "\n") { state = "code"; prevSig = ""; regexClass = false; i += 1; continue; } // regex no cruza líneas: era división rota
           inert[i] = " "; readable[i] = " "; i += 1; continue;
         }
         if (state === "line") {
@@ -781,9 +788,12 @@ const probes = {
           // regex no cierra la interpolación.
           if (ch === "/" && !/[[\w$)\]"]/.test(tplPrevSig)) {
             inert[i] = " "; i += 1;
+            let inClass = false; // ronda 17: '/' dentro de [/.../] no cierra
             while (i < n) {
               if (code[i] === "\\") { inert[i] = inert[i + 1] = " "; i += 2; continue; }
-              if (code[i] === "/") { inert[i] = " "; i += 1; break; }
+              if (code[i] === "[" && !inClass) { inClass = true; inert[i] = " "; i += 1; continue; }
+              if (code[i] === "]" && inClass) { inClass = false; inert[i] = " "; i += 1; continue; }
+              if (code[i] === "/" && !inClass) { inert[i] = " "; i += 1; break; }
               if (code[i] === "\n") break; // regex no cruza líneas
               inert[i] = " "; i += 1;
             }
