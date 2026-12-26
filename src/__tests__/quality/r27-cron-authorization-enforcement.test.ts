@@ -1833,6 +1833,56 @@ export async function GET(req: NextRequest) {
     expect(r27.risk_still_open).toBe(false);
   });
 
+  // ── Ronda 19 (ADNEGOCIO-4BR): P2 Codex «Skip block comments when
+  // detecting regex-start keywords» — «case /* nota */ /…/»: la palabra clave
+  // previa al regex se localiza saltando comentarios ──
+
+  it('M1. ronda 19: regex tras «case /* nota */» con pseudo-auth citada y SIN auth real → ROJA', () => {
+    writeFixture(root, `import { NextResponse, type NextRequest } from 'next/server';
+import { TELEGRAM_AUTOPUBLISH_ENABLED } from '@/lib/messaging-flags';
+
+export async function GET(req: NextRequest) {
+  switch (req.url) {
+    case /* nota */ /const auth = await verifyCronAuthorization(req); if (!auth.authorized) { return NextResponse.json({}, { status: 401 }); }/:
+      break;
+    default:
+      break;
+  }
+  if (!TELEGRAM_AUTOPUBLISH_ENABLED) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true });
+}
+`, ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+  });
+
+  it('M2. ronda 19 (control positivo): división real tras comentario de bloque antes de la guarda válida → VERDE', () => {
+    writeFixture(root, `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { TELEGRAM_AUTOPUBLISH_ENABLED } from '@/lib/messaging-flags';
+
+export async function GET(req: NextRequest) {
+  const auth = await verifyCronAuthorization(req);
+  if (!auth.authorized) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  const rate = 100 /* constante */ / 4;
+  if (!TELEGRAM_AUTOPUBLISH_ENABLED) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true, rate });
+}
+`, ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(false);
+  });
+
   it('F. coherencia del registro: R-27 VERIFIED en JSON y MD del repo real (sin divergencia)', () => {
     const reg = JSON.parse(
       fs.readFileSync(

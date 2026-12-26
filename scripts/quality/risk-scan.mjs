@@ -709,9 +709,30 @@ const probes = {
       // literal regex, no una división — aunque el carácter previo sea de
       // palabra. Se extrae la palabra que termina justo antes del '/'.
       const EXPR_START_KEYWORDS = new Set(["case", "return", "typeof", "delete", "void", "in", "of", "instanceof", "do", "else", "new", "await", "yield", "throw"]);
+      // Ronda 19 (P2 «Skip block comments when detecting regex-start
+      // keywords»): al localizar la palabra previa se saltan también los
+      // COMENTARIOS («case /* nota */ /…/»): la palabra clave sigue siendo
+      // case aunque el regex venga tras un comentario.
       const wordBefore = (codeStr, idx) => {
         let j = idx - 1;
-        while (j >= 0 && /\s/.test(codeStr[j])) j--; // saltar espacios previos
+        while (j >= 0) {
+          while (j >= 0 && /\s/.test(codeStr[j])) j--;
+          if (j < 0) break;
+          if (j >= 1 && codeStr[j] === "/" && codeStr[j - 1] === "*") {
+            // fin de un comentario de bloque: retroceder hasta su apertura
+            // (la apertura «/*» ocupa j-1..j tras el while: saltarla completa)
+            j -= 2;
+            while (j >= 1 && !(codeStr[j - 1] === "/" && codeStr[j] === "*")) j--;
+            j -= 2;
+            continue;
+          }
+          if (j >= 1 && codeStr[j] === "/" && codeStr[j - 1] === "/") {
+            // comentario de línea: retroceder hasta el salto previo
+            while (j >= 0 && codeStr[j] !== "\n") j--;
+            continue;
+          }
+          break;
+        }
         const end = j + 1;
         while (j >= 0 && /[A-Za-z0-9_$]/.test(codeStr[j])) j--;
         return { word: codeStr.slice(j + 1, end), start: j + 1 };
