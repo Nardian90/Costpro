@@ -1,149 +1,84 @@
 /**
- * Iteración 13 — Stripe integration helper.
+ * Stripe — ARQUITECTURA FUTURA, INTEGRACIÓN NO IMPLEMENTADA (decisión del
+ * propietario, 2026-12-25 — misión ADNEGOCIO-3BR-001).
  *
- * NOTE: Stripe SDK is installed lazily. If STRIPE_SECRET_KEY is not set,
- * functions return null and the system falls back to manual plan management.
+ * Estado real y vinculante:
+ *   - El SDK `stripe` NO es dependencia de este proyecto (package.json /
+ *     bun.lock no lo resuelven).
+ *   - Este módulo NO carga, instancia ni puede cargar el SDK: no existe
+ *     ninguna vía de carga del paquete en runtime (ni import estático/dinámico
+ *     ni carga síncrona de tipo CJS).
+ *   - Ninguna función de este módulo realiza llamadas de red a Stripe ni
+ *     ninguna operación de facturación. Todas devuelven `null` de forma
+ *     estructural (no por ausencia de una clave): la razón es que la
+ *     integración NO EXISTE, no que falte configuración.
+ *   - Ninguna combinación de variables de entorno puede activar la
+ *     integración: el código que la implementaría no está en runtime.
  *
- * To activate: set STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET in .env
- * Then: bun add stripe
+ * La arquitectura de la futura implementación está documentada en:
+ *   docs/architecture/ADNEGOCIO-STRIPE-WEBHOOK-INBOX-TENANT-AUDIT-DESIGN-001
+ * (PR #1908 — inbox persistente, idempotencia, leases, concurrencia,
+ * reconciliación y auditoría transaccional). Su implementación requerirá una
+ * misión independiente con migración revisada y pruebas PostgreSQL.
+ *
+ * El tratamiento de errores de auditoría/efectos de negocio validado en #1905
+ * queda preservado en el historial de git (merge d063efec6) y en ese diseño
+ * como referencia de la futura implementación; el webhook actual es un
+ * fail-closed 503 (src/app/api/billing/webhook/route.ts).
  */
 
 import { logger } from '@/lib/logger';
-import { createRequire } from 'node:module';
 
-// `require` no existe en ESM (Next server / vitest): createRequire es la vía
-// síncrona para cargar el SDK en la verificación de firma. El SDK `stripe`
-// es ahora una DEPENDENCIA DIRECTA del proyecto (package.json + bun.lock) —
-// antes era una carga dinámica opcional sin resolver nunca en runtime.
-const nodeRequire = createRequire(import.meta.url);
+/** Etiqueta estructurada de todos los rechazos future-only (log, no secreto). */
+const FUTURE_ONLY = {
+  reason: 'stripe-future-only-architecture',
+  implemented: false,
+} as const;
 
-let stripeInstance: any = null;
-let webhookStripeClient: any = null;
-
-async function getStripe() {
-  if (stripeInstance) return stripeInstance;
-
-  const secretKey = process.env.STRIPE_SECRET_KEY;
-  if (!secretKey) {
-    logger.warn('BILLING', 'STRIPE_NOT_CONFIGURED', { message: 'STRIPE_SECRET_KEY not set — billing disabled' });
-    return null;
-  }
-
-  try {
-    // Dynamic import — stripe SDK is optional. If not installed, billing disabled.
-    const Stripe = (await import('stripe')).default;
-    stripeInstance = new Stripe(secretKey, { apiVersion: '2024-06-20' as any });
-    return stripeInstance;
-  } catch (err) {
-    logger.warn('BILLING', 'STRIPE_SDK_NOT_INSTALLED', { message: 'Run: bun add stripe. Billing disabled until then.' });
-    return null;
-  }
+function logDisabled(operation: string): void {
+  logger.info('BILLING', 'STRIPE_FUTURE_ONLY_DISABLED', { operation, ...FUTURE_ONLY });
 }
 
-export const PLAN_PRICES: Record<string, { priceId: string; amount: number }> = {
-  pro: { priceId: process.env.STRIPE_PRICE_PRO || '', amount: 2900 }, // $29/mo
-  enterprise: { priceId: process.env.STRIPE_PRICE_ENTERPRISE || '', amount: 9900 }, // $99/mo
-};
-
+/**
+ * Operaciones de facturación — FUTURE-ONLY. Devuelven `null` SIEMPRE:
+ * los endpoints responden 503 de funcionalidad no implementada.
+ */
 export async function createCheckoutSession(
-  customerId: string | undefined,
-  tenantId: string,
-  plan: 'pro' | 'enterprise',
-  successUrl: string,
-  cancelUrl: string
-): Promise<{ url: string } | null> {
-  const stripe = await getStripe();
-  if (!stripe) return null;
-
-  const price = PLAN_PRICES[plan];
-  if (!price?.priceId) {
-    logger.error('BILLING', 'STRIPE_PRICE_NOT_CONFIGURED', { plan });
-    return null;
-  }
-
-  try {
-    const session = await stripe.checkout.sessions.create({
-      mode: 'subscription',
-      customer: customerId || undefined,
-      customer_email: undefined, // Will be set from customer
-      line_items: [{ price: price.priceId, quantity: 1 }],
-      success_url: successUrl,
-      cancel_url: cancelUrl,
-      metadata: { tenant_id: tenantId, plan },
-    });
-
-    return { url: session.url };
-  } catch (err) {
-    logger.error('BILLING', 'STRIPE_CHECKOUT_FAILED', { error: String(err) });
-    return null;
-  }
+  _customerId: string | undefined,
+  _tenantId: string,
+  _plan: 'pro' | 'enterprise',
+  _successUrl: string,
+  _cancelUrl: string
+): Promise<null> {
+  logDisabled('createCheckoutSession');
+  return null;
 }
 
 export async function createCustomerPortalSession(
-  customerId: string,
-  returnUrl: string
-): Promise<{ url: string } | null> {
-  const stripe = await getStripe();
-  if (!stripe) return null;
-
-  try {
-    const session = await stripe.billingPortal.sessions.create({
-      customer: customerId,
-      return_url: returnUrl,
-    });
-    return { url: session.url };
-  } catch (err) {
-    logger.error('BILLING', 'STRIPE_PORTAL_FAILED', { error: String(err) });
-    return null;
-  }
+  _customerId: string,
+  _returnUrl: string
+): Promise<null> {
+  logDisabled('createCustomerPortalSession');
+  return null;
 }
 
-export async function createCustomer(email: string, tenantId: string): Promise<string | null> {
-  const stripe = await getStripe();
-  if (!stripe) return null;
-
-  try {
-    const customer = await stripe.customers.create({
-      email,
-      metadata: { tenant_id: tenantId },
-    });
-    return customer.id;
-  } catch (err) {
-    logger.error('BILLING', 'STRIPE_CREATE_CUSTOMER_FAILED', { error: String(err) });
-    return null;
-  }
+export async function createCustomer(
+  _email: string,
+  _tenantId: string
+): Promise<null> {
+  logDisabled('createCustomer');
+  return null;
 }
 
-export function verifyWebhookSignature(payload: string, signature: string): any | null {
-  // Ausencia de configuración = rechazo EXPLÍCITO (fail-closed): se registra
-  // el motivo exacto y se devuelve null — el webhook responde 400. Jamás se
-  // simula una verificación satisfactoria sin secrets reales.
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!webhookSecret) {
-    logger.warn('BILLING', 'WEBHOOK_SECRET_NOT_SET', {
-      message: 'STRIPE_WEBHOOK_SECRET ausente — firma NO verificada, webhook rechazado (fail-closed)',
-    });
-    return null;
-  }
-  const secretKey = process.env.STRIPE_SECRET_KEY;
-  if (!secretKey) {
-    logger.warn('BILLING', 'STRIPE_NOT_CONFIGURED', {
-      message: 'STRIPE_SECRET_KEY ausente — verificación de firma imposible, webhook rechazado (fail-closed)',
-    });
-    return null;
-  }
-
-  try {
-    // Cliente dedicado a verificación (la clave de API no participa en la
-    // verificación de firma — solo el webhookSecret — pero el SDK exige una
-    // para construirse). Cacheado: un webhook por llamada no re-instancia.
-    if (!webhookStripeClient) {
-      const Stripe = nodeRequire('stripe');
-      webhookStripeClient = new Stripe(secretKey, { apiVersion: '2024-06-20' as any });
-    }
-    return webhookStripeClient.webhooks.constructEvent(payload, signature, webhookSecret);
-  } catch (err) {
-    logger.error('BILLING', 'WEBHOOK_SIGNATURE_INVALID', { error: String(err) });
-    return null;
-  }
+/**
+ * Verificación de firma — NO EXISTE. Se eliminó junto con el SDK (#1905 →
+ * desactivación): sin cliente no hay verificación posible, y sin verificación
+ * el webhook NO debe procesar nada. La ruta del webhook no llama a esta
+ * función: responde 503 antes de cualquier operación. Se conserva la
+ * exportación con retorno `null` permanente para que cualquier llamada
+ * accidental (presente o futura) sea fail-closed y auditable en log.
+ */
+export function verifyWebhookSignature(_payload: string, _signature: string): null {
+  logDisabled('verifyWebhookSignature');
+  return null;
 }
