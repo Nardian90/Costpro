@@ -1635,6 +1635,58 @@ export async function GET(req: NextRequest) {
     expect(r27.risk_still_open).toBe(false);
   });
 
+  // ── Ronda 15 (ADNEGOCIO-4BR): P2 Codex «Lex nested strings and comments
+  // inside template interpolations» — una llave dentro de una CADENA dentro
+  // de \${…} no cierra la interpolación, y el contenido citado de la
+  // interpolación no es código ──
+
+  it('H1. ronda 15: llave dentro de una cadena en \${…} + operación protegida antes de la guarda → ROJA (la llave citada NO cierra la interpolación)', () => {
+    writeFixture(root, `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { TELEGRAM_AUTOPUBLISH_ENABLED } from '@/lib/messaging-flags';
+
+export async function GET(req: NextRequest) {
+  const probe = \`x\${'}', await createClient(process.env.URL!, process.env.KEY!).from('configs').select('*')}\`;
+  const auth = await verifyCronAuthorization(req);
+  if (!auth.authorized) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (!TELEGRAM_AUTOPUBLISH_ENABLED) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true });
+}
+`, ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(true);
+    expect(r27.note).toMatch(/DESPUÉS de una operación protegida/);
+  });
+
+  it('H2. ronda 15 (control positivo): interpolación inocua con llave citada y plantilla anidada ANTES de la guarda válida → VERDE', () => {
+    writeFixture(root, `import { NextResponse, type NextRequest } from 'next/server';
+import { verifyCronAuthorization } from '@/lib/cron-auth';
+import { TELEGRAM_AUTOPUBLISH_ENABLED } from '@/lib/messaging-flags';
+
+export async function GET(req: NextRequest) {
+  const probe = \`x\${'}' + \`inline\${'ok'}\`}\`;
+  const auth = await verifyCronAuthorization(req);
+  if (!auth.authorized) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  if (!TELEGRAM_AUTOPUBLISH_ENABLED) {
+    return NextResponse.json({ status: 'disabled' }, { status: 200 });
+  }
+  const client = createClient(process.env.URL!, process.env.KEY!);
+  const configs = await client.from('configs').select('*');
+  return NextResponse.json({ ok: true });
+}
+`, ROUTE_OK('WHATSAPP_AUTOPUBLISH_ENABLED'));
+    const { r27 } = runProbe(root);
+    expect(r27.risk_still_open).toBe(false);
+  });
+
   it('F. coherencia del registro: R-27 VERIFIED en JSON y MD del repo real (sin divergencia)', () => {
     const reg = JSON.parse(
       fs.readFileSync(

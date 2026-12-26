@@ -754,7 +754,9 @@ const probes = {
         }
         if (state === "template") {
           if (ch === "\\") { inert[i] = inert[i + 1] = " "; i += 2; continue; }
-          if (ch === "`") { inert[i] = " "; state = "code"; i += 1; continue; }
+          // el cierre de una plantilla ANIDADA (abierta dentro de una
+          // interpolación) vuelve a la interpolación, no a code
+          if (ch === "`") { inert[i] = " "; state = tplStack.length > 0 ? "templateExpr" : "code"; i += 1; continue; }
           if (ch === "$" && nx === "{") {
             inert[i] = " "; inert[i + 1] = " ";
             tplStack.push(1); state = "templateExpr"; i += 2; continue;
@@ -762,6 +764,14 @@ const probes = {
           inert[i] = " "; i += 1; continue;
         }
         if (state === "templateExpr") {
+          // Ronda 15 (P2 «Lex nested strings and comments inside template
+          // interpolations»): dentro de una interpolación también hay
+          // cadenas y comentarios — sus llaves NO cierran la interpolación
+          // y su contenido NO es código. Se lexean con sub-estados propios.
+          if (ch === "'") { inert[i] = " "; state = "tplExprSquote"; i += 1; continue; }
+          if (ch === '"') { inert[i] = " "; state = "tplExprDquote"; i += 1; continue; }
+          if (ch === "/" && nx === "/") { inert[i] = inert[i + 1] = " "; state = "tplExprLine"; i += 2; continue; }
+          if (ch === "/" && nx === "*") { inert[i] = inert[i + 1] = " "; state = "tplExprBlock"; i += 2; continue; }
           if (ch === "{") { tplStack[tplStack.length - 1]++; i += 1; continue; }
           if (ch === "}") {
             tplStack[tplStack.length - 1]--;
@@ -771,6 +781,20 @@ const probes = {
           if (ch === "`") { state = "template"; i += 1; continue; } // plantilla anidada
           // contenido de la interpolación: código EJECUTABLE — se conserva en inert
           i += 1; continue;
+        }
+        if (state === "tplExprSquote" || state === "tplExprDquote") {
+          if (ch === "\\") { inert[i] = inert[i + 1] = " "; i += 2; continue; }
+          if ((state === "tplExprSquote" && ch === "'") || (state === "tplExprDquote" && ch === '"')) { inert[i] = " "; state = "templateExpr"; i += 1; continue; }
+          if (ch === "\n") { state = "templateExpr"; i += 1; continue; } // cadena rota
+          inert[i] = " "; i += 1; continue;
+        }
+        if (state === "tplExprLine") {
+          if (ch === "\n") { state = "templateExpr"; i += 1; continue; }
+          inert[i] = " "; i += 1; continue;
+        }
+        if (state === "tplExprBlock") {
+          if (ch === "*" && nx === "/") { inert[i] = inert[i + 1] = " "; state = "templateExpr"; i += 2; continue; }
+          inert[i] = " "; i += 1; continue;
         }
       }
       return { inert: inert.join(""), readable: readable.join("") };
