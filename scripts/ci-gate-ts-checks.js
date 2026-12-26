@@ -41,14 +41,19 @@ const BODY_PARSE_RE = /req\.json\s*\(|request\.json\s*\(|formData\s*\(/;
 // STRIPE_WEBHOOK_DISABLED siga presente (fail-closed, AGENTS.md).
 // La exención está VINCULADA al stub ESTRUCTURALMENTE inerte (ronda 8 Codex
 // sobre #1913 «Bind the auth exemption to the inert webhook stub» + ronda 9
-// «Bind the exemption to the exact inert route shape»): SOLO aplica si la
+// «Bind the exemption to the exact inert route shape» + ronda 10 «Reject
+// computed calls before granting the webhook exemption»): SOLO aplica si la
 // ruta ES el webhook DESACTIVADO (marcador STRIPE_WEBHOOK_DISABLED y sin
 // NINGUNA llamada ejecutable fuera de una lista cerrada de operaciones
-// inocuas). Si un cambio futuro reintroduce procesamiento — helper
-// importado, alias, llamada indirecta o referencia de valor a un símbolo
-// importado (delegación) — sin retirar la exención, el gate VUELVE A
-// EXIGIR auth: la ruta reactivada debe protegerse de nuevo (fail-closed,
-// AGENTS.md: autorizaciones).
+// inocuas — INCLUIDAS las llamadas COMPUTADAS obj[expr](…): solo se aceptan
+// cuando la raíz ∈ lista cerrada de raíces inocuas Y la clave es un LITERAL
+// de cadena, equivalente exacto de la llamada dot permitida; cualquier otro
+// destino computado NO es demostrable ⇒ exención rechazada). Si un cambio
+// futuro reintroduce procesamiento — helper importado, alias, llamada
+// indirecta o computada, o referencia de valor a un símbolo importado
+// (delegación) — sin retirar la exención, el gate VUELVE A EXIGIR auth: la
+// ruta reactivada debe protegerse de nuevo (fail-closed, AGENTS.md:
+// autorizaciones).
 const INERT_STUB = /STRIPE_WEBHOOK_DISABLED/;
 const WEBHOOK_PROCESSING = /verifyWebhookSignature|constructEvent|getSupabaseAdmin|createClient|\.from\(|managed_update_tenant_plan/;
 
@@ -210,6 +215,39 @@ function inertStubReasons(content) {
       if (!MEMBER_ROOT_ALLOW.has(m[1])) {
         reasons.push(`llamada a método ejecutable: ${m[1]}.${m[2]}(…)`);
       }
+    }
+    // (c-bis) Ronda 10 (P2 Codex #1913 «Reject computed calls before granting
+    // the webhook exemption»): llamadas COMPUTADAS obj[expr](…) no casan ni
+    // con el detector de llamadas simples ni con el de dot-member —
+    // `(globalThis as any)['eval'](…)` pasaba el gate y dejaba la ruta
+    // "inerte" mientras ejecutaba código arbitrario (string de eval
+    // enmascarado). Una llamada computada SOLO es demostrablemente segura
+    // cuando la RAÍZ pertenece a la lista cerrada de raíces inocuas y la
+    // CLAVE es un LITERAL de cadena (equivalente exacto de la llamada dot
+    // permitida, p. ej. logger['info']('…')). Cualquier otra expresión de
+    // clave/raíz NO es demostrable ⇒ rechazo de la exención (fail-closed).
+    for (const m of masked.matchAll(/\]\s*\(/g)) {
+      const closeIdx = m.index;
+      let depth = 0, openIdx = -1;
+      for (let k = closeIdx; k >= 0; k--) {
+        const ch = masked[k];
+        if (ch === ']') depth += 1;
+        else if (ch === '[') { depth -= 1; if (depth === 0) { openIdx = k; break; } }
+      }
+      // la clave se lee del ORIGINAL (maskInertText conserva la longitud:
+      // el literal de cadena quedó neutralizado en la vista enmascarada)
+      const keyRaw = openIdx >= 0 ? content.slice(openIdx + 1, closeIdx) : '';
+      const isPlainStringKey = /^\s*(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")\s*$/.test(keyRaw);
+      const before = openIdx >= 0 ? masked.slice(Math.max(0, openIdx - 60), openIdx) : '';
+      const root = (before.match(/([A-Za-z_$][\w$]*)\s*$/) ?? [])[1];
+      if (!(openIdx >= 0 && root && MEMBER_ROOT_ALLOW.has(root) && isPlainStringKey)) {
+        reasons.push(`llamada computada no demostrablemente segura: ${root ?? '<expresión>'}[…](…) — exención denegada (fail-closed)`);
+      }
+    }
+    // método sobre una expresión computada: obj['k'].foo(…) — ni raíz
+    // identificable ni destino demostrable ⇒ rechazo
+    if (/\]\s*\.\s*[A-Za-z_$][\w$]*\s*\(/.test(masked)) {
+      reasons.push('llamada a método sobre expresión computada: …[…].m(…)');
     }
     for (const m of masked.matchAll(/\bnew\s+([A-Za-z_$][\w$]*)\s*\(/g)) {
       if (!NEW_ALLOW.has(m[1])) reasons.push(`instanciación ejecutable: new ${m[1]}(…)`);

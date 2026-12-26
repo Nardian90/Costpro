@@ -425,3 +425,213 @@ describe('Stripe future-only — exención VINCULADA a la inercia ESTRUCTURAL (r
     expect(out).toContain('missing auth middleware');
   });
 });
+
+// ─── Ronda 10 Codex (#1913) «Reject computed calls before granting the
+// webhook exemption»: una llamada EJECUTABLE computada como
+// `(globalThis as any)['eval'](…)` no casa con el detector de llamadas
+// simples ni con el de dot-member, y el string pasado a eval queda
+// enmascarado — el gate aceptaba la ruta como inerte y concedía las
+// exenciones de auth/CSRF/rate-limit (Checks 5/6/7) a una ruta que ejecuta
+// procesamiento. La corrección detecta ESTRUCTURALMENTE las llamadas
+// computadas obj[expr](…) y solo las acepta cuando la raíz ∈ lista cerrada
+// de raíces inocuas Y la clave es un LITERAL de cadena (equivalente exacto
+// de la llamada dot permitida); ante cualquier destino NO demostrable, la
+// exención se RECHAZA (fail-closed). Reproducción antes/después con el
+// gate del HEAD anterior (e8da7ac202): el bypass siguiente da exit=0
+// (aceptado) en el gate VIEJO y exit=1 (missing auth middleware) en el
+// corregido — verificado manualmente en /tmp con copias del gate viejo y
+// nuevo antes de codificar estas pruebas. ───
+describe('Stripe future-only — llamadas COMPUTADAS: la exención exige destino demostrable (ronda 10)', () => {
+  function runGateOnRoute(routeSource: string): { code: number; out: string } {
+    const base = mkdtempSync(join(tmpdir(), 'gate-r10-'));
+    try {
+      mkdirSync(join(base, 'scripts'), { recursive: true });
+      mkdirSync(join(base, 'src', 'app', 'api', 'billing', 'webhook'), { recursive: true });
+      copyFileSync(join(process.cwd(), 'scripts', 'ci-gate-ts-checks.js'), join(base, 'scripts', 'ci-gate-ts-checks.js'));
+      writeFileSync(join(base, 'src', 'app', 'api', 'billing', 'webhook', 'route.ts'), routeSource);
+      try {
+        const out = execFileSync('node', [join(base, 'scripts', 'ci-gate-ts-checks.js')],
+          { encoding: 'utf8', timeout: 120_000, cwd: base });
+        return { code: 0, out };
+      } catch (e) {
+        return { code: (e as { status?: number }).status ?? 1, out: ((e as { stdout?: string }).stdout ?? '') };
+      }
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
+  }
+  // marcador presente en todas las rutas BYPASS: el marcador SOLO no convierte
+  // una ruta que delega procesamiento en inerte
+  const HEADER = `import { NextResponse } from 'next/server';\n\n/** Webhook de Stripe — deshabilitado (STRIPE_WEBHOOK_DISABLED). */\n`;
+
+  it('1. LLAMADA COMPUTADA DIRECTA: (globalThis as any)[\'eval\'](…) con el marcador presente → el gate DETECTA (el bypass exacto del P2)', () => {
+    const { code, out } = runGateOnRoute(
+      HEADER +
+      `export async function POST() {\n` +
+      `  (globalThis as any)['eval']("processWebhookEvent()");\n` +
+      `  return NextResponse.json({ ok: true });\n` +
+      `}\n`);
+    expect(code).not.toBe(0);
+    expect(out).toContain('missing auth middleware');
+  });
+
+  it('2. ALIAS de globalThis: const g = globalThis; g[\'eval\'](…) → el gate DETECTA', () => {
+    const { code, out } = runGateOnRoute(
+      HEADER +
+      `export async function POST() {\n` +
+      `  const g = globalThis;\n` +
+      `  g['eval']("processWebhookEvent()");\n` +
+      `  return NextResponse.json({ ok: true });\n` +
+      `}\n`);
+    expect(code).not.toBe(0);
+    expect(out).toContain('missing auth middleware');
+  });
+
+  it('3. eval POR ACCESO CALCULADO directo: globalThis[\'eval\'](…) → el gate DETECTA', () => {
+    const { code, out } = runGateOnRoute(
+      HEADER +
+      `export async function POST() {\n` +
+      `  globalThis['eval']("processWebhookEvent()");\n` +
+      `  return NextResponse.json({ ok: true });\n` +
+      `}\n`);
+    expect(code).not.toBe(0);
+    expect(out).toContain('missing auth middleware');
+  });
+
+  it('4. HELPER IMPORTADO con llamada COMPUTADA: const h = { processWebhookEvent }; h[\'processWebhookEvent\'](…) → el gate DETECTA', () => {
+    const { code, out } = runGateOnRoute(
+      HEADER +
+      `import { processWebhookEvent } from '@/lib/billing/webhook-processor';\n` +
+      `export async function POST() {\n` +
+      `  const h = { processWebhookEvent };\n` +
+      `  h['processWebhookEvent']();\n` +
+      `  return NextResponse.json({ ok: true });\n` +
+      `}\n`);
+    expect(code).not.toBe(0);
+    expect(out).toContain('missing auth middleware');
+  });
+
+  it('5. HELPER llamado mediante ALIAS de identificador: const handle = processWebhookEvent; handle(…) → el gate DETECTA (ronda 9 preservada)', () => {
+    const { code, out } = runGateOnRoute(
+      HEADER +
+      `import { processWebhookEvent } from '@/lib/billing/webhook-processor';\n` +
+      `export async function POST() {\n` +
+      `  const handle = processWebhookEvent;\n` +
+      `  await handle();\n` +
+      `  return NextResponse.json({ ok: true });\n` +
+      `}\n`);
+    expect(code).not.toBe(0);
+    expect(out).toContain('missing auth middleware');
+  });
+
+  it('6. LLAMADA COMPUTADA DENTRO del handler con interpolación: payload[\'handler\'](req) → el gate DETECTA', () => {
+    const { code, out } = runGateOnRoute(
+      HEADER +
+      `export async function POST(req: Request) {\n` +
+      `  const payload: Record<string, unknown> = {};\n` +
+      `  (payload['handler'] as (r: Request) => void)(req);\n` +
+      `  return NextResponse.json({ ok: true });\n` +
+      `}\n`);
+    expect(code).not.toBe(0);
+    expect(out).toContain('missing auth middleware');
+  });
+
+  it('7. MARCADOR SOLO EN COMENTARIO + código INERTE (sin llamadas computadas) → la exención SIGUE (el texto citado no es código)', () => {
+    const { code, out } = runGateOnRoute(
+      `import { NextResponse } from 'next/server';\n\n` +
+      `/** Webhook deshabilitado — STRIPE_WEBHOOK_DISABLED (fail-closed permanente). */\n` +
+      `export async function POST() {\n` +
+      `  return NextResponse.json({ error: 'not implemented' }, { status: 503 });\n` +
+      `}\n`);
+    expect(code).toBe(0);
+    expect(out).toContain('All TypeScript security checks PASSED');
+  });
+
+  it('8. MARCADOR dentro de un LOG + código inerte (el stub real) → la exención SIGUE', () => {
+    const { code, out } = runGateOnRoute(
+      `import { NextResponse } from 'next/server';\n` +
+      `import { logger } from '@/lib/logger';\n\n` +
+      `export async function POST() {\n` +
+      `  logger.info('BILLING', 'STRIPE_WEBHOOK_DISABLED', { implemented: false });\n` +
+      `  return NextResponse.json({ error: 'Stripe webhook not implemented' }, { status: 503 });\n` +
+      `}\n`);
+    expect(code).toBe(0);
+    expect(out).toContain('All TypeScript security checks PASSED');
+  });
+
+  it('9. STUB realmente INERTE (la ruta real del repo) → el gate PASA (sin llamadas computadas ni de otro tipo)', () => {
+    const real = readFileSync(
+      join(process.cwd(), 'src', 'app', 'api', 'billing', 'webhook', 'route.ts'),
+      'utf8',
+    );
+    const { code, out } = runGateOnRoute(real);
+    expect(code).toBe(0);
+    expect(out).toContain('All TypeScript security checks PASSED');
+  });
+
+  it('10. LLAMADA NO EJECUTABLE dentro de STRING: "obj[\'eval\'](x)" citado + código inerte → la exención SIGUE (texto citado ≠ código)', () => {
+    const { code, out } = runGateOnRoute(
+      `import { NextResponse } from 'next/server';\n\n` +
+      `/** STRIPE_WEBHOOK_DISABLED */\n` +
+      `export async function POST() {\n` +
+      `  const note = "no ejecutar: obj['eval'](x) es solo documentación";\n` +
+      `  return NextResponse.json({ note }, { status: 503 });\n` +
+      `}\n`);
+    expect(code).toBe(0);
+    expect(out).toContain('All TypeScript security checks PASSED');
+  });
+
+  it('raíz IMPORTADA usada por acceso computado: logger[\'info\'](…) NO es la forma canónica → el gate DETECTA (regla ronda 9 sobre referencias de valor a símbolos importados, aplicada por el detector de ronda 10)', () => {
+    // round 9 ya rechaza cualquier referencia de valor NO canónica a un
+    // símbolo importado (delegación/alias); el acceso computado logger[…] es
+    // una de ellas — el stub debe usar la forma dot canónica logger.info(…)
+    const { code, out } = runGateOnRoute(
+      `import { NextResponse } from 'next/server';\n` +
+      `import { logger } from '@/lib/logger';\n\n` +
+      `/** STRIPE_WEBHOOK_DISABLED */\n` +
+      `export async function POST() {\n` +
+      `  logger['info']('BILLING', 'STRIPE_WEBHOOK_DISABLED', {});\n` +
+      `  return NextResponse.json({ error: 'not implemented' }, { status: 503 });\n` +
+      `}\n`);
+    expect(code).not.toBe(0);
+    expect(out).toContain('missing auth middleware');
+  });
+
+  it('clave COMPUTADA con LITERAL en raíz inocua NO importada: console[\'log\'](…) es el equivalente exacto de la llamada dot permitida → la exención SIGUE (destino demostrable)', () => {
+    const { code, out } = runGateOnRoute(
+      `import { NextResponse } from 'next/server';\n\n` +
+      `/** STRIPE_WEBHOOK_DISABLED */\n` +
+      `export async function POST() {\n` +
+      `  console['log']('STRIPE_WEBHOOK_DISABLED', { implemented: false });\n` +
+      `  return NextResponse.json({ error: 'not implemented' }, { status: 503 });\n` +
+      `}\n`);
+    expect(code).toBe(0);
+    expect(out).toContain('All TypeScript security checks PASSED');
+  });
+
+  it('clave COMPUTADA NO literal en raíz inocua: logger[nivel](…) → destino NO demostrable → el gate DETECTA (fail-closed)', () => {
+    const { code, out } = runGateOnRoute(
+      `import { NextResponse } from 'next/server';\n` +
+      `import { logger } from '@/lib/logger';\n\n` +
+      `/** STRIPE_WEBHOOK_DISABLED */\n` +
+      `export async function POST() {\n` +
+      `  const nivel = 'info';\n` +
+      `  logger[nivel]('BILLING', 'STRIPE_WEBHOOK_DISABLED', {});\n` +
+      `  return NextResponse.json({ error: 'not implemented' }, { status: 503 });\n` +
+      `}\n`);
+    expect(code).not.toBe(0);
+    expect(out).toContain('missing auth middleware');
+  });
+
+  it('MÉTODO sobre expresión computada: obj[\'k\'].método(…) → el gate DETECTA', () => {
+    const { code, out } = runGateOnRoute(
+      HEADER +
+      `export async function POST() {\n` +
+      `  const obj: Record<string, { run(): void }> = {};\n` +
+      `  obj['k'].run();\n` +
+      `  return NextResponse.json({ ok: true });\n` +
+      `}\n`);
+    expect(code).not.toBe(0);
+    expect(out).toContain('missing auth middleware');
+  });
+});
