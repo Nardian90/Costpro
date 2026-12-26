@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-24T13:32:20.851Z",
-    "sourceCommit": "c644761edbd7042285342ea0810d9cc34bdf8f3f",
+    "generatedAt": "2026-12-26T01:16:02.659Z",
+    "sourceCommit": "18d3540db077febb01ac76eed91dca7a7c7d1bba",
     "generatorVersion": 3,
     "sources": [
       {
@@ -42,13 +42,13 @@
       },
       {
         "path": "docs/quality/business-rules/risk-register.json",
-        "sha256": "cf0efeb56f2c5b4c51ca1b0cf07bf842e22132c942378d77b7126d1925b93ece",
+        "sha256": "57554b0ed0e65f87bb4ae6a2f5be9cd72809a63032db5ecc0a2353ed1797cabc",
         "parsedOk": true,
         "projection": "derived"
       },
       {
         "path": "docs/quality/business-rules/RISK-REGISTER.md",
-        "sha256": "a8e79fb0cc10190a1adec22e961421c5b22ef63121bc5ede5f4ede76d7be31b7",
+        "sha256": "72045fe47aee6875df31ba8d5476c67ad7274e53362a2a3071c76c8fa92a84ea",
         "parsedOk": true,
         "projection": "derived"
       },
@@ -1232,10 +1232,10 @@
       "rule": "SEC-001",
       "severity": "MEDIO",
       "klass": "AUTO",
-      "status": "IN_REVIEW",
+      "status": "SOLVED",
       "priority": "P3",
       "owner": "agente-diario",
-      "lastAction": "2026-12-23",
+      "lastAction": "2026-12-24",
       "evidence": [
         "20260726000001:149 (whitelist original 3) + 20261030143000 + 20261105130000 + 20261113120600 + 20261114180500 (7 globales históricas)",
         "DECISIÓN DEL PROPIETARIO (misión ADNEGOCIO-R20-SEC001-EXPLICIT-AUDIT-SCOPE-001, 2026-12-23): store_id NULL únicamente para tablas globales de una lista EXPLÍCITA y verificada; tablas de tienda exigen store_id; desconocidas —incluido table_name NULL— fallan de forma visible (23514) sin pérdida silenciosa; PROHIBIDA la clasificación abierta (<> ALL store_scoped) del candidato original de #1901 — retirada y sustituida",
@@ -1249,7 +1249,8 @@
         "test estático de clasificación en CI (src/__tests__/migrations/r20-audit-global-whitelist-migration.test.ts, 23/23): registro↔SQL idénticos (una tabla nueva no puede entrar como GLOBAL sin tocar ambas fuentes), forma explícita con guarda NULL y sin <> ALL, pre-chequeo antes del DROP, validación de NOT VALID (convalidated) y coincidencia EXACTA del predicado (v_def = v_canonical y v_open) y presencia de SEC-007 en catálogo+matriz CP-BRA-001, 7 globales intactas, guards presentes, migración sin writers/RLS/grants/triggers/DML",
         "sonda R-20 REESCRITA en scripts/quality/risk-scan.mjs (§9 conservadora): detecta reaparición de la clasificación abierta (<> ALL en v_canonical O candidato retirado presente), pérdida de la guarda NULL, pérdida de cada global histórica, divergencia registro↔SQL, entradas store-scoped en la whitelist, ausencia de guards/pre-chequeo/idempotencia/autocuración, y que la última def viva del constraint sigue siendo 20261222120000",
         "replay manifest regenerado con la migración endurecida: node scripts/e2e/build-migrations-replay.mjs --check → MATCH; check-writers OK (batería r20 añadida a isolationProtected — omisión v2.37 corregida)",
-        "R-20 permanece IN_REVIEW (no SOLVED): la solución NO está integrada en main — la fusión de #1901 y cualquier aplicación §11g en producción son decisiones del propietario (fusión PROHIBIDA en esta misión)"
+        "R-20 permanece IN_REVIEW (no SOLVED): la solución NO está integrada en main — la fusión de #1901 y cualquier aplicación §11g en producción son decisiones del propietario (fusión PROHIBIDA en esta misión)",
+        "POST-MERGE 2026-12-24: el propietario fusionó #1901 (merge 4d2fb7b56, 16:50Z) — la migración whitelist EXPLÍCITA está en main; aplicación §11g en producción pendiente del canal gobernado (patrón R-23/R-24/R-34); el P2 post-fusión de Codex sobre scripts/r20/validate-r20.mjs («Require PRE-0 success before adopting the loose baseline») se corrige en el PR #1911 con evidencia adversarial real (failpoints pre0-alter-non2xx/pre0-reread-null)"
       ]
     },
     {
@@ -1375,13 +1376,21 @@
       "rule": "SYS-003",
       "severity": "MEDIO",
       "klass": "AUTO",
-      "status": "OPEN",
+      "status": "VERIFIED",
       "priority": "P4",
       "owner": "agente-diario",
-      "lastAction": "2026-11-30",
+      "lastAction": "2026-12-23",
       "evidence": [
-        "vercel.json",
-        "ecosystem comentado"
+        "vercel.json (hallazgo original 2026-11-30); tras CP-INFRA-002 solo queda purge-snapshots 0 3 * * * y las 4 rutas referenciadas existen",
+        "ecosystem.config.js: pollers telegram/whatsapp comentados (CP-INFRA-002) con puntero al runbook",
+        "CP-INFRA-002 commit 9982b5f4f (2026-10-23): crons telegram-auto-publish/whatsapp-auto-publish ELIMINADOS de vercel.json (diff verificado en git)",
+        "src/app/api/cron/telegram-auto-publish/route.ts:47-52 y whatsapp-auto-publish/route.ts:44-48: auth fail-closed SEC-TS-02·H4 (401 sin Bearer CRON_SECRET/x-vercel-signature) + respuesta explícita {status:'disabled', reason:'…CP-INFRA-002…'} salvo bandera — la funcionalidad ya NO muere en silencio",
+        "src/lib/messaging-flags.ts: 4 banderas default-false (readFlag exige env==='true')",
+        "server.ts:73-81: Socket.IO de WhatsApp gated por MESSAGING_REALTIME_ENABLED — «2 stacks realtime» coherente: WhatsApp=Socket.IO gated, Telegram=Supabase Realtime serverless",
+        "docs/CP-INFRA-002-REACTIVACION.md §4-§5: runbook de reactivación con re-cableado del scheduler documentado (cron vercel o poller pm2); pg_cron existente solo para INV-004 (subsistema distinto, 20261218130000)",
+        "sonda R-27 en scripts/quality/risk-scan.mjs (2026-12-23, §9 conservadora): risk_still_open=false; escáner 23 checks / 0 fallos, 21 sondas",
+        "Ronda 5 (2026-12-25, P2-A «Ignore quoted text when detecting an auth rejection» + P2-B «Treat explicit-false conditions as disabled realtime branches», misión ADNEGOCIO-FINAL-SECURITY-STRIPE-RELEASE-001): la sonda R-27 pasó de regex sobre texto crudo a un LÉXICO MÍNIMO de dos vistas (inert: comentarios y contenido de cadenas neutralizados para TODO análisis estructural; readable: cadenas intactas solo para valores anclados a posiciones estructurales) — una cadena console.warn('return { status: 401 }') o un «return disabled» citado en un log ya NO pueden satisfacer la protección; if (var === false) e if (var !== true) se reconocen como rama DESHABILITADA (attach dentro de ella → ROJA). Evidencia antes/después contra fixtures: la sonda VIEJA daba VERDE en los dos defectos; la NUEVA los detecta. Fixtures 24/24 (9 nuevos: L, M, M2, L2, N, N2, N3, N4, N5). El ESTADO del producto no cambia: R-27 sigue VERIFIED (el defecto era del ANALIZADOR, no del código vivo).",
+        "Ronda 6 (2026-12-25, 4 P2 Codex 18:53Z sobre el HEAD 585773979, misión ADNEGOCIO-FINAL-SECURITY-STRIPE-RELEASE-001): (1) «Scope the auth scan to the exported cron handler» — TODO el análisis de control de flujo se delimita al cuerpo del handler EXPORTADO (export [async] function GET|POST): un helper válido pero SIN LLAMAR ya no certifica la ruta; anclas de operaciones protegidas también dentro del handler. (2) «Match the response's actual HTTP status» — el rechazo exige `status: 401/403` como literal numérico EJECUTABLE en inert (un `{ error: 'status: 401' }, { status: 200 }` cita el 401 en una cadena y su estado real es 200 → ROJA); el valor 'disabled' se valida como clave ejecutable `status:` en inert + valor de cadena en readable en la MISMA posición. (3) «Parse the default-false expression as executable code» — readFlag default-false se exige como expresión EJECUTABLE (match en readable cuya posición NO está neutralizada en inert): `Boolean(process.env[name])` con la igualdad solo en comentario → ROJA. (4) «Treat OR-based flag conditions as unclassified» — isDisabledBranch clasifica SOLO condiciones demostrables: formas simples y conjunciones && homogéneas; TODA disyunción || y toda condición mixta → no clasificable (fail-closed, análisis manual): `if (!flag || forceRealtime) { attach }` → ROJA. Fixtures 29/29 (5 nuevos: O1-O4 defectos + O5 control positivo). El repo real sigue VERDE. R-27 PERMANECE VERIFIED (defectos del ANALIZADOR, no del código vivo)."
       ]
     },
     {
@@ -1560,19 +1569,20 @@
         "re-run de jobs fallidos (protocolo de días previos) NO decae hoy: attempt 2 de 50698310635 reprodujo la firma 0 pasos (14:07Z)",
         "afecta TODOS los tipos de workflow y eventos (push a main + schedule) ⇒ condición de cuenta/infra de Actions (billing/límite de minutos o incidente de plataforma), NO del código del repo",
         "2026-12-22 la firma PERSISTE: CI 51061073470 + Test Coverage 51061073595 (head d982c8ce0, 12:46:32Z) y CI 51060998321 + Test Coverage 51060998252 + Security CI Gate 51060998084 (head 1a66c87e1, 12:46:09Z) — jobs con 0 pasos y ~8s; programados 50982883840 (Exchange rates, 05:39:11Z) y 50987463635 (Daily AI System Audit, 06:09:09Z) — misma clase startup_failure",
-        "2026-12-22: el propietario fusionó manualmente #1899 (registro v2.36 → main d982c8ce0, 08:46 EDT) y #1897 (ADNEGOCIO-ARCH-GW-F7 → main 1a66c87e1) CON checks rojos (R-38 persistente) — prerrogativa del propietario; el agente NO fuerza merges con checks rojos (§6) y mantiene su cola (#1901) ABIERTA hasta CI verde"
+        "2026-12-22: el propietario fusionó manualmente #1899 (registro v2.36 → main d982c8ce0, 08:46 EDT) y #1897 (ADNEGOCIO-ARCH-GW-F7 → main 1a66c87e1) CON checks rojos (R-38 persistente) — prerrogativa del propietario; el agente NO fuerza merges con checks rojos (§6) y mantiene su cola (#1901) ABIERTA hasta CI verde",
+        "2026-12-23: la firma persiste — main f8140bac4 CI 51338393458 + Test Coverage 51338393564 + Security CI Gate 51338393457 (13:00:30Z) y los 5 workflows de ambos heads nuevos de #1901 (61c2d1ad1 13:30:58Z; a42feb2a2 13:48:35Z), todos 0 pasos en ~8s; programados Exchange rates 51250877282 (04:52Z) y Daily AI Audit 51256877800 (05:30Z) con la misma clase; 15+ runs de evidencia en 3 días (12-20 → 12-23) — cuenta/infra de Actions, decisión del propietario pendiente"
       ]
     }
   ],
   "riskSummary": {
-    "version": "2.38",
-    "updated": "2026-12-23",
+    "version": "2.42",
+    "updated": "2026-12-25",
     "total": 39,
-    "verified": 23,
-    "open": 11,
-    "solved": 3,
+    "verified": 24,
+    "open": 10,
+    "solved": 4,
     "accepted": 1,
-    "openAuto": 7,
+    "openAuto": 6,
     "openHuman": 3,
     "openHybrid": 1,
     "probes": 21

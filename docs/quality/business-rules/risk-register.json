@@ -1,6 +1,6 @@
 {
- "version": "2.38",
- "updated": "2026-12-23",
+ "version": "2.42",
+ "updated": "2026-12-25",
  "managed_by": "CICLO-DIARIO-RISK-LOOP",
  "docs": {
   "human_view": "docs/quality/business-rules/RISK-REGISTER.md",
@@ -414,10 +414,10 @@
    "rule": "SEC-001",
    "severity": "MEDIO",
    "klass": "AUTO",
-   "status": "IN_REVIEW",
+   "status": "SOLVED",
    "priority": "P3",
    "owner": "agente-diario",
-   "last_action": "2026-12-23",
+   "last_action": "2026-12-24",
    "evidence": [
     "20260726000001:149 (whitelist original 3) + 20261030143000 + 20261105130000 + 20261113120600 + 20261114180500 (7 globales históricas)",
     "DECISIÓN DEL PROPIETARIO (misión ADNEGOCIO-R20-SEC001-EXPLICIT-AUDIT-SCOPE-001, 2026-12-23): store_id NULL únicamente para tablas globales de una lista EXPLÍCITA y verificada; tablas de tienda exigen store_id; desconocidas —incluido table_name NULL— fallan de forma visible (23514) sin pérdida silenciosa; PROHIBIDA la clasificación abierta (<> ALL store_scoped) del candidato original de #1901 — retirada y sustituida",
@@ -431,7 +431,8 @@
     "test estático de clasificación en CI (src/__tests__/migrations/r20-audit-global-whitelist-migration.test.ts, 23/23): registro↔SQL idénticos (una tabla nueva no puede entrar como GLOBAL sin tocar ambas fuentes), forma explícita con guarda NULL y sin <> ALL, pre-chequeo antes del DROP, validación de NOT VALID (convalidated) y coincidencia EXACTA del predicado (v_def = v_canonical y v_open) y presencia de SEC-007 en catálogo+matriz CP-BRA-001, 7 globales intactas, guards presentes, migración sin writers/RLS/grants/triggers/DML",
     "sonda R-20 REESCRITA en scripts/quality/risk-scan.mjs (§9 conservadora): detecta reaparición de la clasificación abierta (<> ALL en v_canonical O candidato retirado presente), pérdida de la guarda NULL, pérdida de cada global histórica, divergencia registro↔SQL, entradas store-scoped en la whitelist, ausencia de guards/pre-chequeo/idempotencia/autocuración, y que la última def viva del constraint sigue siendo 20261222120000",
     "replay manifest regenerado con la migración endurecida: node scripts/e2e/build-migrations-replay.mjs --check → MATCH; check-writers OK (batería r20 añadida a isolationProtected — omisión v2.37 corregida)",
-    "R-20 permanece IN_REVIEW (no SOLVED): la solución NO está integrada en main — la fusión de #1901 y cualquier aplicación §11g en producción son decisiones del propietario (fusión PROHIBIDA en esta misión)"
+    "R-20 permanece IN_REVIEW (no SOLVED): la solución NO está integrada en main — la fusión de #1901 y cualquier aplicación §11g en producción son decisiones del propietario (fusión PROHIBIDA en esta misión)",
+    "POST-MERGE 2026-12-24: el propietario fusionó #1901 (merge 4d2fb7b56, 16:50Z) — la migración whitelist EXPLÍCITA está en main; aplicación §11g en producción pendiente del canal gobernado (patrón R-23/R-24/R-34); el P2 post-fusión de Codex sobre scripts/r20/validate-r20.mjs («Require PRE-0 success before adopting the loose baseline») se corrige en el PR #1911 con evidencia adversarial real (failpoints pre0-alter-non2xx/pre0-reread-null)"
    ]
   },
   {
@@ -558,13 +559,21 @@
    "rule": "SYS-003",
    "severity": "MEDIO",
    "klass": "AUTO",
-   "status": "OPEN",
+   "status": "VERIFIED",
    "priority": "P4",
    "owner": "agente-diario",
-   "last_action": "2026-11-30",
+   "last_action": "2026-12-23",
    "evidence": [
-    "vercel.json",
-    "ecosystem comentado"
+    "vercel.json (hallazgo original 2026-11-30); tras CP-INFRA-002 solo queda purge-snapshots 0 3 * * * y las 4 rutas referenciadas existen",
+    "ecosystem.config.js: pollers telegram/whatsapp comentados (CP-INFRA-002) con puntero al runbook",
+    "CP-INFRA-002 commit 9982b5f4f (2026-10-23): crons telegram-auto-publish/whatsapp-auto-publish ELIMINADOS de vercel.json (diff verificado en git)",
+    "src/app/api/cron/telegram-auto-publish/route.ts:47-52 y whatsapp-auto-publish/route.ts:44-48: auth fail-closed SEC-TS-02·H4 (401 sin Bearer CRON_SECRET/x-vercel-signature) + respuesta explícita {status:'disabled', reason:'…CP-INFRA-002…'} salvo bandera — la funcionalidad ya NO muere en silencio",
+    "src/lib/messaging-flags.ts: 4 banderas default-false (readFlag exige env==='true')",
+    "server.ts:73-81: Socket.IO de WhatsApp gated por MESSAGING_REALTIME_ENABLED — «2 stacks realtime» coherente: WhatsApp=Socket.IO gated, Telegram=Supabase Realtime serverless",
+    "docs/CP-INFRA-002-REACTIVACION.md §4-§5: runbook de reactivación con re-cableado del scheduler documentado (cron vercel o poller pm2); pg_cron existente solo para INV-004 (subsistema distinto, 20261218130000)",
+    "sonda R-27 en scripts/quality/risk-scan.mjs (2026-12-23, §9 conservadora): risk_still_open=false; escáner 23 checks / 0 fallos, 21 sondas",
+    "Ronda 5 (2026-12-25, P2-A «Ignore quoted text when detecting an auth rejection» + P2-B «Treat explicit-false conditions as disabled realtime branches», misión ADNEGOCIO-FINAL-SECURITY-STRIPE-RELEASE-001): la sonda R-27 pasó de regex sobre texto crudo a un LÉXICO MÍNIMO de dos vistas (inert: comentarios y contenido de cadenas neutralizados para TODO análisis estructural; readable: cadenas intactas solo para valores anclados a posiciones estructurales) — una cadena console.warn('return { status: 401 }') o un «return disabled» citado en un log ya NO pueden satisfacer la protección; if (var === false) e if (var !== true) se reconocen como rama DESHABILITADA (attach dentro de ella → ROJA). Evidencia antes/después contra fixtures: la sonda VIEJA daba VERDE en los dos defectos; la NUEVA los detecta. Fixtures 24/24 (9 nuevos: L, M, M2, L2, N, N2, N3, N4, N5). El ESTADO del producto no cambia: R-27 sigue VERIFIED (el defecto era del ANALIZADOR, no del código vivo).",
+    "Ronda 6 (2026-12-25, 4 P2 Codex 18:53Z sobre el HEAD 585773979, misión ADNEGOCIO-FINAL-SECURITY-STRIPE-RELEASE-001): (1) «Scope the auth scan to the exported cron handler» — TODO el análisis de control de flujo se delimita al cuerpo del handler EXPORTADO (export [async] function GET|POST): un helper válido pero SIN LLAMAR ya no certifica la ruta; anclas de operaciones protegidas también dentro del handler. (2) «Match the response's actual HTTP status» — el rechazo exige `status: 401/403` como literal numérico EJECUTABLE en inert (un `{ error: 'status: 401' }, { status: 200 }` cita el 401 en una cadena y su estado real es 200 → ROJA); el valor 'disabled' se valida como clave ejecutable `status:` en inert + valor de cadena en readable en la MISMA posición. (3) «Parse the default-false expression as executable code» — readFlag default-false se exige como expresión EJECUTABLE (match en readable cuya posición NO está neutralizada en inert): `Boolean(process.env[name])` con la igualdad solo en comentario → ROJA. (4) «Treat OR-based flag conditions as unclassified» — isDisabledBranch clasifica SOLO condiciones demostrables: formas simples y conjunciones && homogéneas; TODA disyunción || y toda condición mixta → no clasificable (fail-closed, análisis manual): `if (!flag || forceRealtime) { attach }` → ROJA. Fixtures 29/29 (5 nuevos: O1-O4 defectos + O5 control positivo). El repo real sigue VERDE. R-27 PERMANECE VERIFIED (defectos del ANALIZADOR, no del código vivo)."
    ]
   },
   {
@@ -750,13 +759,40 @@
     "re-run de jobs fallidos (protocolo de días previos) NO decae hoy: attempt 2 de 50698310635 reprodujo la firma 0 pasos (14:07Z)",
     "afecta TODOS los tipos de workflow y eventos (push a main + schedule) ⇒ condición de cuenta/infra de Actions (billing/límite de minutos o incidente de plataforma), NO del código del repo",
     "2026-12-22 la firma PERSISTE: CI 51061073470 + Test Coverage 51061073595 (head d982c8ce0, 12:46:32Z) y CI 51060998321 + Test Coverage 51060998252 + Security CI Gate 51060998084 (head 1a66c87e1, 12:46:09Z) — jobs con 0 pasos y ~8s; programados 50982883840 (Exchange rates, 05:39:11Z) y 50987463635 (Daily AI System Audit, 06:09:09Z) — misma clase startup_failure",
-    "2026-12-22: el propietario fusionó manualmente #1899 (registro v2.36 → main d982c8ce0, 08:46 EDT) y #1897 (ADNEGOCIO-ARCH-GW-F7 → main 1a66c87e1) CON checks rojos (R-38 persistente) — prerrogativa del propietario; el agente NO fuerza merges con checks rojos (§6) y mantiene su cola (#1901) ABIERTA hasta CI verde"
+    "2026-12-22: el propietario fusionó manualmente #1899 (registro v2.36 → main d982c8ce0, 08:46 EDT) y #1897 (ADNEGOCIO-ARCH-GW-F7 → main 1a66c87e1) CON checks rojos (R-38 persistente) — prerrogativa del propietario; el agente NO fuerza merges con checks rojos (§6) y mantiene su cola (#1901) ABIERTA hasta CI verde",
+    "2026-12-23: la firma persiste — main f8140bac4 CI 51338393458 + Test Coverage 51338393564 + Security CI Gate 51338393457 (13:00:30Z) y los 5 workflows de ambos heads nuevos de #1901 (61c2d1ad1 13:30:58Z; a42feb2a2 13:48:35Z), todos 0 pasos en ~8s; programados Exchange rates 51250877282 (04:52Z) y Daily AI Audit 51256877800 (05:30Z) con la misma clase; 15+ runs de evidencia en 3 días (12-20 → 12-23) — cuenta/infra de Actions, decisión del propietario pendiente"
    ],
    "note": "Bloquea §6: ningún merge con checks rojos ⇒ los PRs en cola (p. ej. el bookkeeping del ciclo) quedan ABIERTOS hasta el retorno de CI verde. Acción del propietario: revisar Settings→Actions (billing/spending limit, minutos del plan) y status.github.com; el agente re-ejecuta a diario (rerun-failed-jobs) y fusiona la cola cuando decaiga. La sonda R-37 (sonda de ci.yml) permanece verde: este riesgo es de PLATAFORMA, no de contenido."
   }
  ],
- "generated": "2026-12-22 (ciclo diario de riesgos — R-20 (SEC-001) → IN_REVIEW: migración 20261222120000 whitelist null-safe de audit_logs + batería aislada 13/13 + sonda nueva (21); R-38 persiste con evidencia del 12-22)",
+ "generated": "2026-12-25 (ronda 7 R-27 — PR #1904: helpers anidados sin invocar + estado HTTP en OPCIONES de respuesta + bypass de bandera por condición mixta + readFlag por retorno; fixtures 45/45 con evidencia antes/después; R-20 SOLVED post-fusión; R-38 persiste; v2.40 de #1909 en vuelo — esta v2.42 evita colisión)",
  "movements": [
+  {
+   "date": "2026-12-25",
+   "risk": "R-27",
+   "change": "R-27 (SYS-003) — ronda 7 Codex (ADNEGOCIO-3BR-001, PR #1904): CUATRO P2 nuevos sobre la sonda R-27 resueltos con fixtures adversariales dedicados — (1) «Ignore authorization checks in uncalled nested helpers»: el análisis se delimita al FLUJO del handler exportado (funciones anidadas declaradas dentro quedan excluidas; un helper solo certifica si el handler lo INVOCa antes de la primera operación protegida, con guarda/rechazo válidos y resultado no ignorado — fail-closed ante captura nunca leída); (2) «Bind 401/403 to the returned HTTP response status»: el estado se exige en las OPCIONES del constructor de la respuesta (último argumento) — un «status: 401» del CUERPO JSON con estado real 200 NO es rechazo, y una respuesta de un solo argumento es un 200 decorativo; (3) «Reject flag guards that allow a false-value bypass»: la condición COMPLETA de la bandera se clasifica — «if (!FLAG && !force)» es NO clasificable → ROJA (bypass FLAG=false+force=true); «FLAG === false»/«FLAG !== true» equivalentes → VERDE; (4) «Tie the default-false check to readFlag's return»: TODOS los retornos de readFlag deben ser default-false demostrable (comparación, alias const o literal false) — asignación sin usar o retorno truthy/helper → ROJA. Evidencia antes/después: el scanner PRE-fix (15ab81419) aceptaba los 4 defectos; el corregido los detecta (fixtures F1-F4 ROJOS + controles positivos G1-G4 VERDES). Suite de fixtures 45/45; repo real VERDE; risk-scan completo sin regresiones (R-20/R-37 verdes); tsconfig de misión acotado (precedente mision-landing-lighting-001).  writers.manifest.json: deviate-constraint-for-pre0-tests.mjs declarada (defecto preexistente de main vía #1911 sin CI por R-38). R-27 PERMANECE VERIFIED (endurecimiento del guardrail; cierre por reconciliación CP-INFRA-002 intacto)."
+  },
+  {
+   "date": "2026-12-25",
+   "risk": "R-27",
+   "change": "Ronda 6 de endurecimiento de la sonda R-27 (4 P2 Codex 18:53Z sobre PR #1904, misión ADNEGOCIO-FINAL-SECURITY-STRIPE-RELEASE-001): análisis delimitado al handler exportado (helper muerto no certifica), estado HTTP 401/403 exigido como literal numérico ejecutable («status: 401» citado con estado real 200 ya no pasa), readFlag default-false exigido como expresión ejecutable (no comentario), condiciones || sobre la bandera → no clasificables (fail-closed). Fixtures 29/29 (5 nuevos). Repo real VERDE. Estado del producto sin cambios: R-27 sigue VERIFIED."
+  },
+  {
+   "date": "2026-12-25",
+   "risk": "R-27",
+   "change": "Endurecimiento de la sonda R-27 (ronda 5 de Codex sobre el PR #1904, misión ADNEGOCIO-FINAL-SECURITY-STRIPE-RELEASE-001 §4): P2-A — el análisis distingue código ejecutable de texto citado mediante un léxico mínimo de dos vistas (inert/readable, misma longitud, índices intercambiables); las cadenas y comentarios JAMÁS satisfacen un chequeo estructural (return 401 citado en console.warn, «disabled» citado en un log, comentario con return). P2-B — if (var === false) e if (var !== true) se clasifican como rama deshabilitada: attachRealtimeServer dentro de ella → ROJA (antes la condición explícita se trataba como habilitada). Validación adversarial REAL (RISK_SCAN_REPO): la sonda pre-fix daba VERDE en ambos defectos; la corregida los detecta; fixtures 24/24 en vitest (9 nuevos); risk-scan completo verde; el repo real sigue VERDE. Sin cambios de producto: el defecto era del analizador, no del código vivo — R-27 permanece VERIFIED."
+  },
+  {
+   "date": "2026-12-24",
+   "risk": "R-20",
+   "change": "R-20 (SEC-001) SOLVED por fusión de #1901 por el propietario (merge 4d2fb7b56, 16:50Z, con R-38 activo — prerrogativa del propietario): la migración 20261222120000_cp_sec001_audit_global_tables_whitelist.sql (whitelist EXPLÍCITA de 7 globales + guarda NULL + pre-chequeo + autocuración) queda en main; aplicación §11g en producción pendiente del canal gobernado. P2 post-fusión de Codex sobre el validador (PRE-0/LOOSE_DEF) en #1911. R-38 persiste el 12-24: workflows de main (CI 51628426213, Test Coverage 51628426168, Security CI Gate 51628426287, SQL Security Gate 51628426294, 16:50Z) con la misma firma startup_failure — 0 pasos ejecutados."
+  },
+  {
+   "date": "2026-12-23",
+   "version_change": "2.36 -> 2.38",
+   "risk": "R-27",
+   "change": "R-27 (SYS-003) VERIFIED por reconciliación (precedente R-05/R-06/R-37): el defecto «cron de auto-publish sin scheduler activo (funcionalidad muerta en silencio); 2 stacks realtime» quedó resuelto por CP-INFRA-002 (2026-10-23, commit 9982b5f4f, anterior al registro v1) — crons eliminados de vercel.json, endpoints fail-closed con respuesta explícita 'disabled' (auth SEC-TS-02·H4 + bandera default-false), Socket.IO de WhatsApp gated (server.ts:73-81), pollers pm2 comentados y runbook de reactivación con scheduler documentado (docs/CP-INFRA-002-REACTIVACION.md §4-§5); sonda R-27 nueva verde (§9 conservadora: crons vivos + auth/guarda/disabled + readFlag default-false + guarda en server.ts); 21 sondas; sin §11g (código/infra ya vivos en main, sin BD). v2.37 está en vuelo en el PR #1901 (R-20, en manos del propietario). R-38 persiste el 12-23 (misma firma startup_failure; 15+ runs en 3 días)."
+  },
   {
    "date": "2026-12-18",
    "version_change": "2.28 -> 2.29",
