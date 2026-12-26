@@ -35,6 +35,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test, beforeAll, afterAll } from 'vitest';
+// P2 Codex ronda 4 (#1909): el test usa el MISMO motor de replay que la sonda
+// R-29 (scripts/quality/lib/r29-replay.mjs) — sin gramáticas duplicadas
+// divergentes: la semántica de replay (orden de sentencias, sufijos
+// CASCADE/RESTRICT, drops con lista separada por comas) es UNA sola.
+import { replayCreateSaleV2Signatures } from '../../../scripts/quality/lib/r29-replay.mjs';
 
 const repoRoot = process.cwd();
 const MIG_DIR = join(repoRoot, 'supabase/migrations');
@@ -127,55 +132,16 @@ const migFiles = readdirSync(MIG_DIR)
   .sort();
 
 /**
- * P2 Codex ronda 2 (ADNEGOCIO-3BR-001, 2026-12-25) «Check the accumulated
- * function signatures»: reconstruye las firmas ACTIVAS aplicando la
- * secuencia histórica — PostgreSQL identifica funciones por NOMBRE + TIPOS,
- * así que un CREATE OR REPLACE con lista de argumentos DISTINTA AÑADE un
- * overload sin retirar la anterior (lección 42725 del 2026-10-24). Los DROP
- * calificados retiran la firma exacta (los nombres p_* se ignoran); un drop
- * SIN calificar solo es válido con una única firma activa.
+ * P2 Codex ronda 2 «Check the accumulated function signatures» + ronda 4
+ * (ADNEGOCIO-4BR-002): reconstruye las firmas ACTIVAS aplicando la secuencia
+ * histórica CON EL MOTOR COMPARTIDO de la sonda R-29 (mismo parser: orden
+ * real de sentencias por archivo, sufijos CASCADE/RESTRICT y drops con lista
+ * separada por comas — P2-1/P2-2/P2-3 de #1909).
  */
 function activeSignatures(files: string[]): Map<string, { file: string; argList: string }> {
-  const active = new Map<string, { file: string; argList: string }>();
-  const splitTopSql = (list: string): string[] => {
-    const parts: string[] = [];
-    let depth = 0, cur = '', inStr = false;
-    for (const ch of list) {
-      if (inStr) { cur += ch; if (ch === "'") inStr = false; continue; }
-      if (ch === "'") { inStr = true; cur += ch; continue; }
-      if (ch === '(') { depth++; cur += ch; continue; }
-      if (ch === ')') { depth--; cur += ch; continue; }
-      if (ch === ',' && depth === 0) { parts.push(cur); cur = ''; continue; }
-      cur += ch;
-    }
-    if (cur.trim()) parts.push(cur);
-    return parts;
-  };
-  const normType = (el: string): string => {
-    let x = el.replace(/\s+/g, ' ').trim().toLowerCase();
-    const m = x.match(/^p_[a-z0-9_]+\s+(.+)$/);
-    if (m) x = m[1].trim();
-    const d = x.match(/^(.+?)\s+default\s+.+$/i);
-    if (d) x = d[1].trim();
-    return x;
-  };
-  for (const f of files) {
-    const t = stripSqlComments(readFileSync(join(MIG_DIR, f), 'utf8'));
-    if (!/create_sale_v2/.test(t)) continue;
-    for (const m of t.matchAll(/DROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?(?:public\.)?create_sale_v2\s*\(([^;]*?)\)\s*;/gi)) {
-      const types = splitTopSql(m[1]).filter((p) => p.trim()).map((p) => normType(p));
-      active.delete(types.join(','));
-    }
-    const tNoCall = t.replace(/create_sale_v2\s*\(/i, 'create_sale_v2_NOCALL(');
-    if (/\bDROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?(?:public\.)?create_sale_v2\s*(;|--|$)/im.test(tNoCall)) {
-      if (active.size > 1) throw new Error(`${f}: DROP sin calificar con ${active.size} firmas activas — 42725 determinista`);
-      active.clear();
-    }
-    for (const m of t.matchAll(/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:public\.)?create_sale_v2\s*\(([\s\S]*?)\)\s*RETURNS/gi)) {
-      const types = splitTopSql(m[1]).filter((p) => p.trim()).map((p) => normType(p));
-      active.set(types.join(','), { file: f, argList: m[1] });
-    }
-  }
+  const { active } = replayCreateSaleV2Signatures(
+    files.map((f) => ({ file: f, sql: readFileSync(join(MIG_DIR, f), 'utf8') })),
+  );
   return active;
 }
 
@@ -497,5 +463,153 @@ describe('CP-SYS-004 (R-29) — firmas ACUMULADAS: sonda real contra fixtures (P
     ]);
     const r = runR29Probe(root);
     expect(r.risk_still_open).toBe(false);
+  });
+
+  // ── Ronda 4 (ADNEGOCIO-4BR-002): P2 Codex sobre #1909 ──
+  // P2-1 «Replay function DDL in statement order»: el análisis por FASES
+  // (todos los DROP y luego todos los CREATE) reintroducía una función que
+  // PostgreSQL eliminó cuando el MISMO archivo trae CREATE y luego DROP.
+  // P2-3 «Parse comma-separated function drops»: la lista separada por comas
+  // es SQL VÁLIDO y el drop de create_sale_v2 NO puede pasarse por alto.
+
+  test('FX9. ronda 4 (P2-1): CREATE OR REPLACE y DROP de la MISMA función en la MISMA migración (en ese orden) → función AUSENTE → ROJA (el replay por fases la daba por viva: falso verde)', () => {
+    // ejemplo OBLIGATORIO del hallazgo: CREATE OR REPLACE de create_sale_v2
+    // seguido del DROP de esa misma función en la misma migración — estado
+    // final en PostgreSQL: función ausente (el replay por fases re-agregaba
+    // la firma en su pasada de creates posterior a la de drops).
+    writeR29Repo(root, [
+      ['20260101000001_a.sql', SIG_A() + `\nDROP FUNCTION IF EXISTS public.create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_optional text);\n`],
+    ]);
+    const r = runR29Probe(root);
+    expect(r.risk_still_open).toBe(true);
+    expect(r.note).toMatch(/firmas ACTIVAS de create_sale_v2 tras la secuencia de migraciones: 0/);
+  });
+
+  test('FX9b. ronda 4 (P2-1, orden INVERSO): DROP y luego CREATE en la misma migración → función PRESENTE → VERDE (el orden de sentencia se respeta en ambas direcciones)', () => {
+    writeR29Repo(root, [
+      ['20260101000001_a.sql', `DROP FUNCTION IF EXISTS public.create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_optional text);\n` + SIG_A()],
+    ]);
+    const r = runR29Probe(root);
+    expect(r.risk_still_open).toBe(false);
+  });
+
+  test('FX10. ronda 4 (P2-3): DROP con LISTA SEPARADA POR COMAS que incluye create_sale_v2 → firma retirada → ROJA (el matcher anterior exigía `)` + `;` directo: daba falso verde)', () => {
+    writeR29Repo(root, [
+      ['20260101000001_a.sql', SIG_A()],
+      ['20260102000002_b.sql', `DROP FUNCTION IF EXISTS public.create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_optional text), public.other_rpc(p_x int);\n`],
+    ]);
+    const r = runR29Probe(root);
+    expect(r.risk_still_open).toBe(true);
+    expect(r.note).toMatch(/firmas ACTIVAS de create_sale_v2 tras la secuencia de migraciones: 0/);
+  });
+
+  test('FX11. ronda 4 (P2-3): DROP con lista separada por comas + firma NUEVA (DEFAULTs correctos) → VERDE — la extracción de cada función respeta tipos, paréntesis y argumentos', () => {
+    writeR29Repo(root, [
+      ['20260101000001_a.sql', SIG_A()],
+      ['20260102000002_b.sql', `DROP FUNCTION IF EXISTS public.create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_optional text), public.other_rpc(p_x int);\n` + SIG_B],
+    ]);
+    const r = runR29Probe(root);
+    expect(r.risk_still_open).toBe(false);
+  });
+
+  test('FX11b. ronda 4 (P2-3): lista con TIPOS COMPUESTOS (numeric(10,2) — comas y paréntesis anidados) → la extracción respeta los argumentos', () => {
+    // legada con tipo compuesto; el drop en LISTA separada por comas debe
+    // retirar Esa firma (la coma DENTRO de numeric(10,2) NO parte la lista)
+    const SIG_NUMERIC_LEGACY = `CREATE OR REPLACE FUNCTION public.create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_optional numeric(10,2) DEFAULT 0) RETURNS void LANGUAGE sql AS $$ BEGIN END $$;`;
+    writeR29Repo(root, [
+      ['20260101000001_a.sql', SIG_NUMERIC_LEGACY],
+      ['20260102000002_b.sql', `DROP FUNCTION IF EXISTS public.create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_optional numeric(10,2)), public.other_rpc(p_x int);\n` + SIG_A()],
+    ]);
+    const r = runR29Probe(root);
+    expect(r.risk_still_open).toBe(false);
+  });
+
+  test('FX12. ronda 4 (P2-2): DROP calificado con RESTRICT dentro de LISTA separada por comas también retira la firma', () => {
+    writeR29Repo(root, [
+      ['20260101000001_a.sql', SIG_A()],
+      ['20260102000002_b.sql', `DROP FUNCTION IF EXISTS public.create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_optional text), public.other_rpc(p_x int) RESTRICT;\n` + SIG_B],
+    ]);
+    const r = runR29Probe(root);
+    expect(r.risk_still_open).toBe(false);
+  });
+});
+
+// ─── Ronda 4 (ADNEGOCIO-4BR-002): el motor de replay COMPARTIDO — el test y
+// la sonda usan el MISMO parser (sin duplicar gramáticas divergentes). Estas
+// pruebas unitarias fijan la semántica del módulo directamente (P2-1: orden
+// de sentencias; P2-2: sufijos; P2-3: listas separadas por comas). ───
+describe('CP-SYS-004 (R-29) — motor de replay COMPARTIDO (sonda y test, un solo parser)', () => {
+  const replay = (sqls: string[]) => replayCreateSaleV2Signatures(
+    sqls.map((sql, i) => ({ file: `f${i}.sql`, sql })),
+  );
+
+  test('mismo parser que la sonda: el test importa el módulo de scripts/quality/lib (contrato estático)', () => {
+    // si alguien elimina el módulo compartido o revierte el test a un parser
+    // local duplicado, este import deja de resolver y la suite FALLA aquí
+    expect(typeof replayCreateSaleV2Signatures).toBe('function');
+  });
+
+  test('P2-1: CREATE y DROP de la misma firma en el MISMO archivo (en ese orden) → activa queda VACÍA (función ausente)', () => {
+    const { active } = replay([SIG_A() + '\nDROP FUNCTION public.create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_optional text);\n']);
+    expect(active.size).toBe(0);
+  });
+
+  test('P2-1 (orden inverso): DROP y CREATE en el mismo archivo → activa queda con UNA firma', () => {
+    const { active } = replay(['DROP FUNCTION public.create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_optional text);\n' + SIG_A()]);
+    expect(active.size).toBe(1);
+  });
+
+  test('P2-2: DROP calificado con CASCADE retira la firma exacta (el helper anterior exigía `)` seguido de `;`)', () => {
+    const { active } = replay([
+      SIG_A(),
+      'DROP FUNCTION public.create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_optional text) CASCADE;\n',
+    ]);
+    expect(active.size).toBe(0);
+  });
+
+  test('P2-2: DROP calificado con RESTRICT también retira la firma', () => {
+    const { active } = replay([
+      SIG_A(),
+      'DROP FUNCTION public.create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_optional text) RESTRICT;\n',
+    ]);
+    expect(active.size).toBe(0);
+  });
+
+  test('P2-3: DROP con lista separada por comas retira SOLO la firma de create_sale_v2 de la lista (la otra función es irrelevante)', () => {
+    const { active } = replay([
+      SIG_A(),
+      'DROP FUNCTION public.create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_optional text), public.other_rpc(p_x int);\n',
+    ]);
+    expect(active.size).toBe(0);
+  });
+
+  test('P2-3: tipos compuestos con paréntesis y comas anidadas (numeric(10,2)) se extraen íntegros', () => {
+    const sig = `CREATE OR REPLACE FUNCTION public.create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_optional numeric(10,2)) RETURNS void LANGUAGE sql AS $$ BEGIN END $$;`;
+    const { active } = replay([
+      sig,
+      'DROP FUNCTION public.create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_optional numeric(10,2));\n',
+    ]);
+    expect(active.size).toBe(0);
+  });
+
+  test('drop SIN paréntesis con DOS firmas activas → problema 42725 determinista reportado', () => {
+    const { active, problems } = replay([
+      SIG_A(),
+      SIG_B,
+      'DROP FUNCTION public.create_sale_v2;\n',
+    ]);
+    expect(active.size).toBe(2);
+    expect(problems.some((p: string) => /DROP FUNCTION sin calificar con 2 firmas activas/.test(p))).toBe(true);
+  });
+
+  test('overload AÑADIDO por CREATE con argumentos distintos se conserva hasta su DROP calificado', () => {
+    const { active } = replay([SIG_A(), SIG_B]);
+    expect(active.size).toBe(2);
+    const { active: after } = replay([
+      SIG_A(),
+      SIG_B,
+      'DROP FUNCTION public.create_sale_v2(p_store_id uuid, p_seller_id uuid, p_items jsonb, p_optional text, p_extra text);\n',
+    ]);
+    expect(after.size).toBe(1); // la legada sigue: el drop retiró la NUEVA
   });
 });

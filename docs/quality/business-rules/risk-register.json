@@ -1,857 +1,857 @@
 {
- "version": "2.40",
- "updated": "2026-12-25",
- "managed_by": "CICLO-DIARIO-RISK-LOOP",
- "docs": {
-  "human_view": "docs/quality/business-rules/RISK-REGISTER.md",
-  "operating_model": "docs/quality/business-rules/RISK-OPERATING-MODEL.md",
-  "scanner": "scripts/quality/risk-scan.mjs",
-  "standard": "docs/quality/business-rules/STANDARD-CP-BRA-001.md"
- },
- "vocabulary": {
-  "status": [
-   "OPEN",
-   "IN_PROGRESS",
-   "IN_REVIEW",
-   "SOLVED",
-   "VERIFIED",
-   "ACCEPTED"
+  "version": "2.41",
+  "updated": "2026-12-26",
+  "managed_by": "CICLO-DIARIO-RISK-LOOP",
+  "docs": {
+    "human_view": "docs/quality/business-rules/RISK-REGISTER.md",
+    "operating_model": "docs/quality/business-rules/RISK-OPERATING-MODEL.md",
+    "scanner": "scripts/quality/risk-scan.mjs",
+    "standard": "docs/quality/business-rules/STANDARD-CP-BRA-001.md"
+  },
+  "vocabulary": {
+    "status": [
+      "OPEN",
+      "IN_PROGRESS",
+      "IN_REVIEW",
+      "SOLVED",
+      "VERIFIED",
+      "ACCEPTED"
+    ],
+    "klass": [
+      "AUTO",
+      "HUMAN",
+      "HYBRID"
+    ],
+    "severity": [
+      "CRITICO",
+      "ALTO",
+      "MEDIO",
+      "BAJO"
+    ],
+    "owner": [
+      "agente-diario",
+      "propietario"
+    ]
+  },
+  "rules": {
+    "evidence": "Ningun cambio de estado sin evidencia verificable (comando, PR, expediente en docs/audits/ o salida del scanner).",
+    "klass_AUTO": "El agente diario puede corregirlo: rama propia + PR + validacion local + CI verde. Nunca commits directos a main.",
+    "klass_HUMAN": "Requiere decision del propietario (politica, producto, credenciales o ajustes de repo con impacto). El agente prepara propuesta y material de decision, no decide.",
+    "klass_HYBRID": "Decision del propietario + implementacion automatizable por el agente una vez decidida.",
+    "merge": "Se aplica la politica de fusion de RISK-OPERATING-MODEL.md (seccion 6)."
+  },
+  "risks": [
+    {
+      "id": "R-01",
+      "title": "Rama production_order|work perdida al reemitir el trigger de pagos",
+      "rule": "FIN-002/REP-001",
+      "severity": "CRITICO",
+      "klass": "HUMAN",
+      "status": "VERIFIED",
+      "priority": "-",
+      "owner": "propietario",
+      "last_action": "2026-11-25",
+      "evidence": [
+        "migracion 20261126140000",
+        "PR #1717",
+        "docs/audits/CP-BRA-REMEDIATION-001/"
+      ]
+    },
+    {
+      "id": "R-02",
+      "title": "Tasa fija 450 hardcodeada en CxC ignorando jerarquia canonica",
+      "rule": "FIN-009/REP-001",
+      "severity": "CRITICO",
+      "klass": "HUMAN",
+      "status": "VERIFIED",
+      "priority": "-",
+      "owner": "propietario",
+      "last_action": "2026-11-25",
+      "evidence": [
+        "src/lib/accounts-receivable/rates.ts",
+        "PR #1718",
+        "docs/audits/CP-BRA-REMEDIATION-001/"
+      ]
+    },
+    {
+      "id": "R-03",
+      "title": "Pagos a OT via loop no atomico sin asiento ni saldo",
+      "rule": "FIN-013",
+      "severity": "ALTO",
+      "klass": "HUMAN",
+      "status": "VERIFIED",
+      "priority": "-",
+      "owner": "propietario",
+      "last_action": "2026-11-27",
+      "evidence": [
+        "migracion 20261127140000 register_ot_payment_batch",
+        "PR #1732",
+        "docs/audits/CP-BRA-FINAL-COMPLIANCE-CLOSURE-001/"
+      ]
+    },
+    {
+      "id": "R-04",
+      "title": "void_reception_with_reversal no revierte pagos de recepciones anuladas",
+      "rule": "PUR-003/FIN-005",
+      "severity": "CRITICO",
+      "klass": "HUMAN",
+      "status": "VERIFIED",
+      "priority": "-",
+      "owner": "propietario",
+      "last_action": "2026-11-25",
+      "evidence": [
+        "guards fail-closed 20261126120000",
+        "PR #1716",
+        "CP-BRA-FINAL-VERIFICATION"
+      ]
+    },
+    {
+      "id": "R-05",
+      "title": "confirm_inventory_adjustment sobrescribe stock sin gate de rol ni auditoria",
+      "rule": "INV-005",
+      "severity": "CRITICO",
+      "klass": "HYBRID",
+      "status": "VERIFIED",
+      "priority": "-",
+      "owner": "propietario",
+      "last_action": "2026-11-27",
+      "evidence": [
+        "PR #1723 fusionado 2026-11-26 y #1725 cierre",
+        "migracion 20261126170000 aplicada en produccion (11g)",
+        "docs/audits/CP-BRA-R05-APPROVAL-AND-R25-R26-REMEDIATION-001/R05-APPROVAL-AND-DEPLOY.md"
+      ],
+      "note": "Registro v1 quedo desactualizado; reconciliado 2026-11-30"
+    },
+    {
+      "id": "R-06",
+      "title": "Confirmacion/anulacion de recepciones sin gate de rol",
+      "rule": "PUR-001",
+      "severity": "ALTO",
+      "klass": "HUMAN",
+      "status": "VERIFIED",
+      "priority": "-",
+      "owner": "propietario",
+      "last_action": "2026-11-28",
+      "evidence": [
+        "PR #1739 fusionado",
+        "migracion 20261128120000 aplicada en produccion 23/23 (11g)",
+        "docs/audits/CP-BRA-R06-FINAL-CERTIFICATION-001/CERTIFICATION-FINAL.md"
+      ],
+      "note": "Registro v1 quedo desactualizado; reconciliado 2026-11-30"
+    },
+    {
+      "id": "R-07",
+      "title": "Dedup de factura por 'supplier | invoice' sensible a grafias",
+      "rule": "PUR-002",
+      "severity": "ALTO",
+      "klass": "AUTO",
+      "status": "VERIFIED",
+      "priority": "P2",
+      "owner": "agente-diario",
+      "last_action": "2026-12-14",
+      "evidence": [
+        "20260124:117-125 (identidad 'supplier | invoice' — RETIRADA del riel vigente)",
+        "20260807000014 B1: UNIQUE idx_receipts_store_reference_doc (store_id, reference_doc)",
+        "ERR_INVOICE_DUPLICATE en 20261027180000 y emisión vigente 20261128120000",
+        "20261208120000_receipts_invoice_normalized_identity.sql: normalize_invoice_key IMMUTABLE PARALLEL SAFE + idx_receipts_store_invoice_normalized (store_id, clave normalizada) con guard fail-closed ERR_INVOICE_NORMALIZED_CONFLICTS (pendiente §11g)",
+        "sonda R-07 verde 2026-12-08 (risk-scan.mjs)",
+        "2026-12-13 decisión del propietario (ADNEGOCIO-R07-SUPPLIER-INVOICE-IDENTITY-CORRECTION-001): identidad = tienda + proveedor + factura normalizada; diagnóstico producción READ-ONLY 109 receipts (nombre 100%, código 14%, tax_id 9%; 0 conflictos bajo clave final; 0 filas sin identidad)",
+        "migración correctiva 20261213120000_receipts_supplier_invoice_identity_correction.sql: normalize_supplier_key + idx_receipts_store_supplier_invoice_normalized UNIQUE (store, proveedor normalizado, factura normalizada) + re-emisión register_reception con precheck consciente del proveedor + guard ERR_SUPPLIER_INVOICE_NORMALIZED_CONFLICTS + verificación fail-closed; supersede §11g documentada de 20261208120000 (stream intacto)",
+        "test contrato migración 11/11 + suite adyacente 63/63 + manifiesto replay 264 --check MATCH + sonda R-07 actualizada a identidad con proveedor (2026-12-13)",
+        "PR #1832 fusionado a main (merge commit b3c43392aff4ec96342ac5f7a2019645218a9c2d, método merge con expected_head_sha bajo autorización expresa del encargo §7): CI 10/10 sobre el head final 9b98f6e62a (3 R-36 + E2E Aislado project + Vercel Preview READY) · batería aislada 31/31 · sonda R-07 verde en main · manifiesto replay 264 --check MATCH · CI del merge SHA 8/8 (2026-12-13)",
+        "VERIFIED 2026-12-14 (ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001, tanda A2): migración correctiva 20261213120000 APLICADA a producción por canal §11g (ledger fila 106). POST verificado en vivo: idx_receipts_store_supplier_invoice_normalized UNIQUE vivo; B1 y R-07 retirados; normalize_invoice_key/normalize_supplier_key IMMUTABLE; register_reception firma /11 única con precheck consciente del proveedor; ACL espejo; par FAC-0009 byte a byte intacto (Tienda Pueblo FAC-0009 + Juan Carlos Fac-0009, ambas active). Supersede §11g documentada de 20261208120000 (histórica intacta en stream, nunca ejecutada literalmente)."
+      ],
+      "note": "SOLVED con la fusión del PR #1832 (2026-12-13, ADNEGOCIO-R07-SUPPLIER-INVOICE-IDENTITY-CORRECTION-001): identidad de factura = TIENDA + PROVEEDOR + NÚMERO NORMALIZADO implementada en dos capas (índice único idx_receipts_store_supplier_invoice_normalized + precheck ERR_INVOICE_DUPLICATE consciente del proveedor en register_reception), con migración correctiva 20261213120000 que SUPERSEDE productivamente a 20261208120000 (conservada en el stream; conflicto FAC-0009 resuelto por diseño, recepciones históricas intactas). VERIFIED tras la aplicación §11g de la correctiva en producción (paso A2 del plan F5, canal gobernado). El precheck amigable sigue siendo la primera línea; la identidad del proveedor es el nombre snapshot normalizado (única cobertura 100% real; sin fusiones aproximadas)."
+    },
+    {
+      "id": "R-08",
+      "title": "Suma de payment_distributions por linea sin reconciliacion server-side",
+      "rule": "POS-002",
+      "severity": "ALTO",
+      "klass": "AUTO",
+      "status": "VERIFIED",
+      "priority": "P2",
+      "owner": "agente-diario",
+      "last_action": "2026-12-14",
+      "evidence": [
+        "20261125120000:435-459,787-793 (brecha: estructura por línea validada, Σ(filas)↔Σ(componentes) jamás cruzada server-side)",
+        "20261209120000_cp_pos002_payment_distribution_reconciliation.sql: re-emisión de create_sale_v2 (37 args vigentes desde 20261201130000) a partir del CUERPO SANEADO PTXXX-001 + bloque §13.8 fail-closed ERR_PAYMENT_DISTRIBUTION_MISMATCH antes de cualquier escritura",
+        "alcance conservador: solo canal de componentes con carrito completo de filas; importes ORIGINALES sin tasas; EPS 0.005 y tolerancia ±0.01 por grupo — vuelto, incidencias, transferencia pendiente CxC y canal legacy sin filas quedan exactos a hoy (verificado contra buildPaymentComponents y usePOSCheckout)",
+        "simulación semántica 9/9 (scripts/r08/validate-r08-reconciliation.mjs)",
+        "coordinación PTXXX-001 (hallazgo D2 del expediente ADNEGOCIO-PTXXX-POSTGREST-REMEDIATION): la re-emisión parte del cuerpo sin cláusulas custom de SQLSTATE (guard CI permanente; parity byte a byte verificada contra evidence/e2e-hotfix-create_sale_v2.sql — 0 cláusulas, mensajes ERR_* conservados, guard test 23/23 local)",
+        "batería RPC en BD aislada CostproE2E re-ejecutada 2026-12-10 con el cuerpo saneado: 10/10 con claims simulados y ROLLBACK, cero residuos (scripts/r08/e2e-validate-r08.mjs, tolerancia de estado post-fix ya aplicado por D2): T1 canónica éxito · T2 falsificada rechazada con P0001 estándar (sin 502) · T3 divergencia USD por grupo · T4 legacy éxito · T5 idempotente",
+        "sonda R-08 en risk-scan.mjs (vigila el guard en la ÚLTIMA re-emisión de create_sale_v2)",
+        "PR #1814 del ciclo 2026-12-09/10 (rama fix/risk-08-20261209, rebasada a main 7c6f3b767)",
+        "PR #1814 fusionado a main por autorización expresa del propietario (misión ADNEGOCIO-R08-OWNER-AUTHORIZED-MERGE-001, 2026-12-12): merge commit 689d54f5cf2c0ef98ac826a2b222af9cb8cecbe9 (método merge; padres d73a8efb44b1 + 24e30b6a604f; preflight mergeable=true/clean, 10/10 check-runs SUCCESS, Vercel Preview READY). Post-merge verificado: migración 20261209120000 presente en main; manifiesto replay 260 --check MATCH; writers 122/76/169; guard ERR_PAYMENT_DISTRIBUTION_MISMATCH en la última re-emisión de create_sale_v2 (firma /37)",
+        "VERIFIED 2026-12-14 (ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001, tanda C1): migración 20261209120000 APLICADA a producción por canal §11g (ledger fila 111) tras CxC (20261201130000). POST verificado en vivo: create_sale_v2 firma /37 única con guard ERR_PAYMENT_DISTRIBUTION_MISMATCH ANTES de escrituras. Fidelidad E2E FULL 7/7 (682 idénticas)."
+      ],
+      "note": "SOLVED desde 2026-12-12: PR #1814 fusionado a main por autorización expresa del propietario (merge commit 689d54f5c; método merge; misión ADNEGOCIO-R08-OWNER-AUTHORIZED-MERGE-001 — §6 fila 3 cumplido: misión de remediación independiente + «sí» documentado del dueño). VERIFIED tras aplicación §11g en producción (canal gobernado; en producción vive la firma /36 — drift documentado en ci-gate-allowlist.json, la migración requiere que 20261201130000 se aplique primero). El canal legacy (pools sin componentes) queda fuera del alcance de la reconciliación (hoy sin señal, igual que antes — sin regresión)."
+    },
+    {
+      "id": "R-09",
+      "title": "Referencia de transferencia no exigida server-side en p_payment_components",
+      "rule": "POS-003",
+      "severity": "ALTO",
+      "klass": "AUTO",
+      "status": "VERIFIED",
+      "priority": "P2",
+      "owner": "agente-diario",
+      "last_action": "2026-12-14",
+      "evidence": [
+        "20261125120000:1138,1159-1169",
+        "2026-12-11 (historico): PR #1818 (rama fix/risk-09-20261211, head original cb339c302): migracion 20261211130000_cp_pos003_component_transfer_reference.sql = cuerpo saneado PTXXX-001 + 13.8 (R-08) intacto + 13.8b fail-closed ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED (P0001 estandar) antes de escrituras",
+        "2026-12-11 (historico): CI 10/10 SUCCESS en cb339c302 (TypeCheck+Lint+Unit+Build, Security Audit, TS Security, SQL Static+DB Security, UI gate, Allowlist, Unit&Integration, Vercel) + E2E Aislado (project) SUCCESS en run de dispatch 48805685135",
+        "Bateria RPC en BD AISLADA CostproE2E 11/11 (scripts/r09/e2e-validate-r09.mjs, guard canonico E2E_TARGET_KIND=project); higiene ROLLBACK cero residuos",
+        "2026-12-11 (historico, pre-integracion): manifiesto replay 260 --check MATCH; writers 75 CHECK-WRITERS OK; parity byte a byte con migracion R-08 (4 zonas documentadas); sonda R-09 en escaner de la rama (13.a) hasta fusion — superados por la medicion post-integracion (writers 122/78/169, replay 262/677/415)",
+        "2026-12-12: 3. reparacion de integracion EJECUTADA y VALIDADA (mision ADNEGOCIO-R09-INTEGRATION-001): merge 32d3eccd6 integra main d37c7b782 (R-16 incluido) en la rama del fix; verificado [MEDIDO]: migracion byte a byte intacta (firma /37, 13.8+13.8b, cuerpo PTXXX-001 superconjunto estricto de R-08, ACL espejo sin ampliacion, cero SQLSTATE custom); writers 122/78/169 CHECK-WRITERS OK; replay 262 --check MATCH; escaner exit 0 (sondas R-08/R-09 ok, consistencia MD-JSON); PTXXX 23/23; tsc/eslint 0 errores",
+        "2026-12-12: baterias E2E re-ejecutadas sobre CostproE2E en secuencial tras el run E2E del CI (guard canonico assert-isolated-db, E2E_TARGET_KIND=project, produccion intocada): R-09 11/11 (T2 P0001 ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED sin 502; T6 re-aplicacion idempotente), regresion R-08 10/10 (T2/T3 P0001 ERR_PAYMENT_DISTRIBUTION_MISMATCH), higiene data-hygiene-guard PASS net delta=0. Bug latente del validador r09 corregido (b66edee22: leia la ruta pre-colision 20261211120000 inexistente; correccion documental autorizada, cero cambio de logica). Registro v2.8; worklog 12122026-r09-integration.md; cuerpo del PR actualizado",
+        "2026-12-12 cierre: tercera reparacion de integracion COMPLETADA (main d37c7b782 en la rama, merge 32d3eccd6: writers 122/78, manifiesto replay 262 --check MATCH, registro rama adopta v2.7 + GOBERNANZA 12-11); CI 10/10 SUCCESS en 32d3eccd6, mergeable=true/clean -> decision-ready para el propietario",
+        "2026-12-12: 4. sincronizacion post-integracion EJECUTADA (mision ADNEGOCIO-R09-POST-INTEGRATION-SYNC-001): merge 9670854d8 integra main 08e0813f3 (PR #1826: registro v2.8 del cierre del ciclo 12-12) en la rama del fix — union semantica del registro compartido (v2.8 de main + evidencia de la 3. reparacion de la rama), cero cambios funcionales ni de migraciones; verificado [MEDIDO]: escaner exit 0 (sondas R-08/R-09 ok, consistencia MD-JSON), writers 122/78/169 CHECK-WRITERS OK, manifiesto replay 262/677/415 --check MATCH, migracion R-09 byte a byte intacta",
+        "2026-12-12: preflight de cierre MEDIDO (mision ADNEGOCIO-R09-FINAL-CLOSURE-AND-AUTHORIZED-MERGE-001): PR #1818 open, mergeable=true/clean, behind_by=0, CI 10/10 SUCCESS en el head de integracion final 9670854d8 (incl. E2E Aislado SUCCESS y Vercel READY), main 08e0813f3 sin avance concurrente, 8 commits integros; correccion documental final aplicada (fila activa al estado final; evidencia antigua marcada historica: head cb339c302, writers 75, replay 260, base d37c7b782; replay definitivo 262/677/415); el CI del HEAD definitivo tras esta correccion es la puerta §6 de la fusion AUTORIZADA por el propietario (exclusivamente #1818, merge commit); tras la fusion: mision documental posterior de cierre (R-09 -> SOLVED; VERIFIED pendiente de 11g)",
+        "2026-12-12: fusion AUTORIZADA y EJECUTADA (mision ADNEGOCIO-R09-FINAL-CLOSURE-AND-AUTHORIZED-MERGE-001): puerta §6 superada sobre el head definitivo efce2fa1b [MEDIDO] — 10/10 check-runs SUCCESS (3 obligatorios R-36: TypeCheck+Lint+Unit+Build, Security Audit, Unit & Integration Tests; mas TS Security, SQL Static, SQL DB Security, UI Supabase gate, Allowlist, E2E Aislado (project), Vercel Preview Comments) y workflows CI 2679, Test Coverage 2494, Security CI Gate 859, SQL Security Gate 587, E2E Aislado 659 todos SUCCESS + status Vercel success; mergeable=true/clean, behind_by=0, main 08e0813f3 sin avance, R-36 activa (enforce_admins). Merge via API (merge_method=merge, expected_head_sha=efce2fa1b): merge commit 600946c5 (padres 08e0813f3 + efce2fa1b; 2026-12-12T18:29:18Z UTC); main apunta al merge; #1818 merged=true y cerrado. Post-merge verificado [MEDIDO en main]: migraciones R-08 20261209120000 y R-09 20261211130000 presentes; ultima re-emision de create_sale_v2 con AMBOS guards (ERR_PAYMENT_DISTRIBUTION_MISMATCH + ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED) y firma /37; escaner exit 0 (sondas R-08/R-09 ok, consistencia MD-JSON); writers 122/78/169 CHECK-WRITERS OK; replay 262/677/415 --check MATCH; cero escrituras productivas",
+        "2026-12-12: R-09 -> SOLVED en el PR documental de cierre v2.9 (mision ADNEGOCIO-R09-OWNER-AUTHORIZED-MERGE-CLOSURE-001; MD+JSON mismo commit, modelo §4: PR fusionado + validacion local). NO VERIFIED: aplicacion productiva pendiente del canal gobernado §11g y sus precondiciones (cadena financiera: CxC 20261201130000 primero; en produccion vive la firma /36 — drift documentado), junto a R-07/R-08/R-16. Sonda R-09 vigila la regresion en main (ultima re-emision de create_sale_v2 con ambos guards)",
+        "2026-12-12: errata de fechas del cierre (ADNEGOCIO-R09-CLOSURE-R19-IMPLEMENTATION-001 fase 1 seccion 2): etiquetas 2026-12-13 corregidas a 2026-12-12 en updated, last_action y evidencias — acontecimiento: fusion 2026-12-12T18:29:18Z UTC; registro documental 2026-12-12T18:33:35Z UTC; errata publicada 2026-12-12 UTC (etiquetas previas: artefacto del reloj UTC+8 del entorno). Worklog de cierre renombrado 13122026-r09-owner-authorized-merge-closure.md -> 12122026-r09-owner-authorized-merge-closure.md (git mv). Fechas historicas correctas intactas, sin sustitucion global. El propietario autoriza expresamente la fusion del PR #1827 mediante merge commit (mision citada seccion 5)",
+        "VERIFIED 2026-12-14 (ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001, tanda C2): migración 20261211130000 APLICADA a producción por canal §11g (ledger fila 112). POST verificado en vivo: create_sale_v2 /37 única con AMBOS guards (§13.8 ERR_PAYMENT_DISTRIBUTION_MISMATCH + §13.8b ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED). Fidelidad E2E FULL 7/7."
+      ],
+      "note": "R-09 SOLVED por fusion AUTORIZADA del PR #1818 (merge commit 600946c5, 2026-12-12T18:29:18Z UTC; autorizacion expresa del propietario — ADNEGOCIO-R09-FINAL-CLOSURE-AND-AUTHORIZED-MERGE-001 §1, exclusiva de #1818, bajo puerta integral §6 superada sobre el head definitivo efce2fa1b; cierre documental — ADNEGOCIO-R09-OWNER-AUTHORIZED-MERGE-CLOSURE-001). NO VERIFIED: la verificacion productiva sigue pendiente de la aplicacion gobernada §11g y sus precondiciones (cadena financiera: CxC 20261201130000 primero; en produccion vive la firma /36 — drift documentado; junto a R-08 20261209120000 y R-16 20261212130000). Coordinacion 12-11 cumplida: #1814 y luego #1818 fusionados; jamas re-fusionar #1814 despues (regresaria 13.8b). Sonda R-09 vigila la regresion en main (ultima re-emision de create_sale_v2 con ambos guards)."
+    },
+    {
+      "id": "R-10",
+      "title": "CI/nombre de cliente con transferencia exigidos solo en frontend",
+      "rule": "DOC-002/POS",
+      "severity": "MEDIO",
+      "klass": "AUTO",
+      "status": "VERIFIED",
+      "priority": "P3",
+      "owner": "agente-diario",
+      "last_action": "2026-12-08",
+      "evidence": [
+        "PR #1742 fusionado 2026-11-28 — incluía FASE 2 backend (commit 182136e11), no solo la capa UI",
+        "20261128120000_cp_pos_transfer_identity_validation.sql: puerta fail-closed ERR_TRANSFER_IDENTITY_REQUIRED en create_sale_v2 (exige nombre+CI+teléfono del pagador vía items[].payments y p_payment_components)",
+        "src/lib/pos/transfer-identity.ts + src/__tests__/lib/transfer-identity.test.ts",
+        "sonda R-10 verde 2026-12-08 (risk-scan.mjs)"
+      ],
+      "note": "Registro v2.0 quedó atrasado: atribuía a #1742 solo la capa UI. Alcance documentado en código: pools legacy sin filas ni componentes no activan la puerta (flujo legado del Catálogo de ventas). Sonda vigila regresión."
+    },
+    {
+      "id": "R-11",
+      "title": "payment_incidents desactiva PT011 sin verificacion server",
+      "rule": "POS-006",
+      "severity": "CRITICO",
+      "klass": "HUMAN",
+      "status": "VERIFIED",
+      "priority": "-",
+      "owner": "propietario",
+      "last_action": "2026-11-27",
+      "evidence": [
+        "migracion 20261126150000",
+        "PR #1719",
+        "politica decidida por propietario 2026-11-27 (sin topes ni supervisor)"
+      ]
+    },
+    {
+      "id": "R-12",
+      "title": "received_services/issue_slips/purchase_orders/cash_flow fuera del trigger global de transiciones",
+      "rule": "DOC-001",
+      "severity": "ALTO",
+      "klass": "AUTO",
+      "status": "VERIFIED",
+      "priority": "P3",
+      "owner": "agente-diario",
+      "last_action": "2026-12-16",
+      "evidence": [
+        "20260913000001:68-77",
+        "migración 20261215150000_cp_doc001_transition_validator_coverage.sql — M1 APLICADA EN PRODUCCIÓN §11g 2026-12-16 (ledger fila 115, sha256 6a50a90a…; PRE 13/13 · POST 19/19 con rechazo en vivo)",
+        "migración 20261216160000_cp_doc001_po_transition_coverage.sql — 4ª superficie purchase_orders APLICADA Y VERIFICADA EN PRODUCCIÓN §11g 2026-12-16 (ledger fila 116, sha256 7ae3fee9…; mapa = unión exacta de los guards vivos de PUR-001 + trigger trg_validate_po_transition; PRE 15/15 · POST 12/12 con rechazo en vivo ERR_INVALID_TRANSITION sent→draft; batería aislada 49/49 + M1 32/32 sin regresión; cuerpo M1 byte-exacto; cierra el bypass del UPDATE directo vía RLS po_upd) — misión ADNEGOCIO-R12-PURCHASE-ORDERS-RESIDUAL-CLOSURE-001",
+        "expediente docs/audits/R-12-DOC001-TRANSITION-VALIDATOR-COVERAGE-20261215/ (§7 M1 + §8 cierre PO) + audit-evidence/r12-m1-rollout-20261216/ + audit-evidence/r12-po-rollout-20261216/"
+      ]
+    },
+    {
+      "id": "R-13",
+      "title": "Vale de salida directo en 1 paso sin aprobacion",
+      "rule": "DOC-003",
+      "severity": "ALTO",
+      "klass": "HUMAN",
+      "status": "OPEN",
+      "priority": "P2",
+      "owner": "propietario",
+      "last_action": "2026-12-08",
+      "evidence": [
+        "20261031120100:15-17"
+      ],
+      "note": "Decision pendiente: cerrar flujo directo o exigir aprobacion. PR #1752 corrigio el asiento contable de vales (fase posting) pero NO el control de flujo. 2026-12-08: PILOT-004 (PR #1787) endureció el límite de confianza de la ruta (withAuth+zod+RPC server-side, store_id/user_id/unit_cost derivados del servidor) pero el flujo directo de 1 paso PERSISTE."
+    },
+    {
+      "id": "R-14",
+      "title": "Reversion de pago sin guard de periodo fiscal cerrado",
+      "rule": "FIN-008/004",
+      "severity": "CRITICO",
+      "klass": "HUMAN",
+      "status": "VERIFIED",
+      "priority": "-",
+      "owner": "propietario",
+      "last_action": "2026-11-25",
+      "evidence": [
+        "guard ERR_PAYMENT_IN_CLOSED_FISCAL_PERIOD en 20261126140000",
+        "PR #1717"
+      ]
+    },
+    {
+      "id": "R-14b",
+      "title": "Asimetria idempotencia: fin_post_payment_annulment no marca status='reversed' del asiento original",
+      "rule": "FIN-004",
+      "severity": "MEDIO",
+      "klass": "AUTO",
+      "status": "OPEN",
+      "priority": "P3",
+      "owner": "agente-diario",
+      "last_action": "2026-11-30",
+      "evidence": [
+        "20261124120000:169-180"
+      ]
+    },
+    {
+      "id": "R-15",
+      "title": "Proveedores duplicables sin dedup en alta local",
+      "rule": "PRO-001",
+      "severity": "CRITICO",
+      "klass": "HUMAN",
+      "status": "VERIFIED",
+      "priority": "-",
+      "owner": "propietario",
+      "last_action": "2026-11-25",
+      "evidence": [
+        "RPC create_supplier_local 20261126160000",
+        "PR #1720",
+        "decision del propietario: sin UNIQUE estricto"
+      ]
+    },
+    {
+      "id": "R-16",
+      "title": "Clientes duplicables (sin UNIQUE name/CI; alta sin dedup)",
+      "rule": "PRO-002",
+      "severity": "ALTO",
+      "klass": "AUTO",
+      "status": "VERIFIED",
+      "priority": "P2",
+      "owner": "agente-diario",
+      "last_action": "2026-12-14",
+      "evidence": [
+        "20260726000002:26-28",
+        "customers/route.ts:57-75",
+        "Migracion 20261212130000_cp_pro002_customer_dedup_identity.sql: funciones IMMUTABLE normalize_customer_ci/name + guard fail-closed ERR_CUSTOMER_DUPLICATE (lista conflictos, no silencia ni borra) + idx_customers_store_ci_local UNIQUE parcial (store_id, ci normalizada) SOLO clientes LOCALES (master_party_id IS NULL) y activos; homonimos sin ci legitimos (sin UNIQUE por nombre); idx_customers_store_name_norm_active (no unico) para el pre-check",
+        "POST /api/customers: pre-check amigable 409 CUSTOMER_DUPLICATE (ci igual, o nombre normalizado + telefono iguales) + ultima linea fail-closed (23505 -> 409) para carreras y variantes de espaciado; clave CUSTOMER_DUPLICATE añadida a src/lib/api-errors.ts",
+        "Writers cubiertos (estandar S7): ruta legacy + alta 100% local del clasificador (20261105130100, cae bajo el indice) + filas vinculadas (dedup propio v_already_c/R-15, insertadas sin ci); create_sale_v2 (POS-001 CRITICA certificada) NO inserta clientes — sin re-emision, superficie critica intacta",
+        "Bateria REAL en BD AISLADA CostproE2E 13/13 (scripts/r16/e2e-validate-r16.mjs, guard canonico assert-isolated-db + E2E_TARGET_KIND=project): indice unico con predicado documentado, T3 duplicado exacto -> 23505, T4 variante de espaciado -> 23505, T1 homonimos ok, T5 soft-deleted libera ci, T6 vinculada fuera del indice, T7 idempotencia, higiene cero residuos",
+        "Manifiesto replay 261 --check MATCH; writers 77 isolationProtected; sonda R-16 girada a cerrada con la migracion presente; escaneo de secretos del diff: 0 reales",
+        "2026-12-12 cierre: PR #1824 (head 28b7af76683d34750f16bd4a88467dd96d08ceb2) mergeable=true/clean con CI 10/10 SUCCESS (3 obligatorios R-36 + E2E Aislado project + SQL Static/DB Security + TS Security + Allowlist + Vercel) -> FUSIONADO a main por el agente segun S6 fila 2 (AUTO P2: validacion local verde + CI verde + diff sin secretos + SIN reglas CRITICAS certificadas tocadas: create_sale_v2/POS-001 intacta, sin re-emision de funciones). Merge commit cdc32748c7a9bfeb52931588bca965d79720c413 (metodo merge, proteccion R-36 aplicada por GitHub). Post-merge medido: main == cdc32748c, migracion 20261212130000 presente, manifiesto --check MATCH, escaner verde (12 sondas, sonda R-16 cerrada en main). VERIFIED tras aplicacion S11g.",
+        "VERIFIED 2026-12-14 (ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001, tanda A3): migración 20261212130000 APLICADA a producción por canal §11g (ledger fila 108). POST verificado en vivo: normalize_customer_ci/normalize_customer_name presentes; idx_customers_store_ci_local UNIQUE parcial + idx_customers_store_name_norm_active presentes; 0 colisiones en PRE."
+      ],
+      "note": "SOLVED el 2026-12-12 (PR #1824 fusionado, merge cdc32748c, S6 fila 2). VERIFIED tras aplicacion S11g de 20261212130000 en produccion por canal gobernado (junto a R-07 20261208120000 y R-08 20261209120000). La sonda R-16 vigila la regresion en main (cerrada desde el merge). Residual documentado: duplicados solo-nombre (homonimos sin ci ni telefono compartido) siguen siendo posibles por diseno conservador."
+    },
+    {
+      "id": "R-17",
+      "title": "suppliers/customers borrados fisicamente en resets; soft delete asimetrico",
+      "rule": "PRO-004/DOC-004",
+      "severity": "ALTO",
+      "klass": "AUTO",
+      "status": "VERIFIED",
+      "priority": "P3",
+      "owner": "agente-diario",
+      "last_action": "2026-12-16",
+      "evidence": [
+        "20260817000002:155",
+        "migración 20261216120000_cp_pro004_party_soft_delete_guard.sql (guard prevent_hard_delete_party + triggers BEFORE DELETE en customers/suppliers con exención E2E por centinela; reset_store_data re-emitido byte-exacto salvo 2 sentencias a baja lógica; paridad por subcadena 10.485 chars)",
+        "test estático r17-party-soft-delete-guard.test.ts 14/14; batería aislada scripts/r17/e2e-validate-r17.mjs 27/27 en CostproE2E re-ejecutada pre-aplicación (fail-closed probado EN VIVO con DROP transaccional del centinela; reset REAL con baja lógica auditada; e2e_hard_delete_store íntegro; higiene 0 residuos)",
+        "expediente docs/audits/R-17-PRO004-PARTY-SOFT-DELETE-20261216/README.md (§1-§5 fix + §6 aplicación productiva §11g)",
+        "PR #1862 FUSIONADO a main por el agente según §6 fila 2 (merge a847d26f7, CI 10/10 SUCCESS en head 3c746af52)",
+        "APLICACIÓN PRODUCTIVA §11g 2026-12-16 (misión ADNEGOCIO-R17-PRODUCTION-ROLLOUT-CLOSURE-001): aplicador versionado scripts/apply-migration.mjs --target prod --confirm-prod (HTTP 201, 19:17:55-19:17:59 UTC + reload pgrst 201), archivo COMPLETO en UNA llamada transaccional — ledger fila 117 (applied, sha256 d848e4be…, mecanismo owner_authorized_management_api §11g, applied_by owner_authorized:r17-rollout-20261216); respaldo 13.149.029 bytes (sha256 c324ab02…) con restauración REAL 18/18 + DOWN drill byte-exacto + probe de bloqueo EN VIVO; PRE fail-closed 17/17; POST 15/15: cuerpo guard y reset == migración byte-exacto, triggers canónicos, ACL certificada, RECHAZO EN VIVO ERR_PARTY_HARD_DELETE_BLOCKED (customers y suppliers, transaccional ROLLBACK), cero residuos (3/3 clientes · 11/11 proveedores · R-12 intacto 10 triggers); fidelidad FULL 7/7 RESTAURADA (688 idénticas + 5 declaradas; divergencias reset_store_data + prevent_hard_delete_party DESAPARECIDAS); ledger-sync-check MATCH 96→97 (SIN_APLICAR 55→54, 10 bloqueantes históricos SIN CAMBIO); surface re-certificado desde LIVE (238 funciones, sha256 b848e52a…; Capa C 0 divergencias) y excepción reset_store_data/3 RETIRADA de ci-gate-allowlist.json (patrón create_sale_v2/register_reception/void_transaction); check-writers OK (380); risk-scan sonda R-17 VERDE; gate SQL estático + en vivo TODO PASS; salud 200"
+      ]
+    },
+    {
+      "id": "R-18",
+      "title": "Variantes mutables por upsert directo del cliente sin RPC/auditoria",
+      "rule": "CAT-004",
+      "severity": "ALTO",
+      "klass": "AUTO",
+      "status": "VERIFIED",
+      "priority": "P2",
+      "owner": "agente-diario",
+      "last_action": "2026-12-08",
+      "evidence": [
+        "PR #1798 PILOT-007 Catalog Write Gateway fusionado 2026-12-06",
+        "src/hooks/api/useProducts.ts: variantes por la puerta POST/PATCH/DELETE /api/catalog (withAuth+zod+rateLimit, autorización server-side)",
+        "todas las mutaciones de product_variants solo en src/server/productos/service.ts (verificado 2026-12-08)",
+        "RPC transaccional bulk_update_product_prices (20261206120000): cálculo server-side + products+product_variants+price_change_history en UNA transacción con tenant del servidor y actor auth.uid()",
+        "sonda R-18 verde 2026-12-08 (risk-scan.mjs)"
+      ],
+      "note": "Registro v2.0 quedó atrasado: el hook antiguo (upsert directo de cliente, useProducts.ts:600-614) fue retirado por PILOT-007."
+    },
+    {
+      "id": "R-19",
+      "title": "Precios editables por cualquier rol de tienda (clerk incluido)",
+      "rule": "CAT-005",
+      "severity": "ALTO",
+      "klass": "HYBRID",
+      "status": "VERIFIED",
+      "priority": "P2",
+      "owner": "propietario",
+      "last_action": "2026-12-14",
+      "evidence": [
+        "20260827000005:128",
+        "2026-12-12 (historico): verificado 2026-11-30 — la policy products_tenant_update permite UPDATE a cualquier miembro (clerk incluido), sin filtro de rol; consolidacion 20261022000001 dejo la policy como unica via de UPDATE",
+        "2026-12-12: DECISION EXPRESA DEL PROPIETARIO (mision ADNEGOCIO-R19-PRICE-ROLE-ENFORCEMENT-001): el rol clerk NO puede modificar precios (price, precio_empresa, cost_price y sus monedas en products; price/precio_empresa en product_variants) — por ningun camino (individual, masivo/RPC, PostgREST directo, variantes); los demas roles y service_role/procesos internos conservan sus permisos; el clerk conserva la edicion del resto de campos",
+        "2026-12-12: fix implementado — migracion 20261212200000_cp_r19_clerk_price_lock.sql: trigger catalog_guard_clerk_price_lock (BEFORE UPDATE en products y product_variants) que solo actua con actor autenticado y cambio real de precio (IS DISTINCT FROM), reutiliza los helpers canonicos is_admin()/has_store_role_as sobre user_store_memberships y rechaza con ERR_CLERK_PRICE_CHANGE_FORBIDDEN (42501) ANTES de escribir; policies RLS intactas (una policy no puede comparar OLD vs NEW — por eso el guard es trigger); sin tocar create_sale_v2 ni RPCs certificadas; PILOT-007 (auditoria de precios) intacto",
+        "2026-12-12: fusion AUTORIZADA y EJECUTADA (mision ADNEGOCIO-R09-CLOSURE-R19-IMPLEMENTATION-001 §6): puerta integral superada sobre el head 4a2b2434d — 10/10 check-runs SUCCESS (3 obligatorios R-36 + TS Security, SQL Static, SQL DB Security, UI Supabase gate, Allowlist, E2E Aislado (project), Vercel Preview Comments) + status Vercel success (Deployment has completed); mergeable=true/clean, behind_by=0, main 97eacdb19 sin avance. Merge via API (merge_method=merge, expected_head_sha=4a2b2434d): merge commit 1d1aed35d (padres 97eacdb19 + 4a2b2434d); main apunta al merge; #1828 merged=true y cerrado. Pruebas previas en aislada: bateria scripts/r19/e2e-validate-r19.mjs 29/29 + E2E API 108/108 + higiene data-hygiene-guard PASS net delta=0",
+        "2026-12-12: R-19 -> SOLVED en el PR documental de cierre v2.11 (mision ADNEGOCIO-R09-CLOSURE-R19-IMPLEMENTATION-001 fase 2 cierre; MD+JSON mismo commit, modelo §4: PR fusionado + validacion local). NO VERIFIED: aplicacion productiva pendiente del canal gobernado §11g. Sonda R-19 vigila la regresion en main (trigger catalog_guard_clerk_price_lock en products+product_variants)",
+        "VERIFIED 2026-12-14 (ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001, tanda A4): migración 20261212200000 APLICADA a producción por canal §11g (ledger fila 109). POST verificado en vivo: catalog_guard_clerk_price_lock + trg_products_clerk_price_lock + trg_product_variants_clerk_price_lock BEFORE UPDATE vivos; create_sale_v2 intacto."
+      ],
+      "note": "R-19 SOLVED por fusion AUTORIZADA del PR #1828 (merge commit 1d1aed35d, 2026-12-12; decision expresa del propietario — ADNEGOCIO-R19-PRICE-ROLE-ENFORCEMENT-001 §1 y ADNEGOCIO-R09-CLOSURE-R19-IMPLEMENTATION-001 §6, bajo puerta integral superada sobre el head 4a2b2434d). NO VERIFIED: la verificacion productiva sigue pendiente de la aplicacion gobernada §11g. Regla: clerk NO modifica precios (incluye monedas y variantes; individual, masiva, API, PostgREST directo); demas roles y service_role conservan permisos; clerk conserva la edicion del resto de campos; PILOT-007 intacto."
+    },
+    {
+      "id": "R-20",
+      "title": "audit_logs: store_id NULL solo para tablas globales EXPLÍCITAMENTE autorizadas, con guarda table_name NOT NULL (política CP-SEC-001-R20-EXPLICIT)",
+      "rule": "SEC-001",
+      "severity": "MEDIO",
+      "klass": "AUTO",
+      "status": "IN_REVIEW",
+      "priority": "P3",
+      "owner": "agente-diario",
+      "last_action": "2026-12-23",
+      "evidence": [
+        "20260726000001:149 (whitelist original 3) + 20261030143000 + 20261105130000 + 20261113120600 + 20261114180500 (7 globales históricas)",
+        "DECISIÓN DEL PROPIETARIO (misión ADNEGOCIO-R20-SEC001-EXPLICIT-AUDIT-SCOPE-001, 2026-12-23): store_id NULL únicamente para tablas globales de una lista EXPLÍCITA y verificada; tablas de tienda exigen store_id; desconocidas —incluido table_name NULL— fallan de forma visible (23514) sin pérdida silenciosa; PROHIBIDA la clasificación abierta (<> ALL store_scoped) del candidato original de #1901 — retirada y sustituida",
+        "PR #1901 (rama fix/risk-20-20261222, merge de main f8140bac4): migración CORREGIDA 20261222120000_cp_sec001_audit_global_tables_whitelist.sql (sustituye a ..._audit_whitelist_null_safe.sql, retirada): forma store_id IS NOT NULL OR (table_name IS NOT NULL AND table_name = ANY (GLOBAL_AUDIT_TABLES)) con las 7 globales. Sobre la forma laxa viva del stream: PRE-CHEQUEO de filas violantes (0 medidas) y ENDURECIMIENTO con guarda NULL; sobre forma abierta: REVIERTE (autocuración); sobre forma endurecida/superconjunto: NO-OP. Guards fail-closed: constraint ausente / forma irreconocible / whitelist incompleta-regresión / forma laxa con entradas adicionales. SIN writers, RLS, grants ni triggers",
+        "REVISIÓN CODEX 2026-12-23 13:38Z sobre 61c2d1ad1: 2 hallazgos P2 RESUELTOS en la misma misión — P2-1 (par store_id NULL + table_name NULL evaluaba a UNKNOWN y esquivaba el CHECK): guarda table_name IS NOT NULL instalada, MAT-2b NULL/NULL → RECHAZADA 23514 y MAT-2c NULL/store → ACEPTADA; P2-2 (el ADD validante con filas violantes haría rollback del DROP dejando estado parcial): PRE-CHEQUEO fail-closed ANTES de cualquier swap, HEAL-2 aborta visible con CP-SEC-001-R20-PRECHECK sin cambios de estado",
+        "REVISIÓN CODEX 2026-12-23 13:55Z sobre a42feb2a2: P2-3 «Validate matching constraints before returning NO-OP» RESUELTO — un constraint estructuralmente correcto pero NOT VALID ya NO es NO-OP: el caso B2 aplica el mismo pre-chequeo y VALIDATEa el constraint; la verificación post exige convalidated=true. Pruebas: VALID-1 (TIGHT NOT VALID limpio → VALIDATEa) y VALID-2A/2B (fila violante latente → aborta pre-chequeo sin reportar éxito; tras limpiar, VALIDATEa)",
+        "REVISIÓN CODEX 2026-12-23 14:0xZ sobre b94bb5182 (2ª ronda): P2-4 «Match the full constraint before returning NO-OP» RESUELTO — el NO-OP exige coincidencia EXACTA (v_def = v_canonical) del predicado completo: los chequeos de subcadena aceptarían variantes permisivas (p. ej. disyuntiva extra OR table_name IS NULL) que contienen todos los marcadores pero relajan la política; cualquier variante no reconocida (entradas adicionales, disyuntivas permisivas, superconjuntos futuros) ABORTA con análisis manual — esta migración solo bendice EXACTAMENTE lo que instala. Pruebas: GUARD-5/5b (la variante permisiva con todos los marcadores ABORTA; y de hecho deja pasar NULL/NULL — el hueco que la coincidencia exacta evita bendecir)",
+        "REVISIÓN CODEX 2026-12-23 (3ª ronda sobre fddf8f61f): P2-5 «Match the full open predicate before autocuring» RESUELTO — la AUTOCURACIÓN exige coincidencia EXACTA con el predicado ABIERTO conocido del candidato retirado (v_open): una def con <> ALL MÁS otra disyuntiva ABORTA (GUARD-6) en lugar de reemplazarse (el swap descartaría la condición adicional silenciosamente); y P1 «Update the canonical audit-rule traceability» RESUELTO — SEC-007 añadida al BUSINESS-RULES-CATALOG.md (P+/P−/P=R + evidencia) y fila TR-SEC-007 en TRACEABILITY-MATRIX.md (estado EN REVISIÓN: PR #1901 abierto, fusión pendiente del propietario); sonda y test estático los verifican",
+        "INVENTARIO COMPLETO DE AUDITORÍA (misión §3): 531 writers SQL + 47 TS inventariados; 146 funciones escritoras activas medidas en la aislada; matriz de 52 tablas clasificadas con evidencia file:line en docs/quality/business-rules/audit-table-classification.json (v2) + AUDIT-TABLE-CLASSIFICATION.md: 7 GLOBAL + 42 STORE_SCOPED + 3 UNKNOWN (system_metrics, tenants, user_store_access — sin permiso para NULL; system_metrics/tenants documentan la pérdida silenciosa ACTUAL del defecto R-20 con writers reales)",
+        "batería REAL aislada 43/43 (scripts/r20/validate-r20.mjs, BD CostproE2E — nunca producción): matriz obligatoria 13/13 de la misión §5 + casos P2 Codex + estáticas: GLOBAL+NULL aceptada (7/7); store-scoped+NULL rechazada 23514 (42/42); store-scoped+store_id aceptada; DESCONOCIDA+NULL RECHAZADA 23514; table_name NULL+store NULL RECHAZADA 23514 (guarda); table_name NULL+store válida aceptada; DESCONOCIDA+store_id aceptada; GLOBAL+store_id aceptada; re-aplicación NO-OP; constraint ausente→aborta; forma inesperada→aborta; whitelist incompleta→aborta; forma laxa con extras→aborta; autocuración limpia; autocuración con fila violante→aborta pre-chequeo sin estado parcial; constraint TIGHT NOT VALID limpio → VALIDATEa y con fila latente → aborta pre-chequeo (P2-3); variante permisiva con todos los marcadores → ABORTA por coincidencia EXACTA (P2-4); forma ABIERTA VARIANTE (<> ALL + disyuntiva extra) → ABORTA, autocuración solo por coincidencia exacta (P2-5); restauración final byte-idéntica al estado inicial; cero residuos",
+        "test estático de clasificación en CI (src/__tests__/migrations/r20-audit-global-whitelist-migration.test.ts, 23/23): registro↔SQL idénticos (una tabla nueva no puede entrar como GLOBAL sin tocar ambas fuentes), forma explícita con guarda NULL y sin <> ALL, pre-chequeo antes del DROP, validación de NOT VALID (convalidated) y coincidencia EXACTA del predicado (v_def = v_canonical y v_open) y presencia de SEC-007 en catálogo+matriz CP-BRA-001, 7 globales intactas, guards presentes, migración sin writers/RLS/grants/triggers/DML",
+        "sonda R-20 REESCRITA en scripts/quality/risk-scan.mjs (§9 conservadora): detecta reaparición de la clasificación abierta (<> ALL en v_canonical O candidato retirado presente), pérdida de la guarda NULL, pérdida de cada global histórica, divergencia registro↔SQL, entradas store-scoped en la whitelist, ausencia de guards/pre-chequeo/idempotencia/autocuración, y que la última def viva del constraint sigue siendo 20261222120000",
+        "replay manifest regenerado con la migración endurecida: node scripts/e2e/build-migrations-replay.mjs --check → MATCH; check-writers OK (batería r20 añadida a isolationProtected — omisión v2.37 corregida)",
+        "R-20 permanece IN_REVIEW (no SOLVED): la solución NO está integrada en main — la fusión de #1901 y cualquier aplicación §11g en producción son decisiones del propietario (fusión PROHIBIDA en esta misión)"
+      ]
+    },
+    {
+      "id": "R-21",
+      "title": "Funciones SECURITY DEFINER sin primitiva de auth propia (barrido por lotes SEC-002)",
+      "rule": "SEC-002",
+      "severity": "ALTO",
+      "klass": "AUTO",
+      "status": "OPEN",
+      "priority": "P2",
+      "owner": "agente-diario",
+      "last_action": "2026-12-18",
+      "evidence": [
+        "LOTE 2 (BATCH 2) APLICADO EN PRODUCCIÓN §11g Y VERIFICADO EN VIVO (2026-12-18, ADNEGOCIO-R21-BATCH2-REMEDIATION-CLOSURE-001): PR #1872 fusionado (merge e4bac7407, CI 10/10); migración 20261218120000 aplicada por canal gobernado §11g (paso r21b, UNA llamada transaccional, HTTP 201); PRE 7/7 con cuerpo PRE byte-exacto (×2: doble check); POST 8/8 tras corrección de la sonda de lenguaje (bug del comparador regproc vs pg_language — no de la migración); POST ampliado 20/20 con autorización EN VIVO (BEGIN…ROLLBACK: anon/no-miembro→42501 store y NULL; miembro→OK en su tienda y 42501 en tienda ajena (lectura cruzada cerrada) y en NULL; admin→OK global y por tienda; service_role→OK; canal interno→OK); ledger fila 118 (applied, sha256 ebeb0b84… computado y verificado); respaldo previo con restauración REAL en PG 17.12 local (13.694.400 bytes, sha256 166f0eeb…, conteos idénticos, FAC-0009 intacto) + DOWN drill byte-exacto; fidelidad FULL 7/7 (688 idénticas + 5 declaradas); allowlist 117→116 (retiro en PR de cierre); gate SQL en vivo TODO PASS 115/115; ledger-sync-check MATCH 98 (bloqueantes 10 sin cambio); check-writers OK; sonda R-21 verde con LOTE 2. Residual: 6 escritores §6 fila 3, ~8 predicados actor explícito, 3 lecturas baseline-only tras R-28, 2 backup service-only — R-21 permanece OPEN",
+        "LOTE 2 (BATCH 2) MIGRADO Y VALIDADO (2026-12-18, ADNEGOCIO-R21-BATCH2-REMEDIATION-CLOSURE-001): migración 20261218120000 con la barrera canónica REM-R2-READ en get_global_max_operation_date y la semántica del camino global NULL decidida por doctrinas ratificadas (service_role exento; store→has_store_access estricta; NULL→is_admin — REM-R2-READ-PREP FASE 4 A + HSAA-20261027, NO es decisión de negocio nueva); LANGUAGE sql→plpgsql solo para alojar la barrera, cálculo byte-exacto preservado, firma/volatilidad/owner intactos, espejo ACL + guard DO fail-closed, DOWN documentado; vías internas verificadas (create_transfer/confirm_transfer exigen has_store_access_as en ambas tiendas; escritores con guard propio previo); batería dedicada aislada 23/23 (miembro→OK en su tienda y 42501 en tienda ajena — lectura cruzada cerrada— y en NULL; admin→OK global; anon/no-miembro→42501); batería LOT1 19/19 re-ejecutada; replay 272 MATCH; check-writers OK; gate SQL en vivo producción TODO PASS 116/116 (entrada con razón de duración controlada hasta §11g, patrón LOT1); PRE §11g 7/7 contra producción con cuerpo PRE byte-exacto (sha256 ebeb0b84…); aplicación §11g y verificación en vivo en curso en la misma misión",
+        "LOTE 1 APLICADO EN PRODUCCIÓN §11g (2026-12-14, ADNEGOCIO-R21-LOT1-PRODUCTION-ROLLOUT-001): migración 20261213140000 aplicada por canal gobernado (s11g-apply-step.mjs paso r21, una llamada transaccional); PRE 5/5 + cuerpos PRE byte-exactos; POST 8/8 + ampliado 17/17 (barrera en ambas, ACL espejo, autorización en vivo: anon/no-miembro→42501, miembro/service_role→OK, NULL→rechazos previstos); ledger fila 113 con sha256 computado (07565d60…)",
+        "batería dedicada 19/19 en BD aislada re-ejecutada post-aplicación (scripts/r21/e2e-validate-r21-lot1.mjs)",
+        "fidelidad FULL 7/7: 684 idénticas + 5 declaradas (antes 682+7) — las 2 funciones dejan de ser divergencia prod↔stream; restantes = helpers e2e_* del aislado",
+        "allowlist 119→117 (2 funciones endurecidas retiradas tras aplicación verificada; gate SQL en vivo TODO PASS)",
+        "residual: 6 escritores en superficies certificadas (§6 fila 3), ~8 predicados con actor explícito (permanecen con razón), 3 lecturas baseline-only (R-28), 2 backup service-only, LOTE 2 get_global_max_operation_date",
+        "expediente docs/audits/R-21-SEC002-AUTH-PRIMITIVE-LOT1-20261213/ §6-§7 + evidencia audit-evidence/r21-lot1-rollout-20261215/ (incluye incidencia ledger fila 104 documentada)"
+      ]
+    },
+    {
+      "id": "R-22",
+      "title": "Rutas API sin zod / CSRF / rate-limit inconsistentes; dev bypass",
+      "rule": "SEC-003",
+      "severity": "ALTO",
+      "klass": "AUTO",
+      "status": "VERIFIED",
+      "priority": "P3",
+      "owner": "agente-diario",
+      "last_action": "2026-12-20",
+      "evidence": [
+        "inventario 1-A 4-5",
+        "2026-12-20 reconciliacion: cierre por evidencia externa fusionada — zod+auth middleware: gates CI fail-closed Check 4/5 (SEC-003, PR #1734; rutas gateway PILOT-004..008 con patron withAuth+zod+rateLimit); CSRF+rate-limit: F10 (PR #1891, merge fbe6075fa, cierre #1893) — escrituras sin CSRF 63->3 y sin rate-limit 29->3, 3 exclusiones justificadas allowlisteadas en el gate (billing/webhook HMAC Stripe, telegram/webhook secret fail-closed, exchange-rates stub 410), claves de limitacion por session.user.id (IP eliminada de 66 archivos, fin de evasion por rotacion XFF), bypass CSRF includes() laxo corregido a sufijo exacto + Sec-Fetch-Site, tenant-limiter sin IP",
+        "dev bypass: guard doble src/lib/auth.ts (ENABLE_DEV_BYPASS==='true' AND NODE_ENV!=='production') + bateria auth-fail-closed (rechaza dev-token-bypass en produccion); ENABLE_DEV_BYPASS=false en el .env del SOP",
+        "Re-verificacion local 2026-12-20 sobre main 783c0aaf0: node scripts/ci-gate-ts-checks.js -> Checks 4-7 PASSED (exit 0); scripts/f10-inventory.cjs -> sin CSRF=3 / sin RL=3 (solo exclusiones justificadas); vitest auth-fail-closed + f10-security-controls 22/22 passed; sonda R-22 nueva en risk-scan.mjs -> risk_still_open=false",
+        "Bateria E2E en BD aislada (criterio VERIFIED del modelo 4): E2E Aislado del PR #1891 8/8 checks SUCCESS (f10-csrf-ratelimit.spec.ts 4/4: 403 INVALID_ORIGIN, no-Origin pasa, 429+Retry-After, 12 rechazos CSRF no agotan cuota; smoke 83 passed; higiene net delta=0) y CI post-merge 6/6 sobre main (cierre #1893, expediente commiteado worklog/19122026-sec-f10-csrf-ratelimit-001.md). Sin aplicacion S11g pendiente: codigo de app vivo en main, no migracion"
+      ],
+      "note": "SOLVED/VERIFIED 2026-12-20 por reconciliacion (modelo 5.3): componentes cerrados por PRs externos fusionados (#1734 SEC-003 fail-closed; PILOT-004..008 withAuth+zod+rateLimit; F10 #1891/#1893 CSRF+rate-limit repo-wide con gate fail-closed Checks 6/7). VERIFIED: bateria E2E aislada F10 commiteada (checks 8/8 PR #1891, CI post-merge 6/6 #1893) + sonda R-22 verde (a partir del PR del ciclo) + gates 4-7 re-ejecutados en vivo 2026-12-20 sobre main 783c0aaf0. Sin aplicacion S11g pendiente: el estado es codigo de app vivo en main, no migracion. La sonda vigila regresion: gate de seguridad TS PASSED integro + guard dev bypass + bateria fail-closed presentes. Residual documentado en el expediente F10 (allowlisteado en el gate, no es defecto): storefront/[slug] GET publico y logs anonimo-capable con limitacion por IP heredada de XFF (sin identidad mejor disponible sin sesion) y GETs mutantes de cron con Bearer de servicio."
+    },
+    {
+      "id": "R-23",
+      "title": "conversion_factor sin CHECK>0 y fallback silencioso COALESCE(conv,1)",
+      "rule": "INV-007",
+      "severity": "ALTO",
+      "klass": "AUTO",
+      "status": "SOLVED",
+      "priority": "P3",
+      "owner": "agente-diario",
+      "last_action": "2026-12-17",
+      "evidence": [
+        "20260803000002:158-227",
+        "20261116140000:780-820",
+        "snapshot 20260828:997,2502 (guard vivo FUERA DE BANDA — clase R-28/SYS-006)",
+        "migración 20261217120000_cp_inv007_conversion_factor_positive_guard.sql (DO block idempotente: normalización NULL/<=0→1 + SET NOT NULL + SET DEFAULT 1 + ADD CONSTRAINT product_variants_conversion_factor_check CHECK (conversion_factor > 0), mismo nombre/def del snapshot ⇒ NO-OP byte-consistente en producción)",
+        "test estático r23-conversion-factor-positive-guard.test.ts 8/8",
+        "batería aislada scripts/r23/e2e-validate-r23.mjs 27/27 (BD CostproE2E; md5 de las 3 funciones certificadas antes==después; enforcement 23514/23502; ramas activa+normalización; idempotencia ×2; higiene 0 residuos)",
+        "manifiesto replay 271 migraciones MATCH; check-writers OK (88); sonda R-23 → risk_still_open=false",
+        "PR #1869 fusionado a main (§6 fila 2: AUTO P3 — validación local verde + CI 10/10 SUCCESS + diff sin secretos + SIN reglas CRÍTICAS certificadas; merge 7a22dcf6b)",
+        "SOLVED, NO VERIFIED: aplicación §11g pendiente del canal gobernado (paquete SIN_APLICAR +1); el guard YA opera en producción fuera de banda (snapshot:2502) — la aplicación §11g versiona/audita el invariante, NO cambia comportamiento"
+      ]
+    },
+    {
+      "id": "R-24",
+      "title": "Reserva de transferencia expira a 24h con doc PENDIENTE (sobreventa/atasco)",
+      "rule": "INV-004/INV-006",
+      "severity": "ALTO",
+      "klass": "AUTO",
+      "status": "SOLVED",
+      "priority": "P3",
+      "owner": "agente-diario",
+      "last_action": "2026-12-18",
+      "evidence": [
+        "20260802000002:14-110,227-243 (tabla inventory_reservations + reserva ACTIVE de create_transfer)",
+        "20260803000006 (expires_at DEFAULT now()+24h + release_expired_reservations() + comentario «debe llamarse via pg_cron … No creamos el cron.schedule aquí»)",
+        "20260804000001 (cast uuid del audit)",
+        "20260916000001:2642-2673 (superficie certificada REM-INV-6 re-emite la función; NINGÚN cron.schedule en el stream)",
+        "medido en aislada CostproE2E: pg_cron 1.6.4 instalado, cron.job VACÍO (0 agendas), función SECURITY DEFINER owner postgres, FORCE RLS=false en inventory_reservations/audit_logs; confirm_transfer fail-closed (ERR_RESERVATION_NOT_FOUND tras liberación / ERR_INSUFFICIENT_STOCK_AT_CONFIRM)",
+        "migración 20261218130000_cp_inv004_reservation_expiry_scheduler.sql (DO block idempotente: cron.unschedule por jobid + cron.schedule jobname release_expired_reservations, 0 * * * *, comando EXACTO documentado en 20260803000006; guard fail-safe si pg_cron no está instalado; SIN re-emisión de funciones)",
+        "test estático r24-reservation-expiry-scheduler.test.ts 7/7",
+        "batería aislada scripts/r24/e2e-validate-r24.mjs 25/25 (md5 release_expired_reservations antes==después; job EXACTO 0 * * * * como postgres; T1 expirada→RELEASED+released_at+audit RESERVATION_EXPIRED; T2 vigente→ACTIVE; T3 idempotencia ×2 = 1 job; T4 stock_available==stock_current tras liberar; higiene 0 residuos)",
+        "manifiesto replay 273 migraciones MATCH; check-writers OK (90 isolationProtected); sonda R-24 → risk_still_open=false",
+        "CI 10/10 SUCCESS sobre el head `83bb96a2f` (incl. Security Audit, SQL gates, E2E Aislado project)",
+        "PR #1875 fusionado a main por el agente según §6 fila 2 (AUTO P3: validación local verde + CI verde + diff sin secretos + SIN reglas CRÍTICAS certificadas tocadas); merge commit `019e0f4ea`",
+        "SOLVED, NO VERIFIED: aplicación §11g en producción pendiente del canal gobernado (paquete SIN_APLICAR +1: R-24 `20261218130000`); primera ejecución del cron liberará reservas vencidas — comportamiento DISEÑADO INV-004"
+      ]
+    },
+    {
+      "id": "R-25",
+      "title": "Vias single de pagos a OT con cliente de sesion contra ACL service_role-only",
+      "rule": "FIN-002/FIN-011",
+      "severity": "CRITICO",
+      "klass": "HUMAN",
+      "status": "VERIFIED",
+      "priority": "-",
+      "owner": "propietario",
+      "last_action": "2026-11-27",
+      "evidence": [
+        "PR #1728 fusionado",
+        "gate canManageStore verificado en rutas",
+        "docs/audits/CP-BRA-R05-APPROVAL-AND-R25-R26-REMEDIATION-001/R25-R26-REMEDIATION.md"
+      ]
+    },
+    {
+      "id": "R-26",
+      "title": "Pre-check de register_supplier_payment_batch no netea contra-filas reversal",
+      "rule": "FIN-002/FIN-011",
+      "severity": "CRITICO",
+      "klass": "HUMAN",
+      "status": "VERIFIED",
+      "priority": "-",
+      "owner": "propietario",
+      "last_action": "2026-11-27",
+      "evidence": [
+        "migracion 20261127120000 aplicada en produccion (11g, body_hash 9ab5db94)",
+        "PR #1729 y #1730"
+      ]
+    },
+    {
+      "id": "R-27",
+      "title": "Split-brain realtime/cron: cron de auto-publish sin scheduler activo",
+      "rule": "SYS-003",
+      "severity": "MEDIO",
+      "klass": "AUTO",
+      "status": "OPEN",
+      "priority": "P4",
+      "owner": "agente-diario",
+      "last_action": "2026-11-30",
+      "evidence": [
+        "vercel.json",
+        "ecosystem comentado"
+      ]
+    },
+    {
+      "id": "R-28",
+      "title": "Esquema base fuera de migraciones + drift prod documentado",
+      "rule": "SYS-006",
+      "severity": "ALTO",
+      "klass": "HUMAN",
+      "status": "OPEN",
+      "priority": "P4",
+      "owner": "propietario",
+      "last_action": "2026-11-30",
+      "evidence": [
+        "audit-evidence/T0-DERIVA"
+      ],
+      "note": "Requiere decision: snapshot canonico versionado"
+    },
+    {
+      "id": "R-29",
+      "title": "Fragilidad PostgREST por claves condicionales de firma (p_customer_ci/p_payment_components)",
+      "rule": "SYS-004",
+      "severity": "MEDIO",
+      "klass": "AUTO",
+      "status": "IN_REVIEW",
+      "priority": "P4",
+      "owner": "agente-diario",
+      "last_action": "2026-12-26",
+      "evidence": [
+        "route.ts:353,399 (hallazgo original)",
+        "análisis del contrato (2026-12-24): firma vigente = 20261211130000_cp_pos003_component_transfer_reference.sql — UNA definición de create_sale_v2 con 38 params (3 obligatorios p_store_id/p_seller_id/p_items + 35 con DEFAULT); claves enviadas por /api/pos/checkout (34) y /api/sync/batch (21) TODAS ∈ firma; todo condicional con DEFAULT",
+        "guardrail ronda 4 (2026-12-26, ADNEGOCIO-4BR-002): MOTOR DE REPLAY COMPARTIDO scripts/quality/lib/r29-replay.mjs — la sonda y el test usan el MISMO parser (P2-2 «mismos sufijos que la sonda»): replay en ORDEN REAL DE SENTENCIAS por archivo (P2-1: CREATE+DROP en la misma migración ⇒ función AUSENTE — antes el análisis por fases re-agregaba la firma eliminada), drops con LISTA separada por comas respetando tipos/paréntesis anidados/argumentos (P2-3: `DROP FUNCTION public.create_sale_v2(…), public.other_rpc(…);`), sufijos CASCADE/RESTRICT (ronda 3), drop sin paréntesis con overloads = 42725 determinista",
+        "test de contrato 34/34 (T1-T5 + FX1-FX12 + 9 unitarias del motor compartido); FX9: CREATE OR REPLACE + DROP de la MISMA función en la MISMA migración → función ausente → ROJA; FX10/FX11/FX11b/FX12: listas separadas por comas y tipos compuestos; verificación adversarial antes/después: el scanner del HEAD anterior da VERDE (falso) en FX9 y FX10; el corregido los rechaza",
+        "sonda R-29 verde con el repo real: UNA firma activa (20261211130000, 37 tipos — sin cambio de comportamiento respecto al HEAD previo); escáner completo 24 checks con los mismos 5 riesgos ajenos abiertos que antes (R-30/R-32/R-33/R-35/R-36); consistencia MD↔JSON regenerada",
+        "validación local: eslint 0 errores; tsc -p tsconfig.mision-3br-1909.json exit 0; modelo de control de ingeniería regenerado (--check verde); SIN tocar rutas, ni el RPC, ni migraciones (guardrail puro — §6 fila 1)"
+      ]
+    },
+    {
+      "id": "R-30",
+      "title": "docs/branch-protection.md obsoleto (cobre >=80% vs umbrales reales 50/40/40/45; describe proteccion que no existe)",
+      "rule": "OPS-001",
+      "severity": "BAJO",
+      "klass": "AUTO",
+      "status": "OPEN",
+      "priority": "P4",
+      "owner": "agente-diario",
+      "last_action": "2026-11-30",
+      "evidence": [
+        "vitest.config.ts:50 global 50/40/40/45 + src/services 30",
+        "docs/branch-protection.md afirma cobertura >=80%"
+      ]
+    },
+    {
+      "id": "R-31",
+      "title": "Churn extremo de funciones (1165 CREATE vs 456 unicas) fragiliza analisis estatico",
+      "rule": "OPS-001",
+      "severity": "BAJO",
+      "klass": "AUTO",
+      "status": "ACCEPTED",
+      "priority": "P4",
+      "owner": "agente-diario",
+      "last_action": "2026-11-30",
+      "evidence": [
+        "inventario 1-A 5"
+      ],
+      "note": "Convencion DROP+CREATE+ACL vigente y aceptada; el scanner vigila que se respete en re-emisiones"
+    },
+    {
+      "id": "R-32",
+      "title": "withAuth degrada con warning de consola si falta service_role",
+      "rule": "SEC-005",
+      "severity": "BAJO",
+      "klass": "AUTO",
+      "status": "OPEN",
+      "priority": "P4",
+      "owner": "agente-diario",
+      "last_action": "2026-11-30",
+      "evidence": [
+        "auth-middleware.ts:137"
+      ]
+    },
+    {
+      "id": "R-33",
+      "title": "Tres definiciones coexistentes de 'pagado' (columna, calculador TS, SQL Reporte Entrega)",
+      "rule": "REP-001/FIN-002",
+      "severity": "ALTO",
+      "klass": "AUTO",
+      "status": "OPEN",
+      "priority": "P2",
+      "owner": "agente-diario",
+      "last_action": "2026-12-14",
+      "evidence": [
+        "20261124120200:65-111",
+        "docs/audits/R-33-PAID-DEFINITIONS-CANONICAL-MAP-20261214/README.md",
+        "sonda R-33 en scripts/quality/risk-scan.mjs (2026-12-14): trigger 20261201130000 con 4 ramas; 5 RPCs del motor; 0 writers TS fuera del fallback; neteo de reversas intacto"
+      ],
+      "note": "RENUMERADO 2026-11-30: antes R-25 en ALTOS, colisionaba con el R-25 CRITICO resuelto. PROGRESO PARCIAL 2026-12-14 (precedente R-21/R-22): expediente con el mapa MEDIDO de las tres definiciones (D1 trigger 20261201130000 con 4 ramas receipt/service/production_order|work/sale; D2 calculador CxP calculator.ts:261 neteando reversas; D3 get_cash_report 20261124120200 ENERVIDA) + inventario completo de writers (5 RPCs del motor + create_sale_v2 §17 + fallback adjustment documentado; 0 writers TS directos en el stream) + sonda estructural en el escáner validada positiva y negativamente. RESIDUAL = decisión de arquitectura del propietario (§6 fila 3, FIN-002 CRÍTICA certificada): fuente canónica única (opción A, recomendada) o batería de paridad periódica (opción B) — propuesta exacta en el expediente §5."
+    },
+    {
+      "id": "R-34",
+      "title": "4 tablas sin ENABLE RLS (roles, tax_configurations, bulk_confirmation_tokens, idempotency_keys)",
+      "rule": "SYS-001",
+      "severity": "ALTO",
+      "klass": "AUTO",
+      "status": "SOLVED",
+      "priority": "P3",
+      "owner": "agente-diario",
+      "last_action": "2026-12-19",
+      "evidence": [
+        "medido en aislada CostproE2E (espejo del baseline de producción): relrowsecurity=true en las 4 tablas (roles, tax_configurations, bulk_confirmation_tokens, idempotency_keys) con relforcerowsecurity=false; policies vivas roles=2 («Roles manage» ALL authenticated USING is_admin() + «Roles select» SELECT authenticated USING true), tax_configurations=5 (todas versionadas: h0r 20261004130001 ×4 + cta_family 20261005150000 ×1), bulk_confirmation_tokens=1 (bulk_tokens_owner_read SELECT authenticated USING created_by=auth.uid() OR created_by IS NULL), idempotency_keys=0 (default-deny; acceso de la app server-side service_role)",
+        "stream 688 migraciones: NINGUNA contiene ALTER TABLE ... ENABLE ROW LEVEL SECURITY para las 4 tablas (sonda R-34 desde 2026-11-30: «RLS habilitado: ninguna»; grep directo confirma); NINGUNA crea policies sobre roles/bulk_confirmation_tokens/idempotency_keys; sin DISABLE RLS sobre las 4 — clase R-28/SYS-006",
+        "migración 20261219120000_cp_sys001_enable_rls_four_tables.sql: DO block idempotente con guard de existencia (ALTER TABLE ... ENABLE ROW LEVEL SECURITY ×4) + versiona las 3 policies fuera de banda con nombre/def EXACTOS guardadas por pg_policies; SIN FORCE RLS, SIN GRANT, SIN re-emisión de funciones (is_admin/has_store_access/has_store_role_as upstream), SIN DML; NOTIFY pgrst",
+        "test estático r34-rls-four-tables-versioning.test.ts 9/9",
+        "batería aislada scripts/r34/e2e-validate-r34.mjs 19/19 (NO-OP byte-consistente: md5 de definición de policies y de is_admin/has_store_access/has_store_role_as antes==después; re-aplicación idempotente sin duplicados; higiene sin DML)",
+        "manifiesto replay 274 migraciones MATCH; check-writers OK (91 isolationProtected); sonda R-34 mejorada (forma canónica ALTER TABLE + 3 policies exactas) → risk_still_open=false",
+        "PR #1887 FUSIONADO a main (merge c44c4a118, §6 fila 2 — AUTO P3: validación local verde + CI 10/10 SUCCESS sobre el head final 1d435658a tras 2 integraciones de medio ciclo (#1886 F6e pick3, #1889 PO product linkage) + diff sin secretos + SIN reglas CRÍTICAS certificadas tocadas)",
+        "SOLVED, NO VERIFIED — la aplicación §11g en producción queda pendiente del canal gobernado (paquete SIN_APLICAR +1: R-34 20261219120000; NO-OP byte-consistente en producción, patrón R-23)"
+      ],
+      "note": "RENUMERADO 2026-11-30: antes R-26 en ALTOS, colisionaba con el R-26 CRITICO resuelto"
+    },
+    {
+      "id": "R-35",
+      "title": "NUEVO: credenciales de larga vida (PAT, service_role, access token) sin calendario de rotacion ni revocacion de emergencia documentada",
+      "rule": "SEC-004",
+      "severity": "ALTO",
+      "klass": "HYBRID",
+      "status": "OPEN",
+      "priority": "P2",
+      "owner": "propietario",
+      "last_action": "2026-12-08",
+      "evidence": [
+        "SOP de sesion contiene PAT+service_role+access_token en texto plano local",
+        "secretos jamas commiteados (.gitignore .env*)",
+        "2026-12-08: patrón AIzaSy (clave API Google) en NOMBRE de rama remota residual (commit 2026-03-09) y capturado en audit-evidence/20260911-rem-po-1-recovery/raws/03-remote-refs.txt:3 (expediente commiteado 0b7e726fc); la clave NO está en código"
+      ],
+      "note": "AUTO: scanner verifica diariamente que ningun patron de secreto quede en archivos versionados y que .env* siga ignorado (patrón AIzaSy añadido 2026-12-08; hoy detecta el expediente). HUMAN: definir calendario de rotacion y procedimiento de revocacion. 2026-12-08 propuesta al propietario: revocar la clave en Google Cloud Console, borrar la rama residual y enmascarar el expediente (redacción anotada, sin purgar historia)."
+    },
+    {
+      "id": "R-36",
+      "title": "NUEVO: rama main sin branch protection real (API responde 404 Branch not protected); el SOP lo prohibe por disciplina, no por enforcement",
+      "rule": "OPS-002",
+      "severity": "ALTO",
+      "klass": "HYBRID",
+      "status": "VERIFIED",
+      "priority": "P1",
+      "owner": "propietario",
+      "last_action": "2026-12-12",
+      "evidence": [
+        "GET /branches/main/protection = 404 verificado 2026-11-30 (estado anterior)",
+        "404 re-verificado 2026-12-08 (REMOTE_CHECK=1); propuesta decision-ready publicada",
+        "2026-12-12 (mision ADNEGOCIO-R36-MAIN-PROTECTION-001): branch protection aplicada por API, PUT HTTP 200",
+        "2026-12-12: GET /branches/main = protected:true; GET /branches/main/protection = 200 (PR requerido con 0 aprobaciones, 3 checks incondicionales strict, enforce_admins, force-push y borrado bloqueados, linear history OFF)",
+        "sonda risk-scan.mjs --probe R-36 (REMOTE_CHECK=1) verde: HTTP 200",
+        "configuracion, limitaciones y comandos reproducibles: docs/quality/business-rules/R-36-BRANCH-PROTECTION-PROPOSAL.md"
+      ],
+      "note": "AUTO: la sonda remota verifica diariamente que la proteccion siga activa (regresion = HTTP 404). HUMAN (deuda documentada): revision externa de PRs (repo de mantenedor unico, 0 aprobaciones requeridas); rotacion de credenciales de larga vida en R-35. 2026-12-12: proteccion aplicada y verificada; sin bypass (enforce_admins activo, restrictions null); el escape unico es administrativo (editar o desactivar la proteccion, accion registrada en el audit log de GitHub)."
+    },
+    {
+      "id": "R-37",
+      "title": "TypeCheck de CI sin heap explicito (bunx tsc --noEmit): OOM intermitente del runner que bloquea merges",
+      "rule": "OPS-003",
+      "severity": "ALTO",
+      "klass": "AUTO",
+      "status": "VERIFIED",
+      "priority": "P3",
+      "owner": "agente-diario",
+      "last_action": "2026-12-21",
+      "evidence": [
+        "fix EN MAIN SIN PR del ciclo: el ci.yml de main (5be745858) lleva el paso TypeCheck con NODE_OPTIONS=\"--max-old-space-size=4096\" (medido con git show); llegó vía commits fc313a962 (tras el merge de #1894) + 21eb6ed01 (#1896) + a23f20c44 (#1898), todos «fix(ci): recuperar checks — heap de tsc (R-37), permisos pull-requests y timeout de Test Coverage (ADNEGOCIO-PR-CI-RECOVERY-001)»",
+        "contenido IDÉNTICO al head c2c78c176 del PR #1895 (git diff origin/main c2c78c176 -- .github/workflows = VACÍO; el PR llevaba además el mismo commit de recuperación 94fd8ccfa y un retrigger de Vercel) → PR #1895 CERRADO como superseded (2026-12-21) para no fusionar ruido; su CI fue la validación funcional del fix: run 50691558962 (2026-12-20 22:56Z) SUCCESS — TypeCheck con heap PASA (615 test files), Security Audit SUCCESS, E2E Aislado SUCCESS en 94fd8ccfa (run 50679483048)",
+        "sonda R-37 (§9) en risk-scan.mjs: exige heap >=4096 EN el paso TypeCheck de ci.yml (no basta con que lo lleve el paso build) — risk_still_open=false (20 sondas)",
+        "sin §11g pendiente: cambio de YAML de workflow vivo en main (no migración de BD); la verificación EN VIVO de main queda referida al retorno de Actions (nuevo R-38: fallos de arranque sistemáticos desde 2026-12-20 ~23:59Z)"
+      ],
+      "note": "Cerrado 2026-12-21 por reconciliación con el fix ya fusionado en main por otra ruta (precedente R-05/R-06/R-22). Verificación funcional: CI de #1895 SUCCESS con el heap (TypeCheck 3 intentos sin OOM el 12-20 + run 50691558962 SUCCESS). Residual: si el heap se retira, la sonda R-37 reabre la señal."
+    },
+    {
+      "id": "R-38",
+      "title": "Fallos de arranque sistematicos de GitHub Actions en main y programados (0 pasos, ~8s) desde 2026-12-20 23:59Z",
+      "rule": "OPS-003",
+      "severity": "ALTO",
+      "klass": "HUMAN",
+      "status": "OPEN",
+      "priority": "P3",
+      "owner": "propietario",
+      "last_action": "2026-12-24",
+      "evidence": [
+        "5+ runs con la MISMA firma: CI main 50697846486 (head c4aba6111, 23:59:13Z), 50697899200 (e2a6748c5, 23:59:46Z) y 50698310635 (5be745858, 00:03:32Z; re-run attempt 2 incluido) + Test Coverage 50698310631 + programados 50725369334 (Exchange rates capture, 04:03:49Z) y 50731160811 (Daily AI System Audit, 04:53:02Z) — TODOS jobs con 0 pasos ejecutados y ~8-10s de duración (clase startup_failure; logs inexistentes — descarga da HTTP 404 BlobNotFound)",
+        "frontera exacta: última actividad VERDE 22:56-22:57Z en ramas de PR con el YAML IDÉNTICO al de main (#1895: run 50691558962 CI SUCCESS; #1897: CI + Security CI Gate SUCCESS) → el YAML de los workflows es válido; primer rojo 23:59:13Z con head c4aba6111 = merge docs-only de #1894 (sin tocar workflows)",
+        "re-run de jobs fallidos (protocolo de días previos) NO decae hoy: attempt 2 de 50698310635 reprodujo la firma 0 pasos (14:07Z)",
+        "afecta TODOS los tipos de workflow y eventos (push a main + schedule) ⇒ condición de cuenta/infra de Actions (billing/límite de minutos o incidente de plataforma), NO del código del repo",
+        "2026-12-22 la firma PERSISTE: CI 51061073470 + Test Coverage 51061073595 (head d982c8ce0, 12:46:32Z) y CI 51060998321 + Test Coverage 51060998252 + Security CI Gate 51060998084 (head 1a66c87e1, 12:46:09Z) — jobs con 0 pasos y ~8s; programados 50982883840 (Exchange rates, 05:39:11Z) y 50987463635 (Daily AI System Audit, 06:09:09Z) — misma clase startup_failure",
+        "2026-12-22: el propietario fusionó manualmente #1899 (registro v2.36 → main d982c8ce0, 08:46 EDT) y #1897 (ADNEGOCIO-ARCH-GW-F7 → main 1a66c87e1) CON checks rojos (R-38 persistente) — prerrogativa del propietario; el agente NO fuerza merges con checks rojos (§6) y mantiene su cola (#1901) ABIERTA hasta CI verde",
+        "2026-12-24: la firma persiste (4º día) — main 35d433c46 CI 51586240588 + Test Coverage 51586240417 y 53e03cbdc CI 51586211701 + TC 51586211695 (12:35Z, jobs con 0 pasos en ~6-7s verificado vía jobs API); #1901 head nuevo b79da3833 del propietario: 5 workflows (CI 51597036687, TC 51597036718, E2E 51597036727, SQL Security Gate 51597036949, Security CI Gate 51597037694) 13:42Z con 0 pasos; programados Exchange rates 51513434504 (04:57Z) + Daily AI System Audit 51518970475 (05:35Z); NOVEDAD 12-24: los runs de la rama del ciclo se CREAN con retraso (~8 min tras el push) — los 3 workflows del head del ciclo 2e5c2b91f (14:18Z: CI 51603038256, TC 51603038280, E2E 51603038225) fallan con la firma clásica 0 pasos en ~6-8s; decisión del propietario (billing/límite o incidente) sigue pendiente y bloquea la fusión de la cola §6"
+      ],
+      "note": "Bloquea §6: ningún merge con checks rojos ⇒ los PRs en cola (p. ej. el bookkeeping del ciclo) quedan ABIERTOS hasta el retorno de CI verde. Acción del propietario: revisar Settings→Actions (billing/spending limit, minutos del plan) y status.github.com; el agente re-ejecuta a diario (rerun-failed-jobs) y fusiona la cola cuando decaiga. La sonda R-37 (sonda de ci.yml) permanece verde: este riesgo es de PLATAFORMA, no de contenido."
+    }
   ],
-  "klass": [
-   "AUTO",
-   "HUMAN",
-   "HYBRID"
-  ],
-  "severity": [
-   "CRITICO",
-   "ALTO",
-   "MEDIO",
-   "BAJO"
-  ],
-  "owner": [
-   "agente-diario",
-   "propietario"
-  ]
- },
- "rules": {
-  "evidence": "Ningun cambio de estado sin evidencia verificable (comando, PR, expediente en docs/audits/ o salida del scanner).",
-  "klass_AUTO": "El agente diario puede corregirlo: rama propia + PR + validacion local + CI verde. Nunca commits directos a main.",
-  "klass_HUMAN": "Requiere decision del propietario (politica, producto, credenciales o ajustes de repo con impacto). El agente prepara propuesta y material de decision, no decide.",
-  "klass_HYBRID": "Decision del propietario + implementacion automatizable por el agente una vez decidida.",
-  "merge": "Se aplica la politica de fusion de RISK-OPERATING-MODEL.md (seccion 6)."
- },
- "risks": [
-  {
-   "id": "R-01",
-   "title": "Rama production_order|work perdida al reemitir el trigger de pagos",
-   "rule": "FIN-002/REP-001",
-   "severity": "CRITICO",
-   "klass": "HUMAN",
-   "status": "VERIFIED",
-   "priority": "-",
-   "owner": "propietario",
-   "last_action": "2026-11-25",
-   "evidence": [
-    "migracion 20261126140000",
-    "PR #1717",
-    "docs/audits/CP-BRA-REMEDIATION-001/"
-   ]
-  },
-  {
-   "id": "R-02",
-   "title": "Tasa fija 450 hardcodeada en CxC ignorando jerarquia canonica",
-   "rule": "FIN-009/REP-001",
-   "severity": "CRITICO",
-   "klass": "HUMAN",
-   "status": "VERIFIED",
-   "priority": "-",
-   "owner": "propietario",
-   "last_action": "2026-11-25",
-   "evidence": [
-    "src/lib/accounts-receivable/rates.ts",
-    "PR #1718",
-    "docs/audits/CP-BRA-REMEDIATION-001/"
-   ]
-  },
-  {
-   "id": "R-03",
-   "title": "Pagos a OT via loop no atomico sin asiento ni saldo",
-   "rule": "FIN-013",
-   "severity": "ALTO",
-   "klass": "HUMAN",
-   "status": "VERIFIED",
-   "priority": "-",
-   "owner": "propietario",
-   "last_action": "2026-11-27",
-   "evidence": [
-    "migracion 20261127140000 register_ot_payment_batch",
-    "PR #1732",
-    "docs/audits/CP-BRA-FINAL-COMPLIANCE-CLOSURE-001/"
-   ]
-  },
-  {
-   "id": "R-04",
-   "title": "void_reception_with_reversal no revierte pagos de recepciones anuladas",
-   "rule": "PUR-003/FIN-005",
-   "severity": "CRITICO",
-   "klass": "HUMAN",
-   "status": "VERIFIED",
-   "priority": "-",
-   "owner": "propietario",
-   "last_action": "2026-11-25",
-   "evidence": [
-    "guards fail-closed 20261126120000",
-    "PR #1716",
-    "CP-BRA-FINAL-VERIFICATION"
-   ]
-  },
-  {
-   "id": "R-05",
-   "title": "confirm_inventory_adjustment sobrescribe stock sin gate de rol ni auditoria",
-   "rule": "INV-005",
-   "severity": "CRITICO",
-   "klass": "HYBRID",
-   "status": "VERIFIED",
-   "priority": "-",
-   "owner": "propietario",
-   "last_action": "2026-11-27",
-   "evidence": [
-    "PR #1723 fusionado 2026-11-26 y #1725 cierre",
-    "migracion 20261126170000 aplicada en produccion (11g)",
-    "docs/audits/CP-BRA-R05-APPROVAL-AND-R25-R26-REMEDIATION-001/R05-APPROVAL-AND-DEPLOY.md"
-   ],
-   "note": "Registro v1 quedo desactualizado; reconciliado 2026-11-30"
-  },
-  {
-   "id": "R-06",
-   "title": "Confirmacion/anulacion de recepciones sin gate de rol",
-   "rule": "PUR-001",
-   "severity": "ALTO",
-   "klass": "HUMAN",
-   "status": "VERIFIED",
-   "priority": "-",
-   "owner": "propietario",
-   "last_action": "2026-11-28",
-   "evidence": [
-    "PR #1739 fusionado",
-    "migracion 20261128120000 aplicada en produccion 23/23 (11g)",
-    "docs/audits/CP-BRA-R06-FINAL-CERTIFICATION-001/CERTIFICATION-FINAL.md"
-   ],
-   "note": "Registro v1 quedo desactualizado; reconciliado 2026-11-30"
-  },
-  {
-   "id": "R-07",
-   "title": "Dedup de factura por 'supplier | invoice' sensible a grafias",
-   "rule": "PUR-002",
-   "severity": "ALTO",
-   "klass": "AUTO",
-   "status": "VERIFIED",
-   "priority": "P2",
-   "owner": "agente-diario",
-   "last_action": "2026-12-14",
-   "evidence": [
-    "20260124:117-125 (identidad 'supplier | invoice' — RETIRADA del riel vigente)",
-    "20260807000014 B1: UNIQUE idx_receipts_store_reference_doc (store_id, reference_doc)",
-    "ERR_INVOICE_DUPLICATE en 20261027180000 y emisión vigente 20261128120000",
-    "20261208120000_receipts_invoice_normalized_identity.sql: normalize_invoice_key IMMUTABLE PARALLEL SAFE + idx_receipts_store_invoice_normalized (store_id, clave normalizada) con guard fail-closed ERR_INVOICE_NORMALIZED_CONFLICTS (pendiente §11g)",
-    "sonda R-07 verde 2026-12-08 (risk-scan.mjs)",
-    "2026-12-13 decisión del propietario (ADNEGOCIO-R07-SUPPLIER-INVOICE-IDENTITY-CORRECTION-001): identidad = tienda + proveedor + factura normalizada; diagnóstico producción READ-ONLY 109 receipts (nombre 100%, código 14%, tax_id 9%; 0 conflictos bajo clave final; 0 filas sin identidad)",
-    "migración correctiva 20261213120000_receipts_supplier_invoice_identity_correction.sql: normalize_supplier_key + idx_receipts_store_supplier_invoice_normalized UNIQUE (store, proveedor normalizado, factura normalizada) + re-emisión register_reception con precheck consciente del proveedor + guard ERR_SUPPLIER_INVOICE_NORMALIZED_CONFLICTS + verificación fail-closed; supersede §11g documentada de 20261208120000 (stream intacto)",
-    "test contrato migración 11/11 + suite adyacente 63/63 + manifiesto replay 264 --check MATCH + sonda R-07 actualizada a identidad con proveedor (2026-12-13)",
-    "PR #1832 fusionado a main (merge commit b3c43392aff4ec96342ac5f7a2019645218a9c2d, método merge con expected_head_sha bajo autorización expresa del encargo §7): CI 10/10 sobre el head final 9b98f6e62a (3 R-36 + E2E Aislado project + Vercel Preview READY) · batería aislada 31/31 · sonda R-07 verde en main · manifiesto replay 264 --check MATCH · CI del merge SHA 8/8 (2026-12-13)",
-    "VERIFIED 2026-12-14 (ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001, tanda A2): migración correctiva 20261213120000 APLICADA a producción por canal §11g (ledger fila 106). POST verificado en vivo: idx_receipts_store_supplier_invoice_normalized UNIQUE vivo; B1 y R-07 retirados; normalize_invoice_key/normalize_supplier_key IMMUTABLE; register_reception firma /11 única con precheck consciente del proveedor; ACL espejo; par FAC-0009 byte a byte intacto (Tienda Pueblo FAC-0009 + Juan Carlos Fac-0009, ambas active). Supersede §11g documentada de 20261208120000 (histórica intacta en stream, nunca ejecutada literalmente)."
-   ],
-   "note": "SOLVED con la fusión del PR #1832 (2026-12-13, ADNEGOCIO-R07-SUPPLIER-INVOICE-IDENTITY-CORRECTION-001): identidad de factura = TIENDA + PROVEEDOR + NÚMERO NORMALIZADO implementada en dos capas (índice único idx_receipts_store_supplier_invoice_normalized + precheck ERR_INVOICE_DUPLICATE consciente del proveedor en register_reception), con migración correctiva 20261213120000 que SUPERSEDE productivamente a 20261208120000 (conservada en el stream; conflicto FAC-0009 resuelto por diseño, recepciones históricas intactas). VERIFIED tras la aplicación §11g de la correctiva en producción (paso A2 del plan F5, canal gobernado). El precheck amigable sigue siendo la primera línea; la identidad del proveedor es el nombre snapshot normalizado (única cobertura 100% real; sin fusiones aproximadas)."
-  },
-  {
-   "id": "R-08",
-   "title": "Suma de payment_distributions por linea sin reconciliacion server-side",
-   "rule": "POS-002",
-   "severity": "ALTO",
-   "klass": "AUTO",
-   "status": "VERIFIED",
-   "priority": "P2",
-   "owner": "agente-diario",
-   "last_action": "2026-12-14",
-   "evidence": [
-    "20261125120000:435-459,787-793 (brecha: estructura por línea validada, Σ(filas)↔Σ(componentes) jamás cruzada server-side)",
-    "20261209120000_cp_pos002_payment_distribution_reconciliation.sql: re-emisión de create_sale_v2 (37 args vigentes desde 20261201130000) a partir del CUERPO SANEADO PTXXX-001 + bloque §13.8 fail-closed ERR_PAYMENT_DISTRIBUTION_MISMATCH antes de cualquier escritura",
-    "alcance conservador: solo canal de componentes con carrito completo de filas; importes ORIGINALES sin tasas; EPS 0.005 y tolerancia ±0.01 por grupo — vuelto, incidencias, transferencia pendiente CxC y canal legacy sin filas quedan exactos a hoy (verificado contra buildPaymentComponents y usePOSCheckout)",
-    "simulación semántica 9/9 (scripts/r08/validate-r08-reconciliation.mjs)",
-    "coordinación PTXXX-001 (hallazgo D2 del expediente ADNEGOCIO-PTXXX-POSTGREST-REMEDIATION): la re-emisión parte del cuerpo sin cláusulas custom de SQLSTATE (guard CI permanente; parity byte a byte verificada contra evidence/e2e-hotfix-create_sale_v2.sql — 0 cláusulas, mensajes ERR_* conservados, guard test 23/23 local)",
-    "batería RPC en BD aislada CostproE2E re-ejecutada 2026-12-10 con el cuerpo saneado: 10/10 con claims simulados y ROLLBACK, cero residuos (scripts/r08/e2e-validate-r08.mjs, tolerancia de estado post-fix ya aplicado por D2): T1 canónica éxito · T2 falsificada rechazada con P0001 estándar (sin 502) · T3 divergencia USD por grupo · T4 legacy éxito · T5 idempotente",
-    "sonda R-08 en risk-scan.mjs (vigila el guard en la ÚLTIMA re-emisión de create_sale_v2)",
-    "PR #1814 del ciclo 2026-12-09/10 (rama fix/risk-08-20261209, rebasada a main 7c6f3b767)",
-    "PR #1814 fusionado a main por autorización expresa del propietario (misión ADNEGOCIO-R08-OWNER-AUTHORIZED-MERGE-001, 2026-12-12): merge commit 689d54f5cf2c0ef98ac826a2b222af9cb8cecbe9 (método merge; padres d73a8efb44b1 + 24e30b6a604f; preflight mergeable=true/clean, 10/10 check-runs SUCCESS, Vercel Preview READY). Post-merge verificado: migración 20261209120000 presente en main; manifiesto replay 260 --check MATCH; writers 122/76/169; guard ERR_PAYMENT_DISTRIBUTION_MISMATCH en la última re-emisión de create_sale_v2 (firma /37)",
-    "VERIFIED 2026-12-14 (ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001, tanda C1): migración 20261209120000 APLICADA a producción por canal §11g (ledger fila 111) tras CxC (20261201130000). POST verificado en vivo: create_sale_v2 firma /37 única con guard ERR_PAYMENT_DISTRIBUTION_MISMATCH ANTES de escrituras. Fidelidad E2E FULL 7/7 (682 idénticas)."
-   ],
-   "note": "SOLVED desde 2026-12-12: PR #1814 fusionado a main por autorización expresa del propietario (merge commit 689d54f5c; método merge; misión ADNEGOCIO-R08-OWNER-AUTHORIZED-MERGE-001 — §6 fila 3 cumplido: misión de remediación independiente + «sí» documentado del dueño). VERIFIED tras aplicación §11g en producción (canal gobernado; en producción vive la firma /36 — drift documentado en ci-gate-allowlist.json, la migración requiere que 20261201130000 se aplique primero). El canal legacy (pools sin componentes) queda fuera del alcance de la reconciliación (hoy sin señal, igual que antes — sin regresión)."
-  },
-  {
-   "id": "R-09",
-   "title": "Referencia de transferencia no exigida server-side en p_payment_components",
-   "rule": "POS-003",
-   "severity": "ALTO",
-   "klass": "AUTO",
-   "status": "VERIFIED",
-   "priority": "P2",
-   "owner": "agente-diario",
-   "last_action": "2026-12-14",
-   "evidence": [
-    "20261125120000:1138,1159-1169",
-    "2026-12-11 (historico): PR #1818 (rama fix/risk-09-20261211, head original cb339c302): migracion 20261211130000_cp_pos003_component_transfer_reference.sql = cuerpo saneado PTXXX-001 + 13.8 (R-08) intacto + 13.8b fail-closed ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED (P0001 estandar) antes de escrituras",
-    "2026-12-11 (historico): CI 10/10 SUCCESS en cb339c302 (TypeCheck+Lint+Unit+Build, Security Audit, TS Security, SQL Static+DB Security, UI gate, Allowlist, Unit&Integration, Vercel) + E2E Aislado (project) SUCCESS en run de dispatch 48805685135",
-    "Bateria RPC en BD AISLADA CostproE2E 11/11 (scripts/r09/e2e-validate-r09.mjs, guard canonico E2E_TARGET_KIND=project); higiene ROLLBACK cero residuos",
-    "2026-12-11 (historico, pre-integracion): manifiesto replay 260 --check MATCH; writers 75 CHECK-WRITERS OK; parity byte a byte con migracion R-08 (4 zonas documentadas); sonda R-09 en escaner de la rama (13.a) hasta fusion — superados por la medicion post-integracion (writers 122/78/169, replay 262/677/415)",
-    "2026-12-12: 3. reparacion de integracion EJECUTADA y VALIDADA (mision ADNEGOCIO-R09-INTEGRATION-001): merge 32d3eccd6 integra main d37c7b782 (R-16 incluido) en la rama del fix; verificado [MEDIDO]: migracion byte a byte intacta (firma /37, 13.8+13.8b, cuerpo PTXXX-001 superconjunto estricto de R-08, ACL espejo sin ampliacion, cero SQLSTATE custom); writers 122/78/169 CHECK-WRITERS OK; replay 262 --check MATCH; escaner exit 0 (sondas R-08/R-09 ok, consistencia MD-JSON); PTXXX 23/23; tsc/eslint 0 errores",
-    "2026-12-12: baterias E2E re-ejecutadas sobre CostproE2E en secuencial tras el run E2E del CI (guard canonico assert-isolated-db, E2E_TARGET_KIND=project, produccion intocada): R-09 11/11 (T2 P0001 ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED sin 502; T6 re-aplicacion idempotente), regresion R-08 10/10 (T2/T3 P0001 ERR_PAYMENT_DISTRIBUTION_MISMATCH), higiene data-hygiene-guard PASS net delta=0. Bug latente del validador r09 corregido (b66edee22: leia la ruta pre-colision 20261211120000 inexistente; correccion documental autorizada, cero cambio de logica). Registro v2.8; worklog 12122026-r09-integration.md; cuerpo del PR actualizado",
-    "2026-12-12 cierre: tercera reparacion de integracion COMPLETADA (main d37c7b782 en la rama, merge 32d3eccd6: writers 122/78, manifiesto replay 262 --check MATCH, registro rama adopta v2.7 + GOBERNANZA 12-11); CI 10/10 SUCCESS en 32d3eccd6, mergeable=true/clean -> decision-ready para el propietario",
-    "2026-12-12: 4. sincronizacion post-integracion EJECUTADA (mision ADNEGOCIO-R09-POST-INTEGRATION-SYNC-001): merge 9670854d8 integra main 08e0813f3 (PR #1826: registro v2.8 del cierre del ciclo 12-12) en la rama del fix — union semantica del registro compartido (v2.8 de main + evidencia de la 3. reparacion de la rama), cero cambios funcionales ni de migraciones; verificado [MEDIDO]: escaner exit 0 (sondas R-08/R-09 ok, consistencia MD-JSON), writers 122/78/169 CHECK-WRITERS OK, manifiesto replay 262/677/415 --check MATCH, migracion R-09 byte a byte intacta",
-    "2026-12-12: preflight de cierre MEDIDO (mision ADNEGOCIO-R09-FINAL-CLOSURE-AND-AUTHORIZED-MERGE-001): PR #1818 open, mergeable=true/clean, behind_by=0, CI 10/10 SUCCESS en el head de integracion final 9670854d8 (incl. E2E Aislado SUCCESS y Vercel READY), main 08e0813f3 sin avance concurrente, 8 commits integros; correccion documental final aplicada (fila activa al estado final; evidencia antigua marcada historica: head cb339c302, writers 75, replay 260, base d37c7b782; replay definitivo 262/677/415); el CI del HEAD definitivo tras esta correccion es la puerta §6 de la fusion AUTORIZADA por el propietario (exclusivamente #1818, merge commit); tras la fusion: mision documental posterior de cierre (R-09 -> SOLVED; VERIFIED pendiente de 11g)",
-    "2026-12-12: fusion AUTORIZADA y EJECUTADA (mision ADNEGOCIO-R09-FINAL-CLOSURE-AND-AUTHORIZED-MERGE-001): puerta §6 superada sobre el head definitivo efce2fa1b [MEDIDO] — 10/10 check-runs SUCCESS (3 obligatorios R-36: TypeCheck+Lint+Unit+Build, Security Audit, Unit & Integration Tests; mas TS Security, SQL Static, SQL DB Security, UI Supabase gate, Allowlist, E2E Aislado (project), Vercel Preview Comments) y workflows CI 2679, Test Coverage 2494, Security CI Gate 859, SQL Security Gate 587, E2E Aislado 659 todos SUCCESS + status Vercel success; mergeable=true/clean, behind_by=0, main 08e0813f3 sin avance, R-36 activa (enforce_admins). Merge via API (merge_method=merge, expected_head_sha=efce2fa1b): merge commit 600946c5 (padres 08e0813f3 + efce2fa1b; 2026-12-12T18:29:18Z UTC); main apunta al merge; #1818 merged=true y cerrado. Post-merge verificado [MEDIDO en main]: migraciones R-08 20261209120000 y R-09 20261211130000 presentes; ultima re-emision de create_sale_v2 con AMBOS guards (ERR_PAYMENT_DISTRIBUTION_MISMATCH + ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED) y firma /37; escaner exit 0 (sondas R-08/R-09 ok, consistencia MD-JSON); writers 122/78/169 CHECK-WRITERS OK; replay 262/677/415 --check MATCH; cero escrituras productivas",
-    "2026-12-12: R-09 -> SOLVED en el PR documental de cierre v2.9 (mision ADNEGOCIO-R09-OWNER-AUTHORIZED-MERGE-CLOSURE-001; MD+JSON mismo commit, modelo §4: PR fusionado + validacion local). NO VERIFIED: aplicacion productiva pendiente del canal gobernado §11g y sus precondiciones (cadena financiera: CxC 20261201130000 primero; en produccion vive la firma /36 — drift documentado), junto a R-07/R-08/R-16. Sonda R-09 vigila la regresion en main (ultima re-emision de create_sale_v2 con ambos guards)",
-    "2026-12-12: errata de fechas del cierre (ADNEGOCIO-R09-CLOSURE-R19-IMPLEMENTATION-001 fase 1 seccion 2): etiquetas 2026-12-13 corregidas a 2026-12-12 en updated, last_action y evidencias — acontecimiento: fusion 2026-12-12T18:29:18Z UTC; registro documental 2026-12-12T18:33:35Z UTC; errata publicada 2026-12-12 UTC (etiquetas previas: artefacto del reloj UTC+8 del entorno). Worklog de cierre renombrado 13122026-r09-owner-authorized-merge-closure.md -> 12122026-r09-owner-authorized-merge-closure.md (git mv). Fechas historicas correctas intactas, sin sustitucion global. El propietario autoriza expresamente la fusion del PR #1827 mediante merge commit (mision citada seccion 5)",
-    "VERIFIED 2026-12-14 (ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001, tanda C2): migración 20261211130000 APLICADA a producción por canal §11g (ledger fila 112). POST verificado en vivo: create_sale_v2 /37 única con AMBOS guards (§13.8 ERR_PAYMENT_DISTRIBUTION_MISMATCH + §13.8b ERR_COMPONENT_TRANSFER_REFERENCE_REQUIRED). Fidelidad E2E FULL 7/7."
-   ],
-   "note": "R-09 SOLVED por fusion AUTORIZADA del PR #1818 (merge commit 600946c5, 2026-12-12T18:29:18Z UTC; autorizacion expresa del propietario — ADNEGOCIO-R09-FINAL-CLOSURE-AND-AUTHORIZED-MERGE-001 §1, exclusiva de #1818, bajo puerta integral §6 superada sobre el head definitivo efce2fa1b; cierre documental — ADNEGOCIO-R09-OWNER-AUTHORIZED-MERGE-CLOSURE-001). NO VERIFIED: la verificacion productiva sigue pendiente de la aplicacion gobernada §11g y sus precondiciones (cadena financiera: CxC 20261201130000 primero; en produccion vive la firma /36 — drift documentado; junto a R-08 20261209120000 y R-16 20261212130000). Coordinacion 12-11 cumplida: #1814 y luego #1818 fusionados; jamas re-fusionar #1814 despues (regresaria 13.8b). Sonda R-09 vigila la regresion en main (ultima re-emision de create_sale_v2 con ambos guards)."
-  },
-  {
-   "id": "R-10",
-   "title": "CI/nombre de cliente con transferencia exigidos solo en frontend",
-   "rule": "DOC-002/POS",
-   "severity": "MEDIO",
-   "klass": "AUTO",
-   "status": "VERIFIED",
-   "priority": "P3",
-   "owner": "agente-diario",
-   "last_action": "2026-12-08",
-   "evidence": [
-    "PR #1742 fusionado 2026-11-28 — incluía FASE 2 backend (commit 182136e11), no solo la capa UI",
-    "20261128120000_cp_pos_transfer_identity_validation.sql: puerta fail-closed ERR_TRANSFER_IDENTITY_REQUIRED en create_sale_v2 (exige nombre+CI+teléfono del pagador vía items[].payments y p_payment_components)",
-    "src/lib/pos/transfer-identity.ts + src/__tests__/lib/transfer-identity.test.ts",
-    "sonda R-10 verde 2026-12-08 (risk-scan.mjs)"
-   ],
-   "note": "Registro v2.0 quedó atrasado: atribuía a #1742 solo la capa UI. Alcance documentado en código: pools legacy sin filas ni componentes no activan la puerta (flujo legado del Catálogo de ventas). Sonda vigila regresión."
-  },
-  {
-   "id": "R-11",
-   "title": "payment_incidents desactiva PT011 sin verificacion server",
-   "rule": "POS-006",
-   "severity": "CRITICO",
-   "klass": "HUMAN",
-   "status": "VERIFIED",
-   "priority": "-",
-   "owner": "propietario",
-   "last_action": "2026-11-27",
-   "evidence": [
-    "migracion 20261126150000",
-    "PR #1719",
-    "politica decidida por propietario 2026-11-27 (sin topes ni supervisor)"
-   ]
-  },
-  {
-   "id": "R-12",
-   "title": "received_services/issue_slips/purchase_orders/cash_flow fuera del trigger global de transiciones",
-   "rule": "DOC-001",
-   "severity": "ALTO",
-   "klass": "AUTO",
-   "status": "VERIFIED",
-   "priority": "P3",
-   "owner": "agente-diario",
-   "last_action": "2026-12-16",
-   "evidence": [
-    "20260913000001:68-77",
-    "migración 20261215150000_cp_doc001_transition_validator_coverage.sql — M1 APLICADA EN PRODUCCIÓN §11g 2026-12-16 (ledger fila 115, sha256 6a50a90a…; PRE 13/13 · POST 19/19 con rechazo en vivo)",
-    "migración 20261216160000_cp_doc001_po_transition_coverage.sql — 4ª superficie purchase_orders APLICADA Y VERIFICADA EN PRODUCCIÓN §11g 2026-12-16 (ledger fila 116, sha256 7ae3fee9…; mapa = unión exacta de los guards vivos de PUR-001 + trigger trg_validate_po_transition; PRE 15/15 · POST 12/12 con rechazo en vivo ERR_INVALID_TRANSITION sent→draft; batería aislada 49/49 + M1 32/32 sin regresión; cuerpo M1 byte-exacto; cierra el bypass del UPDATE directo vía RLS po_upd) — misión ADNEGOCIO-R12-PURCHASE-ORDERS-RESIDUAL-CLOSURE-001",
-    "expediente docs/audits/R-12-DOC001-TRANSITION-VALIDATOR-COVERAGE-20261215/ (§7 M1 + §8 cierre PO) + audit-evidence/r12-m1-rollout-20261216/ + audit-evidence/r12-po-rollout-20261216/"
-   ]
-  },
-  {
-   "id": "R-13",
-   "title": "Vale de salida directo en 1 paso sin aprobacion",
-   "rule": "DOC-003",
-   "severity": "ALTO",
-   "klass": "HUMAN",
-   "status": "OPEN",
-   "priority": "P2",
-   "owner": "propietario",
-   "last_action": "2026-12-08",
-   "evidence": [
-    "20261031120100:15-17"
-   ],
-   "note": "Decision pendiente: cerrar flujo directo o exigir aprobacion. PR #1752 corrigio el asiento contable de vales (fase posting) pero NO el control de flujo. 2026-12-08: PILOT-004 (PR #1787) endureció el límite de confianza de la ruta (withAuth+zod+RPC server-side, store_id/user_id/unit_cost derivados del servidor) pero el flujo directo de 1 paso PERSISTE."
-  },
-  {
-   "id": "R-14",
-   "title": "Reversion de pago sin guard de periodo fiscal cerrado",
-   "rule": "FIN-008/004",
-   "severity": "CRITICO",
-   "klass": "HUMAN",
-   "status": "VERIFIED",
-   "priority": "-",
-   "owner": "propietario",
-   "last_action": "2026-11-25",
-   "evidence": [
-    "guard ERR_PAYMENT_IN_CLOSED_FISCAL_PERIOD en 20261126140000",
-    "PR #1717"
-   ]
-  },
-  {
-   "id": "R-14b",
-   "title": "Asimetria idempotencia: fin_post_payment_annulment no marca status='reversed' del asiento original",
-   "rule": "FIN-004",
-   "severity": "MEDIO",
-   "klass": "AUTO",
-   "status": "OPEN",
-   "priority": "P3",
-   "owner": "agente-diario",
-   "last_action": "2026-11-30",
-   "evidence": [
-    "20261124120000:169-180"
-   ]
-  },
-  {
-   "id": "R-15",
-   "title": "Proveedores duplicables sin dedup en alta local",
-   "rule": "PRO-001",
-   "severity": "CRITICO",
-   "klass": "HUMAN",
-   "status": "VERIFIED",
-   "priority": "-",
-   "owner": "propietario",
-   "last_action": "2026-11-25",
-   "evidence": [
-    "RPC create_supplier_local 20261126160000",
-    "PR #1720",
-    "decision del propietario: sin UNIQUE estricto"
-   ]
-  },
-  {
-   "id": "R-16",
-   "title": "Clientes duplicables (sin UNIQUE name/CI; alta sin dedup)",
-   "rule": "PRO-002",
-   "severity": "ALTO",
-   "klass": "AUTO",
-   "status": "VERIFIED",
-   "priority": "P2",
-   "owner": "agente-diario",
-   "last_action": "2026-12-14",
-   "evidence": [
-    "20260726000002:26-28",
-    "customers/route.ts:57-75",
-    "Migracion 20261212130000_cp_pro002_customer_dedup_identity.sql: funciones IMMUTABLE normalize_customer_ci/name + guard fail-closed ERR_CUSTOMER_DUPLICATE (lista conflictos, no silencia ni borra) + idx_customers_store_ci_local UNIQUE parcial (store_id, ci normalizada) SOLO clientes LOCALES (master_party_id IS NULL) y activos; homonimos sin ci legitimos (sin UNIQUE por nombre); idx_customers_store_name_norm_active (no unico) para el pre-check",
-    "POST /api/customers: pre-check amigable 409 CUSTOMER_DUPLICATE (ci igual, o nombre normalizado + telefono iguales) + ultima linea fail-closed (23505 -> 409) para carreras y variantes de espaciado; clave CUSTOMER_DUPLICATE añadida a src/lib/api-errors.ts",
-    "Writers cubiertos (estandar S7): ruta legacy + alta 100% local del clasificador (20261105130100, cae bajo el indice) + filas vinculadas (dedup propio v_already_c/R-15, insertadas sin ci); create_sale_v2 (POS-001 CRITICA certificada) NO inserta clientes — sin re-emision, superficie critica intacta",
-    "Bateria REAL en BD AISLADA CostproE2E 13/13 (scripts/r16/e2e-validate-r16.mjs, guard canonico assert-isolated-db + E2E_TARGET_KIND=project): indice unico con predicado documentado, T3 duplicado exacto -> 23505, T4 variante de espaciado -> 23505, T1 homonimos ok, T5 soft-deleted libera ci, T6 vinculada fuera del indice, T7 idempotencia, higiene cero residuos",
-    "Manifiesto replay 261 --check MATCH; writers 77 isolationProtected; sonda R-16 girada a cerrada con la migracion presente; escaneo de secretos del diff: 0 reales",
-    "2026-12-12 cierre: PR #1824 (head 28b7af76683d34750f16bd4a88467dd96d08ceb2) mergeable=true/clean con CI 10/10 SUCCESS (3 obligatorios R-36 + E2E Aislado project + SQL Static/DB Security + TS Security + Allowlist + Vercel) -> FUSIONADO a main por el agente segun S6 fila 2 (AUTO P2: validacion local verde + CI verde + diff sin secretos + SIN reglas CRITICAS certificadas tocadas: create_sale_v2/POS-001 intacta, sin re-emision de funciones). Merge commit cdc32748c7a9bfeb52931588bca965d79720c413 (metodo merge, proteccion R-36 aplicada por GitHub). Post-merge medido: main == cdc32748c, migracion 20261212130000 presente, manifiesto --check MATCH, escaner verde (12 sondas, sonda R-16 cerrada en main). VERIFIED tras aplicacion S11g.",
-    "VERIFIED 2026-12-14 (ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001, tanda A3): migración 20261212130000 APLICADA a producción por canal §11g (ledger fila 108). POST verificado en vivo: normalize_customer_ci/normalize_customer_name presentes; idx_customers_store_ci_local UNIQUE parcial + idx_customers_store_name_norm_active presentes; 0 colisiones en PRE."
-   ],
-   "note": "SOLVED el 2026-12-12 (PR #1824 fusionado, merge cdc32748c, S6 fila 2). VERIFIED tras aplicacion S11g de 20261212130000 en produccion por canal gobernado (junto a R-07 20261208120000 y R-08 20261209120000). La sonda R-16 vigila la regresion en main (cerrada desde el merge). Residual documentado: duplicados solo-nombre (homonimos sin ci ni telefono compartido) siguen siendo posibles por diseno conservador."
-  },
-  {
-   "id": "R-17",
-   "title": "suppliers/customers borrados fisicamente en resets; soft delete asimetrico",
-   "rule": "PRO-004/DOC-004",
-   "severity": "ALTO",
-   "klass": "AUTO",
-   "status": "VERIFIED",
-   "priority": "P3",
-   "owner": "agente-diario",
-   "last_action": "2026-12-16",
-   "evidence": [
-    "20260817000002:155",
-    "migración 20261216120000_cp_pro004_party_soft_delete_guard.sql (guard prevent_hard_delete_party + triggers BEFORE DELETE en customers/suppliers con exención E2E por centinela; reset_store_data re-emitido byte-exacto salvo 2 sentencias a baja lógica; paridad por subcadena 10.485 chars)",
-    "test estático r17-party-soft-delete-guard.test.ts 14/14; batería aislada scripts/r17/e2e-validate-r17.mjs 27/27 en CostproE2E re-ejecutada pre-aplicación (fail-closed probado EN VIVO con DROP transaccional del centinela; reset REAL con baja lógica auditada; e2e_hard_delete_store íntegro; higiene 0 residuos)",
-    "expediente docs/audits/R-17-PRO004-PARTY-SOFT-DELETE-20261216/README.md (§1-§5 fix + §6 aplicación productiva §11g)",
-    "PR #1862 FUSIONADO a main por el agente según §6 fila 2 (merge a847d26f7, CI 10/10 SUCCESS en head 3c746af52)",
-    "APLICACIÓN PRODUCTIVA §11g 2026-12-16 (misión ADNEGOCIO-R17-PRODUCTION-ROLLOUT-CLOSURE-001): aplicador versionado scripts/apply-migration.mjs --target prod --confirm-prod (HTTP 201, 19:17:55-19:17:59 UTC + reload pgrst 201), archivo COMPLETO en UNA llamada transaccional — ledger fila 117 (applied, sha256 d848e4be…, mecanismo owner_authorized_management_api §11g, applied_by owner_authorized:r17-rollout-20261216); respaldo 13.149.029 bytes (sha256 c324ab02…) con restauración REAL 18/18 + DOWN drill byte-exacto + probe de bloqueo EN VIVO; PRE fail-closed 17/17; POST 15/15: cuerpo guard y reset == migración byte-exacto, triggers canónicos, ACL certificada, RECHAZO EN VIVO ERR_PARTY_HARD_DELETE_BLOCKED (customers y suppliers, transaccional ROLLBACK), cero residuos (3/3 clientes · 11/11 proveedores · R-12 intacto 10 triggers); fidelidad FULL 7/7 RESTAURADA (688 idénticas + 5 declaradas; divergencias reset_store_data + prevent_hard_delete_party DESAPARECIDAS); ledger-sync-check MATCH 96→97 (SIN_APLICAR 55→54, 10 bloqueantes históricos SIN CAMBIO); surface re-certificado desde LIVE (238 funciones, sha256 b848e52a…; Capa C 0 divergencias) y excepción reset_store_data/3 RETIRADA de ci-gate-allowlist.json (patrón create_sale_v2/register_reception/void_transaction); check-writers OK (380); risk-scan sonda R-17 VERDE; gate SQL estático + en vivo TODO PASS; salud 200"
-   ]
-  },
-  {
-   "id": "R-18",
-   "title": "Variantes mutables por upsert directo del cliente sin RPC/auditoria",
-   "rule": "CAT-004",
-   "severity": "ALTO",
-   "klass": "AUTO",
-   "status": "VERIFIED",
-   "priority": "P2",
-   "owner": "agente-diario",
-   "last_action": "2026-12-08",
-   "evidence": [
-    "PR #1798 PILOT-007 Catalog Write Gateway fusionado 2026-12-06",
-    "src/hooks/api/useProducts.ts: variantes por la puerta POST/PATCH/DELETE /api/catalog (withAuth+zod+rateLimit, autorización server-side)",
-    "todas las mutaciones de product_variants solo en src/server/productos/service.ts (verificado 2026-12-08)",
-    "RPC transaccional bulk_update_product_prices (20261206120000): cálculo server-side + products+product_variants+price_change_history en UNA transacción con tenant del servidor y actor auth.uid()",
-    "sonda R-18 verde 2026-12-08 (risk-scan.mjs)"
-   ],
-   "note": "Registro v2.0 quedó atrasado: el hook antiguo (upsert directo de cliente, useProducts.ts:600-614) fue retirado por PILOT-007."
-  },
-  {
-   "id": "R-19",
-   "title": "Precios editables por cualquier rol de tienda (clerk incluido)",
-   "rule": "CAT-005",
-   "severity": "ALTO",
-   "klass": "HYBRID",
-   "status": "VERIFIED",
-   "priority": "P2",
-   "owner": "propietario",
-   "last_action": "2026-12-14",
-   "evidence": [
-    "20260827000005:128",
-    "2026-12-12 (historico): verificado 2026-11-30 — la policy products_tenant_update permite UPDATE a cualquier miembro (clerk incluido), sin filtro de rol; consolidacion 20261022000001 dejo la policy como unica via de UPDATE",
-    "2026-12-12: DECISION EXPRESA DEL PROPIETARIO (mision ADNEGOCIO-R19-PRICE-ROLE-ENFORCEMENT-001): el rol clerk NO puede modificar precios (price, precio_empresa, cost_price y sus monedas en products; price/precio_empresa en product_variants) — por ningun camino (individual, masivo/RPC, PostgREST directo, variantes); los demas roles y service_role/procesos internos conservan sus permisos; el clerk conserva la edicion del resto de campos",
-    "2026-12-12: fix implementado — migracion 20261212200000_cp_r19_clerk_price_lock.sql: trigger catalog_guard_clerk_price_lock (BEFORE UPDATE en products y product_variants) que solo actua con actor autenticado y cambio real de precio (IS DISTINCT FROM), reutiliza los helpers canonicos is_admin()/has_store_role_as sobre user_store_memberships y rechaza con ERR_CLERK_PRICE_CHANGE_FORBIDDEN (42501) ANTES de escribir; policies RLS intactas (una policy no puede comparar OLD vs NEW — por eso el guard es trigger); sin tocar create_sale_v2 ni RPCs certificadas; PILOT-007 (auditoria de precios) intacto",
-    "2026-12-12: fusion AUTORIZADA y EJECUTADA (mision ADNEGOCIO-R09-CLOSURE-R19-IMPLEMENTATION-001 §6): puerta integral superada sobre el head 4a2b2434d — 10/10 check-runs SUCCESS (3 obligatorios R-36 + TS Security, SQL Static, SQL DB Security, UI Supabase gate, Allowlist, E2E Aislado (project), Vercel Preview Comments) + status Vercel success (Deployment has completed); mergeable=true/clean, behind_by=0, main 97eacdb19 sin avance. Merge via API (merge_method=merge, expected_head_sha=4a2b2434d): merge commit 1d1aed35d (padres 97eacdb19 + 4a2b2434d); main apunta al merge; #1828 merged=true y cerrado. Pruebas previas en aislada: bateria scripts/r19/e2e-validate-r19.mjs 29/29 + E2E API 108/108 + higiene data-hygiene-guard PASS net delta=0",
-    "2026-12-12: R-19 -> SOLVED en el PR documental de cierre v2.11 (mision ADNEGOCIO-R09-CLOSURE-R19-IMPLEMENTATION-001 fase 2 cierre; MD+JSON mismo commit, modelo §4: PR fusionado + validacion local). NO VERIFIED: aplicacion productiva pendiente del canal gobernado §11g. Sonda R-19 vigila la regresion en main (trigger catalog_guard_clerk_price_lock en products+product_variants)",
-    "VERIFIED 2026-12-14 (ADNEGOCIO-F5-S11G-PRODUCTION-ROLLOUT-001, tanda A4): migración 20261212200000 APLICADA a producción por canal §11g (ledger fila 109). POST verificado en vivo: catalog_guard_clerk_price_lock + trg_products_clerk_price_lock + trg_product_variants_clerk_price_lock BEFORE UPDATE vivos; create_sale_v2 intacto."
-   ],
-   "note": "R-19 SOLVED por fusion AUTORIZADA del PR #1828 (merge commit 1d1aed35d, 2026-12-12; decision expresa del propietario — ADNEGOCIO-R19-PRICE-ROLE-ENFORCEMENT-001 §1 y ADNEGOCIO-R09-CLOSURE-R19-IMPLEMENTATION-001 §6, bajo puerta integral superada sobre el head 4a2b2434d). NO VERIFIED: la verificacion productiva sigue pendiente de la aplicacion gobernada §11g. Regla: clerk NO modifica precios (incluye monedas y variantes; individual, masiva, API, PostgREST directo); demas roles y service_role conservan permisos; clerk conserva la edicion del resto de campos; PILOT-007 intacto."
-  },
-  {
-   "id": "R-20",
-   "title": "audit_logs: store_id NULL solo para tablas globales EXPLÍCITAMENTE autorizadas, con guarda table_name NOT NULL (política CP-SEC-001-R20-EXPLICIT)",
-   "rule": "SEC-001",
-   "severity": "MEDIO",
-   "klass": "AUTO",
-   "status": "IN_REVIEW",
-   "priority": "P3",
-   "owner": "agente-diario",
-   "last_action": "2026-12-23",
-   "evidence": [
-    "20260726000001:149 (whitelist original 3) + 20261030143000 + 20261105130000 + 20261113120600 + 20261114180500 (7 globales históricas)",
-    "DECISIÓN DEL PROPIETARIO (misión ADNEGOCIO-R20-SEC001-EXPLICIT-AUDIT-SCOPE-001, 2026-12-23): store_id NULL únicamente para tablas globales de una lista EXPLÍCITA y verificada; tablas de tienda exigen store_id; desconocidas —incluido table_name NULL— fallan de forma visible (23514) sin pérdida silenciosa; PROHIBIDA la clasificación abierta (<> ALL store_scoped) del candidato original de #1901 — retirada y sustituida",
-    "PR #1901 (rama fix/risk-20-20261222, merge de main f8140bac4): migración CORREGIDA 20261222120000_cp_sec001_audit_global_tables_whitelist.sql (sustituye a ..._audit_whitelist_null_safe.sql, retirada): forma store_id IS NOT NULL OR (table_name IS NOT NULL AND table_name = ANY (GLOBAL_AUDIT_TABLES)) con las 7 globales. Sobre la forma laxa viva del stream: PRE-CHEQUEO de filas violantes (0 medidas) y ENDURECIMIENTO con guarda NULL; sobre forma abierta: REVIERTE (autocuración); sobre forma endurecida/superconjunto: NO-OP. Guards fail-closed: constraint ausente / forma irreconocible / whitelist incompleta-regresión / forma laxa con entradas adicionales. SIN writers, RLS, grants ni triggers",
-    "REVISIÓN CODEX 2026-12-23 13:38Z sobre 61c2d1ad1: 2 hallazgos P2 RESUELTOS en la misma misión — P2-1 (par store_id NULL + table_name NULL evaluaba a UNKNOWN y esquivaba el CHECK): guarda table_name IS NOT NULL instalada, MAT-2b NULL/NULL → RECHAZADA 23514 y MAT-2c NULL/store → ACEPTADA; P2-2 (el ADD validante con filas violantes haría rollback del DROP dejando estado parcial): PRE-CHEQUEO fail-closed ANTES de cualquier swap, HEAL-2 aborta visible con CP-SEC-001-R20-PRECHECK sin cambios de estado",
-    "REVISIÓN CODEX 2026-12-23 13:55Z sobre a42feb2a2: P2-3 «Validate matching constraints before returning NO-OP» RESUELTO — un constraint estructuralmente correcto pero NOT VALID ya NO es NO-OP: el caso B2 aplica el mismo pre-chequeo y VALIDATEa el constraint; la verificación post exige convalidated=true. Pruebas: VALID-1 (TIGHT NOT VALID limpio → VALIDATEa) y VALID-2A/2B (fila violante latente → aborta pre-chequeo sin reportar éxito; tras limpiar, VALIDATEa)",
-    "REVISIÓN CODEX 2026-12-23 14:0xZ sobre b94bb5182 (2ª ronda): P2-4 «Match the full constraint before returning NO-OP» RESUELTO — el NO-OP exige coincidencia EXACTA (v_def = v_canonical) del predicado completo: los chequeos de subcadena aceptarían variantes permisivas (p. ej. disyuntiva extra OR table_name IS NULL) que contienen todos los marcadores pero relajan la política; cualquier variante no reconocida (entradas adicionales, disyuntivas permisivas, superconjuntos futuros) ABORTA con análisis manual — esta migración solo bendice EXACTAMENTE lo que instala. Pruebas: GUARD-5/5b (la variante permisiva con todos los marcadores ABORTA; y de hecho deja pasar NULL/NULL — el hueco que la coincidencia exacta evita bendecir)",
-    "REVISIÓN CODEX 2026-12-23 (3ª ronda sobre fddf8f61f): P2-5 «Match the full open predicate before autocuring» RESUELTO — la AUTOCURACIÓN exige coincidencia EXACTA con el predicado ABIERTO conocido del candidato retirado (v_open): una def con <> ALL MÁS otra disyuntiva ABORTA (GUARD-6) en lugar de reemplazarse (el swap descartaría la condición adicional silenciosamente); y P1 «Update the canonical audit-rule traceability» RESUELTO — SEC-007 añadida al BUSINESS-RULES-CATALOG.md (P+/P−/P=R + evidencia) y fila TR-SEC-007 en TRACEABILITY-MATRIX.md (estado EN REVISIÓN: PR #1901 abierto, fusión pendiente del propietario); sonda y test estático los verifican",
-    "INVENTARIO COMPLETO DE AUDITORÍA (misión §3): 531 writers SQL + 47 TS inventariados; 146 funciones escritoras activas medidas en la aislada; matriz de 52 tablas clasificadas con evidencia file:line en docs/quality/business-rules/audit-table-classification.json (v2) + AUDIT-TABLE-CLASSIFICATION.md: 7 GLOBAL + 42 STORE_SCOPED + 3 UNKNOWN (system_metrics, tenants, user_store_access — sin permiso para NULL; system_metrics/tenants documentan la pérdida silenciosa ACTUAL del defecto R-20 con writers reales)",
-    "batería REAL aislada 43/43 (scripts/r20/validate-r20.mjs, BD CostproE2E — nunca producción): matriz obligatoria 13/13 de la misión §5 + casos P2 Codex + estáticas: GLOBAL+NULL aceptada (7/7); store-scoped+NULL rechazada 23514 (42/42); store-scoped+store_id aceptada; DESCONOCIDA+NULL RECHAZADA 23514; table_name NULL+store NULL RECHAZADA 23514 (guarda); table_name NULL+store válida aceptada; DESCONOCIDA+store_id aceptada; GLOBAL+store_id aceptada; re-aplicación NO-OP; constraint ausente→aborta; forma inesperada→aborta; whitelist incompleta→aborta; forma laxa con extras→aborta; autocuración limpia; autocuración con fila violante→aborta pre-chequeo sin estado parcial; constraint TIGHT NOT VALID limpio → VALIDATEa y con fila latente → aborta pre-chequeo (P2-3); variante permisiva con todos los marcadores → ABORTA por coincidencia EXACTA (P2-4); forma ABIERTA VARIANTE (<> ALL + disyuntiva extra) → ABORTA, autocuración solo por coincidencia exacta (P2-5); restauración final byte-idéntica al estado inicial; cero residuos",
-    "test estático de clasificación en CI (src/__tests__/migrations/r20-audit-global-whitelist-migration.test.ts, 23/23): registro↔SQL idénticos (una tabla nueva no puede entrar como GLOBAL sin tocar ambas fuentes), forma explícita con guarda NULL y sin <> ALL, pre-chequeo antes del DROP, validación de NOT VALID (convalidated) y coincidencia EXACTA del predicado (v_def = v_canonical y v_open) y presencia de SEC-007 en catálogo+matriz CP-BRA-001, 7 globales intactas, guards presentes, migración sin writers/RLS/grants/triggers/DML",
-    "sonda R-20 REESCRITA en scripts/quality/risk-scan.mjs (§9 conservadora): detecta reaparición de la clasificación abierta (<> ALL en v_canonical O candidato retirado presente), pérdida de la guarda NULL, pérdida de cada global histórica, divergencia registro↔SQL, entradas store-scoped en la whitelist, ausencia de guards/pre-chequeo/idempotencia/autocuración, y que la última def viva del constraint sigue siendo 20261222120000",
-    "replay manifest regenerado con la migración endurecida: node scripts/e2e/build-migrations-replay.mjs --check → MATCH; check-writers OK (batería r20 añadida a isolationProtected — omisión v2.37 corregida)",
-    "R-20 permanece IN_REVIEW (no SOLVED): la solución NO está integrada en main — la fusión de #1901 y cualquier aplicación §11g en producción son decisiones del propietario (fusión PROHIBIDA en esta misión)"
-   ]
-  },
-  {
-   "id": "R-21",
-   "title": "Funciones SECURITY DEFINER sin primitiva de auth propia (barrido por lotes SEC-002)",
-   "rule": "SEC-002",
-   "severity": "ALTO",
-   "klass": "AUTO",
-   "status": "OPEN",
-   "priority": "P2",
-   "owner": "agente-diario",
-   "last_action": "2026-12-18",
-   "evidence": [
-    "LOTE 2 (BATCH 2) APLICADO EN PRODUCCIÓN §11g Y VERIFICADO EN VIVO (2026-12-18, ADNEGOCIO-R21-BATCH2-REMEDIATION-CLOSURE-001): PR #1872 fusionado (merge e4bac7407, CI 10/10); migración 20261218120000 aplicada por canal gobernado §11g (paso r21b, UNA llamada transaccional, HTTP 201); PRE 7/7 con cuerpo PRE byte-exacto (×2: doble check); POST 8/8 tras corrección de la sonda de lenguaje (bug del comparador regproc vs pg_language — no de la migración); POST ampliado 20/20 con autorización EN VIVO (BEGIN…ROLLBACK: anon/no-miembro→42501 store y NULL; miembro→OK en su tienda y 42501 en tienda ajena (lectura cruzada cerrada) y en NULL; admin→OK global y por tienda; service_role→OK; canal interno→OK); ledger fila 118 (applied, sha256 ebeb0b84… computado y verificado); respaldo previo con restauración REAL en PG 17.12 local (13.694.400 bytes, sha256 166f0eeb…, conteos idénticos, FAC-0009 intacto) + DOWN drill byte-exacto; fidelidad FULL 7/7 (688 idénticas + 5 declaradas); allowlist 117→116 (retiro en PR de cierre); gate SQL en vivo TODO PASS 115/115; ledger-sync-check MATCH 98 (bloqueantes 10 sin cambio); check-writers OK; sonda R-21 verde con LOTE 2. Residual: 6 escritores §6 fila 3, ~8 predicados actor explícito, 3 lecturas baseline-only tras R-28, 2 backup service-only — R-21 permanece OPEN",
-    "LOTE 2 (BATCH 2) MIGRADO Y VALIDADO (2026-12-18, ADNEGOCIO-R21-BATCH2-REMEDIATION-CLOSURE-001): migración 20261218120000 con la barrera canónica REM-R2-READ en get_global_max_operation_date y la semántica del camino global NULL decidida por doctrinas ratificadas (service_role exento; store→has_store_access estricta; NULL→is_admin — REM-R2-READ-PREP FASE 4 A + HSAA-20261027, NO es decisión de negocio nueva); LANGUAGE sql→plpgsql solo para alojar la barrera, cálculo byte-exacto preservado, firma/volatilidad/owner intactos, espejo ACL + guard DO fail-closed, DOWN documentado; vías internas verificadas (create_transfer/confirm_transfer exigen has_store_access_as en ambas tiendas; escritores con guard propio previo); batería dedicada aislada 23/23 (miembro→OK en su tienda y 42501 en tienda ajena — lectura cruzada cerrada— y en NULL; admin→OK global; anon/no-miembro→42501); batería LOT1 19/19 re-ejecutada; replay 272 MATCH; check-writers OK; gate SQL en vivo producción TODO PASS 116/116 (entrada con razón de duración controlada hasta §11g, patrón LOT1); PRE §11g 7/7 contra producción con cuerpo PRE byte-exacto (sha256 ebeb0b84…); aplicación §11g y verificación en vivo en curso en la misma misión",
-    "LOTE 1 APLICADO EN PRODUCCIÓN §11g (2026-12-14, ADNEGOCIO-R21-LOT1-PRODUCTION-ROLLOUT-001): migración 20261213140000 aplicada por canal gobernado (s11g-apply-step.mjs paso r21, una llamada transaccional); PRE 5/5 + cuerpos PRE byte-exactos; POST 8/8 + ampliado 17/17 (barrera en ambas, ACL espejo, autorización en vivo: anon/no-miembro→42501, miembro/service_role→OK, NULL→rechazos previstos); ledger fila 113 con sha256 computado (07565d60…)",
-    "batería dedicada 19/19 en BD aislada re-ejecutada post-aplicación (scripts/r21/e2e-validate-r21-lot1.mjs)",
-    "fidelidad FULL 7/7: 684 idénticas + 5 declaradas (antes 682+7) — las 2 funciones dejan de ser divergencia prod↔stream; restantes = helpers e2e_* del aislado",
-    "allowlist 119→117 (2 funciones endurecidas retiradas tras aplicación verificada; gate SQL en vivo TODO PASS)",
-    "residual: 6 escritores en superficies certificadas (§6 fila 3), ~8 predicados con actor explícito (permanecen con razón), 3 lecturas baseline-only (R-28), 2 backup service-only, LOTE 2 get_global_max_operation_date",
-    "expediente docs/audits/R-21-SEC002-AUTH-PRIMITIVE-LOT1-20261213/ §6-§7 + evidencia audit-evidence/r21-lot1-rollout-20261215/ (incluye incidencia ledger fila 104 documentada)"
-   ]
-  },
-  {
-   "id": "R-22",
-   "title": "Rutas API sin zod / CSRF / rate-limit inconsistentes; dev bypass",
-   "rule": "SEC-003",
-   "severity": "ALTO",
-   "klass": "AUTO",
-   "status": "VERIFIED",
-   "priority": "P3",
-   "owner": "agente-diario",
-   "last_action": "2026-12-20",
-   "evidence": [
-    "inventario 1-A 4-5",
-    "2026-12-20 reconciliacion: cierre por evidencia externa fusionada — zod+auth middleware: gates CI fail-closed Check 4/5 (SEC-003, PR #1734; rutas gateway PILOT-004..008 con patron withAuth+zod+rateLimit); CSRF+rate-limit: F10 (PR #1891, merge fbe6075fa, cierre #1893) — escrituras sin CSRF 63->3 y sin rate-limit 29->3, 3 exclusiones justificadas allowlisteadas en el gate (billing/webhook HMAC Stripe, telegram/webhook secret fail-closed, exchange-rates stub 410), claves de limitacion por session.user.id (IP eliminada de 66 archivos, fin de evasion por rotacion XFF), bypass CSRF includes() laxo corregido a sufijo exacto + Sec-Fetch-Site, tenant-limiter sin IP",
-    "dev bypass: guard doble src/lib/auth.ts (ENABLE_DEV_BYPASS==='true' AND NODE_ENV!=='production') + bateria auth-fail-closed (rechaza dev-token-bypass en produccion); ENABLE_DEV_BYPASS=false en el .env del SOP",
-    "Re-verificacion local 2026-12-20 sobre main 783c0aaf0: node scripts/ci-gate-ts-checks.js -> Checks 4-7 PASSED (exit 0); scripts/f10-inventory.cjs -> sin CSRF=3 / sin RL=3 (solo exclusiones justificadas); vitest auth-fail-closed + f10-security-controls 22/22 passed; sonda R-22 nueva en risk-scan.mjs -> risk_still_open=false",
-    "Bateria E2E en BD aislada (criterio VERIFIED del modelo 4): E2E Aislado del PR #1891 8/8 checks SUCCESS (f10-csrf-ratelimit.spec.ts 4/4: 403 INVALID_ORIGIN, no-Origin pasa, 429+Retry-After, 12 rechazos CSRF no agotan cuota; smoke 83 passed; higiene net delta=0) y CI post-merge 6/6 sobre main (cierre #1893, expediente commiteado worklog/19122026-sec-f10-csrf-ratelimit-001.md). Sin aplicacion S11g pendiente: codigo de app vivo en main, no migracion"
-   ],
-   "note": "SOLVED/VERIFIED 2026-12-20 por reconciliacion (modelo 5.3): componentes cerrados por PRs externos fusionados (#1734 SEC-003 fail-closed; PILOT-004..008 withAuth+zod+rateLimit; F10 #1891/#1893 CSRF+rate-limit repo-wide con gate fail-closed Checks 6/7). VERIFIED: bateria E2E aislada F10 commiteada (checks 8/8 PR #1891, CI post-merge 6/6 #1893) + sonda R-22 verde (a partir del PR del ciclo) + gates 4-7 re-ejecutados en vivo 2026-12-20 sobre main 783c0aaf0. Sin aplicacion S11g pendiente: el estado es codigo de app vivo en main, no migracion. La sonda vigila regresion: gate de seguridad TS PASSED integro + guard dev bypass + bateria fail-closed presentes. Residual documentado en el expediente F10 (allowlisteado en el gate, no es defecto): storefront/[slug] GET publico y logs anonimo-capable con limitacion por IP heredada de XFF (sin identidad mejor disponible sin sesion) y GETs mutantes de cron con Bearer de servicio."
-  },
-  {
-   "id": "R-23",
-   "title": "conversion_factor sin CHECK>0 y fallback silencioso COALESCE(conv,1)",
-   "rule": "INV-007",
-   "severity": "ALTO",
-   "klass": "AUTO",
-   "status": "SOLVED",
-   "priority": "P3",
-   "owner": "agente-diario",
-   "last_action": "2026-12-17",
-   "evidence": [
-    "20260803000002:158-227",
-    "20261116140000:780-820",
-    "snapshot 20260828:997,2502 (guard vivo FUERA DE BANDA — clase R-28/SYS-006)",
-    "migración 20261217120000_cp_inv007_conversion_factor_positive_guard.sql (DO block idempotente: normalización NULL/<=0→1 + SET NOT NULL + SET DEFAULT 1 + ADD CONSTRAINT product_variants_conversion_factor_check CHECK (conversion_factor > 0), mismo nombre/def del snapshot ⇒ NO-OP byte-consistente en producción)",
-    "test estático r23-conversion-factor-positive-guard.test.ts 8/8",
-    "batería aislada scripts/r23/e2e-validate-r23.mjs 27/27 (BD CostproE2E; md5 de las 3 funciones certificadas antes==después; enforcement 23514/23502; ramas activa+normalización; idempotencia ×2; higiene 0 residuos)",
-    "manifiesto replay 271 migraciones MATCH; check-writers OK (88); sonda R-23 → risk_still_open=false",
-    "PR #1869 fusionado a main (§6 fila 2: AUTO P3 — validación local verde + CI 10/10 SUCCESS + diff sin secretos + SIN reglas CRÍTICAS certificadas; merge 7a22dcf6b)",
-    "SOLVED, NO VERIFIED: aplicación §11g pendiente del canal gobernado (paquete SIN_APLICAR +1); el guard YA opera en producción fuera de banda (snapshot:2502) — la aplicación §11g versiona/audita el invariante, NO cambia comportamiento"
-   ]
-  },
-  {
-   "id": "R-24",
-   "title": "Reserva de transferencia expira a 24h con doc PENDIENTE (sobreventa/atasco)",
-   "rule": "INV-004/INV-006",
-   "severity": "ALTO",
-   "klass": "AUTO",
-   "status": "SOLVED",
-   "priority": "P3",
-   "owner": "agente-diario",
-   "last_action": "2026-12-18",
-   "evidence": [
-    "20260802000002:14-110,227-243 (tabla inventory_reservations + reserva ACTIVE de create_transfer)",
-    "20260803000006 (expires_at DEFAULT now()+24h + release_expired_reservations() + comentario «debe llamarse via pg_cron … No creamos el cron.schedule aquí»)",
-    "20260804000001 (cast uuid del audit)",
-    "20260916000001:2642-2673 (superficie certificada REM-INV-6 re-emite la función; NINGÚN cron.schedule en el stream)",
-    "medido en aislada CostproE2E: pg_cron 1.6.4 instalado, cron.job VACÍO (0 agendas), función SECURITY DEFINER owner postgres, FORCE RLS=false en inventory_reservations/audit_logs; confirm_transfer fail-closed (ERR_RESERVATION_NOT_FOUND tras liberación / ERR_INSUFFICIENT_STOCK_AT_CONFIRM)",
-    "migración 20261218130000_cp_inv004_reservation_expiry_scheduler.sql (DO block idempotente: cron.unschedule por jobid + cron.schedule jobname release_expired_reservations, 0 * * * *, comando EXACTO documentado en 20260803000006; guard fail-safe si pg_cron no está instalado; SIN re-emisión de funciones)",
-    "test estático r24-reservation-expiry-scheduler.test.ts 7/7",
-    "batería aislada scripts/r24/e2e-validate-r24.mjs 25/25 (md5 release_expired_reservations antes==después; job EXACTO 0 * * * * como postgres; T1 expirada→RELEASED+released_at+audit RESERVATION_EXPIRED; T2 vigente→ACTIVE; T3 idempotencia ×2 = 1 job; T4 stock_available==stock_current tras liberar; higiene 0 residuos)",
-    "manifiesto replay 273 migraciones MATCH; check-writers OK (90 isolationProtected); sonda R-24 → risk_still_open=false",
-    "CI 10/10 SUCCESS sobre el head `83bb96a2f` (incl. Security Audit, SQL gates, E2E Aislado project)",
-    "PR #1875 fusionado a main por el agente según §6 fila 2 (AUTO P3: validación local verde + CI verde + diff sin secretos + SIN reglas CRÍTICAS certificadas tocadas); merge commit `019e0f4ea`",
-    "SOLVED, NO VERIFIED: aplicación §11g en producción pendiente del canal gobernado (paquete SIN_APLICAR +1: R-24 `20261218130000`); primera ejecución del cron liberará reservas vencidas — comportamiento DISEÑADO INV-004"
-   ]
-  },
-  {
-   "id": "R-25",
-   "title": "Vias single de pagos a OT con cliente de sesion contra ACL service_role-only",
-   "rule": "FIN-002/FIN-011",
-   "severity": "CRITICO",
-   "klass": "HUMAN",
-   "status": "VERIFIED",
-   "priority": "-",
-   "owner": "propietario",
-   "last_action": "2026-11-27",
-   "evidence": [
-    "PR #1728 fusionado",
-    "gate canManageStore verificado en rutas",
-    "docs/audits/CP-BRA-R05-APPROVAL-AND-R25-R26-REMEDIATION-001/R25-R26-REMEDIATION.md"
-   ]
-  },
-  {
-   "id": "R-26",
-   "title": "Pre-check de register_supplier_payment_batch no netea contra-filas reversal",
-   "rule": "FIN-002/FIN-011",
-   "severity": "CRITICO",
-   "klass": "HUMAN",
-   "status": "VERIFIED",
-   "priority": "-",
-   "owner": "propietario",
-   "last_action": "2026-11-27",
-   "evidence": [
-    "migracion 20261127120000 aplicada en produccion (11g, body_hash 9ab5db94)",
-    "PR #1729 y #1730"
-   ]
-  },
-  {
-   "id": "R-27",
-   "title": "Split-brain realtime/cron: cron de auto-publish sin scheduler activo",
-   "rule": "SYS-003",
-   "severity": "MEDIO",
-   "klass": "AUTO",
-   "status": "OPEN",
-   "priority": "P4",
-   "owner": "agente-diario",
-   "last_action": "2026-11-30",
-   "evidence": [
-    "vercel.json",
-    "ecosystem comentado"
-   ]
-  },
-  {
-   "id": "R-28",
-   "title": "Esquema base fuera de migraciones + drift prod documentado",
-   "rule": "SYS-006",
-   "severity": "ALTO",
-   "klass": "HUMAN",
-   "status": "OPEN",
-   "priority": "P4",
-   "owner": "propietario",
-   "last_action": "2026-11-30",
-   "evidence": [
-    "audit-evidence/T0-DERIVA"
-   ],
-   "note": "Requiere decision: snapshot canonico versionado"
-  },
-  {
-   "id": "R-29",
-   "title": "Fragilidad PostgREST por claves condicionales de firma (p_customer_ci/p_payment_components)",
-   "rule": "SYS-004",
-   "severity": "MEDIO",
-   "klass": "AUTO",
-   "status": "IN_REVIEW",
-   "priority": "P4",
-   "owner": "agente-diario",
-   "last_action": "2026-12-24",
-   "evidence": [
-    "route.ts:353,399 (hallazgo original)",
-    "análisis del contrato (2026-12-24): firma vigente = 20261211130000_cp_pos003_component_transfer_reference.sql — UNA definición de create_sale_v2 con 38 params (3 obligatorios p_store_id/p_seller_id/p_items + 35 con DEFAULT); claves enviadas por /api/pos/checkout (34: 30 explícitas + 4 condicionales p_customer_ci/p_customer_phone/p_payment_components/p_transfer_pending) y por /api/sync/batch (21: 20 explícitas + 1 condicional p_payment_components) TODAS ∈ firma; todo condicional con DEFAULT — contrato hoy ÍNTEGRO: el riesgo era la AUSENCIA de enforcement (una re-emisión futura — churn R-31 — podía romper toda venta online y replay offline sin señal previa)",
-    "guardrail: test src/__tests__/migrations/r29-create-sale-v2-signature-contract.test.ts 6/6 verdes (T1 única definición anti-PGRST203; T2 claves enviadas ⊆ firma anti-PGRST202; T3 todo sin-DEFAULT ∈ {p_store_id,p_seller_id,p_items}; T4 obligatorios enviados por ambas rutas; T5 toda condicional existe y lleva DEFAULT)",
-    "validación NEGATIVA del guardrail (migración temporal 20991231120000 con p_nuevo_param_obligatorio sin DEFAULT, ELIMINADA tras la prueba): T2/T3/T5 fallan como se esperaba y la sonda marca risk_still_open=true — el guardrail tiene dientes",
-    "sonda R-29 en scripts/quality/risk-scan.mjs (2026-12-24, §9 conservadora): risk_still_open=false; escáner completo 23 checks / 0 fallos, 21 sondas, consistencia MD↔JSON verde",
-    "validación local: node --check OK; eslint 0 errores; tsc --noEmit exit 0; SIN tocar rutas, ni el RPC, ni migraciones (guardrail puro docs+scripts+test — §6 fila 1)"
-   ]
-  },
-  {
-   "id": "R-30",
-   "title": "docs/branch-protection.md obsoleto (cobre >=80% vs umbrales reales 50/40/40/45; describe proteccion que no existe)",
-   "rule": "OPS-001",
-   "severity": "BAJO",
-   "klass": "AUTO",
-   "status": "OPEN",
-   "priority": "P4",
-   "owner": "agente-diario",
-   "last_action": "2026-11-30",
-   "evidence": [
-    "vitest.config.ts:50 global 50/40/40/45 + src/services 30",
-    "docs/branch-protection.md afirma cobertura >=80%"
-   ]
-  },
-  {
-   "id": "R-31",
-   "title": "Churn extremo de funciones (1165 CREATE vs 456 unicas) fragiliza analisis estatico",
-   "rule": "OPS-001",
-   "severity": "BAJO",
-   "klass": "AUTO",
-   "status": "ACCEPTED",
-   "priority": "P4",
-   "owner": "agente-diario",
-   "last_action": "2026-11-30",
-   "evidence": [
-    "inventario 1-A 5"
-   ],
-   "note": "Convencion DROP+CREATE+ACL vigente y aceptada; el scanner vigila que se respete en re-emisiones"
-  },
-  {
-   "id": "R-32",
-   "title": "withAuth degrada con warning de consola si falta service_role",
-   "rule": "SEC-005",
-   "severity": "BAJO",
-   "klass": "AUTO",
-   "status": "OPEN",
-   "priority": "P4",
-   "owner": "agente-diario",
-   "last_action": "2026-11-30",
-   "evidence": [
-    "auth-middleware.ts:137"
-   ]
-  },
-  {
-   "id": "R-33",
-   "title": "Tres definiciones coexistentes de 'pagado' (columna, calculador TS, SQL Reporte Entrega)",
-   "rule": "REP-001/FIN-002",
-   "severity": "ALTO",
-   "klass": "AUTO",
-   "status": "OPEN",
-   "priority": "P2",
-   "owner": "agente-diario",
-   "last_action": "2026-12-14",
-   "evidence": [
-    "20261124120200:65-111",
-    "docs/audits/R-33-PAID-DEFINITIONS-CANONICAL-MAP-20261214/README.md",
-    "sonda R-33 en scripts/quality/risk-scan.mjs (2026-12-14): trigger 20261201130000 con 4 ramas; 5 RPCs del motor; 0 writers TS fuera del fallback; neteo de reversas intacto"
-   ],
-   "note": "RENUMERADO 2026-11-30: antes R-25 en ALTOS, colisionaba con el R-25 CRITICO resuelto. PROGRESO PARCIAL 2026-12-14 (precedente R-21/R-22): expediente con el mapa MEDIDO de las tres definiciones (D1 trigger 20261201130000 con 4 ramas receipt/service/production_order|work/sale; D2 calculador CxP calculator.ts:261 neteando reversas; D3 get_cash_report 20261124120200 ENERVIDA) + inventario completo de writers (5 RPCs del motor + create_sale_v2 §17 + fallback adjustment documentado; 0 writers TS directos en el stream) + sonda estructural en el escáner validada positiva y negativamente. RESIDUAL = decisión de arquitectura del propietario (§6 fila 3, FIN-002 CRÍTICA certificada): fuente canónica única (opción A, recomendada) o batería de paridad periódica (opción B) — propuesta exacta en el expediente §5."
-  },
-  {
-   "id": "R-34",
-   "title": "4 tablas sin ENABLE RLS (roles, tax_configurations, bulk_confirmation_tokens, idempotency_keys)",
-   "rule": "SYS-001",
-   "severity": "ALTO",
-   "klass": "AUTO",
-   "status": "SOLVED",
-   "priority": "P3",
-   "owner": "agente-diario",
-   "last_action": "2026-12-19",
-   "evidence": [
-    "medido en aislada CostproE2E (espejo del baseline de producción): relrowsecurity=true en las 4 tablas (roles, tax_configurations, bulk_confirmation_tokens, idempotency_keys) con relforcerowsecurity=false; policies vivas roles=2 («Roles manage» ALL authenticated USING is_admin() + «Roles select» SELECT authenticated USING true), tax_configurations=5 (todas versionadas: h0r 20261004130001 ×4 + cta_family 20261005150000 ×1), bulk_confirmation_tokens=1 (bulk_tokens_owner_read SELECT authenticated USING created_by=auth.uid() OR created_by IS NULL), idempotency_keys=0 (default-deny; acceso de la app server-side service_role)",
-    "stream 688 migraciones: NINGUNA contiene ALTER TABLE ... ENABLE ROW LEVEL SECURITY para las 4 tablas (sonda R-34 desde 2026-11-30: «RLS habilitado: ninguna»; grep directo confirma); NINGUNA crea policies sobre roles/bulk_confirmation_tokens/idempotency_keys; sin DISABLE RLS sobre las 4 — clase R-28/SYS-006",
-    "migración 20261219120000_cp_sys001_enable_rls_four_tables.sql: DO block idempotente con guard de existencia (ALTER TABLE ... ENABLE ROW LEVEL SECURITY ×4) + versiona las 3 policies fuera de banda con nombre/def EXACTOS guardadas por pg_policies; SIN FORCE RLS, SIN GRANT, SIN re-emisión de funciones (is_admin/has_store_access/has_store_role_as upstream), SIN DML; NOTIFY pgrst",
-    "test estático r34-rls-four-tables-versioning.test.ts 9/9",
-    "batería aislada scripts/r34/e2e-validate-r34.mjs 19/19 (NO-OP byte-consistente: md5 de definición de policies y de is_admin/has_store_access/has_store_role_as antes==después; re-aplicación idempotente sin duplicados; higiene sin DML)",
-    "manifiesto replay 274 migraciones MATCH; check-writers OK (91 isolationProtected); sonda R-34 mejorada (forma canónica ALTER TABLE + 3 policies exactas) → risk_still_open=false",
-    "PR #1887 FUSIONADO a main (merge c44c4a118, §6 fila 2 — AUTO P3: validación local verde + CI 10/10 SUCCESS sobre el head final 1d435658a tras 2 integraciones de medio ciclo (#1886 F6e pick3, #1889 PO product linkage) + diff sin secretos + SIN reglas CRÍTICAS certificadas tocadas)",
-    "SOLVED, NO VERIFIED — la aplicación §11g en producción queda pendiente del canal gobernado (paquete SIN_APLICAR +1: R-34 20261219120000; NO-OP byte-consistente en producción, patrón R-23)"
-   ],
-   "note": "RENUMERADO 2026-11-30: antes R-26 en ALTOS, colisionaba con el R-26 CRITICO resuelto"
-  },
-  {
-   "id": "R-35",
-   "title": "NUEVO: credenciales de larga vida (PAT, service_role, access token) sin calendario de rotacion ni revocacion de emergencia documentada",
-   "rule": "SEC-004",
-   "severity": "ALTO",
-   "klass": "HYBRID",
-   "status": "OPEN",
-   "priority": "P2",
-   "owner": "propietario",
-   "last_action": "2026-12-08",
-   "evidence": [
-    "SOP de sesion contiene PAT+service_role+access_token en texto plano local",
-    "secretos jamas commiteados (.gitignore .env*)",
-    "2026-12-08: patrón AIzaSy (clave API Google) en NOMBRE de rama remota residual (commit 2026-03-09) y capturado en audit-evidence/20260911-rem-po-1-recovery/raws/03-remote-refs.txt:3 (expediente commiteado 0b7e726fc); la clave NO está en código"
-   ],
-   "note": "AUTO: scanner verifica diariamente que ningun patron de secreto quede en archivos versionados y que .env* siga ignorado (patrón AIzaSy añadido 2026-12-08; hoy detecta el expediente). HUMAN: definir calendario de rotacion y procedimiento de revocacion. 2026-12-08 propuesta al propietario: revocar la clave en Google Cloud Console, borrar la rama residual y enmascarar el expediente (redacción anotada, sin purgar historia)."
-  },
-  {
-   "id": "R-36",
-   "title": "NUEVO: rama main sin branch protection real (API responde 404 Branch not protected); el SOP lo prohibe por disciplina, no por enforcement",
-   "rule": "OPS-002",
-   "severity": "ALTO",
-   "klass": "HYBRID",
-   "status": "VERIFIED",
-   "priority": "P1",
-   "owner": "propietario",
-   "last_action": "2026-12-12",
-   "evidence": [
-    "GET /branches/main/protection = 404 verificado 2026-11-30 (estado anterior)",
-    "404 re-verificado 2026-12-08 (REMOTE_CHECK=1); propuesta decision-ready publicada",
-    "2026-12-12 (mision ADNEGOCIO-R36-MAIN-PROTECTION-001): branch protection aplicada por API, PUT HTTP 200",
-    "2026-12-12: GET /branches/main = protected:true; GET /branches/main/protection = 200 (PR requerido con 0 aprobaciones, 3 checks incondicionales strict, enforce_admins, force-push y borrado bloqueados, linear history OFF)",
-    "sonda risk-scan.mjs --probe R-36 (REMOTE_CHECK=1) verde: HTTP 200",
-    "configuracion, limitaciones y comandos reproducibles: docs/quality/business-rules/R-36-BRANCH-PROTECTION-PROPOSAL.md"
-   ],
-   "note": "AUTO: la sonda remota verifica diariamente que la proteccion siga activa (regresion = HTTP 404). HUMAN (deuda documentada): revision externa de PRs (repo de mantenedor unico, 0 aprobaciones requeridas); rotacion de credenciales de larga vida en R-35. 2026-12-12: proteccion aplicada y verificada; sin bypass (enforce_admins activo, restrictions null); el escape unico es administrativo (editar o desactivar la proteccion, accion registrada en el audit log de GitHub)."
-  },
-  {
-   "id": "R-37",
-   "title": "TypeCheck de CI sin heap explicito (bunx tsc --noEmit): OOM intermitente del runner que bloquea merges",
-   "rule": "OPS-003",
-   "severity": "ALTO",
-   "klass": "AUTO",
-   "status": "VERIFIED",
-   "priority": "P3",
-   "owner": "agente-diario",
-   "last_action": "2026-12-21",
-   "evidence": [
-    "fix EN MAIN SIN PR del ciclo: el ci.yml de main (5be745858) lleva el paso TypeCheck con NODE_OPTIONS=\"--max-old-space-size=4096\" (medido con git show); llegó vía commits fc313a962 (tras el merge de #1894) + 21eb6ed01 (#1896) + a23f20c44 (#1898), todos «fix(ci): recuperar checks — heap de tsc (R-37), permisos pull-requests y timeout de Test Coverage (ADNEGOCIO-PR-CI-RECOVERY-001)»",
-    "contenido IDÉNTICO al head c2c78c176 del PR #1895 (git diff origin/main c2c78c176 -- .github/workflows = VACÍO; el PR llevaba además el mismo commit de recuperación 94fd8ccfa y un retrigger de Vercel) → PR #1895 CERRADO como superseded (2026-12-21) para no fusionar ruido; su CI fue la validación funcional del fix: run 50691558962 (2026-12-20 22:56Z) SUCCESS — TypeCheck con heap PASA (615 test files), Security Audit SUCCESS, E2E Aislado SUCCESS en 94fd8ccfa (run 50679483048)",
-    "sonda R-37 (§9) en risk-scan.mjs: exige heap >=4096 EN el paso TypeCheck de ci.yml (no basta con que lo lleve el paso build) — risk_still_open=false (20 sondas)",
-    "sin §11g pendiente: cambio de YAML de workflow vivo en main (no migración de BD); la verificación EN VIVO de main queda referida al retorno de Actions (nuevo R-38: fallos de arranque sistemáticos desde 2026-12-20 ~23:59Z)"
-   ],
-   "note": "Cerrado 2026-12-21 por reconciliación con el fix ya fusionado en main por otra ruta (precedente R-05/R-06/R-22). Verificación funcional: CI de #1895 SUCCESS con el heap (TypeCheck 3 intentos sin OOM el 12-20 + run 50691558962 SUCCESS). Residual: si el heap se retira, la sonda R-37 reabre la señal."
-  },
-  {
-   "id": "R-38",
-   "title": "Fallos de arranque sistematicos de GitHub Actions en main y programados (0 pasos, ~8s) desde 2026-12-20 23:59Z",
-   "rule": "OPS-003",
-   "severity": "ALTO",
-   "klass": "HUMAN",
-   "status": "OPEN",
-   "priority": "P3",
-   "owner": "propietario",
-   "last_action": "2026-12-24",
-   "evidence": [
-    "5+ runs con la MISMA firma: CI main 50697846486 (head c4aba6111, 23:59:13Z), 50697899200 (e2a6748c5, 23:59:46Z) y 50698310635 (5be745858, 00:03:32Z; re-run attempt 2 incluido) + Test Coverage 50698310631 + programados 50725369334 (Exchange rates capture, 04:03:49Z) y 50731160811 (Daily AI System Audit, 04:53:02Z) — TODOS jobs con 0 pasos ejecutados y ~8-10s de duración (clase startup_failure; logs inexistentes — descarga da HTTP 404 BlobNotFound)",
-    "frontera exacta: última actividad VERDE 22:56-22:57Z en ramas de PR con el YAML IDÉNTICO al de main (#1895: run 50691558962 CI SUCCESS; #1897: CI + Security CI Gate SUCCESS) → el YAML de los workflows es válido; primer rojo 23:59:13Z con head c4aba6111 = merge docs-only de #1894 (sin tocar workflows)",
-    "re-run de jobs fallidos (protocolo de días previos) NO decae hoy: attempt 2 de 50698310635 reprodujo la firma 0 pasos (14:07Z)",
-    "afecta TODOS los tipos de workflow y eventos (push a main + schedule) ⇒ condición de cuenta/infra de Actions (billing/límite de minutos o incidente de plataforma), NO del código del repo",
-    "2026-12-22 la firma PERSISTE: CI 51061073470 + Test Coverage 51061073595 (head d982c8ce0, 12:46:32Z) y CI 51060998321 + Test Coverage 51060998252 + Security CI Gate 51060998084 (head 1a66c87e1, 12:46:09Z) — jobs con 0 pasos y ~8s; programados 50982883840 (Exchange rates, 05:39:11Z) y 50987463635 (Daily AI System Audit, 06:09:09Z) — misma clase startup_failure",
-    "2026-12-22: el propietario fusionó manualmente #1899 (registro v2.36 → main d982c8ce0, 08:46 EDT) y #1897 (ADNEGOCIO-ARCH-GW-F7 → main 1a66c87e1) CON checks rojos (R-38 persistente) — prerrogativa del propietario; el agente NO fuerza merges con checks rojos (§6) y mantiene su cola (#1901) ABIERTA hasta CI verde",
-    "2026-12-24: la firma persiste (4º día) — main 35d433c46 CI 51586240588 + Test Coverage 51586240417 y 53e03cbdc CI 51586211701 + TC 51586211695 (12:35Z, jobs con 0 pasos en ~6-7s verificado vía jobs API); #1901 head nuevo b79da3833 del propietario: 5 workflows (CI 51597036687, TC 51597036718, E2E 51597036727, SQL Security Gate 51597036949, Security CI Gate 51597037694) 13:42Z con 0 pasos; programados Exchange rates 51513434504 (04:57Z) + Daily AI System Audit 51518970475 (05:35Z); NOVEDAD 12-24: los runs de la rama del ciclo se CREAN con retraso (~8 min tras el push) — los 3 workflows del head del ciclo 2e5c2b91f (14:18Z: CI 51603038256, TC 51603038280, E2E 51603038225) fallan con la firma clásica 0 pasos en ~6-8s; decisión del propietario (billing/límite o incidente) sigue pendiente y bloquea la fusión de la cola §6"
-   ],
-   "note": "Bloquea §6: ningún merge con checks rojos ⇒ los PRs en cola (p. ej. el bookkeeping del ciclo) quedan ABIERTOS hasta el retorno de CI verde. Acción del propietario: revisar Settings→Actions (billing/spending limit, minutos del plan) y status.github.com; el agente re-ejecuta a diario (rerun-failed-jobs) y fusiona la cola cuando decaiga. La sonda R-37 (sonda de ci.yml) permanece verde: este riesgo es de PLATAFORMA, no de contenido."
-  }
- ],
   "generated": "2026-12-25 (ADNEGOCIO-3BR-001 — R-29 (SYS-004) IN_REVIEW con guardrail del contrato de firma PostgREST ↔ código create_sale_v2 AMPLIADO A LAS FIRMAS ACUMULADAS: la sonda y el test reconstruyen las firmas ACTIVAS tras la secuencia histórica de migraciones (CREATE OR REPLACE con lista de argumentos distinta = overload añadido, no reemplazo; DROP calificado retira la firma exacta) — cierre del P2 Codex «Check the accumulated function signatures»; sincronización con main 6b593acd (v2.38 de main + v2.39 de la rama → esta v2.40 de fusión; R-38 con evidencia combinada 12-22/12-24; el resto de riesgos SIN cambios respecto de main — esta rama no altera estados ajenos)",
- "movements": [
-  {
-   "date": "2026-12-24",
-   "version_change": "2.36 -> 2.39",
-   "risk": "R-29",
-   "change": "R-29 (SYS-004) IN_REVIEW — guardrail del contrato de firma PostgREST ↔ código create_sale_v2: el patrón de claves condicionales (CP-MONEY-002) es diseño documentado del propietario y queda INTACTO (sin tocar rutas, RPC ni migraciones); el fix es enforcement puro — sonda --probe R-29 (§9 conservadora: única definición anti-PGRST203; claves enviadas ⊆ firma anti-PGRST202; todo sin-DEFAULT ∈ {p_store_id,p_seller_id,p_items}) + test de contrato T1-T5 (6/6) + validación negativa con migración temporal eliminada (T2/T3/T5 fallan, sonda risk_still_open=true). El contrato está íntegro HOY (1 definición en 20261211130000, 38 params); el riesgo era que NADA lo verificaba — una re-emisión futura (churn extremo R-31: 1165 CREATE vs 456 únicas) podía romper TODA venta (online y replay offline) sin señal previa. FIFO del día: R-33 bloqueada por decisión del propietario; R-21 residual §6 fila 3; R-14b bloqueada §6 fila 3 (FIN-004); R-20 en manos del propietario (PR #1901, head nuevo b79da3833 13:42Z); R-27 VERIFIED en v2.38 (PR #1904) pendiente de fusión por R-38. v2.37/v2.38 en vuelo — esta v2.39 se numera explícitamente para evitar colisión. R-38 persiste el 12-24 (4º día). Sin §11g (sin BD)."
-  },
-  {
-   "date": "2026-12-18",
-   "version_change": "2.28 -> 2.29",
-   "risk": "R-21",
-   "change": "LOTE 2 (BATCH 2) APLICADO EN PRODUCCIÓN §11g Y VERIFICADO EN VIVO (ledger fila 118, sha256 ebeb0b84…; POST ampliado 20/20; fidelidad FULL 7/7; allowlist 117→116; respaldo con restauración real + DOWN drill); R-21 permanece OPEN con progreso parcial ampliado (residual: 6 escritores §6 fila 3, ~8 predicados, 3 baseline-only tras R-28, 2 backup service-only)."
-  },
-  {
-   "date": "2026-12-18",
-   "version_change": "2.27 -> 2.28",
-   "risk": "R-21",
-   "change": "LOTE 2 (BATCH 2) migrado y validado; R-21 permanece OPEN con progreso parcial ampliado; aplicación §11g en curso en la misma misión (ADNEGOCIO-R21-BATCH2-REMEDIATION-CLOSURE-001). Migración 20261218120000 (sha256 ebeb0b84…) con barrera y semántica NULL→is_admin decidida por doctrinas ratificadas; batería aislada 23/23 + LOT1 19/19; replay 272 MATCH; gate producción TODO PASS 116/116; PRE §11g 7/7 byte-exacto."
-  },
-  {
-   "fecha": "2026-12-16",
-   "version": "2.25",
-   "riesgo": "R-17 (PRO-004/DOC-004)",
-   "resumen": "R-17 → VERIFIED: aplicación productiva §11g de la migración 20261216120000_cp_pro004_party_soft_delete_guard.sql (guard prevent_hard_delete_party + triggers BEFORE DELETE en customers/suppliers con exención E2E por centinela + reset_store_data re-emitido con baja lógica) — ledger fila 117, sha256 d848e4be…. Misión ADNEGOCIO-R17-PRODUCTION-ROLLOUT-CLOSURE-001 (autorización del propietario por prompt de misión; canal gobernado: aplicador versionado, archivo COMPLETO en UNA llamada transaccional, HTTP 201 + reload pgrst). Respaldo con restauración REAL 18/18 + DOWN drill con retorno byte-exacto + probe de bloqueo en vivo en la restauración; PRE fail-closed 17/17; POST 15/15 con RECHAZO EN VIVO ERR_PARTY_HARD_DELETE_BLOCKED (customers y suppliers, probes transaccionales con ROLLBACK) y cero residuos (3/3 clientes · 11/11 proveedores · ledger 112 · R-12 intacto con 10 triggers). Reconciliación: fidelidad FULL 7/7 RESTAURADA (688 idénticas + 5 declaradas; las divergencias reset_store_data + prevent_hard_delete_party DESAPARECIERON — producción == stream); ledger-sync-check MATCH 96→97, SIN_APLICAR 55→54, 10 bloqueantes históricos SIN CAMBIO (filas 73/100/104 + 7 FICHERO_DESCONOCIDO); surface re-exportado desde LIVE (238 funciones, sha256 b848e52a…; Capa C 238/238, 0 divergencias) y excepción reset_store_data/3 BODY_DRIFT_FROM_MIGRATION RETIRADA de ci-gate-allowlist.json (patrón create_sale_v2/register_reception/void_transaction); check-writers OK (380); gate SQL estático + en vivo TODO PASS; salud 200. Última divergencia de fidelidad viva del roadmap ELIMINADA. Evidencia: audit-evidence/r17-rollout-20261216/. Detalle: worklog/16122026-r17-production-rollout.md."
-  },
-  {
-   "fecha": "2026-12-16",
-   "version": "2.24",
-   "riesgo": "R-12 (DOC-001)",
-   "resumen": "R-12 → VERIFIED: cierre del residual purchase_orders — 4ª y última superficie del hallazgo aplicada y verificada en producción §11g (migración 20261216160000, ledger fila 116, sha256 7ae3fee9…). Misión ADNEGOCIO-R12-PURCHASE-ORDERS-RESIDUAL-CLOSURE-001. Política documentada e inequívoca (PUR-001 CONFIRMADA CRÍTICA + STATE-MACHINES §11 + contrato API + censo R-12 §2/§5): mapa = unión exacta de los guards vivos (set_purchase_order_status + receive_against_po); sin decisiones de negocio que elevar. PRE fail-closed 15/15 · aplicación 2026-12-16 16:47 UTC · POST 12/12 (cuerpo == migración byte-exacto; rechazo en vivo; ACL/INVOKER intactas) · batería aislada 49/49 + M1 32/32 · respaldo fresco con restauración REAL 18/18 + DOWN drill · fidelidad: divergencia fn_validate_document_transition DESAPARECIDA (restantes = stream-ahead de R-17, ajeno) · ledger-sync MATCH 95→96 (SIN_APLICAR 56→55) · sonda R-12 del escáner VERDE (10/10 superficies). DOC-001 → CUMPLE. Mantener separado: R-21 LOTE 2, fila 104 (RECTAUTH-20261215-104-1 sin usar), 7 FICHERO_DESCONOCIDO, aplicación productiva pendiente de R-17 (stream-ahead propio)."
-  },
-  {
-   "fecha": "2026-12-17",
-   "version": "2.26",
-   "riesgo": "R-23 (INV-007)",
-   "resumen": "R-23 → IN_REVIEW: guard VERSIONADO de conversion_factor>0. Diagnóstico medido (BD aislada + snapshot 20260828:997,2502): el guard EXISTE en vivo desde ≤2026-08-28 pero fuera de banda (clase R-28/SYS-006; 0 migraciones lo crean — sonda guard=0 desde 2026-11-30) ⇒ invariante del kardex no reproducible de la cadena versionada; sin él, un writer directo almacenaría 0/negativo y create_sale_v2/register_reception/void_transaction (superficies CERTIFICADAS, NO re-emitidas §6 fila 3) deducirían/invertirían stock. Migración 20261217120000 idempotente (normalización NULL/<=0→1 con semántica exacta de todos los lectores + NOT NULL + DEFAULT 1 + CHECK con el MISMO nombre del snapshot ⇒ NO-OP byte-consistente en producción). Test estático 8/8 · batería aislada 27/27 · replay 271 MATCH · check-writers 88 · sonda risk_still_open=false · 0 secretos en el diff. Ciclo diario (agente), PR (rama `fix/risk-23-20261217`)."
-  },
-  {
-   "fecha": "2026-12-17",
-   "version": "2.27",
-   "riesgo": "R-23 (INV-007)",
-   "resumen": "R-23 → SOLVED: cierre post-merge del ciclo diario — PR #1869 (rama fix/risk-23-20261217) fusionado a main según §6 fila 2 (AUTO P3: validación local verde — test 8/8, batería aislada 27/27 con md5 de las 3 funciones certificadas antes==después, replay 271 MATCH, check-writers 88 — CI 10/10 SUCCESS, diff sin secretos, SIN reglas CRÍTICAS certificadas tocadas; merge 7a22dcf6b, protección R-36 aplicada por GitHub). SOLVED, NO VERIFIED: la aplicación §11g en producción queda pendiente del canal gobernado (paquete SIN_APLICAR +1 — patrón R-07/R-08/R-09/R-16/R-19/R-12-M1/R-17); el guard ya opera en producción fuera de banda desde ≤2026-08-28 (snapshot:997,2502), la aplicación §11g versiona y audita el invariante sin cambiar comportamiento."
-  },
-  {
-   "fecha": "2026-12-18",
-   "version": "2.30",
-   "riesgo": "R-24 (INV-004/INV-006)",
-   "resumen": "R-24 → IN_REVIEW: scheduler de expiración de reservas. Diagnóstico medido: la regla INV-004 «Reservas con expiración 24h» está MUERTA — la función release_expired_reservations() existe desde 20260803000006 (cast 20260804000001; superficie REM-INV-6 20260916000001) pero NADIE la ejecuta: pg_cron jamás agendado en el stream (cron.job vacío en aislada) y daily-audit.yml sin referencias ⇒ reservas ACTIVE eternas de transferencias PENDIENTE (stock bloqueado por stock_avail - SUM(ACTIVE); confirm fail-closed ERR_RESERVATION_NOT_FOUND / ERR_INSUFFICIENT_STOCK_AT_CONFIRM ⇒ atasco con cancelación manual del catálogo; el cron además sana huérfanas del overload antiguo cancel_transfer/1 que no libera). Migración 20261218130000 idempotente: DO block con guard pg_extension + cron.unschedule por jobid + cron.schedule del job EXACTO documentado (release_expired_reservations / 0 * * * * / SELECT public.release_expired_reservations()); fail-safe sin pg_cron; SIN re-emisión de funciones (superficies certificadas intactas §6 fila 3). Test estático 7/7 · batería aislada 25/25 · replay 273 MATCH · check-writers 90 · sonda risk_still_open=false · 0 secretos en el diff. Ciclo diario (agente), PR (rama `fix/risk-24-20261218`)."
-  },
-  {
-   "fecha": "2026-12-18",
-   "version": "2.31",
-   "riesgo": "R-24 (INV-004/INV-006)",
-   "resumen": "R-24 → SOLVED (NO VERIFIED): cierre post-merge del ciclo diario — PR #1875 (rama fix/risk-24-20261218) fusionado a main por el agente según §6 fila 2 (código/migración de riesgo AUTO P3: validación local verde — test 7/7 + batería aislada 25/25 + replay 273 MATCH + check-writers 90 — CI 10/10 SUCCESS sobre 83bb96a2f, diff sin secretos, SIN reglas CRÍTICAS certificadas tocadas: ninguna función re-emitida, confirm_transfer/cancel_transfer/create_transfer y REM-INV-6 intactas con md5 antes==después). Merge commit 019e0f4ea. La regla INV-004 «Reservas con expiración 24h» pasa a efectiva: el job pg_cron EXACTO (release_expired_reservations / 0 * * * *) opera el mecanismo diseñado desde 2026-08-03. VERIFIED pendiente de la aplicación §11g por el canal gobernado (paquete SIN_APLICAR +1); nota para §11g: el primer tick horario liberará reservas ACTIVE vencidas — comportamiento DISEÑADO; remedio del doc atascado = cancelación manual (catálogo). Ciclo diario (agente), bookkeeping PR (rama `docs/risk-reconcile-20261218`)."
-  },
-  {
-   "fecha": "2026-12-19",
-   "version": "2.32",
-   "riesgo": "R-34 (SYS-001)",
-   "resumen": "R-34 → IN_REVIEW: versionado del estado vivo de RLS. Diagnóstico medido (BD aislada CostproE2E + stream de 688 migraciones): las 4 tablas roles/tax_configurations/bulk_confirmation_tokens/idempotency_keys tienen RLS HABILITADO EN VIVO (relrowsecurity=true, medido) pero NINGUNA migración contiene el ALTER TABLE ... ENABLE ROW LEVEL SECURITY correspondiente (sonda desde 2026-11-30) — invariante de seguridad no reproducible de la cadena versionada, clase R-28/SYS-006. Policies fuera de banda detectadas y ahora versionadas: «Roles manage» (ALL authenticated USING is_admin()), «Roles select» (SELECT authenticated USING true) y bulk_tokens_owner_read (SELECT authenticated USING created_by=auth.uid() OR created_by IS NULL); tax_configurations completa upstream (h0r + cta_family); idempotency_keys default-deny sin policies (postura viva segura, acceso server-side service_role). Migración 20261219120000 idempotente: DO block con guard de existencia + policies guardadas por pg_policies con nombre/def EXACTOS; SIN FORCE RLS, SIN GRANT, SIN re-emisión de funciones, SIN DML ⇒ NO-OP byte-consistente en producción (patrón R-23). Test estático 9/9 · batería aislada 19/19 (md5 de policies y funciones auxiliares antes==después; re-aplicación idempotente) · replay 274 MATCH · check-writers 91 · sonda R-34 mejorada (forma canónica ALTER TABLE + 3 policies exactas) risk_still_open=false · 0 secretos en el diff. Ciclo diario (agente), PR (rama fix/risk-34-20261219)."
-  },
-  {
-   "fecha": "2026-12-19",
-   "version": "2.33",
-   "riesgo": "R-34 (SYS-001)",
-   "resumen": "R-34 → SOLVED, NO VERIFIED: el PR #1887 (rama fix/risk-34-20261219) salió 10/10 check-runs SUCCESS sobre el head final 1d435658a y fue FUSIONADO a main por el agente según §6 fila 2 (código/migración de riesgo AUTO P3: validación local verde — test estático 9/9, batería aislada 19/19 con NO-OP byte-consistente md5 antes==después, replay 274 MATCH, check-writers 91 — + CI 10/10 SUCCESS + diff sin secretos + SIN reglas CRÍTICAS certificadas tocadas: el diff no contiene CREATE OR REPLACE FUNCTION ni CREATE TRIGGER; is_admin/has_store_access/has_store_role_as intactas). Merge commit c44c4a118. Rama eliminada (HTTP 204). R-34 → SOLVED, NO VERIFIED: la aplicación §11g queda pendiente del canal gobernado (paquete SIN_APLICAR +1: R-34 20261219120000, junto a R-23/R-24) — la aplicación en producción es NO-OP (el estado ya está vivo desde fuera de banda); versiona y audita el mecanismo sin cambiar comportamiento (patrón R-23)."
-  },
-  {
-   "fecha": "2026-12-20",
-   "version": "2.34",
-   "riesgo": "R-22 (SEC-003)",
-   "resumen": "R-22 -> VERIFIED por reconciliacion (modelo 5.3, sin fix nuevo): los 4 componentes quedaron cubiertos por PRs externos ya fusionados — zod+auth = gates CI fail-closed Check 4/5 (SEC-003, PR #1734; PILOT-004..008 withAuth+zod+rateLimit); CSRF+rate-limit = F10 (PR #1891, merge fbe6075fa, cierre #1893): 63->3 escrituras sin CSRF y 29->3 sin rate limiting con 3 exclusiones justificadas allowlisteadas en el propio gate (billing/webhook HMAC Stripe, telegram/webhook secret fail-closed, exchange-rates stub 410), claves por session.user.id (IP fuera de 66 archivos, fin de evasion XFF), bypass CSRF includes() -> sufijo exacto + Sec-Fetch-Site; dev bypass = guard doble en src/lib/auth.ts + bateria auth-fail-closed. Verificacion posterior: E2E aislada F10 (checks 8/8 PR #1891; CI post-merge 6/6 #1893) + re-ejecucion hoy sobre main 783c0aaf0 (gate TS Checks 4-7 PASSED exit 0; inventario F10 sin CSRF=3/sin RL=3; vitest 22/22) + sonda R-22 nueva verde (9). Abiertos 12->11 (AUTO 9->8); VERIFIED 21->22; escaner con 19 sondas. FIFO del dia: R-21 (ALTO P2) residual de mision certificada y R-33 (ALTO P2) bloqueada por decision del propietario -> R-22 ALTO P3 last_action 2026-12-08."
-  },
-  {
-   "fecha": "2026-12-20",
-   "version": "2.35",
-   "riesgo": "R-37 (OPS-003) — NUEVO",
-   "resumen": "R-37 NUEVO con evidencia medida: TypeCheck de CI (ci.yml:50, bunx tsc --noEmit sin NODE_OPTIONS) en el limite de heap del runner — 3 intentos consecutivos exit 134 en PR #1894 (docs-only) el 2026-12-20; main sano (ultima CI de main success 2026-12-19 20:27Z); el expediente F10 ya documentaba heap 7GB para tsc. Propuesta exacta de 1 linea (NODE_OPTIONS=--max-old-space-size=4096 en el paso TypeCheck, valor ya usado por build :104) — NO ejecutada hoy por conflicto de interes con el PR del ciclo; clasificado ALTO P3 AUTO, candidato al FIFO del siguiente dia. Abiertos 11->12 (AUTO 8->9)."
-  },
-  {
-   "fecha": "2026-12-21",
-   "version": "2.36",
-   "riesgo": "R-37 (OPS-003) → VERIFIED · R-38 (OPS-003) NUEVO",
-   "resumen": "Riesgo principal del día R-37 (ALTO P3 AUTO, last_action 2026-12-20; R-21/R-33 siguen bloqueadas — §6 fila 3 / decisión del propietario). Cierre por RECONCILIACIÓN con evidencia externa (precedente R-05/R-06/R-22): el fix del heap del TypeCheck YA ESTÁ EN MAIN por otra ruta — commits fc313a962 (tras el merge de #1894) + 21eb6ed01 (#1896) + a23f20c44 (#1898), todos «fix(ci): recuperar checks — heap de tsc (R-37)… (ADNEGOCIO-PR-CI-RECOVERY-001)»; el ci.yml de main es IDÉNTICO al head c2c78c176 del PR #1895 (diff de workflows vacío) ⇒ #1895 cerrado como SUPERSEDED (su CI run 50691558962 del 12-20 fue SUCCESS y validó funcionalmente el fix: TypeCheck con heap 615 test files, Security Audit y E2E SUCCESS). Sonda R-37 nueva (§9, conservadora: heap >=4096 EN el paso TypeCheck, no basta el paso build) → risk_still_open=false (20 sondas). Sin §11g (YAML de workflow vivo en main). Registro v2.36 (MD+JSON mismo commit, rama docs/risk-reconcile-20261221). Hallazgo de medio ciclo — R-38 (OPS-003) NUEVO, ALTO P3 HUMAN: desde 2026-12-20 ~23:59Z TODOS los workflows de main (CI/Test Coverage/Security Audit en 3 pushes) y los programados (Exchange rates 04:03Z, Daily AI Audit 04:53Z) fallan con 0 pasos ejecutados en ~8s (startup_failure; logs BlobNotFound); frontera verde exacta 22:56-22:57Z en PRs con YAML idéntico; re-run attempt 2 sin decaer ⇒ condición de cuenta/infra de Actions (billing/límite o incidente), NO código. Bloquea §6 (nada se fusiona con checks rojos) — decisión del propietario; el agente re-ejecuta a diario."
-  },
-  {
-   "fecha": "2026-12-22",
-   "version": "2.37",
-   "riesgo": "R-20 (SEC-001) → IN_REVIEW",
-   "resumen": "Riesgo principal del día R-20 (MEDIO P3 AUTO, last_action 2026-11-30) por FIFO: R-21 (ALTO P2) residual §6 fila 3 (escritores certificados FIN/INV/PUR), R-33 (ALTO P2) bloqueada por decisión del propietario, R-14b (MEDIO P3) bloqueada §6 fila 3 (FIN-004 ∈ FIN-*) → R-20 encabeza. Reconciliación: IN_REVIEW 0; #1899 y #1897 fusionados por el propietario a las 08:46 EDT del 12-22 (registro v2.36 ya en main d982c8ce0) con checks rojos (R-38 persistente); sin migraciones nuevas desde 20261219120000 (paquete §11g SIN_APLICAR +3 sin cambios). Fix: migración 20261222120000_cp_sec001_audit_whitelist_null_safe.sql — el CHECK audit_logs_store_id_check pasa de whitelist fija (= ANY con 7 tablas, extendida manualmente 3+ veces) a forma null-safe (<> ALL con 14 tablas store-scoped conocidas): las store-scoped conservan enforcement idéntico, las tablas nuevas nunca más rechazadas (fin de la pérdida silenciosa de auditoría por 23514). Batería REAL aislada 13/13 (scripts/r20/validate-r20.mjs, CostproE2E: matriz de comportamiento + idempotencia + restauración byte-idéntica + cero residuos); replay manifest MATCH; sonda R-20 nueva verde (21 sondas); escaneo de secretos 0. PR #1901 (fix/risk-20-20261222). Registro v2.37 (MD+JSON mismo commit). R-38: la firma persiste el 12-22 (runs 51061073470/51061073595/51060998321/51060998252/51060998084 en los merges d982c8ce0/1a66c87e1 + programados 50982883840/50987463635) — decisión del propietario pendiente (billing/spending limit de Actions o incidente)."
-  }
- ]
+  "movements": [
+    {
+      "date": "2026-12-24",
+      "version_change": "2.36 -> 2.39",
+      "risk": "R-29",
+      "change": "R-29 (SYS-004) IN_REVIEW — guardrail del contrato de firma PostgREST ↔ código create_sale_v2: el patrón de claves condicionales (CP-MONEY-002) es diseño documentado del propietario y queda INTACTO (sin tocar rutas, RPC ni migraciones); el fix es enforcement puro — sonda --probe R-29 (§9 conservadora: única definición anti-PGRST203; claves enviadas ⊆ firma anti-PGRST202; todo sin-DEFAULT ∈ {p_store_id,p_seller_id,p_items}) + test de contrato T1-T5 (6/6) + validación negativa con migración temporal eliminada (T2/T3/T5 fallan, sonda risk_still_open=true). El contrato está íntegro HOY (1 definición en 20261211130000, 38 params); el riesgo era que NADA lo verificaba — una re-emisión futura (churn extremo R-31: 1165 CREATE vs 456 únicas) podía romper TODA venta (online y replay offline) sin señal previa. FIFO del día: R-33 bloqueada por decisión del propietario; R-21 residual §6 fila 3; R-14b bloqueada §6 fila 3 (FIN-004); R-20 en manos del propietario (PR #1901, head nuevo b79da3833 13:42Z); R-27 VERIFIED en v2.38 (PR #1904) pendiente de fusión por R-38. v2.37/v2.38 en vuelo — esta v2.39 se numera explícitamente para evitar colisión. R-38 persiste el 12-24 (4º día). Sin §11g (sin BD)."
+    },
+    {
+      "date": "2026-12-18",
+      "version_change": "2.28 -> 2.29",
+      "risk": "R-21",
+      "change": "LOTE 2 (BATCH 2) APLICADO EN PRODUCCIÓN §11g Y VERIFICADO EN VIVO (ledger fila 118, sha256 ebeb0b84…; POST ampliado 20/20; fidelidad FULL 7/7; allowlist 117→116; respaldo con restauración real + DOWN drill); R-21 permanece OPEN con progreso parcial ampliado (residual: 6 escritores §6 fila 3, ~8 predicados, 3 baseline-only tras R-28, 2 backup service-only)."
+    },
+    {
+      "date": "2026-12-18",
+      "version_change": "2.27 -> 2.28",
+      "risk": "R-21",
+      "change": "LOTE 2 (BATCH 2) migrado y validado; R-21 permanece OPEN con progreso parcial ampliado; aplicación §11g en curso en la misma misión (ADNEGOCIO-R21-BATCH2-REMEDIATION-CLOSURE-001). Migración 20261218120000 (sha256 ebeb0b84…) con barrera y semántica NULL→is_admin decidida por doctrinas ratificadas; batería aislada 23/23 + LOT1 19/19; replay 272 MATCH; gate producción TODO PASS 116/116; PRE §11g 7/7 byte-exacto."
+    },
+    {
+      "fecha": "2026-12-16",
+      "version": "2.25",
+      "riesgo": "R-17 (PRO-004/DOC-004)",
+      "resumen": "R-17 → VERIFIED: aplicación productiva §11g de la migración 20261216120000_cp_pro004_party_soft_delete_guard.sql (guard prevent_hard_delete_party + triggers BEFORE DELETE en customers/suppliers con exención E2E por centinela + reset_store_data re-emitido con baja lógica) — ledger fila 117, sha256 d848e4be…. Misión ADNEGOCIO-R17-PRODUCTION-ROLLOUT-CLOSURE-001 (autorización del propietario por prompt de misión; canal gobernado: aplicador versionado, archivo COMPLETO en UNA llamada transaccional, HTTP 201 + reload pgrst). Respaldo con restauración REAL 18/18 + DOWN drill con retorno byte-exacto + probe de bloqueo en vivo en la restauración; PRE fail-closed 17/17; POST 15/15 con RECHAZO EN VIVO ERR_PARTY_HARD_DELETE_BLOCKED (customers y suppliers, probes transaccionales con ROLLBACK) y cero residuos (3/3 clientes · 11/11 proveedores · ledger 112 · R-12 intacto con 10 triggers). Reconciliación: fidelidad FULL 7/7 RESTAURADA (688 idénticas + 5 declaradas; las divergencias reset_store_data + prevent_hard_delete_party DESAPARECIERON — producción == stream); ledger-sync-check MATCH 96→97, SIN_APLICAR 55→54, 10 bloqueantes históricos SIN CAMBIO (filas 73/100/104 + 7 FICHERO_DESCONOCIDO); surface re-exportado desde LIVE (238 funciones, sha256 b848e52a…; Capa C 238/238, 0 divergencias) y excepción reset_store_data/3 BODY_DRIFT_FROM_MIGRATION RETIRADA de ci-gate-allowlist.json (patrón create_sale_v2/register_reception/void_transaction); check-writers OK (380); gate SQL estático + en vivo TODO PASS; salud 200. Última divergencia de fidelidad viva del roadmap ELIMINADA. Evidencia: audit-evidence/r17-rollout-20261216/. Detalle: worklog/16122026-r17-production-rollout.md."
+    },
+    {
+      "fecha": "2026-12-16",
+      "version": "2.24",
+      "riesgo": "R-12 (DOC-001)",
+      "resumen": "R-12 → VERIFIED: cierre del residual purchase_orders — 4ª y última superficie del hallazgo aplicada y verificada en producción §11g (migración 20261216160000, ledger fila 116, sha256 7ae3fee9…). Misión ADNEGOCIO-R12-PURCHASE-ORDERS-RESIDUAL-CLOSURE-001. Política documentada e inequívoca (PUR-001 CONFIRMADA CRÍTICA + STATE-MACHINES §11 + contrato API + censo R-12 §2/§5): mapa = unión exacta de los guards vivos (set_purchase_order_status + receive_against_po); sin decisiones de negocio que elevar. PRE fail-closed 15/15 · aplicación 2026-12-16 16:47 UTC · POST 12/12 (cuerpo == migración byte-exacto; rechazo en vivo; ACL/INVOKER intactas) · batería aislada 49/49 + M1 32/32 · respaldo fresco con restauración REAL 18/18 + DOWN drill · fidelidad: divergencia fn_validate_document_transition DESAPARECIDA (restantes = stream-ahead de R-17, ajeno) · ledger-sync MATCH 95→96 (SIN_APLICAR 56→55) · sonda R-12 del escáner VERDE (10/10 superficies). DOC-001 → CUMPLE. Mantener separado: R-21 LOTE 2, fila 104 (RECTAUTH-20261215-104-1 sin usar), 7 FICHERO_DESCONOCIDO, aplicación productiva pendiente de R-17 (stream-ahead propio)."
+    },
+    {
+      "fecha": "2026-12-17",
+      "version": "2.26",
+      "riesgo": "R-23 (INV-007)",
+      "resumen": "R-23 → IN_REVIEW: guard VERSIONADO de conversion_factor>0. Diagnóstico medido (BD aislada + snapshot 20260828:997,2502): el guard EXISTE en vivo desde ≤2026-08-28 pero fuera de banda (clase R-28/SYS-006; 0 migraciones lo crean — sonda guard=0 desde 2026-11-30) ⇒ invariante del kardex no reproducible de la cadena versionada; sin él, un writer directo almacenaría 0/negativo y create_sale_v2/register_reception/void_transaction (superficies CERTIFICADAS, NO re-emitidas §6 fila 3) deducirían/invertirían stock. Migración 20261217120000 idempotente (normalización NULL/<=0→1 con semántica exacta de todos los lectores + NOT NULL + DEFAULT 1 + CHECK con el MISMO nombre del snapshot ⇒ NO-OP byte-consistente en producción). Test estático 8/8 · batería aislada 27/27 · replay 271 MATCH · check-writers 88 · sonda risk_still_open=false · 0 secretos en el diff. Ciclo diario (agente), PR (rama `fix/risk-23-20261217`)."
+    },
+    {
+      "fecha": "2026-12-17",
+      "version": "2.27",
+      "riesgo": "R-23 (INV-007)",
+      "resumen": "R-23 → SOLVED: cierre post-merge del ciclo diario — PR #1869 (rama fix/risk-23-20261217) fusionado a main según §6 fila 2 (AUTO P3: validación local verde — test 8/8, batería aislada 27/27 con md5 de las 3 funciones certificadas antes==después, replay 271 MATCH, check-writers 88 — CI 10/10 SUCCESS, diff sin secretos, SIN reglas CRÍTICAS certificadas tocadas; merge 7a22dcf6b, protección R-36 aplicada por GitHub). SOLVED, NO VERIFIED: la aplicación §11g en producción queda pendiente del canal gobernado (paquete SIN_APLICAR +1 — patrón R-07/R-08/R-09/R-16/R-19/R-12-M1/R-17); el guard ya opera en producción fuera de banda desde ≤2026-08-28 (snapshot:997,2502), la aplicación §11g versiona y audita el invariante sin cambiar comportamiento."
+    },
+    {
+      "fecha": "2026-12-18",
+      "version": "2.30",
+      "riesgo": "R-24 (INV-004/INV-006)",
+      "resumen": "R-24 → IN_REVIEW: scheduler de expiración de reservas. Diagnóstico medido: la regla INV-004 «Reservas con expiración 24h» está MUERTA — la función release_expired_reservations() existe desde 20260803000006 (cast 20260804000001; superficie REM-INV-6 20260916000001) pero NADIE la ejecuta: pg_cron jamás agendado en el stream (cron.job vacío en aislada) y daily-audit.yml sin referencias ⇒ reservas ACTIVE eternas de transferencias PENDIENTE (stock bloqueado por stock_avail - SUM(ACTIVE); confirm fail-closed ERR_RESERVATION_NOT_FOUND / ERR_INSUFFICIENT_STOCK_AT_CONFIRM ⇒ atasco con cancelación manual del catálogo; el cron además sana huérfanas del overload antiguo cancel_transfer/1 que no libera). Migración 20261218130000 idempotente: DO block con guard pg_extension + cron.unschedule por jobid + cron.schedule del job EXACTO documentado (release_expired_reservations / 0 * * * * / SELECT public.release_expired_reservations()); fail-safe sin pg_cron; SIN re-emisión de funciones (superficies certificadas intactas §6 fila 3). Test estático 7/7 · batería aislada 25/25 · replay 273 MATCH · check-writers 90 · sonda risk_still_open=false · 0 secretos en el diff. Ciclo diario (agente), PR (rama `fix/risk-24-20261218`)."
+    },
+    {
+      "fecha": "2026-12-18",
+      "version": "2.31",
+      "riesgo": "R-24 (INV-004/INV-006)",
+      "resumen": "R-24 → SOLVED (NO VERIFIED): cierre post-merge del ciclo diario — PR #1875 (rama fix/risk-24-20261218) fusionado a main por el agente según §6 fila 2 (código/migración de riesgo AUTO P3: validación local verde — test 7/7 + batería aislada 25/25 + replay 273 MATCH + check-writers 90 — CI 10/10 SUCCESS sobre 83bb96a2f, diff sin secretos, SIN reglas CRÍTICAS certificadas tocadas: ninguna función re-emitida, confirm_transfer/cancel_transfer/create_transfer y REM-INV-6 intactas con md5 antes==después). Merge commit 019e0f4ea. La regla INV-004 «Reservas con expiración 24h» pasa a efectiva: el job pg_cron EXACTO (release_expired_reservations / 0 * * * *) opera el mecanismo diseñado desde 2026-08-03. VERIFIED pendiente de la aplicación §11g por el canal gobernado (paquete SIN_APLICAR +1); nota para §11g: el primer tick horario liberará reservas ACTIVE vencidas — comportamiento DISEÑADO; remedio del doc atascado = cancelación manual (catálogo). Ciclo diario (agente), bookkeeping PR (rama `docs/risk-reconcile-20261218`)."
+    },
+    {
+      "fecha": "2026-12-19",
+      "version": "2.32",
+      "riesgo": "R-34 (SYS-001)",
+      "resumen": "R-34 → IN_REVIEW: versionado del estado vivo de RLS. Diagnóstico medido (BD aislada CostproE2E + stream de 688 migraciones): las 4 tablas roles/tax_configurations/bulk_confirmation_tokens/idempotency_keys tienen RLS HABILITADO EN VIVO (relrowsecurity=true, medido) pero NINGUNA migración contiene el ALTER TABLE ... ENABLE ROW LEVEL SECURITY correspondiente (sonda desde 2026-11-30) — invariante de seguridad no reproducible de la cadena versionada, clase R-28/SYS-006. Policies fuera de banda detectadas y ahora versionadas: «Roles manage» (ALL authenticated USING is_admin()), «Roles select» (SELECT authenticated USING true) y bulk_tokens_owner_read (SELECT authenticated USING created_by=auth.uid() OR created_by IS NULL); tax_configurations completa upstream (h0r + cta_family); idempotency_keys default-deny sin policies (postura viva segura, acceso server-side service_role). Migración 20261219120000 idempotente: DO block con guard de existencia + policies guardadas por pg_policies con nombre/def EXACTOS; SIN FORCE RLS, SIN GRANT, SIN re-emisión de funciones, SIN DML ⇒ NO-OP byte-consistente en producción (patrón R-23). Test estático 9/9 · batería aislada 19/19 (md5 de policies y funciones auxiliares antes==después; re-aplicación idempotente) · replay 274 MATCH · check-writers 91 · sonda R-34 mejorada (forma canónica ALTER TABLE + 3 policies exactas) risk_still_open=false · 0 secretos en el diff. Ciclo diario (agente), PR (rama fix/risk-34-20261219)."
+    },
+    {
+      "fecha": "2026-12-19",
+      "version": "2.33",
+      "riesgo": "R-34 (SYS-001)",
+      "resumen": "R-34 → SOLVED, NO VERIFIED: el PR #1887 (rama fix/risk-34-20261219) salió 10/10 check-runs SUCCESS sobre el head final 1d435658a y fue FUSIONADO a main por el agente según §6 fila 2 (código/migración de riesgo AUTO P3: validación local verde — test estático 9/9, batería aislada 19/19 con NO-OP byte-consistente md5 antes==después, replay 274 MATCH, check-writers 91 — + CI 10/10 SUCCESS + diff sin secretos + SIN reglas CRÍTICAS certificadas tocadas: el diff no contiene CREATE OR REPLACE FUNCTION ni CREATE TRIGGER; is_admin/has_store_access/has_store_role_as intactas). Merge commit c44c4a118. Rama eliminada (HTTP 204). R-34 → SOLVED, NO VERIFIED: la aplicación §11g queda pendiente del canal gobernado (paquete SIN_APLICAR +1: R-34 20261219120000, junto a R-23/R-24) — la aplicación en producción es NO-OP (el estado ya está vivo desde fuera de banda); versiona y audita el mecanismo sin cambiar comportamiento (patrón R-23)."
+    },
+    {
+      "fecha": "2026-12-20",
+      "version": "2.34",
+      "riesgo": "R-22 (SEC-003)",
+      "resumen": "R-22 -> VERIFIED por reconciliacion (modelo 5.3, sin fix nuevo): los 4 componentes quedaron cubiertos por PRs externos ya fusionados — zod+auth = gates CI fail-closed Check 4/5 (SEC-003, PR #1734; PILOT-004..008 withAuth+zod+rateLimit); CSRF+rate-limit = F10 (PR #1891, merge fbe6075fa, cierre #1893): 63->3 escrituras sin CSRF y 29->3 sin rate limiting con 3 exclusiones justificadas allowlisteadas en el propio gate (billing/webhook HMAC Stripe, telegram/webhook secret fail-closed, exchange-rates stub 410), claves por session.user.id (IP fuera de 66 archivos, fin de evasion XFF), bypass CSRF includes() -> sufijo exacto + Sec-Fetch-Site; dev bypass = guard doble en src/lib/auth.ts + bateria auth-fail-closed. Verificacion posterior: E2E aislada F10 (checks 8/8 PR #1891; CI post-merge 6/6 #1893) + re-ejecucion hoy sobre main 783c0aaf0 (gate TS Checks 4-7 PASSED exit 0; inventario F10 sin CSRF=3/sin RL=3; vitest 22/22) + sonda R-22 nueva verde (9). Abiertos 12->11 (AUTO 9->8); VERIFIED 21->22; escaner con 19 sondas. FIFO del dia: R-21 (ALTO P2) residual de mision certificada y R-33 (ALTO P2) bloqueada por decision del propietario -> R-22 ALTO P3 last_action 2026-12-08."
+    },
+    {
+      "fecha": "2026-12-20",
+      "version": "2.35",
+      "riesgo": "R-37 (OPS-003) — NUEVO",
+      "resumen": "R-37 NUEVO con evidencia medida: TypeCheck de CI (ci.yml:50, bunx tsc --noEmit sin NODE_OPTIONS) en el limite de heap del runner — 3 intentos consecutivos exit 134 en PR #1894 (docs-only) el 2026-12-20; main sano (ultima CI de main success 2026-12-19 20:27Z); el expediente F10 ya documentaba heap 7GB para tsc. Propuesta exacta de 1 linea (NODE_OPTIONS=--max-old-space-size=4096 en el paso TypeCheck, valor ya usado por build :104) — NO ejecutada hoy por conflicto de interes con el PR del ciclo; clasificado ALTO P3 AUTO, candidato al FIFO del siguiente dia. Abiertos 11->12 (AUTO 8->9)."
+    },
+    {
+      "fecha": "2026-12-21",
+      "version": "2.36",
+      "riesgo": "R-37 (OPS-003) → VERIFIED · R-38 (OPS-003) NUEVO",
+      "resumen": "Riesgo principal del día R-37 (ALTO P3 AUTO, last_action 2026-12-20; R-21/R-33 siguen bloqueadas — §6 fila 3 / decisión del propietario). Cierre por RECONCILIACIÓN con evidencia externa (precedente R-05/R-06/R-22): el fix del heap del TypeCheck YA ESTÁ EN MAIN por otra ruta — commits fc313a962 (tras el merge de #1894) + 21eb6ed01 (#1896) + a23f20c44 (#1898), todos «fix(ci): recuperar checks — heap de tsc (R-37)… (ADNEGOCIO-PR-CI-RECOVERY-001)»; el ci.yml de main es IDÉNTICO al head c2c78c176 del PR #1895 (diff de workflows vacío) ⇒ #1895 cerrado como SUPERSEDED (su CI run 50691558962 del 12-20 fue SUCCESS y validó funcionalmente el fix: TypeCheck con heap 615 test files, Security Audit y E2E SUCCESS). Sonda R-37 nueva (§9, conservadora: heap >=4096 EN el paso TypeCheck, no basta el paso build) → risk_still_open=false (20 sondas). Sin §11g (YAML de workflow vivo en main). Registro v2.36 (MD+JSON mismo commit, rama docs/risk-reconcile-20261221). Hallazgo de medio ciclo — R-38 (OPS-003) NUEVO, ALTO P3 HUMAN: desde 2026-12-20 ~23:59Z TODOS los workflows de main (CI/Test Coverage/Security Audit en 3 pushes) y los programados (Exchange rates 04:03Z, Daily AI Audit 04:53Z) fallan con 0 pasos ejecutados en ~8s (startup_failure; logs BlobNotFound); frontera verde exacta 22:56-22:57Z en PRs con YAML idéntico; re-run attempt 2 sin decaer ⇒ condición de cuenta/infra de Actions (billing/límite o incidente), NO código. Bloquea §6 (nada se fusiona con checks rojos) — decisión del propietario; el agente re-ejecuta a diario."
+    },
+    {
+      "fecha": "2026-12-22",
+      "version": "2.37",
+      "riesgo": "R-20 (SEC-001) → IN_REVIEW",
+      "resumen": "Riesgo principal del día R-20 (MEDIO P3 AUTO, last_action 2026-11-30) por FIFO: R-21 (ALTO P2) residual §6 fila 3 (escritores certificados FIN/INV/PUR), R-33 (ALTO P2) bloqueada por decisión del propietario, R-14b (MEDIO P3) bloqueada §6 fila 3 (FIN-004 ∈ FIN-*) → R-20 encabeza. Reconciliación: IN_REVIEW 0; #1899 y #1897 fusionados por el propietario a las 08:46 EDT del 12-22 (registro v2.36 ya en main d982c8ce0) con checks rojos (R-38 persistente); sin migraciones nuevas desde 20261219120000 (paquete §11g SIN_APLICAR +3 sin cambios). Fix: migración 20261222120000_cp_sec001_audit_whitelist_null_safe.sql — el CHECK audit_logs_store_id_check pasa de whitelist fija (= ANY con 7 tablas, extendida manualmente 3+ veces) a forma null-safe (<> ALL con 14 tablas store-scoped conocidas): las store-scoped conservan enforcement idéntico, las tablas nuevas nunca más rechazadas (fin de la pérdida silenciosa de auditoría por 23514). Batería REAL aislada 13/13 (scripts/r20/validate-r20.mjs, CostproE2E: matriz de comportamiento + idempotencia + restauración byte-idéntica + cero residuos); replay manifest MATCH; sonda R-20 nueva verde (21 sondas); escaneo de secretos 0. PR #1901 (fix/risk-20-20261222). Registro v2.37 (MD+JSON mismo commit). R-38: la firma persiste el 12-22 (runs 51061073470/51061073595/51060998321/51060998252/51060998084 en los merges d982c8ce0/1a66c87e1 + programados 50982883840/50987463635) — decisión del propietario pendiente (billing/spending limit de Actions o incidente)."
+    }
+  ]
 }

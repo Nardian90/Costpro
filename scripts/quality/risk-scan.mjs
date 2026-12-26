@@ -16,6 +16,9 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { execSync } from "node:child_process";
 import path from "node:path";
+// P2 Codex ronda 4 (#1909): UN solo motor de replay de firmas de create_sale_v2
+// para la sonda R-29 y el test de contrato — sin parsers duplicados divergentes.
+import { replayCreateSaleV2Signatures } from "./lib/r29-replay.mjs";
 
 // REPO raíz de fuentes: el repo real por defecto; RISK_SCAN_REPO permite
 // apuntar la sonda a un árbol de fixtures para pruebas adversariales (los
@@ -666,69 +669,25 @@ const probes = {
       s.split("\n").map((l) => l.replace(/(^|\s)\/\/.*$/, "$1")).join("\n");
     const stripSqlComments = (s) =>
       s.split("\n").map((l) => l.replace(/(^|\s)--.*$/, "$1")).join("\n");
-    const splitTopLevelSql = (list) => {
-      const parts = [];
-      let depth = 0, cur = "", inStr = false;
-      for (const ch of list) {
-        if (inStr) { cur += ch; if (ch === "'") inStr = false; continue; }
-        if (ch === "'") { inStr = true; cur += ch; continue; }
-        if (ch === "(") { depth++; cur += ch; continue; }
-        if (ch === ")") { depth--; cur += ch; continue; }
-        if (ch === "," && depth === 0) { parts.push(cur); cur = ""; continue; }
-        cur += ch;
-      }
-      if (cur.trim()) parts.push(cur);
-      return parts;
-    };
-    const normType = (el) => {
-      let x = el.replace(/\s+/g, " ").trim().toLowerCase();
-      const m = x.match(/^p_[a-z0-9_]+\s+(.+)$/);
-      if (m) x = m[1].trim();
-      // separar DEFAULT (en creates el tipo va primero; el default no es tipo)
-      const d = x.match(/^(.+?)\s+default\s+.+$/i);
-      if (d) x = d[1].trim();
-      return x;
-    };
     const migDir = path.join(REPO, "supabase/migrations");
     let migFiles = [];
     try {
       migFiles = readdirSync(migDir).filter((f) => /^\d{14}_.*\.sql$/.test(f)).sort();
     } catch { /* ignore */ }
     // ── Reconstrucción de las firmas ACTIVAS (secuencia histórica) ──
-    const active = new Map(); // key: tipos normalizados (join ",") → { file, argList }
+    // P2 Codex ronda 4 «Replay function DDL in statement order» (#1909): el
+    // análisis por FASES (todos los drops y luego todos los creates) re-agregaba
+    // una firma que PostgreSQL eliminó cuando el MISMO archivo trae
+    // `CREATE OR REPLACE …; DROP FUNCTION …;`. El motor COMPARTIDO aplica los
+    // eventos EN ORDEN REAL DE SENTENCIA, acepta listas separadas por comas
+    // (`DROP FUNCTION a(…), b(…);`) y sufijos CASCADE/RESTRICT — el test de
+    // contrato usa el MISMO módulo (sin gramáticas divergentes).
+    const replay = replayCreateSaleV2Signatures(
+      migFiles.map((f) => ({ file: f, sql: read(path.join(migDir, f)) ?? "" })));
+    const active = replay.active;
+    problems.push(...replay.problems);
     let latest = null;
     let latestSql = null;
-    let unqualifiedDropAmbiguous = false;
-    for (const f of migFiles) {
-      const raw = read(path.join(migDir, f));
-      if (!raw) continue;
-      const t = stripSqlComments(raw);
-      if (!/create_sale_v2/.test(t)) continue;
-      // drops calificados: DROP FUNCTION [IF EXISTS] [public.]create_sale_v2 (args) [CASCADE|RESTRICT]
-      let qualifiedDrops = 0;
-      for (const m of t.matchAll(/DROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?(?:public\.)?create_sale_v2\s*\(([^;]*?)\)\s*(?:CASCADE|RESTRICT)?\s*;/gi)) {
-        const types = splitTopLevelSql(m[1]).filter((p) => p.trim()).map((p) => normType(p));
-        active.delete(types.join(","));
-        qualifiedDrops++;
-      }
-      // drop SIN calificar (sin paréntesis): solo válido con una firma activa
-      if (/\bDROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?(?:public\.)?create_sale_v2\s*(?:(?:CASCADE|RESTRICT)\s*)?(?:;|--|$)/im.test(t.replace(/create_sale_v2\s*\(/i, "create_sale_v2_NOCALL("))) {
-        if (active.size > 1) {
-          problems.push(f + ": DROP FUNCTION sin calificar con " + active.size + " firmas activas de create_sale_v2 — el stream aborta con 42725 (lección 20261024140000)");
-          unqualifiedDropAmbiguous = true;
-        } else {
-          active.clear();
-        }
-      }
-      // creates (cualquier posición; en orden de aparición dentro del archivo)
-      if (/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:public\.)?create_sale_v2\s*\(/i.test(t)) {
-        for (const m of t.matchAll(/CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+(?:public\.)?create_sale_v2\s*\(([\s\S]*?)\)\s*RETURNS/gi)) {
-          const argList = m[1];
-          const types = splitTopLevelSql(argList).filter((p) => p.trim()).map((p) => normType(p));
-          active.set(types.join(","), { file: f, argList });
-        }
-      }
-    }
     // la «última» definición sigue siendo la referencia para el mensaje y para
     // el archivo que el test cita (coincide con la firma activa cuando es única)
     for (const f of migFiles) {
