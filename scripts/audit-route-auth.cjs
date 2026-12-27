@@ -74,12 +74,14 @@ function classify(relPath, text) {
     // Requiere TODAS: (1) retorno 503 literal; (2) marcador de decisión del
     // propietario documentado en el propio archivo; (3) SIN lectura de cuerpo
     // (json/text/arrayBuffer/formData); (4) SIN operaciones de BD/red
-    // (.from( / fetch( / .execute(. Cualquier operación de negocio rompe la
-    // firma y la ruta vuelve a SIN CLASE (bloqueante).
+    // (.from( / fetch( / .execute( / .rpc( — P2 Codex #1915: las llamadas RPC
+    // de Supabase también son operaciones de BD y deben romper la firma).
+    // Cualquier operación de negocio rompe la firma y la ruta vuelve a
+    // SIN CLASE (bloqueante).
     DISABLED: /status:\s*503/.test(text)
       && /FAIL-CLOSED PERMANENTE/.test(text)
       && !/\breq(?:uest)?\.(?:json|text|arrayBuffer|formData)\s*\(/.test(text)
-      && !/\.from\s*\(|\bfetch\s*\(|\.execute\s*\(/.test(text),
+      && !/\.from\s*\(|\bfetch\s*\(|\.execute\s*\(|\.rpc\s*\(/.test(text),
   };
   for (const [k, v] of Object.entries(checks)) if (v) return k;
   return null;

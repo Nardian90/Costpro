@@ -29,6 +29,8 @@
  *   T4  · Stub 503 con marcador que LEE el cuerpo (req.json) → FAIL.
  *   T5  · Stub 503 con marcador con operación de BD/red (.from/fetch/
  *         .execute) → FAIL.
+ *   T9  · Stub 503 con llamada RPC de Supabase (P2 Codex #1915: un stub que
+ *         ejecuta trabajo de BD antes del 503 NO es un stub) → FAIL.
  *   T6  · Stub 503 SIN marcador "FAIL-CLOSED PERMANENTE" → FAIL.
  *   T7  · Entrada obsoleta: ruta reactivada con wrapper canónico → FAIL
  *         (la entrada exige stub y debe limpiarse).
@@ -177,7 +179,7 @@ export async function POST() {
     }
   });
 
-  it('T5 · stub 503 con operación de BD/red (.from/fetch/.execute) → FAIL', () => {
+  it('T5 · stub 503 con operación de BD/red (.from/fetch/.execute/.rpc) → FAIL', () => {
     const tmp = makeTree();
     try {
       installAuditor(tmp);
@@ -192,6 +194,30 @@ export async function POST() {
       expect(r.code).toBe(1);
       expect(r.out).toContain('SEC-003 AUDIT: FAIL');
       expect(r.out).toContain('SIN CLASE');
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('T9 · stub 503 con llamada RPC de Supabase (P2 Codex #1915) → FAIL', () => {
+    const tmp = makeTree();
+    try {
+      installAuditor(tmp);
+      // Un stub que primero ejecuta un RPC de BD y luego responde 503 NO es un
+      // stub: el handler puede realizar trabajo de base de datos antes del
+      // rechazo — la firma estructural debe romperse con .rpc(.
+      writeRoute(
+        tmp,
+        STUB_OK.replace(
+          '  logger.info(\'BILLING\', \'STRIPE_WEBHOOK_DISABLED\', {',
+          '  await admin.rpc(\'process_event\', { payload: \'x\' }); // RPC de BD prohibido\n  logger.info(\'BILLING\', \'STRIPE_WEBHOOK_DISABLED\', {',
+        ),
+      );
+      const r = runAuditor(tmp);
+      expect(r.code).toBe(1);
+      expect(r.out).toContain('SEC-003 AUDIT: FAIL');
+      expect(r.out).toContain('SIN CLASE');
+      expect(r.out).toContain('NINGUNA  1');
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }
