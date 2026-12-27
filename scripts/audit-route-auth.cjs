@@ -14,6 +14,13 @@
  *   PUBLIC   — allowlist explícita con razón documentada (this script's
  *              ROUTE_AUTH_PUBLIC_ALLOWLIST: público por diseño, con
  *              rate-limit cuando el rationale lo exige).
+ *   DISABLED  — endpoint PERMANENTEMENTE deshabilitado (stub fail-closed
+ *              estructural: 503 incondicional + marcador de decisión del
+ *              propietario + sin lectura de cuerpo + sin BD/red) Y entrada
+ *              en ROUTE_AUTH_DISABLED_ALLOWLIST con razón documentada.
+ *              Doble condición fail-closed: la clase se concede SOLO si el
+ *              archivo cumple la firma estructural Y está documentado; una
+ *              entrada sin estructura, o estructura sin entrada, BLOQUEA.
  *
  * Exit codes: 0 = cobertura completa; 1 = ruta sin clase (BLOQUEA el build).
  * Re-ejecutable y determinista (solo lee el árbol src/app/api).
@@ -36,6 +43,17 @@ const ROUTE_AUTH_PUBLIC_ALLOWLIST = [
   { route: 'logs', reason: 'ingesta de logs de cliente con rate limit por IP bajo (BUG-027) — payload limitado y validado', added_by: 'CP-BRA-FINAL-COMPLIANCE-CLOSURE-001 SEC-003', expires: '2027-06-30', rate_limit: true },
 ];
 
+// ── Allowlist de rutas PERMANENTEMENTE DESHABILITADAS (fail-closed, doble
+// condición: firma estructural EN EL ARCHIVO + entrada documentada aquí) ──
+// Toda entrada necesita: reason (decisión del propietario que justifica el
+// estado deshabilitado y su referencia), added_by y expires. La clase solo
+// se concede si el archivo ES un stub 503 incondicional sin lectura de cuerpo
+// ni operaciones de BD/red; cualquier entrada obsoleta (ruta reactivada con
+// wrapper) se denuncia como hallazgo para forzar su limpieza.
+const ROUTE_AUTH_DISABLED_ALLOWLIST = [
+  { route: 'billing/webhook', reason: 'endpoint PERMANENTEMENTE deshabilitado por decisión del propietario (2026-12-25): Stripe es arquitectura futura, no integración activa — responde 503 antes de cualquier operación de negocio, sin leer cuerpo ni tocar BD/red (ADNEGOCIO-3BR-001, commit 60abc24b9; diseño docs/architecture/ADNEGOCIO-STRIPE-WEBHOOK-INBOX-TENANT-AUDIT-DESIGN-001, PR #1908)', added_by: 'ADNEGOCIO-CI-R38-CLOSEOUT-001 SEC-003', expires: '2027-06-30' },
+];
+
 function walkRouteFiles(dir) {
   const out = [];
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -52,6 +70,16 @@ function classify(relPath, text) {
     SESSION: /getServerSession\s*\(/.test(text) && /401/.test(text),
     CRON: (/CRON_SECRET/.test(text) || /x-vercel-signature/.test(text)) && /401|Unauthorized/i.test(text),
     WEBHOOK: /verifyWebhookSignature|stripe-signature|validateWebhookSecret|X-Telegram-Bot-Api-Secret-Token/.test(text),
+    // DISABLED: firma estructural estricta de stub fail-closed permanente.
+    // Requiere TODAS: (1) retorno 503 literal; (2) marcador de decisión del
+    // propietario documentado en el propio archivo; (3) SIN lectura de cuerpo
+    // (json/text/arrayBuffer/formData); (4) SIN operaciones de BD/red
+    // (.from( / fetch( / .execute(. Cualquier operación de negocio rompe la
+    // firma y la ruta vuelve a SIN CLASE (bloqueante).
+    DISABLED: /status:\s*503/.test(text)
+      && /FAIL-CLOSED PERMANENTE/.test(text)
+      && !/\breq(?:uest)?\.(?:json|text|arrayBuffer|formData)\s*\(/.test(text)
+      && !/\.from\s*\(|\bfetch\s*\(|\.execute\s*\(/.test(text),
   };
   for (const [k, v] of Object.entries(checks)) if (v) return k;
   return null;
@@ -66,7 +94,17 @@ for (const f of files) {
   const routeKey = rel === 'route.ts' ? '' : rel;
   const text = fs.readFileSync(f, 'utf8');
   let cls = classify(routeKey, text);
-  if (!cls) {
+  const disabledEntry = ROUTE_AUTH_DISABLED_ALLOWLIST.find((a) => a.route === routeKey);
+  if (disabledEntry && cls !== 'DISABLED') {
+    problems.push(`DISABLED ${routeKey}: la allowlist documenta este endpoint como stub fail-closed permanente (503 incondicional, sin cuerpo ni BD/red) pero el archivo actual NO cumple esa firma estructural — entrada obsoleta o ruta reactivada: actualizar la entrada o restaurar el stub`);
+  }
+  if (cls === 'DISABLED') {
+    if (!disabledEntry) {
+      problems.push(`SIN CLASE: /api/${routeKey} es un stub 503 sin entrada en la allowlist DISABLED documentada — un endpoint deshabilitado requiere decisión documentada (reason/added_by/expires), no una firma estructural suelta — SEC-003 "sin wrapper = no merge"`);
+      rows.push({ route: routeKey || '/', cls: 'NINGUNA' });
+      continue;
+    }
+  } else if (!cls) {
     const allow = ROUTE_AUTH_PUBLIC_ALLOWLIST.find((a) => a.route === routeKey);
     if (allow) {
       if (allow.rate_limit && !/rateLimit|rate-limit|Rate limit/i.test(text)) {
@@ -92,6 +130,8 @@ for (const [k, v] of Object.entries(byClass)) console.log(`  ${k.padEnd(8)} ${v}
 console.log('');
 console.log('Allowlist PUBLIC documentada:');
 for (const a of ROUTE_AUTH_PUBLIC_ALLOWLIST) console.log(`  /api/${a.route} — ${a.reason} (expires ${a.expires})`);
+console.log('Allowlist DISABLED documentada (stubs fail-closed permanentes):');
+for (const a of ROUTE_AUTH_DISABLED_ALLOWLIST) console.log(`  /api/${a.route} — ${a.reason} (expires ${a.expires})`);
 
 if (problems.length) {
   console.log('\n=== HALLAZGOS BLOQUEANTES ===');
