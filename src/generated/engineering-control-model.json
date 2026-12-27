@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-27T17:56:41.254Z",
-    "sourceCommit": "21acd4377ca1366fea2bdd86e84c872b9c275f2e",
+    "generatedAt": "2026-12-27T18:21:43.708Z",
+    "sourceCommit": "1ce8f969116a19e7719705fb59cdc4a5d95d5fd5",
     "generatorVersion": 3,
     "sources": [
       {
@@ -42,13 +42,13 @@
       },
       {
         "path": "docs/quality/business-rules/risk-register.json",
-        "sha256": "0f6c80c2e5e495dc187d884ef29f278352016f4202aa8d5d14673e6f22d4eceb",
+        "sha256": "99f590cbf8767836272dddc86a343791b36493e8ccdd211ba2c4f9cd6540d40d",
         "parsedOk": true,
         "projection": "derived"
       },
       {
         "path": "docs/quality/business-rules/RISK-REGISTER.md",
-        "sha256": "bc9abc540c87726f2080341b5fa33481094c54d80a9030a0b013581066adc6c0",
+        "sha256": "675ab3890891880c8c3ad0330767bf7ba0bb6ab80ed64c00404e021556a30107",
         "parsedOk": true,
         "projection": "derived"
       },
@@ -1549,7 +1549,7 @@
         "configuracion, limitaciones y comandos reproducibles: docs/quality/business-rules/R-36-BRANCH-PROTECTION-PROPOSAL.md",
         "2026-12-26 (re-verificación del ciclo diario): `private: true` y `GET branches/main` → `protected: false` — la regresión detectada el 12-25 PERSISTE; el flip a OPEN + sonda endurecida (403/404/error = abierto) viajan en el PR #1912 del ciclo 2026-12-25; el estado VERIFIED de main queda marcado como obsoleto a la espera de #1912",
         "2026-12-26 (P2 Codex #1914, comentario 5060978426): R-36 REABIERTO como OPEN en el registro del ciclo — la propia evidencia de esta entrada registraba `protected: false` el 12-25 y el 12-26 (repo privado: el plan no ofrece protección de ramas y la aplicada el 12-12 se perdió) mientras el status seguía VERIFIED y contaba entre los 25 verificados; contradicción corregida en v2.45 (VERIFIED 25→24, ABIERTOS 8→9, ALTO 6→7, HYBRID 1→2). NO se declara recuperada la protección de ramas mientras `GET /repos/Nardian90/Costpro/branches/main` responda `protected: false`; la sonda endurecida (exige protected===true; 403/404/error = abierto) viaja en #1912.",
-        "2026-12-27 (ADNEGOCIO-CI-R38-CLOSEOUT-001): RESTAURACIÓN VERIFICADA — el repo aparece PÚBLICO de nuevo (decisión del propietario; la misión no cambió la visibilidad): `GET /repos/Nardian90/Costpro` → `private: false`, `visibility: public`. Aplicación: `PUT /branches/main/protection` con la política previa EXACTA de ADNEGOCIO-R36-MAIN-PROTECTION-001 → HTTP 200 (el estado previo del endpoint — 404 «Branch not protected» — está documentado en las entradas del 12-25/12-26). LECTURA POSTERIOR: `GET /branches/main` → `protected: true` (main `b1f6fd4e18`); `GET /branches/main/protection` → 200 con exactamente: PR requerido con 0 aprobaciones (dismiss_stale false), required_status_checks strict=true con «CI / TypeCheck + Lint + Unit Tests + Build», «CI / Security Audit» y «Test Coverage / Unit & Integration Tests» (app_id 15368), enforce_admins=true, allow_force_pushes=false, allow_deletions=false, required_linear_history=false, restrictions=null (sin bypass de actores ni restricciones de push). Sonda endurecida: `REMOTE_CHECK=1 risk-scan.mjs --probe R-36` → protected=true (risk_still_open=false). Señal fechada POSTERIOR a la regresión del 12-26: restauración del 2026-12-27 — satisface la invariante r36-register-coherence."
+        "2026-12-27 (ADNEGOCIO-CI-R38-CLOSEOUT-001): RESTAURACIÓN VERIFICADA — el repo aparece PÚBLICO de nuevo (decisión del propietario; la misión no cambió la visibilidad): `GET /repos/Nardian90/Costpro` → `private: false`, `visibility: public`. Aplicación: `PUT /branches/main/protection` con la política previa EXACTA de ADNEGOCIO-R36-MAIN-PROTECTION-001 → HTTP 200 (el estado previo del endpoint — 404 «Branch not protected» — está documentado en las entradas del 12-25/12-26). LECTURA POSTERIOR: `GET /branches/main` → `protected: true` (main `b1f6fd4e18`); `GET /branches/main/protection` → 200 con exactamente: PR requerido con 0 aprobaciones (dismiss_stale false), required_status_checks strict=true con «TypeCheck + Lint + Unit Tests + Build» (workflow CI) · «Security Audit» (workflow CI) · «Unit & Integration Tests» (workflow Test Coverage) (app_id 15368), enforce_admins=true, allow_force_pushes=false, allow_deletions=false, required_linear_history=false, restrictions=null (sin bypass de actores ni restricciones de push). Sonda endurecida: `REMOTE_CHECK=1 risk-scan.mjs --probe R-36` → protected=true (risk_still_open=false). Señal fechada POSTERIOR a la regresión del 12-26: restauración del 2026-12-27 — satisface la invariante r36-register-coherence. Nota de corrección (misma misión): la primera aplicación usó el payload histórico original con contextos en formato display («CI / X»), que no coinciden con los nombres reales de los check-runs y dejaban el PR #1915 en mergeStateStatus=BLOCKED — el mismo defecto que la misión del 2026-12-12 documentó y corrigió con el PR #1820 (blocked → clean); la protección fue RE-APLICADA con los contextos exactos («TypeCheck + Lint + Unit Tests + Build» · «Security Audit» · «Unit & Integration Tests») y la lectura posterior confirmó la configuración efectiva (PR #1915 → CLEAN)."
       ]
     },
     {

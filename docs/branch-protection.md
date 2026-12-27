@@ -13,7 +13,7 @@
 |---|---|
 | Repositorio PÚBLICO | `GET /repos/Nardian90/Costpro` → `private: false`, `visibility: public` (decisión del propietario; la visibilidad no la gestiona ningún agente) |
 | `main` CON protección activa | `GET /repos/Nardian90/Costpro/branches/main` → `protected: true` |
-| Protección clásica restaurada | `GET .../branches/main/protection` → HTTP 200: PR requerido con **0 aprobaciones**, checks obligatorios **strict** `CI / TypeCheck + Lint + Unit Tests + Build`, `CI / Security Audit` y `Test Coverage / Unit & Integration Tests`, `enforce_admins: true`, force-push bloqueado, borrado bloqueado, sin bypass de actores, `required_linear_history: false` (estrategia de merge commits conservada) |
+| Protección clásica restaurada | `GET .../branches/main/protection` → HTTP 200: PR requerido con **0 aprobaciones**, checks obligatorios **strict** con los contextos EXACTOS de los check-runs reales: `TypeCheck + Lint + Unit Tests + Build` · `Security Audit` (ambos jobs del workflow CI) y `Unit & Integration Tests` (job del workflow Test Coverage), `enforce_admins: true`, force-push bloqueado, borrado bloqueado, sin bypass de actores, `required_linear_history: false` (estrategia de merge commits conservada) |
 | Aplicación | `PUT /branches/main/protection` HTTP 200 el 2026-12-27 (ADNEGOCIO-CI-R38-CLOSEOUT-001, política previa exacta de ADNEGOCIO-R36-MAIN-PROTECTION-001) + **lectura posterior** que confirma la política efectiva |
 | Sonda del escáner | `REMOTE_CHECK=1 GITHUB_PAT=... node scripts/quality/risk-scan.mjs --probe R-36` → `protected=true` (riesgo cerrado) |
 
