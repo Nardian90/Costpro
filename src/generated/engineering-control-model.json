@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-26T15:01:51.365Z",
-    "sourceCommit": "76749bea2e55348a7b32c6680accf1da92e3c563",
+    "generatedAt": "2026-12-27T17:56:41.254Z",
+    "sourceCommit": "21acd4377ca1366fea2bdd86e84c872b9c275f2e",
     "generatorVersion": 3,
     "sources": [
       {
@@ -42,13 +42,13 @@
       },
       {
         "path": "docs/quality/business-rules/risk-register.json",
-        "sha256": "787b0ce2bf25ad6c35ea2c2c70565efd21d1be6db8a11dc5fca7373df507a5cf",
+        "sha256": "0f6c80c2e5e495dc187d884ef29f278352016f4202aa8d5d14673e6f22d4eceb",
         "parsedOk": true,
         "projection": "derived"
       },
       {
         "path": "docs/quality/business-rules/RISK-REGISTER.md",
-        "sha256": "6992693e268224aa26a39816f51adeedf2022690d10b713fc08c889faa3e07f3",
+        "sha256": "bc9abc540c87726f2080341b5fa33481094c54d80a9030a0b013581066adc6c0",
         "parsedOk": true,
         "projection": "derived"
       },
@@ -1536,10 +1536,10 @@
       "rule": "OPS-002",
       "severity": "ALTO",
       "klass": "HYBRID",
-      "status": "OPEN",
+      "status": "VERIFIED",
       "priority": "P1",
       "owner": "propietario",
-      "lastAction": "2026-12-26",
+      "lastAction": "2026-12-27",
       "evidence": [
         "GET /branches/main/protection = 404 verificado 2026-11-30 (estado anterior)",
         "404 re-verificado 2026-12-08 (REMOTE_CHECK=1); propuesta decision-ready publicada",
@@ -1548,7 +1548,8 @@
         "sonda risk-scan.mjs --probe R-36 (REMOTE_CHECK=1) verde: HTTP 200",
         "configuracion, limitaciones y comandos reproducibles: docs/quality/business-rules/R-36-BRANCH-PROTECTION-PROPOSAL.md",
         "2026-12-26 (re-verificación del ciclo diario): `private: true` y `GET branches/main` → `protected: false` — la regresión detectada el 12-25 PERSISTE; el flip a OPEN + sonda endurecida (403/404/error = abierto) viajan en el PR #1912 del ciclo 2026-12-25; el estado VERIFIED de main queda marcado como obsoleto a la espera de #1912",
-        "2026-12-26 (P2 Codex #1914, comentario 5060978426): R-36 REABIERTO como OPEN en el registro del ciclo — la propia evidencia de esta entrada registraba `protected: false` el 12-25 y el 12-26 (repo privado: el plan no ofrece protección de ramas y la aplicada el 12-12 se perdió) mientras el status seguía VERIFIED y contaba entre los 25 verificados; contradicción corregida en v2.45 (VERIFIED 25→24, ABIERTOS 8→9, ALTO 6→7, HYBRID 1→2). NO se declara recuperada la protección de ramas mientras `GET /repos/Nardian90/Costpro/branches/main` responda `protected: false`; la sonda endurecida (exige protected===true; 403/404/error = abierto) viaja en #1912."
+        "2026-12-26 (P2 Codex #1914, comentario 5060978426): R-36 REABIERTO como OPEN en el registro del ciclo — la propia evidencia de esta entrada registraba `protected: false` el 12-25 y el 12-26 (repo privado: el plan no ofrece protección de ramas y la aplicada el 12-12 se perdió) mientras el status seguía VERIFIED y contaba entre los 25 verificados; contradicción corregida en v2.45 (VERIFIED 25→24, ABIERTOS 8→9, ALTO 6→7, HYBRID 1→2). NO se declara recuperada la protección de ramas mientras `GET /repos/Nardian90/Costpro/branches/main` responda `protected: false`; la sonda endurecida (exige protected===true; 403/404/error = abierto) viaja en #1912.",
+        "2026-12-27 (ADNEGOCIO-CI-R38-CLOSEOUT-001): RESTAURACIÓN VERIFICADA — el repo aparece PÚBLICO de nuevo (decisión del propietario; la misión no cambió la visibilidad): `GET /repos/Nardian90/Costpro` → `private: false`, `visibility: public`. Aplicación: `PUT /branches/main/protection` con la política previa EXACTA de ADNEGOCIO-R36-MAIN-PROTECTION-001 → HTTP 200 (el estado previo del endpoint — 404 «Branch not protected» — está documentado en las entradas del 12-25/12-26). LECTURA POSTERIOR: `GET /branches/main` → `protected: true` (main `b1f6fd4e18`); `GET /branches/main/protection` → 200 con exactamente: PR requerido con 0 aprobaciones (dismiss_stale false), required_status_checks strict=true con «CI / TypeCheck + Lint + Unit Tests + Build», «CI / Security Audit» y «Test Coverage / Unit & Integration Tests» (app_id 15368), enforce_admins=true, allow_force_pushes=false, allow_deletions=false, required_linear_history=false, restrictions=null (sin bypass de actores ni restricciones de push). Sonda endurecida: `REMOTE_CHECK=1 risk-scan.mjs --probe R-36` → protected=true (risk_still_open=false). Señal fechada POSTERIOR a la regresión del 12-26: restauración del 2026-12-27 — satisface la invariante r36-register-coherence."
       ]
     },
     {
@@ -1574,10 +1575,10 @@
       "rule": "OPS-003",
       "severity": "ALTO",
       "klass": "HUMAN",
-      "status": "OPEN",
+      "status": "VERIFIED",
       "priority": "P3",
       "owner": "propietario",
-      "lastAction": "2026-12-26",
+      "lastAction": "2026-12-27",
       "evidence": [
         "5+ runs con la MISMA firma: CI main 50697846486 (head c4aba6111, 23:59:13Z), 50697899200 (e2a6748c5, 23:59:46Z) y 50698310635 (5be745858, 00:03:32Z; re-run attempt 2 incluido) + Test Coverage 50698310631 + programados 50725369334 (Exchange rates capture, 04:03:49Z) y 50731160811 (Daily AI System Audit, 04:53:02Z) — TODOS jobs con 0 pasos ejecutados y ~8-10s de duración (clase startup_failure; logs inexistentes — descarga da HTTP 404 BlobNotFound)",
         "frontera exacta: última actividad VERDE 22:56-22:57Z en ramas de PR con el YAML IDÉNTICO al de main (#1895: run 50691558962 CI SUCCESS; #1897: CI + Security CI Gate SUCCESS) → el YAML de los workflows es válido; primer rojo 23:59:13Z con head c4aba6111 = merge docs-only de #1894 (sin tocar workflows)",
@@ -1587,21 +1588,22 @@
         "2026-12-22: el propietario fusionó manualmente #1899 (registro v2.36 → main d982c8ce0, 08:46 EDT) y #1897 (ADNEGOCIO-ARCH-GW-F7 → main 1a66c87e1) CON checks rojos (R-38 persistente) — prerrogativa del propietario; el agente NO fuerza merges con checks rojos (§6) y mantiene su cola (#1901) ABIERTA hasta CI verde",
         "2026-12-24: la firma persiste (4º día) — main 35d433c46 CI 51586240588 + Test Coverage 51586240417 y 53e03cbdc CI 51586211701 + TC 51586211695 (12:35Z, jobs con 0 pasos en ~6-7s verificado vía jobs API); #1901 head nuevo b79da3833 del propietario: 5 workflows (CI 51597036687, TC 51597036718, E2E 51597036727, SQL Security Gate 51597036949, Security CI Gate 51597037694) 13:42Z con 0 pasos; programados Exchange rates 51513434504 (04:57Z) + Daily AI System Audit 51518970475 (05:35Z); NOVEDAD 12-24: los runs de la rama del ciclo se CREAN con retraso (~8 min tras el push) — los 3 workflows del head del ciclo 2e5c2b91f (14:18Z: CI 51603038256, TC 51603038280, E2E 51603038225) fallan con la firma clásica 0 pasos en ~6-8s; decisión del propietario (billing/límite o incidente) sigue pendiente y bloquea la fusión de la cola §6",
         "2026-12-23: la firma persiste — main f8140bac4 CI 51338393458 + Test Coverage 51338393564 + Security CI Gate 51338393457 (13:00:30Z) y los 5 workflows de ambos heads nuevos de #1901 (61c2d1ad1 13:30:58Z; a42feb2a2 13:48:35Z), todos 0 pasos en ~8s; programados Exchange rates 51250877282 (04:52Z) y Daily AI Audit 51256877800 (05:30Z) con la misma clase; 15+ runs de evidencia en 3 días (12-20 → 12-23) — cuenta/infra de Actions, decisión del propietario pendiente",
-        "2026-12-26: la firma persiste (6.º día) — main `6ccdc3dfb` CI run `51954221958` + Test Coverage + Security CI Gate (13:26Z, 2 jobs, 0 pasos ejecutados — jobs API); syncs de fusión 13:19-13:24Z (fix/risk-29 y fix/risk-27) con la misma firma"
+        "2026-12-26: la firma persiste (6.º día) — main `6ccdc3dfb` CI run `51954221958` + Test Coverage + Security CI Gate (13:26Z, 2 jobs, 0 pasos ejecutados — jobs API); syncs de fusión 13:19-13:24Z (fix/risk-29 y fix/risk-27) con la misma firma",
+        "2026-12-27 (ADNEGOCIO-CI-R38-CLOSEOUT-001): RECUPERACIÓN VERIFICADA — el propietario restableció Actions y los re-runs de verificación sobre el HEAD vigente de main `b1f6fd4e18` ejecutaron pasos REALES con runner propio y resultado success: Security CI Gate attempt 2 (run 51965650163, 13:01:38Z→13:02:14Z): Allowlist Review job 161138276301 (5 pasos), TypeScript Security Checks job 161138276419 (7 pasos) y UI Supabase Direct Access Gate job 161138276114 (11 pasos) — 3/3 SUCCESS; Test Coverage attempt 2 (run 51965650268, 13:01:45Z→13:09:24Z): Unit & Integration Tests job 161138273368 (11 pasos) SUCCESS; CI attempt 2 (run 51965650132, 13:01:36Z→13:09:08Z): TypeCheck+Lint+Unit+Build job 161138269396 (18/18 pasos) SUCCESS y Security Audit job 161138269705 con 15/15 pasos EJECUTADOS — el único fallo fue REAL (no de plataforma): SEC-003 '/api/billing/webhook' SIN CLASE desde la retirada del SDK Stripe (60abc24b9, decisión del propietario 2026-12-25), enmascarado 7 días por el fallo de arranque — corregido con la clase DISABLED de doble condición fail-closed + batería adversarial 9/9 (PR #1915); Daily AI System Audit verificado con dispatch manual SEGURO (análisis read-only del repo, sin push, sin BD, sin red): run 52114140113 (13:15:52Z), job 161143721979, 8 pasos success; Exchange rates capture (BCC + Diviza) verificado en su EJECUCIÓN NATURAL del slot 12:00 UTC (retraso de cola 5h48m, dentro del patrón normal del repo de 4,5-6,5h): run 52147530206 (17:48:08Z→17:48:58Z, event=schedule, head b1f6fd4e18), job capture 161250573820 con 8 pasos y el paso 'Capture exchange rates (BCC + Diviza)' SUCCESS — conclusión SUCCESS (sin dispatch manual: el encargo prohíbe provocar escrituras productivas). Frontera de la recuperación fechada: último run con pasos reales 2026-12-20 22:57Z → primer rojo 23:59Z (firma startup_failure 0 pasos) → último fallo de arranque 2026-12-27 05:05Z (run programado 52060531416) → primer run con pasos reales tras la recuperación 2026-12-27 13:01Z."
       ]
     }
   ],
   "riskSummary": {
-    "version": "2.46",
-    "updated": "2026-12-26",
+    "version": "2.47",
+    "updated": "2026-12-27",
     "total": 39,
-    "verified": 25,
-    "open": 8,
+    "verified": 27,
+    "open": 6,
     "solved": 4,
     "accepted": 1,
     "openAuto": 3,
-    "openHuman": 3,
-    "openHybrid": 2,
+    "openHuman": 2,
+    "openHybrid": 1,
     "probes": 21
   },
   "dimensions": [

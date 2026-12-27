@@ -1,11 +1,35 @@
-# R-36 — Branch protection real para `main` — APLICADA Y VERIFICADA (2026-12-12)
+# R-36 — Branch protection real para `main` — APLICADA 2026-12-12 · REGRESIÓN 2026-12-25 · RESTAURADA Y VERIFICADA 2026-12-27
 
-**Estado:** ✅ **APLICADA Y VERIFICADA** el **2026-12-12** (misión `ADNEGOCIO-R36-MAIN-PROTECTION-001`, autorización expresa del propietario)
+**Estado:** ✅ **RESTAURADA Y VERIFICADA** el **2026-12-27** (misión `ADNEGOCIO-CI-R38-CLOSEOUT-001`) — aplicada originalmente el **2026-12-12** (`ADNEGOCIO-R36-MAIN-PROTECTION-001`), perdida por regresión el **2026-12-25** (repo privado en plan gratuito), restaurada con la MISMA política al volver el repo público (decisión del propietario)
 **Riesgo:** [R-36](./RISK-REGISTER.md) (OPS-002) — P1 · **Mecanismo:** branch protection clásica de GitHub
 **Escáner:** `REMOTE_CHECK=1 GITHUB_PAT=<pat> node scripts/quality/risk-scan.mjs --probe R-36` → **verde** (`GET branches/main/protection` HTTP 200)
 
 ---
 
+
+## 0. Registro de restauración — 2026-12-27 (ADNEGOCIO-CI-R38-CLOSEOUT-001)
+
+| Paso | Resultado verificado |
+|---|---|
+| Visibilidad del repo | `GET /repos/Nardian90/Costpro` → `private: false` (público; decisión del propietario, no del agente) |
+| ANTES (regresión vigente) | `GET /branches/main` → `protected: false` · `GET /branches/main/protection` → 404 «Branch not protected» (estado del 12-25/12-26 en repo privado) |
+| Aplicación | `PUT /repos/Nardian90/Costpro/branches/main/protection` con el payload de la sección 3 (política previa EXACTA) → **HTTP 200** |
+| Lectura posterior 1 | `GET /branches/main` → **`protected: true`** (SHA `b1f6fd4e18`) |
+| Lectura posterior 2 | `GET /branches/main/protection` → 200: strict=true; contexts exactos `CI / TypeCheck + Lint + Unit Tests + Build` · `CI / Security Audit` · `Test Coverage / Unit & Integration Tests` (app_id 15368); `enforce_admins.enabled=true`; `required_approving_review_count=0` (dismiss_stale=false); `restrictions=null`; `allow_force_pushes.enabled=false`; `allow_deletions.enabled=false`; `required_linear_history.enabled=false`; `lock_branch/block_creations=false` |
+| Sonda endurecida | `REMOTE_CHECK=1 GITHUB_PAT=<pat> node scripts/quality/risk-scan.mjs --probe R-36` → `protected=true` (risk_still_open=false) |
+| Registro | R-36 → **VERIFIED** en v2.47 (señal fechada 2026-12-27 posterior a la regresión del 12-26 — satisface la invariante `r36-register-coherence`) |
+
+Sin cambios de política respecto a la aplicación del 12-12: mismos 3 checks
+obligatorios (nombres verificados en vivo tras la recuperación de CI), 0
+aprobaciones (mantenedor único), strict, enforce_admins, force-push/borrado
+bloqueados, linear history OFF. Los checks obligatorios se verificaron con los
+re-runs de recuperación sobre `main` (`b1f6fd4e18`, 2026-12-27 13:01–13:09Z:
+CI 18/18 pasos SUCCESS en TypeCheck+Lint+Unit+Build, Test Coverage SUCCESS,
+Security CI Gate 3/3 jobs SUCCESS; `CI / Security Audit` en rojo SOLO por el
+falso SIN CLASE de `/api/billing/webhook` corregido en el PR #1915 de esta
+misión).
+
+---
 ## 1. Estado anterior (auditoría Fase 0, 2026-12-12)
 
 | Elemento | Verificado por API |

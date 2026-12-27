@@ -1,35 +1,33 @@
-# Branch Protection y CI — Estado REAL (2026-12-25)
+# Branch Protection y CI — Estado REAL (2026-12-27)
 
 > Este documento sustituye a la versión anterior, que estaba OBSOLETA (R-30):
 > declaraba umbrales de cobertura ≥80% que no corresponden a `vitest.config.ts`
 > y describía una configuración de branch protection que no existe. Todo el
-> contenido de abajo fue verificado el 2026-12-25 (ciclo diario, registro v2.40).
+> contenido de abajo fue verificado el 2026-12-25 (ciclo diario, registro v2.40) y las secciones 1-2 re-verificadas el 2026-12-27 (ADNEGOCIO-CI-R38-CLOSEOUT-001, registro v2.47).
 > La sincronización doc ↔ config la vigila la sonda `R-30` de
 > `scripts/quality/risk-scan.mjs` (comparación exacta de números).
 
-## 1. Protección de `main` — estado real (verificado por API 2026-12-25)
+## 1. Protección de `main` — estado real (verificado por API 2026-12-27)
 
 | Hecho | Evidencia |
 |---|---|
-| Repositorio PRIVADO | `GET /repos/Nardian90/Costpro` → `private: true` |
-| `main` SIN protección activa | `GET /repos/Nardian90/Costpro/branches/main` → `protected: false` |
-| Protección clásica NO disponible en el plan actual | `GET .../branches/main/protection` → HTTP 403 «Upgrade to GitHub Pro or make this repository public to enable this feature.» |
-| Repository rulesets NO disponibles en el plan actual | `GET /repos/Nardian90/Costpro/rulesets` → HTTP 403 (mismo motivo) |
+| Repositorio PÚBLICO | `GET /repos/Nardian90/Costpro` → `private: false`, `visibility: public` (decisión del propietario; la visibilidad no la gestiona ningún agente) |
+| `main` CON protección activa | `GET /repos/Nardian90/Costpro/branches/main` → `protected: true` |
+| Protección clásica restaurada | `GET .../branches/main/protection` → HTTP 200: PR requerido con **0 aprobaciones**, checks obligatorios **strict** `CI / TypeCheck + Lint + Unit Tests + Build`, `CI / Security Audit` y `Test Coverage / Unit & Integration Tests`, `enforce_admins: true`, force-push bloqueado, borrado bloqueado, sin bypass de actores, `required_linear_history: false` (estrategia de merge commits conservada) |
+| Aplicación | `PUT /branches/main/protection` HTTP 200 el 2026-12-27 (ADNEGOCIO-CI-R38-CLOSEOUT-001, política previa exacta de ADNEGOCIO-R36-MAIN-PROTECTION-001) + **lectura posterior** que confirma la política efectiva |
+| Sonda del escáner | `REMOTE_CHECK=1 GITHUB_PAT=... node scripts/quality/risk-scan.mjs --probe R-36` → `protected=true` (riesgo cerrado) |
 
-Histórico: la protección clásica de `main` fue APLICADA y verificada el
-2026-12-12, cuando el repo era público (`protected: true`; probe R-36 verde con
-HTTP 200 — expediente
+Histórico: la protección clásica fue APLICADA y verificada el 2026-12-12 (repo
+público, expediente
 [`R-36-BRANCH-PROTECTION-PROPOSAL.md`](./quality/business-rules/R-36-BRANCH-PROTECTION-PROPOSAL.md)).
-Al volver el repo a privado en el plan gratuito, GitHub retiró la protección:
-**R-36 REABIERTO por regresión el 2026-12-25** (registro v2.40).
-
-Decisión pendiente del propietario (R-36, clase HYBRID — el agente diario NO decide):
-
-1. **Repo público de nuevo** → restaurar la protección clásica documentada en el
-   expediente R-36 (gratuito; `PUT /branches/main/protection` con los mismos parámetros).
-2. **GitHub Pro/Team** → protección clásica o rulesets sobre repo privado.
-3. **Mantener privado sin enforcement técnico** → compensar con disciplina SOP
-   (todo cambio a `main` vía rama + PR) y gates fail-closed de CI.
+Al volver el repo a privado (plan gratuito) GitHub retiró la protección —
+**regresión detectada el 2026-12-25 y re-verificada el 12-26** (`protected:
+false`; el endpoint respondía 403 «Upgrade to GitHub Pro or make this
+repository public»). El 2026-12-27 el propietario hizo el repo **público de
+nuevo** (alternativa 1 de las documentadas) y la protección fue restaurada con
+la misma política, verificada por lectura posterior de la API. **R-36 VERIFIED**
+en el registro v2.47; la sonda endurecida sigue vigilando la regresión diaria
+(false / 403 / 404 / error = ABIERTO).
 
 ## 2. Requisitos de proceso vigentes (compensación mientras no hay enforcement)
 
