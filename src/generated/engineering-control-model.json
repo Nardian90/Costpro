@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-26T15:01:51.365Z",
-    "sourceCommit": "76749bea2e55348a7b32c6680accf1da92e3c563",
+    "generatedAt": "2026-12-27T14:24:34.711Z",
+    "sourceCommit": "7300d0a530225a7e639e6f74fd5129116ad5e2ec",
     "generatorVersion": 3,
     "sources": [
       {
@@ -42,13 +42,13 @@
       },
       {
         "path": "docs/quality/business-rules/risk-register.json",
-        "sha256": "787b0ce2bf25ad6c35ea2c2c70565efd21d1be6db8a11dc5fca7373df507a5cf",
+        "sha256": "cd3cdb9d29ac9a0223c8bade94b2bff69a93d27028b5eaf58e83ed0bfbf6077c",
         "parsedOk": true,
         "projection": "derived"
       },
       {
         "path": "docs/quality/business-rules/RISK-REGISTER.md",
-        "sha256": "6992693e268224aa26a39816f51adeedf2022690d10b713fc08c889faa3e07f3",
+        "sha256": "6957a554ea6235fedf0dbee7d50839d39dd935e042bfcef5b02352987561874e",
         "parsedOk": true,
         "projection": "derived"
       },
@@ -1434,15 +1434,16 @@
       "rule": "OPS-001",
       "severity": "BAJO",
       "klass": "AUTO",
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "priority": "P4",
       "owner": "agente-diario",
-      "lastAction": "2026-12-26",
+      "lastAction": "2026-12-27",
       "evidence": [
         "vitest.config.ts:50 global 50/40/40/45 + src/services 30",
         "docs/branch-protection.md afirmaba cobertura >=80% (defecto original)",
         "FIX 2026-12-25 (PR del ciclo): docs/branch-protection.md re-sincronizado con evidencia — umbrales REALES de vitest.config.ts (global 50/40/40/45; services 30/30; cost-engine 40/40; api 50/45; el doc declaraba ≥80%), 7 workflows reales (el doc listaba jobs inexistentes), estado REAL de la protección (repo privado → 403 de plan, protected:false), secretos verificados por grep secrets.*; sonda R-30 fortalecida (10 números EXACTOS doc↔config) y sonda R-36 corregida en el mismo PR",
-        "P2 Codex #1912 (comentario 5055506807, 2026-12-26): la sonda R-30 daba FALSO VERDE por presencia global de números (services 30→40 con 40% ya presente en cost-engine pasaba). Detector reescrito fila↔ámbito: módulo compartido scripts/quality/lib/r30-coverage-doc-sync.mjs + sonda sobre él + test adversarial src/__tests__/quality/r30-coverage-doc-sync.test.ts 10/10 (reproduce el falso verde original; cambio aislado rojo; intercambio entre ámbitos rojo; fila ausente/duplicada/ambigua roja; registro divergente rojo cuando corresponde; integración RISK_SCAN_REPO)"
+        "P2 Codex #1912 (comentario 5055506807, 2026-12-26): la sonda R-30 daba FALSO VERDE por presencia global de números (services 30→40 con 40% ya presente en cost-engine pasaba). Detector reescrito fila↔ámbito: módulo compartido scripts/quality/lib/r30-coverage-doc-sync.mjs + sonda sobre él + test adversarial src/__tests__/quality/r30-coverage-doc-sync.test.ts 10/10 (reproduce el falso verde original; cambio aislado rojo; intercambio entre ámbitos rojo; fila ausente/duplicada/ambigua roja; registro divergente rojo cuando corresponde; integración RISK_SCAN_REPO)",
+        "POST-MERGE (2026-12-27, reconciliación §5.3 del ciclo): PR #1912 fusionado por el propietario el 2026-12-26 (merge `b1f6fd4e1` tras sync `b10a0c7fa` ADNEGOCIO-1912-1914-RECONCILIATION-001 con la ronda P2 Codex 5055506807 integrada); sonda R-30 fila↔ámbito verde en main el 2026-12-27 (risk_still_open=false); escáner completo 39 checks / 0 fallos; VERIFIED por §4 (PR fusionado + sonda verde del escáner; docs-only §6 fila 1, sin §11g)"
       ]
     },
     {
@@ -1592,10 +1593,10 @@
     }
   ],
   "riskSummary": {
-    "version": "2.46",
-    "updated": "2026-12-26",
+    "version": "2.48",
+    "updated": "2026-12-27",
     "total": 39,
-    "verified": 25,
+    "verified": 26,
     "open": 8,
     "solved": 4,
     "accepted": 1,
