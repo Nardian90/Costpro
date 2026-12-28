@@ -19,10 +19,10 @@
 
 | Indicador | Valor |
 |---|---|
-| **Elementos activos** | **29** (verificados fila a fila en la tabla §2; reconciliación 002)
+| **Elementos activos** | **31** (29 verificados fila a fila en la tabla §2 — reconciliación 002 — + OI-031 y OI-032 añadidos por F8 lote 1 el 2026-12-28)
 | P0 — Crítica | **0** |
 | P1 — Alta | **1** (OI-001) |
-| P2 — Media | **11** |
+| P2 — Media | **13**
 | P3 — Baja | **17** |
 | Bloqueados (BLOCKED) | 1 (OI-016 — exige análisis contable del propietario) |
 | Pendientes del propietario (WAITING_OWNER) | **10** — **6 decisiones** de producto/técnicas (OI-004, OI-005, OI-017, OI-019, OI-020, OI-029) + **4 acciones o autorizaciones operativas** (OI-001, OI-002, OI-007, OI-018) |
@@ -83,6 +83,8 @@ definición de «pagado»).
 | P3 | [OI-028](#oi-028) | R-32 — 1 warning fail-silent en `withAuth` | CALIDAD | OPEN | Degradación silenciosa de auth | Remediar warning (cola AUTO) |
 | P3 | [OI-029](#oi-029) | Limpieza de esquema de objetos `pick3_*` (decisión técnica separada) | BD | WAITING_OWNER | Esquema con tablas huérfanas | Propietario: decidir limpieza |
 | — | [OI-030](#oi-030) | Badge README «Architecture Integrity 9.2/10» sin método | DOC | RESOLVED_PENDING_VERIFICATION | Autoevaluación sin evidencia vigente | Verificar este PR (elimina el badge) |
+| P2 | [OI-031](#oi-031) | 39 tests de Vitest fallan en `main@8b84c2e0` (8 archivos: fechas comparativas, KPI, exporters, paridad F7) | CALIDAD | OPEN | Suite completa roja en main; la atribución por PR exige reproducción sobre main | Clasificar (fecha/Hora Habana vs UTC) y reparar por familia |
+| P2 | [OI-032](#oi-032) | 13 rutas crean el cliente admin con `await import('@supabase/supabase-js')` + `SERVICE_ROLE_KEY` (fuera de la fábrica y del conteo estático) | SEGURIDAD/ARCH | OPEN | Creación inline de cliente privilegiado no visible a los gates estáticos (H-24 se lee como 5, real = 18) | F8: sustituir por la fábrica y cubrir con puerta de dominio; añadir detección de import dinámico al inventario |
 
 ---
 
@@ -640,9 +642,41 @@ definición de «pagado»).
 - **`NEXT_PUBLIC_USE_V2_*`**: residuales mantenidos por decisión del propietario.
 - **Identidad por IP en 2 rutas anónimas** de rate limiting (documentada en F10).
 
+### OI-031 · 39 tests de Vitest fallan en `main@8b84c2e0` sin cambios de código
+
+| Campo | Valor |
+|---|---|
+| Tipo | QUALITY |
+| Estado | OPEN |
+| Severidad / Prioridad | MEDIA / P2 |
+| Dominio | Calidad / CI |
+| Descripción | La suite Vitest completa ejecutada sobre `main@8b84c2e0` limpio (worktree, 2026-12-28) falla en **39 tests de 8 archivos**: `components/POSOperationDateSection.test.tsx`, `components/ValeSalidaCreateModal-fecha.test.tsx`, `components/dashboard-performance-kpi.test.tsx` (11), `lib/performance-kpi.test.ts` (20), `lib/res11-exporters.test.ts` (3), `lib/thermal-receipt.test.ts`, `work-dates/devolutions-fecha.test.tsx` y `server/f7-finanzas-parity.test.ts` (el fixture dorado espera 2 ajustes y el código devuelve 1). La mayoría son tests de fechas comparativas («hoy», «ayer», «este mes», FASE 8 A/B) — hipótesis a verificar: dependencia de la hora/fecha del entorno (Habana vs UTC), mismo fenómeno ya documentado en F6c para `transfers-gateway-routes.test.ts`. |
+| Impacto | La suite completa no está verde en main; cada PR debe atribuir fallos reproduciéndolos sobre la base (coste por misión) y un regresión real puede ocultarse entre los preexistentes. |
+| Evidencia | Worklog `worklog/28122026-gw-f8-comisiones-lote1-001.md` (misión F8 lote 1): 41 fallos en la rama → 39 reproducidos idénticos en `main@8b84c2e0` limpio; los 2 restantes eran contratos estáticos propios del cambio (corregidos). |
+| Solución esperada | Clasificar cada familia (fecha/hora vs defecto de producto) y reparar con reloj inyectado; la paridad F7 requiere revisar el fixture dorado o el filtro horario. |
+| Criterios de aceptación | `bunx vitest run` completo verde sobre `main` en dos ejecuciones en horas distintas (ventana Habana 00:00–06:00 incluida). |
+| Dependencias | Ninguna. |
+
+### OI-032 · Cliente admin creado con import dinámico en 13 rutas (fuera de la fábrica `supabase-admin`)
+
+| Campo | Valor |
+|---|---|
+| Tipo | SEGURIDAD/ARCH |
+| Estado | OPEN |
+| Severidad / Prioridad | MEDIA / P2 |
+| Dominio | Acceso privilegiado (F8 / H-24) |
+| Descripción | 13 rutas crean el cliente `service_role` con `const { createClient } = await import('@supabase/supabase-js')` + `process.env.SUPABASE_SERVICE_ROLE_KEY` en lugar de la fábrica `src/lib/supabase-admin.ts` («All API routes MUST use this»): `product-cost-sheets`, `received-services`, `received-services/distribute`, `service-types`, `ofertas`, `ofertas/[ofertaId]`, `ofertas/export-pdf`, `exchange-rates`, `exchange-rates/manual`, `usage/alerts`, `usage/forecast`, `usage/summary`, `cron/usage-sync`. Otras 5 lo hacen con import estático. El conteo estático de H-24 («18 rutas con `createClient` inline») hoy solo detecta 5 si se miran los imports estáticos; la población real sigue siendo 18. |
+| Impacto | Creación de cliente privilegiado no gobernada por la fábrica (sin null-check centralizado) e invisible para los gates que solo inspeccionan imports estáticos. |
+| Evidencia | `docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/evidence/inventario-h06-f8.md` (2026-12-28) + `grep -rln "await import('@supabase/supabase-js')" src/app/api`. |
+| Solución esperada | F8: cada familia pasa a su puerta de dominio con el cliente admin obtenido por la fábrica solo donde el diseño lo justifique; añadir al inventario la detección de import dinámico. |
+| Criterios de aceptación | (1) 0 rutas con `createClient(` propio bajo `src/app/api`; (2) `inventario-h06-f8.mjs` reporta `create_client_inline_dinamico: 0`; (3) las puertas afectadas con pruebas de autorización e aislamiento. |
+| Dependencias | Lotes F8 posteriores (product-cost-sheets, received-services, exchange-rates, usage, ofertas). |
+
+
 ## 5. Historial de cambios del registro
 
 | Fecha | Cambio | Evidencia |
 |---|---|---|
 | 2026-12-22 | Creación del registro (30 ítems activos + 1 resuelto por la misión) a partir de ROADMAP, registro de riesgos v2.36, sondas locales y API GitHub. Detectados nuevos: OI-003 (drift sonda R-33), OI-025 (worklog ausente), OI-026 (cita de run), OI-030 (badge). | Misión `ADNEGOCIO-DOCUMENTATION-GOVERNANCE-AND-PRODUCT-READINESS-001`, SHA `d982c8ce0` |
 | 2026-12-22 | **Reconciliación 002:** totales corregidos (29 ítems activos, no 30: P3 = 17, no 18; el ítem 30 del recuento anterior era OI-030 ya RESOLVED_PENDING_VERIFICATION) y WAITING_OWNER reclasificado (6 decisiones + 4 acciones/autorizaciones operativas — no son 10 «decisiones»); OI-002 diferenciado por tipo de divergencia (R-23 versionado de estado vivo / R-24 activación funcional / R-34 versionado no-op) con verificación en vivo pendiente; OI-003 precisado (mecánica de la sonda, falso positivo separado del riesgo de fondo OI-017, corrección = tarea técnica independiente, `--strict` rojo por cola R-30/R-32/R-33/R-35/R-36-local); OI-007 actualizado: rama remota con la clave como nombre VERIFICADA existente hoy (1/1.589 refs, valor no reproducido); validez de la clave NO verificable por el agente. | Misión `ADNEGOCIO-DOCUMENTATION-GOVERNANCE-RECONCILIATION-002`, PR #1900 |
+| 2026-12-28 | **F8 lote 1 (ADNEGOCIO-ARCH-GW-F8-SERVICEROLE-NORMALIZATION-001):** inventario H-06 reconciliado (68 rutas con escritura directa / 52 service_role sobre `main@8b84c2e0`; +4 de F6c/F6d, −3 por F7/Stripe) y primera puerta de dominio de F8 (`src/server/comisiones`, familia de reglas). Nuevos ítems: OI-031 (39 tests preexistentes rojos en main, atribuidos por reproducción en worktree limpio) y OI-032 (13 rutas con cliente admin por import dinámico). | `docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/evidence/inventario-h06-f8.md` · `worklog/28122026-gw-f8-comisiones-lote1-001.md` |
