@@ -36,21 +36,28 @@ function loadRealRegister() {
 }
 
 describe('R-36 — coherencia evidencia↔status del registro (P2 Codex #1914)', () => {
-  it('T1. registro REAL: R-36 NO es VERIFIED mientras la evidencia registre la regresión', () => {
+  it('T1. registro REAL: el estado de R-36 coincide con la última señal fechada de su evidencia', () => {
     const reg = loadRealRegister();
     const r36 = reg.risks.find((r: { id: string }) => r.id === 'R-36');
     expect(r36).toBeDefined();
+    // Invariante sobre el registro REAL: nunca más la contradicción
+    // evidencia↔status del v2.44 (P2 Codex #1914) — si la última señal
+    // fechada fuese la regresión, VERIFIED habría de rechazarse aquí.
+    const { ok, problems } = validateR36Coherence(r36);
+    expect(problems).toEqual([]);
+    expect(ok).toBe(true);
+    // Estado real documentado (2026-12-27, ADNEGOCIO-CI-R38-CLOSEOUT-001):
+    // restauración de la protección fechada y verificada por lectura posterior
+    // de API (protected:true, 2026-12-27) POSTERIOR a la regresión del 12-26 →
+    // la invariante NO exige OPEN y VERIFIED es coherente. Si esta línea falle
+    // en el futuro, es que la evidencia volvió a contradecir el estado.
     const { requiresOpen, reason } = r36RequiresOpen(r36);
-    // La evidencia real fechada registra protected:false (12-25 y 12-26)
-    // sin restauración posterior → el registro EXIGE OPEN.
-    expect(requiresOpen).toBe(true);
-    if (requiresOpen) {
-      expect(r36.status).toBe('OPEN');
-    }
-    expect(reason).toContain('REGRESIÓN');
+    expect(requiresOpen).toBe(false);
+    expect(r36.status).toBe('VERIFIED');
+    expect(reason).toContain('restauración');
   });
 
-  it('T2. registro REAL: la fila vive en ABIERTOS — ALTO del MD y los contadores no lo cuentan como verificado', () => {
+  it('T2. registro REAL (condicional a OPEN): la fila viviría en ABIERTOS — ALTO del MD y los contadores no lo contarían como verificado', () => {
     const reg = loadRealRegister();
     const md = readFileSync(REG_MD, 'utf8');
     const r36 = reg.risks.find((r: { id: string }) => r.id === 'R-36');
