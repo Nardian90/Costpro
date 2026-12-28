@@ -1,5 +1,5 @@
 {
-  "version": "2.47",
+  "version": "2.48",
   "updated": "2026-12-27",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
@@ -618,15 +618,16 @@
       "rule": "OPS-001",
       "severity": "BAJO",
       "klass": "AUTO",
-      "status": "IN_REVIEW",
+      "status": "VERIFIED",
       "priority": "P4",
       "owner": "agente-diario",
-      "last_action": "2026-12-26",
+      "last_action": "2026-12-27",
       "evidence": [
         "vitest.config.ts:50 global 50/40/40/45 + src/services 30",
         "docs/branch-protection.md afirmaba cobertura >=80% (defecto original)",
         "FIX 2026-12-25 (PR del ciclo): docs/branch-protection.md re-sincronizado con evidencia — umbrales REALES de vitest.config.ts (global 50/40/40/45; services 30/30; cost-engine 40/40; api 50/45; el doc declaraba ≥80%), 7 workflows reales (el doc listaba jobs inexistentes), estado REAL de la protección (repo privado → 403 de plan, protected:false), secretos verificados por grep secrets.*; sonda R-30 fortalecida (10 números EXACTOS doc↔config) y sonda R-36 corregida en el mismo PR",
-        "P2 Codex #1912 (comentario 5055506807, 2026-12-26): la sonda R-30 daba FALSO VERDE por presencia global de números (services 30→40 con 40% ya presente en cost-engine pasaba). Detector reescrito fila↔ámbito: módulo compartido scripts/quality/lib/r30-coverage-doc-sync.mjs + sonda sobre él + test adversarial src/__tests__/quality/r30-coverage-doc-sync.test.ts 10/10 (reproduce el falso verde original; cambio aislado rojo; intercambio entre ámbitos rojo; fila ausente/duplicada/ambigua roja; registro divergente rojo cuando corresponde; integración RISK_SCAN_REPO)"
+        "P2 Codex #1912 (comentario 5055506807, 2026-12-26): la sonda R-30 daba FALSO VERDE por presencia global de números (services 30→40 con 40% ya presente en cost-engine pasaba). Detector reescrito fila↔ámbito: módulo compartido scripts/quality/lib/r30-coverage-doc-sync.mjs + sonda sobre él + test adversarial src/__tests__/quality/r30-coverage-doc-sync.test.ts 10/10 (reproduce el falso verde original; cambio aislado rojo; intercambio entre ámbitos rojo; fila ausente/duplicada/ambigua roja; registro divergente rojo cuando corresponde; integración RISK_SCAN_REPO)",
+        "POST-MERGE (2026-12-27, reconciliación §5.3 del ciclo): PR #1912 fusionado por el propietario el 2026-12-26 (merge `b1f6fd4e1` tras sync `b10a0c7fa` ADNEGOCIO-1912-1914-RECONCILIATION-001 con la ronda P2 Codex 5055506807 integrada); sonda R-30 fila↔ámbito verde en main el 2026-12-27 (risk_still_open=false); escáner completo 39 checks / 0 fallos; VERIFIED por §4 (PR fusionado + sonda verde del escáner; docs-only §6 fila 1, sin §11g)"
       ]
     },
     {
@@ -921,6 +922,12 @@
       "version": "2.37",
       "riesgo": "R-20 (SEC-001) → IN_REVIEW",
       "resumen": "Riesgo principal del día R-20 (MEDIO P3 AUTO, last_action 2026-11-30) por FIFO: R-21 (ALTO P2) residual §6 fila 3 (escritores certificados FIN/INV/PUR), R-33 (ALTO P2) bloqueada por decisión del propietario, R-14b (MEDIO P3) bloqueada §6 fila 3 (FIN-004 ∈ FIN-*) → R-20 encabeza. Reconciliación: IN_REVIEW 0; #1899 y #1897 fusionados por el propietario a las 08:46 EDT del 12-22 (registro v2.36 ya en main d982c8ce0) con checks rojos (R-38 persistente); sin migraciones nuevas desde 20261219120000 (paquete §11g SIN_APLICAR +3 sin cambios). Fix: migración 20261222120000_cp_sec001_audit_whitelist_null_safe.sql — el CHECK audit_logs_store_id_check pasa de whitelist fija (= ANY con 7 tablas, extendida manualmente 3+ veces) a forma null-safe (<> ALL con 14 tablas store-scoped conocidas): las store-scoped conservan enforcement idéntico, las tablas nuevas nunca más rechazadas (fin de la pérdida silenciosa de auditoría por 23514). Batería REAL aislada 13/13 (scripts/r20/validate-r20.mjs, CostproE2E: matriz de comportamiento + idempotencia + restauración byte-idéntica + cero residuos); replay manifest MATCH; sonda R-20 nueva verde (21 sondas); escaneo de secretos 0. PR #1901 (fix/risk-20-20261222). Registro v2.37 (MD+JSON mismo commit). R-38: la firma persiste el 12-22 (runs 51061073470/51061073595/51060998321/51060998252/51060998084 en los merges d982c8ce0/1a66c87e1 + programados 50982883840/50987463635) — decisión del propietario pendiente (billing/spending limit de Actions o incidente)."
+    },
+    {
+      "fecha": "2026-12-27",
+      "version": "2.48",
+      "riesgo": "R-30 (OPS-001) → VERIFIED",
+      "resumen": "Día bookkeeping (sin riesgo AUTO accionable: R-21 residual §6 fila 3, R-33 decisión del propietario, R-14b §6 fila 3 FIN-004). Reconciliación §5.3: R-30 → VERIFIED (#1912 fusionado merge b1f6fd4e1 el 12-26 + sonda fila↔ámbito verde en main el 12-27; escáner 39/0). Contexto: CI recuperado para push/PR (rojo real Security Audit = SEC-003, corregido en #1915 del propietario 8/8 verde); runs programados del 12-27 aún 0 pasos (R-38, cierre en #1915); protección de main RESTAURADA (repo público, protected:true, GET protection 200, enforce_admins true) — R-36 corregida en el mundo real, cierre en #1915. Sin migraciones nuevas; SIN_APLICAR +4. Numeración v2.48 explícita (v2.47 reservada a #1915)."
     }
   ]
 }
