@@ -26,6 +26,10 @@
 // Date local (new Date(y, m, d) → ISO): depende de la zona horaria del proceso.
 // El fixture dorado se captura y verifica SIEMPRE en UTC (zona del servidor de
 // producción) para que la paridad sea reproducible en cualquier runner.
+// (P2 Codex #1918) El cambio de zona horaria es SOLO para este fixture: se
+// restaura el valor original al terminar para que no se filtre a otros
+// archivos que corran después en el mismo worker de Vitest.
+const PREV_TZ = process.env.TZ;
 process.env.TZ = 'UTC';
 import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from 'vitest';
 import fs from 'node:fs';
@@ -323,7 +327,11 @@ beforeAll(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
-afterAll(() => vi.useRealTimers());
+afterAll(() => {
+  vi.useRealTimers();
+  if (PREV_TZ === undefined) delete process.env.TZ;
+  else process.env.TZ = PREV_TZ;
+});
 
 describe(`F8 lote 2 — paridad FIN-014 de pagos (target=${TARGET})`, () => {
   it(`reproduce ${SCENARIOS.length} escenarios de la implementación histórica`, async () => {
