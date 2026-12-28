@@ -1,12 +1,12 @@
 {
   "meta": {
-    "generatedAt": "2026-12-28T14:23:47.910Z",
-    "sourceCommit": "97f6564f475ce031e31ac049a7f5ef68e6488655",
+    "generatedAt": "2026-12-28T23:04:20.411Z",
+    "sourceCommit": "04d0454eccb6b8ab19f8baf2707beaa68f945377",
     "generatorVersion": 3,
     "sources": [
       {
         "path": "docs/governance/OPEN-ITEMS.md",
-        "sha256": "60454851c4bebe8e5d5e715d285b75c0585b6a2f100244443743bae4d8cc260e",
+        "sha256": "5a05f797695c493e6f83c00a4b8a854372d647ca09eacd54a006116ee2ffc051",
         "parsedOk": true,
         "projection": "derived"
       },
@@ -36,7 +36,7 @@
       },
       {
         "path": "docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/ROADMAP.md",
-        "sha256": "456d0fedbbed755581014389377847453de0f50fce09e5e4c0e938a4df88ee91",
+        "sha256": "2e12ed7be8a0bdd21106fca11e22aa2302924d27dfb33b0756d3a9ae8f6a3425",
         "parsedOk": true,
         "projection": "derived"
       },
@@ -60,7 +60,7 @@
       },
       {
         "path": "docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/DATA-ACCESS-MAP.md",
-        "sha256": "7d97294619d00a38a5249138f2dfc1c01d1e869ed92eadfcd63e7c262637d442",
+        "sha256": "3b109b54c0b965d0705a924c45900019e22abdddf21da66dba3fa12180fd1e95",
         "parsedOk": false,
         "projection": "hashOnly"
       },
@@ -77,11 +77,11 @@
     }
   },
   "executive": {
-    "totalActive": 31,
+    "totalActive": 32,
     "p0": 0,
     "p1": 1,
     "p2": 13,
-    "p3": 17,
+    "p3": 18,
     "blocked": 1,
     "waitingOwner": 10,
     "resolvedPendingVerification": 1
@@ -909,6 +909,28 @@
       "source": {
         "doc": "docs/governance/OPEN-ITEMS.md",
         "section": "OI-032"
+      }
+    },
+    {
+      "id": "OI-033",
+      "title": "2 specs E2E de comisiones fallan en main@a46bbad5c por causas preexistentes (cash-report-commissions-period A1 → 422; commissions-payment-date-picker → timeout)",
+      "type": "CALIDAD",
+      "priority": "P3",
+      "status": "OPEN",
+      "domainRaw": "CALIDAD",
+      "category": "quality_testing",
+      "impact": "8 casos del reporte de comisiones por fecha de pago quedan sin certificar en E2E",
+      "nextAction": "Sembrar saldo de caja en el spec A1 (o decidir el guard físico) y revisar el selector de fecha; re-ejecutar completo",
+      "dependencies": "Ninguna.",
+      "evidence": "Reproducido idéntico sobre main@a46bbad5c limpio (servidor del propio clon en ese SHA, misma BD aislada) durante F8 lote 2: A1 422 + selector timeout + 7 did-not-run; worklog/29122026-gw-f8-comisiones-pagos-001.md.",
+      "acceptanceCriteria": "Ambos specs en verde contra CostproE2E con net delta 0.",
+      "referencedRisks": [],
+      "affectedDimensions": [],
+      "mapComponents": [],
+      "active": true,
+      "source": {
+        "doc": "docs/governance/OPEN-ITEMS.md",
+        "section": "OI-033"
       }
     }
   ],
@@ -2075,10 +2097,10 @@
       "title": "ARCH-GW-F8 — normalizar los accesos service_role y centralizar rutas API mediante puertas de dominio",
       "area": "Gateways",
       "state": "PARCIAL",
-      "stateRaw": "PARCIAL — inventario H-06 reconciliado + lote 1 (Comisiones · reglas) COMPLETADO EN CÓDIGO (2026-12-28)",
+      "stateRaw": "PARCIAL — inventario H-06 reconciliado + lote 1 (Comisiones · reglas) COMPLETADO EN CÓDIGO (2026-12-28) + lote 2 (Comisiones · pagos) COMPLETADO EN CÓDIGO (2026-12-29)",
       "priority": "P3",
-      "evidence": "ADNEGOCIO-ARCH-GW-F8-SERVICEROLE-NORMALIZATION-001: inventario reproducible (evidence/inventario-h06-f8.mjs → .json/.md) que reproduce EXACTO el histórico sobre e11b5257e (67/50) y mide main@8b84c2e0 = 68 rutas con escritura directa (52 service_role · 16 sesión) · 221 con service_role por cualquier vía · 5 createClient inline estáticos + 13 dinámicos · 6 singleton anon (+3 createServerClient sin token) · 95 puertas de dominio; reconciliación: −3 (billing ×2, cash-report/adjustments por F7) +4 (F6c/F6d movieron escrituras de la UI al servidor); lote 1: puerta src/server/comisiones (contracts/http/service) absorbe /api/commissions/rules + /rules/[id] (456 → 128 líneas de adaptadores; 0 service_role; membresía explícita 0/4 → 4/4; 0 endpoints nuevos; 0 migraciones); worklog 28122026-gw-f8-comisiones-lote1-001.md",
-      "remainingWork": "66 rutas con escritura directa (52 service_role) pendientes. Próximo lote: Comisiones · pagos (FIN-014, fixtures dorados); después stores, product-cost-sheets (cliente admin dinámico), fin/config",
+      "evidence": "ADNEGOCIO-ARCH-GW-F8-SERVICEROLE-NORMALIZATION-001: inventario reproducible (evidence/inventario-h06-f8.mjs → .json/.md) que reproduce EXACTO el histórico sobre e11b5257e (67/50) y mide main@8b84c2e0 = 68 rutas con escritura directa (52 service_role · 16 sesión) · 221 con service_role por cualquier vía · 5 createClient inline estáticos + 13 dinámicos · 6 singleton anon (+3 createServerClient sin token) · 95 puertas de dominio; reconciliación: −3 (billing ×2, cash-report/adjustments por F7) +4 (F6c/F6d movieron escrituras de la UI al servidor); lote 1: puerta src/server/comisiones (contracts/http/service) absorbe /api/commissions/rules + /rules/[id] (456 → 128 líneas de adaptadores; 0 service_role; membresía explícita 0/4 → 4/4; 0 endpoints nuevos; 0 migraciones); worklog 28122026-gw-f8-comisiones-lote1-001.md Lote 2 (2026-12-29, ADNEGOCIO-ARCH-GW-F8-SERVICEROLE-NORMALIZATION-002): /api/commissions/payments + /payments/[id] tras la MISMA puerta (586 → 136 líneas de adaptadores); FIN-014 intacta (RPC pay_commission con argumentos idénticos; paridad byte a byte 65/65 con fixtures dorados capturados de la implementación anterior); membresía explícita en las 5 operaciones; 15 pruebas adversariales; E2E commissions-payments en verde; 0 migraciones; worklog 29122026-gw-f8-comisiones-pagos-001.md",
+      "remainingWork": "64 rutas con escritura directa en el handler (52 service_role) pendientes; población service_role sin cambio (221 por cualquier vía; 18 clientes admin inline). Próximo lote: product-cost-sheets (4 rutas con cliente admin dinámico y autorización solo por rol global — exige documentar la clasificación de product_cost_sheets antes de migrar); después stores y fin/config",
       "relatedOpenItems": [],
       "acceptanceCriteria": "",
       "source": {
