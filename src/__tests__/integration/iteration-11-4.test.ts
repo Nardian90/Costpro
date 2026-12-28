@@ -127,9 +127,14 @@ describe('PT-11.4.9 — /api/cash-report valida canManageStore (H-7)', () => {
 });
 
 describe('PT-11.4.10 — /api/commissions/payments valida canManageStore (H-8)', () => {
-  const src = readFileSync(join(process.cwd(), 'src', 'app', 'api', 'commissions', 'payments', 'route.ts'), 'utf-8');
-  it('importa canManageStore', () => expect(src).toContain('canManageStore'));
-  it('valida antes de crear payment', () => expect(src).toContain('No tienes acceso a esta tienda'));
+  // F8 lote 2: la validación vive en la PUERTA de dominio Comisiones (la ruta es
+  // un adaptador delgado). La intención del test no cambia: el guard existe y
+  // la ruta delega en la puerta.
+  const door = readFileSync(join(process.cwd(), 'src', 'server', 'comisiones', 'service.ts'), 'utf-8');
+  const route = readFileSync(join(process.cwd(), 'src', 'app', 'api', 'commissions', 'payments', 'route.ts'), 'utf-8');
+  it('la PUERTA importa canManageStore', () => expect(door).toContain('canManageStore'));
+  it('la PUERTA valida antes de crear payment (mensaje histórico)', () => expect(door).toContain("throw new ComisionesError(403, { error: 'No tienes acceso a esta tienda' });"));
+  it('la ruta delega en la puerta (createPayment) — F8', () => expect(route).toContain('createPayment'));
 });
 
 describe('PT-11.4.11 — useCashClosures refactor', () => {

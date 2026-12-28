@@ -28,7 +28,10 @@
     "src/server/comisiones/**/*.ts",
     "src/app/api/commissions/rules/**/*.ts",
     "src/__tests__/server/f8-comisiones-gateway.test.ts",
-    "src/hooks/api/useCommissionRules.ts"
+    "src/hooks/api/useCommissionRules.ts",
+    "src/app/api/commissions/payments/**/*.ts",
+    "src/__tests__/server/f8-comisiones-pagos-parity.test.ts",
+    "src/__tests__/server/f8-comisiones-pagos-security.test.ts"
   ],
   "exclude": [
     "node_modules",
