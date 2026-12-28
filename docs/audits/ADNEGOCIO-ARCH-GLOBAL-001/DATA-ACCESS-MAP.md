@@ -25,6 +25,8 @@
 │            RLS de sesión (80) · derivado del perfil (27)             │
 │  ** 2 rutas SIN verificación efectiva (H-01) **                      │
 │  Escrituras directas en handler: 67 rutas (~51 service-role) (H-06)  │
+│     ▸ re-medido 2026-12-28 (main 8b84c2e0): 68 rutas, 52 service_role │
+│       (evidence/inventario-h06-f8.md) — F8 lote 1: Comisiones · reglas │
 ├──────────────────────────────────────────────────────────────────────┤
 │ PLANO 3 — SERVICIOS DE DOMINIO src/server/* (9)                      │
 │  recepciones · inventario · productos · parties · roles ·            │
@@ -85,6 +87,7 @@ Distribución del punto 1 del diagrama. Anomalías verificadas:
 | Mensajería | rutas telegram/whatsapp (15+16) | vistas que escriben directo + espejo de 12 vistas duplicadas |
 | Nómina/finanzas | RPCs PostgreSQL + puertas del dominio: /api/cash-closures/* (F6d: TODAS las escrituras de turno) + **puerta src/server/finanzas (F7: TODA la familia /api/cash-report/* — 6 rutas como adaptadores delgados, canManageStore uniforme, cliente de sesión con RLS; fin del service_role artesanal de payment-totals)** · cash-service de SOLO LECTURA (F6d) · fórmula del esperado única en lib/cash-report/summary.ts (fórmula paralela muerta computeExpectedCash retirada por F7) |
 | Costos | lib/cost-engine (server) | lib/ipv (Dexie local, 23 archivos) |
+| Comisiones · reglas | **src/server/comisiones (F8 lote 1, 2026-12-28: `/api/commissions/rules` + `/rules/[id]` como adaptadores; cliente de sesión + RLS + membresía explícita)** | — (reglas: sin canal paralelo). Pendiente F8 lote 2: pagos (`/api/commissions/payments*` aún con escritura directa en `commission_payments`) |
 
 ## 6. Cómo reproducir este mapa
 

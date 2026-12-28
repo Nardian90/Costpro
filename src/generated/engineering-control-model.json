@@ -1,12 +1,12 @@
 {
   "meta": {
-    "generatedAt": "2026-12-27T18:21:43.708Z",
-    "sourceCommit": "1ce8f969116a19e7719705fb59cdc4a5d95d5fd5",
+    "generatedAt": "2026-12-28T14:22:03.557Z",
+    "sourceCommit": "8b84c2e0d78945f98d6c16dd63edf469533801fd",
     "generatorVersion": 3,
     "sources": [
       {
         "path": "docs/governance/OPEN-ITEMS.md",
-        "sha256": "6136f261182fda6ca1ea7a64a73224711b641fe9e5b267b1905900823cc7f632",
+        "sha256": "60454851c4bebe8e5d5e715d285b75c0585b6a2f100244443743bae4d8cc260e",
         "parsedOk": true,
         "projection": "derived"
       },
@@ -36,7 +36,7 @@
       },
       {
         "path": "docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/ROADMAP.md",
-        "sha256": "a1be73a0187d0f6e84d4a69728b44f5b72e01ebb9216efb710b29b646ded356b",
+        "sha256": "456d0fedbbed755581014389377847453de0f50fce09e5e4c0e938a4df88ee91",
         "parsedOk": true,
         "projection": "derived"
       },
@@ -60,7 +60,7 @@
       },
       {
         "path": "docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/DATA-ACCESS-MAP.md",
-        "sha256": "1314e8bf4cf0757f18fc416e13a7de993bb4927c10f60d8c36372905f1582716",
+        "sha256": "7d97294619d00a38a5249138f2dfc1c01d1e869ed92eadfcd63e7c262637d442",
         "parsedOk": false,
         "projection": "hashOnly"
       },
@@ -77,10 +77,10 @@
     }
   },
   "executive": {
-    "totalActive": 29,
+    "totalActive": 31,
     "p0": 0,
     "p1": 1,
-    "p2": 11,
+    "p2": 13,
     "p3": 17,
     "blocked": 1,
     "waitingOwner": 10,
@@ -865,6 +865,50 @@
       "source": {
         "doc": "docs/governance/OPEN-ITEMS.md",
         "section": "OI-030"
+      }
+    },
+    {
+      "id": "OI-031",
+      "title": "39 tests de Vitest fallan en main@8b84c2e0 (8 archivos: fechas comparativas, KPI, exporters, paridad F7)",
+      "type": "QUALITY",
+      "priority": "P2",
+      "status": "OPEN",
+      "domainRaw": "CALIDAD",
+      "category": "quality_testing",
+      "impact": "Suite completa roja en main; la atribución por PR exige reproducción sobre main",
+      "nextAction": "Clasificar (fecha/Hora Habana vs UTC) y reparar por familia",
+      "dependencies": "Ninguna.",
+      "evidence": "Worklog worklog/28122026-gw-f8-comisiones-lote1-001.md (misión F8 lote 1): 41 fallos en la rama → 39 reproducidos idénticos en main@8b84c2e0 limpio; los 2 restantes eran contratos estáticos propios del cambio (corregidos).",
+      "acceptanceCriteria": "bunx vitest run completo verde sobre main en dos ejecuciones en horas distintas (ventana Habana 00:00–06:00 incluida).",
+      "referencedRisks": [],
+      "affectedDimensions": [],
+      "mapComponents": [],
+      "active": true,
+      "source": {
+        "doc": "docs/governance/OPEN-ITEMS.md",
+        "section": "OI-031"
+      }
+    },
+    {
+      "id": "OI-032",
+      "title": "13 rutas crean el cliente admin con await import('@supabase/supabase-js') + SERVICE_ROLE_KEY (fuera de la fábrica y del conteo estático)",
+      "type": "SEGURIDAD/ARCH",
+      "priority": "P2",
+      "status": "OPEN",
+      "domainRaw": "SEGURIDAD/ARCH",
+      "category": "security",
+      "impact": "Creación inline de cliente privilegiado no visible a los gates estáticos (H-24 se lee como 5, real = 18)",
+      "nextAction": "F8: sustituir por la fábrica y cubrir con puerta de dominio; añadir detección de import dinámico al inventario",
+      "dependencies": "Lotes F8 posteriores (product-cost-sheets, received-services, exchange-rates, usage, ofertas).",
+      "evidence": "docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/evidence/inventario-h06-f8.md (2026-12-28) + grep -rln \"await import('@supabase/supabase-js')\" src/app/api.",
+      "acceptanceCriteria": "(1) 0 rutas con createClient( propio bajo src/app/api; (2) inventario-h06-f8.mjs reporta create_client_inline_dinamico: 0; (3) las puertas afectadas con pruebas de autorización e aislamiento.",
+      "referencedRisks": [],
+      "affectedDimensions": [],
+      "mapComponents": [],
+      "active": true,
+      "source": {
+        "doc": "docs/governance/OPEN-ITEMS.md",
+        "section": "OI-032"
       }
     }
   ],
@@ -2027,13 +2071,13 @@
     },
     {
       "id": "ARCH-GW-F8",
-      "title": "ARCH-GW-F8 — normalizar 67 rutas service-role",
+      "title": "ARCH-GW-F8 — normalizar los accesos service_role y centralizar rutas API mediante puertas de dominio",
       "area": "Gateways",
-      "state": "PENDIENTE",
-      "stateRaw": "PENDIENTE",
+      "state": "PARCIAL",
+      "stateRaw": "PARCIAL — inventario H-06 reconciliado + lote 1 (Comisiones · reglas) COMPLETADO EN CÓDIGO (2026-12-28)",
       "priority": "P3",
-      "evidence": "B-2 §6 (H-06)",
-      "remainingWork": "Por dominio (stores, commissions, product-cost-sheets, fin config)",
+      "evidence": "ADNEGOCIO-ARCH-GW-F8-SERVICEROLE-NORMALIZATION-001: inventario reproducible (evidence/inventario-h06-f8.mjs → .json/.md) que reproduce EXACTO el histórico sobre e11b5257e (67/50) y mide main@8b84c2e0 = 68 rutas con escritura directa (52 service_role · 16 sesión) · 221 con service_role por cualquier vía · 5 createClient inline estáticos + 13 dinámicos · 6 singleton anon (+3 createServerClient sin token) · 95 puertas de dominio; reconciliación: −3 (billing ×2, cash-report/adjustments por F7) +4 (F6c/F6d movieron escrituras de la UI al servidor); lote 1: puerta src/server/comisiones (contracts/http/service) absorbe /api/commissions/rules + /rules/[id] (456 → 128 líneas de adaptadores; 0 service_role; membresía explícita 0/4 → 4/4; 0 endpoints nuevos; 0 migraciones); worklog 28122026-gw-f8-comisiones-lote1-001.md",
+      "remainingWork": "66 rutas con escritura directa (52 service_role) pendientes. Próximo lote: Comisiones · pagos (FIN-014, fixtures dorados); después stores, product-cost-sheets (cliente admin dinámico), fin/config",
       "relatedOpenItems": [],
       "acceptanceCriteria": "",
       "source": {
@@ -4323,6 +4367,7 @@
       ],
       "domainServices": [
         "audit",
+        "comisiones",
         "cost-sheet-templates",
         "finanzas",
         "inventario",

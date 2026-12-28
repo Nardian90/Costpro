@@ -728,5 +728,73 @@
   "merge": "PENDIENTE — el gate TypeCheck del CI está bloqueado por la incidencia compartida R-37 (OOM del runner en 3 intentos, misma firma que el PR ajeno #1896); los demás checks del PR: Security Gate SUCCESS · E2E Aislado SUCCESS · Security Audit SUCCESS",
   "produccion": "0 migraciones · 0 §11g · 0 cambios de producción (solo código + CI)"
  }
-}
+},
+ "estado_gw_f8_lote1_2026_12_28": {
+  "mision": "ADNEGOCIO-ARCH-GW-F8-SERVICEROLE-NORMALIZATION-001 (ROADMAP ARCH-GW-F8, OLA 3 Gateways, P3 \u2014 lote 1: inventario H-06 reconciliado + puerta Comisiones \u00b7 reglas)",
+  "fecha": "2026-12-28",
+  "base": "origin/main 8b84c2e0d78945f98d6c16dd63edf469533801fd",
+  "metodo": "docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/evidence/inventario-h06-f8.mjs (unidad = 1 archivo route.ts; recorrido fs de src/app/api; comentarios eliminados; escritura directa = .insert|.update|.upsert|.delete con receptores no-DB excluidos; origen privilegiado = f\u00e1brica supabase-admin | createClient inline | SERVICE_ROLE_KEY directo | helper que encapsula cliente admin, profundidad \u2264 3, infraestructura auth/rate-limit/rls excluida). Validaci\u00f3n del m\u00e9todo: el mismo script sobre e11b5257e reproduce exacto el hist\u00f3rico B-2 (67 rutas / 50 service_role).",
+  "inventario_historico_e11b5257e": {
+   "rutas": 326,
+   "escritura_directa": 67,
+   "escritura_directa_service_role": 50
+  },
+  "inventario_main_8b84c2e0_antes": {
+   "rutas": 331,
+   "escritura_directa": 68,
+   "escritura_directa_service_role": 52,
+   "escritura_directa_sesion": 16,
+   "solo_auditoria": 7,
+   "rutas_service_role_cualquier_via": 221,
+   "service_role_artesanal_en_ruta": 151,
+   "create_client_inline_estatico": 5,
+   "create_client_inline_dinamico": 13,
+   "singleton_anon": 6,
+   "create_server_client_sin_token": 3,
+   "puertas_de_dominio": 95,
+   "rpc_autorizado_sesion": 11
+  },
+  "inventario_tras_lote1": {
+   "rutas": 331,
+   "escritura_directa": 66,
+   "escritura_directa_service_role": 52,
+   "escritura_directa_sesion": 14,
+   "puertas_de_dominio": 97
+  },
+  "reconciliacion": {
+   "salieron": [
+    "billing/checkout",
+    "billing/webhook",
+    "cash-report/adjustments (F7)"
+   ],
+   "entraron": [
+    "cash-closures/declare (F6d)",
+    "cash-closures/open (F6d)",
+    "whatsapp/conversations (F6c)",
+    "telegram/conversations (F6c)"
+   ]
+  },
+  "lote1": {
+   "puerta": "src/server/comisiones (contracts/http/service)",
+   "rutas": [
+    "GET|POST /api/commissions/rules",
+    "PATCH|DELETE /api/commissions/rules/[id]"
+   ],
+   "lineas_antes": 456,
+   "lineas_adaptadores_despues": 128,
+   "membresia_explicita_operaciones": "0/4 \u2192 4/4 (canViewStore)",
+   "service_role_en_puerta": 0,
+   "endpoints_nuevos": 0,
+   "migraciones": 0,
+   "escrituras_produccion": 0
+  },
+  "validacion": "25 tests nuevos (autorizaci\u00f3n/aislamiento/paridad HTTP) + 118 regresi\u00f3n \u00b7 tsc superficie 0 errores \u00b7 eslint 0 \u00b7 gates TS 1-7 / UI-Supabase / CP-BRA-001 PASS \u00b7 E2E aislada CostproE2E 107 passed / 1 skipped (commissions-payments.spec.ts completo) \u00b7 data-hygiene-guard net delta = 0",
+  "resultado": "F8 PARCIAL \u2014 quedan 66 rutas con escritura directa (52 service_role); siguiente lote propuesto: Comisiones \u00b7 pagos (FIN-014)",
+  "evidencia": [
+   "evidence/inventario-h06-f8.mjs",
+   "evidence/inventario-h06-f8.json",
+   "evidence/inventario-h06-f8.md",
+   "worklog/28122026-gw-f8-comisiones-lote1-001.md"
+  ]
+ }
 }

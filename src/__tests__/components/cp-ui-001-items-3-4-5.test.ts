@@ -20,8 +20,11 @@ const calcRoute = readFileSync(
   join(process.cwd(), 'src', 'app', 'api', 'commissions', 'calculate', 'route.ts'),
   'utf-8',
 );
+// F8 (ADNEGOCIO-ARCH-GW-F8-SERVICEROLE-NORMALIZATION-001): la agrupación de
+// versiones vive en la PUERTA de dominio Comisiones (la ruta es un adaptador
+// delgado). El invariante se verifica sobre el servicio.
 const rulesRoute = readFileSync(
-  join(process.cwd(), 'src', 'app', 'api', 'commissions', 'rules', 'route.ts'),
+  join(process.cwd(), 'src', 'server', 'comisiones', 'service.ts'),
   'utf-8',
 );
 const docItem3 = readFileSync(
