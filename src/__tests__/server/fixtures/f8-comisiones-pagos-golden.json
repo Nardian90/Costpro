@@ -277,16 +277,33 @@
       "rpc": []
     },
     "create.ok-recalculo-servidor": {
-      "status": 400,
+      "status": 201,
       "body": {
-        "error": "manual_adjustment_reason es obligatorio cuando final_amount (85) difiere de calculated_amount (75)"
+        "payment": {
+          "id": "gen-1",
+          "store_id": "11111111-1111-4111-8111-000000000001",
+          "worker_id": "w1",
+          "period_start": "2026-12-15",
+          "period_end": "2026-12-20",
+          "calculated_amount": 85,
+          "final_amount": 85,
+          "manual_adjustment_reason": null,
+          "calculated_breakdown": {
+            "commission_suggested": 85,
+            "rule_applied_id": "r1",
+            "calculation_explanation": "motor-5%"
+          },
+          "rule_applied_id": "r1",
+          "status": "draft",
+          "created_by": "aaaaaaaa-aaaa-4aaa-8aaa-000000000002"
+        }
       },
       "rpc": []
     },
     "create.cliente-miente-importe": {
       "status": 400,
       "body": {
-        "error": "manual_adjustment_reason es obligatorio cuando final_amount (999) difiere de calculated_amount (75)"
+        "error": "manual_adjustment_reason es obligatorio cuando final_amount (999) difiere de calculated_amount (85)"
       },
       "rpc": []
     },

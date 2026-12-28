@@ -22,6 +22,11 @@
  * en servidor → 403 donde antes respondía RLS) NO están en el fixture dorado:
  * los cubre f8-comisiones-pagos-security.test.ts.
  */
+// La implementación (antigua y nueva) calcula el fin de periodo exclusivo con
+// Date local (new Date(y, m, d) → ISO): depende de la zona horaria del proceso.
+// El fixture dorado se captura y verifica SIEMPRE en UTC (zona del servidor de
+// producción) para que la paridad sea reproducible en cualquier runner.
+process.env.TZ = 'UTC';
 import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
