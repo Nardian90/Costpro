@@ -144,5 +144,5 @@ RLS verificada en migraciones: `product_cost_sheets`, `store_cost_templates`, `f
 - `25b9adeb0` — `fix(cost-sheets): aislamiento multitienda, estado del cálculo en UI y exportaciones (MISIÓN 001)` (su guarda sobre `POST`/`GET /api/product-cost-sheets` quedó sustituida por la puerta de dominio al fusionar `main`)
 - `a9d556c76` — fusión de `origin/main` (`0bf5d2fb6`, PR #1919)
 - Commit de documentación: README del motor, registro de riesgos v2.49 y este worklog.
-- **PR:** __PR__ (abierta, **sin fusionar**; revisión del propietario pendiente).
+- **PR:** #1920 (abierta, **sin fusionar**; revisión del propietario pendiente).
 - Escaneo de secretos sobre el diff completo de la rama antes de abrir la PR: **0 coincidencias**.
