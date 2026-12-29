@@ -19,11 +19,11 @@
 
 | Indicador | Valor |
 |---|---|
-| **Elementos activos** | **31** (29 verificados fila a fila en la tabla §2 — reconciliación 002 — + OI-031 y OI-032 añadidos por F8 lote 1 el 2026-12-28)
+| **Elementos activos** | **32** (29 verificados fila a fila en la tabla §2 — reconciliación 002 — + OI-031 y OI-032 por F8 lote 1 + OI-033 por F8 lote 2)
 | P0 — Crítica | **0** |
 | P1 — Alta | **1** (OI-001) |
 | P2 — Media | **13**
-| P3 — Baja | **17** |
+| P3 — Baja | **18** |
 | Bloqueados (BLOCKED) | 1 (OI-016 — exige análisis contable del propietario) |
 | Pendientes del propietario (WAITING_OWNER) | **10** — **6 decisiones** de producto/técnicas (OI-004, OI-005, OI-017, OI-019, OI-020, OI-029) + **4 acciones o autorizaciones operativas** (OI-001, OI-002, OI-007, OI-018) |
 | Riesgos aceptados (referenciados, no ítems activos) | R-31 (churn de funciones) · filas 73/100 del ledger · `NEXT_PUBLIC_USE_V2_*` (ver [§2](#2-tabla-priorizada)) |
@@ -85,6 +85,7 @@ definición de «pagado»).
 | — | [OI-030](#oi-030) | Badge README «Architecture Integrity 9.2/10» sin método | DOC | RESOLVED_PENDING_VERIFICATION | Autoevaluación sin evidencia vigente | Verificar este PR (elimina el badge) |
 | P2 | [OI-031](#oi-031) | 39 tests de Vitest fallan en `main@8b84c2e0` (8 archivos: fechas comparativas, KPI, exporters, paridad F7) | CALIDAD | OPEN | Suite completa roja en main; la atribución por PR exige reproducción sobre main | Clasificar (fecha/Hora Habana vs UTC) y reparar por familia |
 | P2 | [OI-032](#oi-032) | 13 rutas crean el cliente admin con `await import('@supabase/supabase-js')` + `SERVICE_ROLE_KEY` (fuera de la fábrica y del conteo estático) | SEGURIDAD/ARCH | OPEN | Creación inline de cliente privilegiado no visible a los gates estáticos (H-24 se lee como 5, real = 18) | F8: sustituir por la fábrica y cubrir con puerta de dominio; añadir detección de import dinámico al inventario |
+| P3 | [OI-033](#oi-033) | 2 specs E2E de comisiones fallan en `main@a46bbad5c` por causas preexistentes (`cash-report-commissions-period` A1 → 422; `commissions-payment-date-picker` → timeout) | CALIDAD | OPEN | 8 casos del reporte de comisiones por fecha de pago quedan sin certificar en E2E | Sembrar saldo de caja en el spec A1 (o decidir el guard físico) y revisar el selector de fecha; re-ejecutar completo |
 
 ---
 
@@ -673,6 +674,22 @@ definición de «pagado»).
 | Dependencias | Lotes F8 posteriores (product-cost-sheets, received-services, exchange-rates, usage, ofertas). |
 
 
+### OI-033 · 2 specs E2E de comisiones fallan en `main` por causas preexistentes
+
+| Campo | Valor |
+|---|---|
+| Tipo | CALIDAD |
+| Estado | OPEN |
+| Severidad / Prioridad | BAJA / P3 |
+| Dominio | E2E · Comisiones |
+| Descripción | En la BD aislada CostproE2E, `e2e/cash-report-commissions-period.spec.ts` falla en su caso A1 («día de HOY: el detalle incluye el pago pagado hoy») con **422** al pagar: el spec paga una comisión en EFECTIVO desde una tienda E2E recién creada sin saldo físico en caja y el RPC `pay_commission` (guard físico por moneda) lo rechaza (`ERR_INSUFFICIENT_CURRENCY`). Por el modo serial del archivo, los 7 casos restantes (semántica D−2/HOY, rango sin duplicados, fecha futura, fecha anterior al último pago) quedan SIN ejecutar. Además `e2e/commissions-payment-date-picker.spec.ts` expira (180 s) en su caso de UI. Ambos ya estaban documentados en el worklog de F7 (2026-12-22) para el primero. |
+| Impacto | La atribución por fecha de pago del Reporte Entrega (FIX-RE-1510 v2) no tiene certificación E2E completa aunque el producto la implemente; cada misión que toca comisiones debe reproducir el fallo sobre main para atribuirlo. |
+| Evidencia | Reproducido idéntico sobre `main@a46bbad5c` limpio (servidor del propio clon en ese SHA, misma BD aislada) durante F8 lote 2: A1 422 + selector timeout + 7 did-not-run; `worklog/29122026-gw-f8-comisiones-pagos-001.md`. |
+| Solución esperada | Sembrar saldo de caja en la tienda del spec antes de pagar en efectivo (o pagar por un medio sin guard físico) y revisar el selector de fecha del formulario de pago; mantener `--retries=0`. |
+| Criterios de aceptación | Ambos specs en verde contra CostproE2E con net delta 0. |
+| Dependencias | Ninguna. |
+
+
 ## 5. Historial de cambios del registro
 
 | Fecha | Cambio | Evidencia |
@@ -680,3 +697,4 @@ definición de «pagado»).
 | 2026-12-22 | Creación del registro (30 ítems activos + 1 resuelto por la misión) a partir de ROADMAP, registro de riesgos v2.36, sondas locales y API GitHub. Detectados nuevos: OI-003 (drift sonda R-33), OI-025 (worklog ausente), OI-026 (cita de run), OI-030 (badge). | Misión `ADNEGOCIO-DOCUMENTATION-GOVERNANCE-AND-PRODUCT-READINESS-001`, SHA `d982c8ce0` |
 | 2026-12-22 | **Reconciliación 002:** totales corregidos (29 ítems activos, no 30: P3 = 17, no 18; el ítem 30 del recuento anterior era OI-030 ya RESOLVED_PENDING_VERIFICATION) y WAITING_OWNER reclasificado (6 decisiones + 4 acciones/autorizaciones operativas — no son 10 «decisiones»); OI-002 diferenciado por tipo de divergencia (R-23 versionado de estado vivo / R-24 activación funcional / R-34 versionado no-op) con verificación en vivo pendiente; OI-003 precisado (mecánica de la sonda, falso positivo separado del riesgo de fondo OI-017, corrección = tarea técnica independiente, `--strict` rojo por cola R-30/R-32/R-33/R-35/R-36-local); OI-007 actualizado: rama remota con la clave como nombre VERIFICADA existente hoy (1/1.589 refs, valor no reproducido); validez de la clave NO verificable por el agente. | Misión `ADNEGOCIO-DOCUMENTATION-GOVERNANCE-RECONCILIATION-002`, PR #1900 |
 | 2026-12-28 | **F8 lote 1 (ADNEGOCIO-ARCH-GW-F8-SERVICEROLE-NORMALIZATION-001):** inventario H-06 reconciliado (68 rutas con escritura directa / 52 service_role sobre `main@8b84c2e0`; +4 de F6c/F6d, −3 por F7/Stripe) y primera puerta de dominio de F8 (`src/server/comisiones`, familia de reglas). Nuevos ítems: OI-031 (39 tests preexistentes rojos en main, atribuidos por reproducción en worktree limpio) y OI-032 (13 rutas con cliente admin por import dinámico). | `docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/evidence/inventario-h06-f8.md` · `worklog/28122026-gw-f8-comisiones-lote1-001.md` |
+| 2026-12-29 | **F8 lote 2 (ADNEGOCIO-ARCH-GW-F8-SERVICEROLE-NORMALIZATION-002):** pagos de comisión tras la puerta `src/server/comisiones` con paridad FIN-014 byte a byte. Nuevo ítem: OI-033 (2 specs E2E de comisiones rojos en main por causas preexistentes, atribuidos por reproducción en `main@a46bbad5c` limpio). | `worklog/29122026-gw-f8-comisiones-pagos-001.md` |

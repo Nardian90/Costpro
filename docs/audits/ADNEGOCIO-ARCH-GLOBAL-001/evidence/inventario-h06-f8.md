@@ -58,8 +58,8 @@ Rutas: undefined · handlers: undefined
 | /catalog/variants/[variantId] | catalog | PATCH,DELETE | lectura | ninguno-directo | - | - | - | @/server/productos/service,@/server/productos/contracts,@/server/productos/http | withAuth,withStoreAccess,withSecurity | 90 | PUERTA_DE_DOMINIO |
 | /catalog/variants | catalog | GET | lectura | ninguno-directo | - | - | - | @/server/productos/service,@/server/productos/http | withStoreAccess | 27 | PUERTA_DE_DOMINIO |
 | /commissions/calculate | commissions | POST | lectura | sesion | - | - | - | - | withAuth,withSecurity | 510 | LECTURA_SESION |
-| /commissions/payments/[id] | commissions | GET,PATCH | lectura+escritura | sesion | - | commission_payments | pay_commission | - | withAuth,withSecurity,canManageStore | 321 | ESCRITURA_DIRECTA+sesion |
-| /commissions/payments | commissions | GET,POST | lectura+escritura | sesion | - | commission_payments | - | - | withAuth,withSecurity,canManageStore | 267 | ESCRITURA_DIRECTA+sesion |
+| /commissions/payments/[id] | commissions | GET,PATCH | lectura | ninguno-directo | - | - | - | @/server/comisiones/contracts,@/server/comisiones/http,@/server/comisiones/service | withAuth,withSecurity | 64 | PUERTA_DE_DOMINIO |
+| /commissions/payments | commissions | GET,POST | lectura | ninguno-directo | - | - | - | @/server/comisiones/contracts,@/server/comisiones/http,@/server/comisiones/service | withAuth,withSecurity | 72 | PUERTA_DE_DOMINIO |
 | /commissions/rules/[id] | commissions | PATCH,DELETE | lectura | ninguno-directo | - | - | - | @/server/comisiones/contracts,@/server/comisiones/http,@/server/comisiones/service | withAuth,withSecurity | 63 | PUERTA_DE_DOMINIO |
 | /commissions/rules | commissions | GET,POST | lectura | ninguno-directo | - | - | - | @/server/comisiones/contracts,@/server/comisiones/http,@/server/comisiones/service | withAuth,withSecurity | 65 | PUERTA_DE_DOMINIO |
 | /commissions/summary | commissions | GET | lectura | sesion | - | - | get_worker_commission_summary | - | withAuth | 52 | RPC_AUTORIZADO |

@@ -2,15 +2,15 @@
   "summary": {
     "rutas": 331,
     "handlers": 427,
-    "escritura_directa_datos": 59,
+    "escritura_directa_datos": 57,
     "escritura_directa_datos_service_role": 45,
-    "escritura_directa_datos_sesion": 14,
+    "escritura_directa_datos_sesion": 12,
     "escritura_directa_datos_anon": 0,
     "escritura_directa_datos_otro": 0,
     "escritura_solo_auditoria": 7,
     "escritura_solo_auditoria_service_role": 7,
     "escritura_solo_auditoria_sesion": 0,
-    "escritura_directa_total_hist": 66,
+    "escritura_directa_total_hist": 64,
     "escritura_directa_total_hist_service_role": 52,
     "rutas_service_role_cualquier_via": 221,
     "service_role_artesanal_en_ruta": 151,
@@ -19,7 +19,7 @@
     "service_role_env_key_directo": 22,
     "service_role_encapsulado_en_helper": 70,
     "singleton_anon_en_server": 9,
-    "puerta_de_dominio": 97,
+    "puerta_de_dominio": 99,
     "puerta_de_dominio_con_privilegio_en_gateway": 54,
     "rpc_con_sesion": 11,
     "rpc_con_service_role": 71,
@@ -157,12 +157,12 @@
       },
       "commissions": {
         "rutas": 7,
-        "escritura_directa": 2,
+        "escritura_directa": 0,
         "solo_auditoria": 0,
         "service_role_artesanal": 0,
         "privileged_via_helper": 0,
         "anon": 0,
-        "puerta": 2
+        "puerta": 4
       },
       "cost-sheet-templates": {
         "rutas": 6,
@@ -2890,38 +2890,35 @@
         "GET",
         "PATCH"
       ],
-      "operacion": "lectura+escritura",
-      "clase": "ESCRITURA_DIRECTA+sesion",
-      "acceso": "sesion",
+      "operacion": "lectura",
+      "clase": "PUERTA_DE_DOMINIO",
+      "acceso": "ninguno-directo",
       "origen_privilegiado": "-",
       "factory": false,
       "inlineCreate": false,
       "envKey": false,
       "helper": null,
-      "session": true,
+      "session": false,
       "anonUsed": false,
-      "escrituras": 2,
-      "tablas": [
-        "commission_payments"
-      ],
+      "escrituras": 0,
+      "tablas": [],
       "auditOnly": false,
       "artisanal": false,
-      "writeLines": [
-        "update:commission_payments",
-        "update:commission_payments"
+      "writeLines": [],
+      "rpcs": [],
+      "gateway": [
+        "@/server/comisiones/contracts",
+        "@/server/comisiones/http",
+        "@/server/comisiones/service"
       ],
-      "rpcs": [
-        "pay_commission"
-      ],
-      "gateway": [],
       "libService": [],
-      "lineas": 321,
+      "lineas": 64,
       "auth": {
         "withAuth": true,
         "withStoreAccess": false,
         "withRole": false,
         "withSecurity": true,
-        "canManageStore": true,
+        "canManageStore": false,
         "canViewStore": false,
         "cronSecret": false,
         "getServerSession": false
@@ -2935,35 +2932,35 @@
         "GET",
         "POST"
       ],
-      "operacion": "lectura+escritura",
-      "clase": "ESCRITURA_DIRECTA+sesion",
-      "acceso": "sesion",
+      "operacion": "lectura",
+      "clase": "PUERTA_DE_DOMINIO",
+      "acceso": "ninguno-directo",
       "origen_privilegiado": "-",
       "factory": false,
       "inlineCreate": false,
       "envKey": false,
       "helper": null,
-      "session": true,
+      "session": false,
       "anonUsed": false,
-      "escrituras": 1,
-      "tablas": [
-        "commission_payments"
-      ],
+      "escrituras": 0,
+      "tablas": [],
       "auditOnly": false,
       "artisanal": false,
-      "writeLines": [
-        "insert:commission_payments"
-      ],
+      "writeLines": [],
       "rpcs": [],
-      "gateway": [],
+      "gateway": [
+        "@/server/comisiones/contracts",
+        "@/server/comisiones/http",
+        "@/server/comisiones/service"
+      ],
       "libService": [],
-      "lineas": 267,
+      "lineas": 72,
       "auth": {
         "withAuth": true,
         "withStoreAccess": false,
         "withRole": false,
         "withSecurity": true,
-        "canManageStore": true,
+        "canManageStore": false,
         "canViewStore": false,
         "cronSecret": false,
         "getServerSession": false

@@ -796,5 +796,67 @@
    "evidence/inventario-h06-f8.md",
    "worklog/28122026-gw-f8-comisiones-lote1-001.md"
   ]
+ },
+ "estado_gw_f8_lote2_2026_12_29": {
+  "mision": "ADNEGOCIO-ARCH-GW-F8-SERVICEROLE-NORMALIZATION-002 (ROADMAP ARCH-GW-F8, OLA 3 Gateways, P3 \u2014 lote 2: Comisiones \u00b7 pagos)",
+  "fecha": "2026-12-29",
+  "base": "origin/main a46bbad5cbf1f7c6a7ce173f51ab6c881856ad2f (merge PR #1917 \u2014 lote 1)",
+  "metodo": "mismo inventario que el lote 1 (evidence/inventario-h06-f8.mjs; unidad = 1 archivo route.ts). Ademas: conteo de escrituras directas DENTRO de la puerta (src/server/comisiones/service.ts) para no presentar la centralizacion como eliminacion de escrituras.",
+  "inventario_antes_lote2": {
+   "rutas": 331,
+   "escritura_directa_handler": 66,
+   "escritura_directa_service_role": 52,
+   "escritura_directa_sesion": 14,
+   "puertas_de_dominio": 97,
+   "comisiones_tras_puerta": "2/7"
+  },
+  "inventario_tras_lote2": {
+   "rutas": 331,
+   "escritura_directa_handler": 64,
+   "escritura_directa_service_role": 52,
+   "escritura_directa_sesion": 12,
+   "solo_auditoria": 7,
+   "puertas_de_dominio": 99,
+   "comisiones_tras_puerta": "4/7",
+   "rutas_service_role_cualquier_via": 221,
+   "create_client_inline_estatico": 5,
+   "create_client_inline_dinamico": 13,
+   "singleton_anon": 6,
+   "create_server_client_sin_token": 3
+  },
+  "escrituras_directas_en_la_puerta_comisiones": {
+   "insert": 4,
+   "update": 3,
+   "delete": 3,
+   "rpc": [
+    "pay_commission"
+   ],
+   "nota": "las escrituras de reglas y pagos se CENTRALIZARON en la puerta; no se convirtieron en RPC (FIN-014 intacta; approve/cancel siguen UPDATE directo por politica vigente)"
+  },
+  "lote2": {
+   "puerta": "src/server/comisiones (contracts/http/service del lote 1, ampliado)",
+   "rutas": [
+    "GET|POST /api/commissions/payments",
+    "GET|PATCH /api/commissions/payments/[id]"
+   ],
+   "lineas_antes": 586,
+   "lineas_adaptadores_despues": 136,
+   "membresia_explicita_operaciones": "2/5 \u2192 5/5",
+   "service_role_en_puerta": 0,
+   "endpoints_nuevos": 0,
+   "migraciones": 0,
+   "escrituras_produccion": 0,
+   "paridad_fin014": "65/65 escenarios byte a byte (fixtures capturados de la implementacion anterior en a46bbad5c)",
+   "pruebas_adversariales": "15/15"
+  },
+  "validacion": "tsc superficie 0 errores \u00b7 eslint 0 \u00b7 gates TS 1-7 / UI-Supabase / CP-BRA-001 / model:check PASS \u00b7 E2E aislada: commissions-payments.spec.ts en verde; cash-report-commissions-period A1 y commissions-payment-date-picker FALLAN por causas PREEXISTENTES reproducidas en main@a46bbad5c limpio \u00b7 data-hygiene-guard net delta = 0",
+  "resultado": "F8 PARCIAL \u2014 quedan 64 rutas con escritura directa en el handler (52 service_role); poblacion service_role sin cambio; siguiente lote propuesto: product-cost-sheets",
+  "evidencia": [
+   "evidence/inventario-h06-f8.mjs",
+   "evidence/inventario-h06-f8.json",
+   "evidence/inventario-h06-f8.md",
+   "src/__tests__/server/fixtures/f8-comisiones-pagos-golden.json",
+   "worklog/29122026-gw-f8-comisiones-pagos-001.md"
+  ]
  }
 }

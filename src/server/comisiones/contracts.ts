@@ -9,6 +9,12 @@
  * vive ahora en `service.ts` y las rutas son adaptadores delgados (mismo
  * patrón contracts/http/service que store-config (F6a) y finanzas (F7)).
  *
+ * Lote 2 (ADNEGOCIO-ARCH-GW-F8-SERVICEROLE-NORMALIZATION-002): la familia de
+ * PAGOS (`/api/commissions/payments`, `/api/commissions/payments/[id]`) se
+ * incorpora a esta misma puerta. El pago delega en el RPC `pay_commission`
+ * (regla FIN-014) EXACTAMENTE como lo hacía la ruta: mismo cliente de sesión,
+ * mismos argumentos, mismo mapeo de errores y mismo fallback histórico.
+ *
  * Decisiones de diseño (convenciones del repo):
  *  - CERO cambios en las reglas de negocio de comisiones: los esquemas Zod, el
  *    vocabulario de tipos, los rangos y el orden de validación son los
@@ -136,5 +142,82 @@ export type ProductConfig = { amount: number | null; mode: 'per_sale' | 'per_uni
 /** Resuelve el id de regla desde la URL (histórico: /api/commissions/rules/<id>). */
 export function extractRuleIdFromPath(pathname: string): string | null {
   const match = pathname.match(/\/api\/commissions\/rules\/([^/]+)/);
+  return match?.[1] || null;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Pagos de comisión (lote 2 — FIN-014: sin cambios de comportamiento)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Mensajes históricos de las rutas de pagos (contrato). */
+export const NO_STORE_BODY = { error: 'Tienda no configurada' };
+export const PAYMENT_NOT_FOUND_BODY = { error: 'Comisión no encontrada' };
+export const FORBIDDEN_PAY_BODY = {
+  error: 'Forbidden — pagar comisiones requiere rol de gestión en la tienda (admin, manager o encargado)',
+};
+
+/**
+ * Cuerpo de POST /api/commissions/payments (histórico: .passthrough()). La
+ * requeridad y los importes los decide la lógica de negocio del servicio.
+ */
+export const createPaymentBodySchema = z.object({
+  store_id: z.string().optional(),
+  worker_id: z.string().optional(),
+  period_start: z.string().optional(),
+  period_end: z.string().optional(),
+  calculated_amount: z.union([z.number(), z.string()]).nullable().optional(),
+  final_amount: z.union([z.number(), z.string()]).nullable().optional(),
+  rule_applied_id: z.string().nullable().optional(),
+  calculated_breakdown: z.unknown().optional(),
+  manual_adjustment_reason: z.string().nullable().optional(),
+  status: z.string().optional(),
+}).passthrough();
+
+export type CreatePaymentBody = z.infer<typeof createPaymentBodySchema> & Record<string, unknown>;
+
+/**
+ * Cuerpo de PATCH /api/commissions/payments/[id] (histórico VERBATIM, incluidos
+ * los valores por defecto de currency/exchange_rate).
+ */
+export const updatePaymentBodySchema = z.object({
+  action: z.enum(['approve', 'pay', 'cancel']),
+  payment_method: z.enum(['cash', 'transfer', 'zelle', 'mixed']).optional(),
+  payment_reference: z.string().optional().nullable(),
+  payment_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'payment_date debe ser YYYY-MM-DD').optional(),
+  currency: z.string().default('CUP'),
+  exchange_rate: z.number().positive().default(1.0),
+});
+
+export type UpdatePaymentInput = z.output<typeof updatePaymentBodySchema>;
+
+export interface ListPaymentsQuery {
+  store_id: string;
+  worker_id?: string;
+  status?: string;
+  limit: number;
+}
+
+/**
+ * Query de GET /api/commissions/payments — mismos cuerpos de error históricos:
+ * falta store_id → 400 'store_id es requerido'; store_id no-UUID → 400
+ * 'store_id inválido' (AUDIT-2026-10-15: fail-closed antes de tocar la BD).
+ * `limit` conserva la expresión histórica (por defecto 50, tope 200).
+ */
+export function parseListPaymentsQuery(raw: Record<string, string | undefined>): ListPaymentsQuery {
+  const storeId = raw.store_id;
+  if (!storeId) throw new ComisionesError(400, { error: 'store_id es requerido' });
+  if (!UUID_RE.test(storeId)) throw new ComisionesError(400, { error: 'store_id inválido' });
+  const limit = Math.min(parseInt(raw.limit || '50', 10) || 50, 200);
+  const q: ListPaymentsQuery = { store_id: storeId, limit };
+  if (raw.worker_id) q.worker_id = raw.worker_id;
+  if (raw.status) q.status = raw.status;
+  return q;
+}
+
+/** Resuelve el id de pago desde la URL (histórico: /api/commissions/payments/<id>). */
+export function extractPaymentIdFromPath(pathname: string): string | null {
+  const match = pathname.match(/\/api\/commissions\/payments\/([^/]+)/);
   return match?.[1] || null;
 }
