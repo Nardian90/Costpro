@@ -1,0 +1,671 @@
+{
+  "GET list · manager A": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "store_id": "",
+          "template_id": "costpro-reinicio",
+          "modalidad": "produccion",
+          "calculated_data": {},
+          "cost_price": 0,
+          "cost_price_updated_at": "2026-12-29T10:00:00.000Z",
+          "sync_status": "pending",
+          "created_at": "2026-12-29T10:00:00.000Z",
+          "updated_at": "2026-12-29T10:00:00.000Z",
+          "deleted_at": null
+        }
+      ]
+    },
+    "rl": "42"
+  },
+  "GET list · clerk A (membresía activa, solo lectura)": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "store_id": "",
+          "template_id": "costpro-reinicio",
+          "modalidad": "produccion",
+          "calculated_data": {},
+          "cost_price": 0,
+          "cost_price_updated_at": "2026-12-29T10:00:00.000Z",
+          "sync_status": "pending",
+          "created_at": "2026-12-29T10:00:00.000Z",
+          "updated_at": "2026-12-29T10:00:00.000Z",
+          "deleted_at": null
+        }
+      ]
+    },
+    "rl": "42"
+  },
+  "GET list · admin global": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "store_id": "",
+          "template_id": "costpro-reinicio",
+          "modalidad": "produccion",
+          "calculated_data": {},
+          "cost_price": 0,
+          "cost_price_updated_at": "2026-12-29T10:00:00.000Z",
+          "sync_status": "pending",
+          "created_at": "2026-12-29T10:00:00.000Z",
+          "updated_at": "2026-12-29T10:00:00.000Z",
+          "deleted_at": null
+        }
+      ]
+    },
+    "rl": "42"
+  },
+  "GET list · sin store_id (cae en modo producto) → 400": {
+    "status": 400,
+    "body": {
+      "error": "Datos inválidos",
+      "key": "apiErrors.invalidData",
+      "details": {
+        "_errors": [],
+        "product_id": {
+          "_errors": [
+            "Invalid input: expected string, received null"
+          ]
+        },
+        "store_id": {
+          "_errors": [
+            "Invalid input: expected string, received null"
+          ]
+        }
+      }
+    },
+    "rl": null
+  },
+  "GET list · store_id inválido → 400": {
+    "status": 400,
+    "body": {
+      "error": "Datos inválidos",
+      "key": "apiErrors.invalidData",
+      "details": {
+        "_errors": [],
+        "store_id": {
+          "_errors": [
+            "UUID inválido"
+          ]
+        }
+      }
+    },
+    "rl": null
+  },
+  "GET list · sin acceso → 403": {
+    "status": 403,
+    "body": {
+      "error": "Sin acceso a la tienda especificada",
+      "key": "apiErrors.storeAccessDenied"
+    },
+    "rl": null
+  },
+  "GET list · error BD → 500": {
+    "status": 500,
+    "body": {
+      "error": "Error al guardar ficha de costo del producto",
+      "key": "apiErrors.productCostSheetSaveFailed"
+    },
+    "rl": null
+  },
+  "GET list · rate limit → 429": {
+    "status": 429,
+    "body": {
+      "error": "Demasiadas solicitudes",
+      "key": "apiErrors.rateLimited"
+    },
+    "rl": null
+  },
+  "GET producto · FC vigente": {
+    "status": 400,
+    "body": {
+      "error": "Datos inválidos",
+      "key": "apiErrors.invalidData",
+      "details": {
+        "_errors": [],
+        "store_id": {
+          "_errors": [
+            "Invalid input: expected string, received null"
+          ]
+        }
+      }
+    },
+    "rl": null
+  },
+  "GET producto · FC vigente con store_id explícito": {
+    "status": 200,
+    "body": {
+      "data": {
+        "store_id": "",
+        "template_id": "costpro-reinicio",
+        "modalidad": "produccion",
+        "calculated_data": {},
+        "cost_price": 0,
+        "cost_price_updated_at": "2026-12-29T10:00:00.000Z",
+        "sync_status": "pending",
+        "created_at": "2026-12-29T10:00:00.000Z",
+        "updated_at": "2026-12-29T10:00:00.000Z",
+        "deleted_at": null,
+        "fc_status": "pendiente"
+      }
+    },
+    "rl": null
+  },
+  "GET producto · FC borrada (csA2) → plantilla pendiente": {
+    "status": 400,
+    "body": {
+      "error": "Datos inválidos",
+      "key": "apiErrors.invalidData",
+      "details": {
+        "_errors": [],
+        "store_id": {
+          "_errors": [
+            "Invalid input: expected string, received null"
+          ]
+        }
+      }
+    },
+    "rl": null
+  },
+  "GET producto · sin FC, hay plantilla → pendiente": {
+    "status": 400,
+    "body": {
+      "error": "Datos inválidos",
+      "key": "apiErrors.invalidData",
+      "details": {
+        "_errors": [],
+        "store_id": {
+          "_errors": [
+            "Invalid input: expected string, received null"
+          ]
+        }
+      }
+    },
+    "rl": null
+  },
+  "GET producto · clerk A": {
+    "status": 400,
+    "body": {
+      "error": "Datos inválidos",
+      "key": "apiErrors.invalidData",
+      "details": {
+        "_errors": [],
+        "store_id": {
+          "_errors": [
+            "Invalid input: expected string, received null"
+          ]
+        }
+      }
+    },
+    "rl": null
+  },
+  "GET producto · admin global": {
+    "status": 400,
+    "body": {
+      "error": "Datos inválidos",
+      "key": "apiErrors.invalidData",
+      "details": {
+        "_errors": [],
+        "store_id": {
+          "_errors": [
+            "Invalid input: expected string, received null"
+          ]
+        }
+      }
+    },
+    "rl": null
+  },
+  "GET producto · inexistente → 404": {
+    "status": 400,
+    "body": {
+      "error": "Datos inválidos",
+      "key": "apiErrors.invalidData",
+      "details": {
+        "_errors": [],
+        "product_id": {
+          "_errors": [
+            "UUID inválido"
+          ]
+        },
+        "store_id": {
+          "_errors": [
+            "Invalid input: expected string, received null"
+          ]
+        }
+      }
+    },
+    "rl": null
+  },
+  "GET producto · sin product_id → 400": {
+    "status": 400,
+    "body": {
+      "error": "Datos inválidos",
+      "key": "apiErrors.invalidData",
+      "details": {
+        "_errors": [],
+        "product_id": {
+          "_errors": [
+            "Invalid input: expected string, received null"
+          ]
+        },
+        "store_id": {
+          "_errors": [
+            "Invalid input: expected string, received null"
+          ]
+        }
+      }
+    },
+    "rl": null
+  },
+  "GET producto · product_id inválido → 400": {
+    "status": 400,
+    "body": {
+      "error": "Datos inválidos",
+      "key": "apiErrors.invalidData",
+      "details": {
+        "_errors": [],
+        "product_id": {
+          "_errors": [
+            "UUID inválido"
+          ]
+        },
+        "store_id": {
+          "_errors": [
+            "Invalid input: expected string, received null"
+          ]
+        }
+      }
+    },
+    "rl": null
+  },
+  "GET producto · sin tienda y sin store_id → 400": {
+    "status": 400,
+    "body": {
+      "error": "Datos inválidos",
+      "key": "apiErrors.invalidData",
+      "details": {
+        "_errors": [],
+        "store_id": {
+          "_errors": [
+            "Invalid input: expected string, received null"
+          ]
+        }
+      }
+    },
+    "rl": null
+  },
+  "GET producto · store_id ajeno explícito → 403": {
+    "status": 403,
+    "body": {
+      "error": "Sin acceso a la tienda especificada",
+      "key": "apiErrors.storeAccessDenied"
+    },
+    "rl": null
+  },
+  "POST · inserta FC nueva": {
+    "status": 201,
+    "body": {
+      "data": {
+        "id": "e0000000-0000-4000-8000-000000000001",
+        "created_at": "2026-12-29T10:00:00.000Z",
+        "updated_at": "2026-12-29T10:00:00.000Z",
+        "cost_price_updated_at": "2026-12-29T10:00:00.000Z",
+        "product_id": "d0000000-0000-4000-8000-0000000000a3",
+        "store_id": "11111111-1111-4111-8111-000000000001",
+        "template_id": "costpro-reinicio",
+        "modalidad": "produccion",
+        "calculated_data": {
+          "a": 1
+        },
+        "cost_price": 5.5,
+        "sync_status": "synced"
+      }
+    },
+    "rl": null
+  },
+  "POST · actualiza FC existente (cost_price_updated_at intacta)": {
+    "status": 201,
+    "body": {
+      "data": {
+        "id": "e0000000-0000-4000-8000-0000000000a1",
+        "product_id": "d0000000-0000-4000-8000-0000000000a1",
+        "store_id": "11111111-1111-4111-8111-000000000001",
+        "template_id": "costpro-reinicio",
+        "modalidad": "comercializacion",
+        "calculated_data": {
+          "a": 2
+        },
+        "cost_price": 13,
+        "cost_price_updated_at": "2026-11-01T08:00:00.000Z",
+        "sync_status": "synced",
+        "created_at": "2026-10-01T08:00:00.000Z",
+        "updated_at": "2026-12-29T10:00:00.000Z",
+        "deleted_at": null
+      }
+    },
+    "rl": null
+  },
+  "POST · encargado": {
+    "status": 201,
+    "body": {
+      "data": {
+        "id": "e0000000-0000-4000-8000-000000000001",
+        "created_at": "2026-12-29T10:00:00.000Z",
+        "updated_at": "2026-12-29T10:00:00.000Z",
+        "cost_price_updated_at": "2026-12-29T10:00:00.000Z",
+        "product_id": "d0000000-0000-4000-8000-0000000000a3",
+        "store_id": "11111111-1111-4111-8111-000000000001",
+        "template_id": "t",
+        "modalidad": "servicios",
+        "calculated_data": {},
+        "cost_price": 1,
+        "sync_status": "synced"
+      }
+    },
+    "rl": null
+  },
+  "POST · rol costo": {
+    "status": 201,
+    "body": {
+      "data": {
+        "id": "e0000000-0000-4000-8000-000000000001",
+        "created_at": "2026-12-29T10:00:00.000Z",
+        "updated_at": "2026-12-29T10:00:00.000Z",
+        "cost_price_updated_at": "2026-12-29T10:00:00.000Z",
+        "product_id": "d0000000-0000-4000-8000-0000000000a3",
+        "store_id": "11111111-1111-4111-8111-000000000001",
+        "template_id": "t",
+        "modalidad": "servicios",
+        "calculated_data": {},
+        "cost_price": 1,
+        "sync_status": "synced"
+      }
+    },
+    "rl": null
+  },
+  "POST · admin global": {
+    "status": 201,
+    "body": {
+      "data": {
+        "id": "e0000000-0000-4000-8000-0000000000b1",
+        "product_id": "d0000000-0000-4000-8000-0000000000b1",
+        "store_id": "22222222-2222-4222-8222-000000000002",
+        "template_id": "t",
+        "modalidad": "servicios",
+        "calculated_data": {},
+        "cost_price": 1,
+        "cost_price_updated_at": "2026-11-01T08:00:00.000Z",
+        "sync_status": "synced",
+        "created_at": "2026-10-01T08:00:00.000Z",
+        "updated_at": "2026-12-29T10:00:00.000Z",
+        "deleted_at": null
+      }
+    },
+    "rl": null
+  },
+  "POST · clerk → 403": {
+    "status": 403,
+    "body": {
+      "error": "Sin acceso a la tienda especificada",
+      "key": "apiErrors.storeAccessDenied"
+    },
+    "rl": null
+  },
+  "POST · sin acceso a la tienda → 403": {
+    "status": 403,
+    "body": {
+      "error": "Sin acceso a la tienda especificada",
+      "key": "apiErrors.storeAccessDenied"
+    },
+    "rl": null
+  },
+  "POST · modalidad inválida → 400": {
+    "status": 400,
+    "body": {
+      "error": "Datos inválidos",
+      "key": "apiErrors.invalidData",
+      "details": {
+        "_errors": [],
+        "modalidad": {
+          "_errors": [
+            "Modalidad inválida"
+          ]
+        }
+      }
+    },
+    "rl": null
+  },
+  "POST · cost_price negativo → 400": {
+    "status": 400,
+    "body": {
+      "error": "Datos inválidos",
+      "key": "apiErrors.invalidData",
+      "details": {
+        "_errors": [],
+        "cost_price": {
+          "_errors": [
+            "El costo unitario no puede ser negativo"
+          ]
+        }
+      }
+    },
+    "rl": null
+  },
+  "POST · falta template_id → 400": {
+    "status": 400,
+    "body": {
+      "error": "Datos inválidos",
+      "key": "apiErrors.invalidData",
+      "details": {
+        "_errors": [],
+        "template_id": {
+          "_errors": [
+            "Invalid input: expected string, received undefined"
+          ]
+        }
+      }
+    },
+    "rl": null
+  },
+  "POST · JSON inválido → 500 (histórico)": {
+    "status": 500,
+    "body": {
+      "error": "Unexpected token",
+      "key": "apiErrors.unknownError"
+    },
+    "rl": null
+  },
+  "POST · origen inválido → 403": {
+    "status": 403,
+    "body": {
+      "error": "Origen no permitido",
+      "key": "apiErrors.invalidOrigin"
+    },
+    "rl": null
+  },
+  "POST · error update BD → 500": {
+    "status": 500,
+    "body": {
+      "error": "Error al guardar ficha de costo del producto",
+      "key": "apiErrors.productCostSheetSaveFailed",
+      "details": "upd-boom"
+    },
+    "rl": null
+  },
+  "POST · error insert BD → 500": {
+    "status": 500,
+    "body": {
+      "error": "Error al guardar ficha de costo del producto",
+      "key": "apiErrors.productCostSheetSaveFailed",
+      "details": "ins-boom"
+    },
+    "rl": null
+  },
+  "POST · rate limit → 429": {
+    "status": 429,
+    "body": {
+      "error": "Demasiadas solicitudes",
+      "key": "apiErrors.rateLimited"
+    },
+    "rl": null
+  },
+  "PATCH · desconecta FC": {
+    "status": 200,
+    "body": {
+      "data": {
+        "soft_deleted": true,
+        "cost_sheet_id": "e0000000-0000-4000-8000-0000000000a1"
+      }
+    },
+    "rl": null
+  },
+  "PATCH · idempotente (ya borrada)": {
+    "status": 200,
+    "body": {
+      "data": {
+        "soft_deleted": true,
+        "cost_sheet_id": "e0000000-0000-4000-8000-0000000000a2"
+      }
+    },
+    "rl": null
+  },
+  "PATCH · encargado": {
+    "status": 200,
+    "body": {
+      "data": {
+        "soft_deleted": true,
+        "cost_sheet_id": "e0000000-0000-4000-8000-0000000000a1"
+      }
+    },
+    "rl": null
+  },
+  "PATCH · admin global en tienda B": {
+    "status": 200,
+    "body": {
+      "data": {
+        "soft_deleted": true,
+        "cost_sheet_id": "e0000000-0000-4000-8000-0000000000b1"
+      }
+    },
+    "rl": null
+  },
+  "PATCH · inexistente → 404": {
+    "status": 404,
+    "body": {
+      "error": "Producto no encontrado",
+      "key": "apiErrors.productNotFound"
+    },
+    "rl": null
+  },
+  "PATCH · clerk → 403": {
+    "status": 403,
+    "body": {
+      "error": "Sin acceso a la tienda especificada",
+      "key": "apiErrors.storeAccessDenied"
+    },
+    "rl": null
+  },
+  "PATCH · body inválido → 400": {
+    "status": 400,
+    "body": {
+      "error": "Datos inválidos",
+      "key": "apiErrors.invalidData",
+      "details": {
+        "_errors": [],
+        "cost_sheet_id": {
+          "_errors": [
+            "UUID inválido"
+          ]
+        }
+      }
+    },
+    "rl": null
+  },
+  "PATCH · JSON inválido → 500 (histórico)": {
+    "status": 500,
+    "body": {
+      "error": "Unexpected token",
+      "key": "apiErrors.unknownError"
+    },
+    "rl": null
+  },
+  "PATCH · error BD → 500": {
+    "status": 500,
+    "body": {
+      "error": "Error al guardar ficha de costo del producto",
+      "key": "apiErrors.productCostSheetSaveFailed"
+    },
+    "rl": null
+  },
+  "PATCH · rate limit → 429": {
+    "status": 429,
+    "body": {
+      "error": "Demasiadas solicitudes",
+      "key": "apiErrors.rateLimited"
+    },
+    "rl": null
+  },
+  "invalidate · manager A": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "affected": 1,
+      "storeId": "11111111-1111-4111-8111-000000000001"
+    },
+    "rl": null
+  },
+  "invalidate · admin global B": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "affected": 1,
+      "storeId": "22222222-2222-4222-8222-000000000002"
+    },
+    "rl": null
+  },
+  "invalidate · clerk → 403": {
+    "status": 403,
+    "body": {
+      "error": "Sin acceso a la tienda especificada",
+      "key": "apiErrors.storeAccessDenied"
+    },
+    "rl": null
+  },
+  "invalidate · tienda ajena → 403": {
+    "status": 403,
+    "body": {
+      "error": "Sin acceso a la tienda especificada",
+      "key": "apiErrors.storeAccessDenied"
+    },
+    "rl": null
+  },
+  "invalidate · storeId inválido → 400": {
+    "status": 400,
+    "body": {
+      "error": "Datos inválidos",
+      "key": "apiErrors.invalidData",
+      "details": {
+        "_errors": [],
+        "storeId": {
+          "_errors": [
+            "UUID inválido"
+          ]
+        }
+      }
+    },
+    "rl": null
+  },
+  "invalidate · error BD → 500": {
+    "status": 500,
+    "body": {
+      "error": "Error al invalidar fichas de costo",
+      "key": "apiErrors.fcInvalidateFailed",
+      "details": "inv-boom"
+    },
+    "rl": null
+  }
+}

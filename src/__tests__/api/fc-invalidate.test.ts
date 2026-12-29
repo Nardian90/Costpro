@@ -34,6 +34,16 @@ vi.mock('@/lib/supabase-admin', () => ({
   getAdminClient: vi.fn(async () => ({
     from: vi.fn(() => mockChain),
   })),
+  getSupabaseAdminClient: vi.fn(async () => ({
+    from: vi.fn(() => mockChain),
+  })),
+}));
+// ADNEGOCIO-ARCH-GW-F8 (lote 3): la puerta escribe con el cliente de SESIÓN
+// (RLS admite exactamente admin/manager/encargado/costo); el service role de la
+// fábrica admin ya no interviene en /invalidate.
+const mockSessionClient = vi.fn(() => ({ from: vi.fn(() => mockChain) }));
+vi.mock('@/lib/supabase-session', () => ({
+  getSupabaseForSession: (...args: any[]) => mockSessionClient(...args),
 }));
 
 function makeRequest(body: any): Request {
@@ -84,14 +94,21 @@ describe('POST /api/product-cost-sheets/invalidate (F3-T05 deuda)', () => {
     expect(body.affected).toBe(2);
   });
 
-  it('usa service role (getAdminClient) para bypass RLS', async () => {
+  it('escribe con el cliente de SESIÓN (RLS) y ya no con service role (F8 lote 3)', async () => {
     mockChain.select.mockResolvedValueOnce({ data: [], error: null });
 
     const req = makeRequest({ storeId: STORE_ID });
     await POST(req as any);
 
-    const { getAdminClient } = await import('@/lib/supabase-admin');
-    expect(getAdminClient).toHaveBeenCalled();
+    const { getAdminClient, getSupabaseAdminClient } = await import('@/lib/supabase-admin');
+    expect(mockSessionClient).toHaveBeenCalled();
+    expect(getAdminClient).not.toHaveBeenCalled();
+    expect(getSupabaseAdminClient).not.toHaveBeenCalled();
+    // La escritura conserva el predicado histórico de tienda y de estado.
+    expect(mockChain.update).toHaveBeenCalledWith(expect.objectContaining({ sync_status: 'pending' }));
+    expect(mockChain.eq).toHaveBeenCalledWith('store_id', STORE_ID);
+    expect(mockChain.is).toHaveBeenCalledWith('deleted_at', null);
+    expect(mockChain.neq).toHaveBeenCalledWith('sync_status', 'pending');
   });
 
   it('retorna 500 si el update falla', async () => {

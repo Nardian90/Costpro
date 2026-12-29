@@ -19,11 +19,11 @@
 
 | Indicador | Valor |
 |---|---|
-| **Elementos activos** | **32** (29 verificados fila a fila en la tabla §2 — reconciliación 002 — + OI-031 y OI-032 por F8 lote 1 + OI-033 por F8 lote 2)
+| **Elementos activos** | **34** (29 verificados fila a fila en la tabla §2 — reconciliación 002 — + OI-031 y OI-032 por F8 lote 1 + OI-033 por F8 lote 2 + OI-034 y OI-035 por F8 lote 3)
 | P0 — Crítica | **0** |
 | P1 — Alta | **1** (OI-001) |
-| P2 — Media | **13**
-| P3 — Baja | **18** |
+| P2 — Media | **14**
+| P3 — Baja | **19** |
 | Bloqueados (BLOCKED) | 1 (OI-016 — exige análisis contable del propietario) |
 | Pendientes del propietario (WAITING_OWNER) | **10** — **6 decisiones** de producto/técnicas (OI-004, OI-005, OI-017, OI-019, OI-020, OI-029) + **4 acciones o autorizaciones operativas** (OI-001, OI-002, OI-007, OI-018) |
 | Riesgos aceptados (referenciados, no ítems activos) | R-31 (churn de funciones) · filas 73/100 del ledger · `NEXT_PUBLIC_USE_V2_*` (ver [§2](#2-tabla-priorizada)) |
@@ -86,6 +86,8 @@ definición de «pagado»).
 | P2 | [OI-031](#oi-031) | 39 tests de Vitest fallan en `main@8b84c2e0` (8 archivos: fechas comparativas, KPI, exporters, paridad F7) | CALIDAD | OPEN | Suite completa roja en main; la atribución por PR exige reproducción sobre main | Clasificar (fecha/Hora Habana vs UTC) y reparar por familia |
 | P2 | [OI-032](#oi-032) | 13 rutas crean el cliente admin con `await import('@supabase/supabase-js')` + `SERVICE_ROLE_KEY` (fuera de la fábrica y del conteo estático) | SEGURIDAD/ARCH | OPEN | Creación inline de cliente privilegiado no visible a los gates estáticos (H-24 se lee como 5, real = 18) | F8: sustituir por la fábrica y cubrir con puerta de dominio; añadir detección de import dinámico al inventario |
 | P3 | [OI-033](#oi-033) | 2 specs E2E de comisiones fallan en `main@a46bbad5c` por causas preexistentes (`cash-report-commissions-period` A1 → 422; `commissions-payment-date-picker` → timeout) | CALIDAD | OPEN | 8 casos del reporte de comisiones por fecha de pago quedan sin certificar en E2E | Sembrar saldo de caja en el spec A1 (o decidir el guard físico) y revisar el selector de fecha; re-ejecutar completo |
+| P2 | [OI-034](#oi-034) | Productos con `tenant_id NULL` no son actualizables con el cliente de sesión (`products_tenant_update` exige igualdad de tenant) → la puerta de fichas de costo conserva una excepción admin acotada para el enlace FK `products.cost_sheet_id` | SEGURIDAD | OPEN | Escritura privilegiada mínima en una puerta de dominio | Propietario: decidir backfill de `tenant_id` o RPC de enlace; retirar la excepción |
+| P3 | [OI-035](#oi-035) | `@codex security review` no se inicia en el repositorio (solicitado dos veces en #1918, sin reacción ni estado) | CALIDAD | OPEN | Revisión de seguridad automatizada indisponible; se sustituye por revisión manual | Propietario: revisar configuración de Codex; repetir solicitud en la siguiente PR de accesos privilegiados |
 
 ---
 
@@ -690,6 +692,37 @@ definición de «pagado»).
 | Dependencias | Ninguna. |
 
 
+### OI-034 · Productos con `tenant_id NULL` no actualizables con sesión: excepción admin acotada en la puerta de fichas de costo
+
+| Campo | Valor |
+|---|---|
+| Tipo | SEGURIDAD |
+| Estado | OPEN |
+| Severidad / Prioridad | MEDIA / P2 |
+| Dominio | BD · RLS · Fichas de costo |
+| Descripción | La única política UPDATE de `products` (`products_tenant_update`) exige `tenant_id = current_user_tenant_id()`; `products.tenant_id` no tiene default ni trigger (la puerta `productos` lo asigna desde la tienda al insertar, pero filas heredadas, importadas o creadas por rutas aún no migradas quedan en NULL — 12 de 41 en CostproE2E). Con el cliente de sesión, cualquier UPDATE sobre esas filas no aplica (ni siquiera para admin global). Al migrar `/api/product-cost-sheets` a sesión (F8 lote 3), el enlace `products.cost_sheet_id` (POST) y su limpieza (PATCH) habrían fallado en silencio para esos productos. |
+| Impacto | `src/server/product-cost-sheets/service.ts` conserva la única escritura privilegiada de la puerta: cliente admin SOLO para `products.cost_sheet_id`, tras acreditar por sesión que la FC y el producto pertenecen a una tienda donde el llamador tiene rol de escritura (las pruebas adversariales fijan ese alcance). Cualquier otra migración a sesión que actualice `products` tropezará con la misma política. |
+| Evidencia | Catálogo de CostproE2E (políticas, grants, triggers) consultado en solo lectura durante F8 lote 3; `src/__tests__/server/f8-product-cost-sheets-parity.test.ts` («excepción admin acotada», «tras un lote mixto…»); `worklog/29122026-gw-f8-fichas-costo-001.md`. |
+| Solución esperada | Decisión del propietario: (a) backfill de `tenant_id` en `products` + default/trigger, o (b) RPC SECURITY DEFINER de enlace/desenlace de FC con verificación de tienda; en ambos casos retirar el cliente admin de la puerta. Requiere migración (no autorizada en esta misión). |
+| Criterios de aceptación | La puerta de fichas de costo no importa `@/lib/supabase-admin`; `inventario-h06-f8.mjs` deja de atribuir privilegio a la familia; E2E de FC en verde con net delta 0. |
+| Dependencias | Autorización para migración en producción; revisión de `productos` y otras puertas que escriben `products` con sesión. |
+
+### OI-035 · La revisión de seguridad de Codex no se inicia en el repositorio
+
+| Campo | Valor |
+|---|---|
+| Tipo | CALIDAD |
+| Estado | OPEN |
+| Severidad / Prioridad | BAJA / P3 |
+| Dominio | Revisiones · GitHub |
+| Descripción | `@codex security review` se solicitó dos veces en la PR #1918 (comentarios 8169771270 y 8169994215) sin reacción ni estado `security_review`; no consta ninguna revisión de seguridad en la PR #1917. La revisión de código de Codex sí funciona (completada sin hallazgos). |
+| Impacto | Las PRs que afectan accesos privilegiados, autorización, RLS o aislamiento de tiendas carecen de la revisión de seguridad automatizada exigida por la política de fusión; se sustituye por revisión manual documentada en la PR (comentario 8170033150 de #1918). |
+| Evidencia | Estado de comentarios de #1918 consultado vía API el 2026-12-29 (`security_review.status` ausente). |
+| Solución esperada | Propietario: revisar la configuración del bot Codex (revisión de seguridad habilitada / plan) y repetir la solicitud en la siguiente PR de accesos privilegiados. |
+| Criterios de aceptación | Una PR con cambios de autorización recibe `security_review` completada de Codex. |
+| Dependencias | Configuración externa del propietario. |
+
+
 ## 5. Historial de cambios del registro
 
 | Fecha | Cambio | Evidencia |
@@ -698,3 +731,4 @@ definición de «pagado»).
 | 2026-12-22 | **Reconciliación 002:** totales corregidos (29 ítems activos, no 30: P3 = 17, no 18; el ítem 30 del recuento anterior era OI-030 ya RESOLVED_PENDING_VERIFICATION) y WAITING_OWNER reclasificado (6 decisiones + 4 acciones/autorizaciones operativas — no son 10 «decisiones»); OI-002 diferenciado por tipo de divergencia (R-23 versionado de estado vivo / R-24 activación funcional / R-34 versionado no-op) con verificación en vivo pendiente; OI-003 precisado (mecánica de la sonda, falso positivo separado del riesgo de fondo OI-017, corrección = tarea técnica independiente, `--strict` rojo por cola R-30/R-32/R-33/R-35/R-36-local); OI-007 actualizado: rama remota con la clave como nombre VERIFICADA existente hoy (1/1.589 refs, valor no reproducido); validez de la clave NO verificable por el agente. | Misión `ADNEGOCIO-DOCUMENTATION-GOVERNANCE-RECONCILIATION-002`, PR #1900 |
 | 2026-12-28 | **F8 lote 1 (ADNEGOCIO-ARCH-GW-F8-SERVICEROLE-NORMALIZATION-001):** inventario H-06 reconciliado (68 rutas con escritura directa / 52 service_role sobre `main@8b84c2e0`; +4 de F6c/F6d, −3 por F7/Stripe) y primera puerta de dominio de F8 (`src/server/comisiones`, familia de reglas). Nuevos ítems: OI-031 (39 tests preexistentes rojos en main, atribuidos por reproducción en worktree limpio) y OI-032 (13 rutas con cliente admin por import dinámico). | `docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/evidence/inventario-h06-f8.md` · `worklog/28122026-gw-f8-comisiones-lote1-001.md` |
 | 2026-12-29 | **F8 lote 2 (ADNEGOCIO-ARCH-GW-F8-SERVICEROLE-NORMALIZATION-002):** pagos de comisión tras la puerta `src/server/comisiones` con paridad FIN-014 byte a byte. Nuevo ítem: OI-033 (2 specs E2E de comisiones rojos en main por causas preexistentes, atribuidos por reproducción en `main@a46bbad5c` limpio). | `worklog/29122026-gw-f8-comisiones-pagos-001.md` |
+| 2026-12-29 | **F8 lote 3 (ADNEGOCIO-ARCH-F8-AUTONOMOUS-COMPLETION-001):** PR #1918 fusionada (merge `4c3915f4f`); `/api/product-cost-sheets` y `/invalidate` tras la puerta `src/server/product-cost-sheets` con sesión + RLS, paridad 50/50 y 13 adversariales; brecha cross-tienda del POST cerrada. Nuevos ítems: OI-034 (excepción admin acotada para el enlace FK por `tenant_id NULL` en `products`, P2) y OI-035 (Codex security review no se inicia, P3). Activos 32 → 34. | `worklog/29122026-gw-f8-fichas-costo-001.md` |
