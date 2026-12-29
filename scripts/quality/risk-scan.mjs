@@ -1883,6 +1883,117 @@ const probes = {
       ? "PROBLEMAS: " + problems.join("; ")
       : "whitelist EXPLÍCITA de audit_logs OK: 7 globales autorizadas con guarda NULL (par NULL/NULL rechazado), tablas store-scoped (42 documentadas) exigen store_id, desconocidas rechazadas 23514 (fail-closed); pre-chequeo de filas violantes antes de cualquier swap; registro↔SQL sin divergencia; guards, idempotencia y autocuración intactos" };
   },
+  "R-14b": () => {
+    // FIN-004 — asimetría de idempotencia contable (OPEN MEDIO P3, §6 fila 3:
+    // FIN-004 ∈ reglas certificadas → el fix exige misión certificada).
+    // Hallazgo registrado (20261124120000 §3): fin_post_payment_annulment
+    // publica el asiento compensatorio ('anulacion', reversal_of=e.id) pero
+    // NO marca status='reversed' en el asiento original ('pago'), a diferen-
+    // cia de las variantes hermanas del mismo motor que SÍ hacen
+    // UPDATE fin_entries SET status='reversed' WHERE id=e.id
+    // (fin_post_document_annulment 20261113120100:531; partial-reversal
+    // 20261115100000:123; origin-traceability 20261118130000:607; generations
+    // 20261120120000:421). El dominio de fin_entries.status YA incluye
+    // 'reversed' (20261113120000): el mecanismo existe, la omisión es solo de
+    // la variante de pagos. Sonda conservadora (§9): verde mientras el stream
+    // coincide EXACTAMENTE con el estado registrado (asimetría presente en la
+    // variante de pagos, hermanas con su flip, dominio y guard intactos);
+    // rojo ante deriva en CUALQUIER dirección — incluida la aparición del
+    // flip en la variante de pagos, que sería un cambio sobre regla
+    // certificada fuera del registro y exige reconciliar antes de confiar.
+    // Un falso «resuelto» es peor que un «abierto» sin señal.
+    const problems = [];
+    const FLIP = /UPDATE\s+(public\.)?fin_entries\s+SET\s+status\s*=\s*'reversed'/i;
+    const migs = (sh("ls supabase/migrations/*.sql") ?? "").split("\n").filter(Boolean);
+    const fnBody = (file, name) => {
+      const c = read(path.join(REPO, file)) ?? "";
+      const re = new RegExp("CREATE\\s+OR\\s+REPLACE\\s+FUNCTION\\s+(public\\.)?" + name + "\\s*\\(", "i");
+      const m = c.match(re);
+      if (!m) return null;
+      const end = c.indexOf("$function$;", m.index);
+      return c.slice(m.index, end > 0 ? end + 11 : undefined);
+    };
+    let lastPayment = null, lastDoc = null, statusDomain = false, uqGuard = false;
+    for (const f of migs) {
+      const c = read(path.join(REPO, f)) ?? "";
+      if (!c) continue;
+      const b = fnBody(f, "fin_post_payment_annulment");
+      if (b) lastPayment = { f: f.split("/").pop(), body: b };
+      const d = fnBody(f, "fin_post_document_annulment");
+      if (d) lastDoc = { f: f.split("/").pop(), body: d };
+      if (/CHECK\s*\(status\s+IN\s*\('posted',\s*'reversed'\)\)/i.test(c)) statusDomain = true;
+      if (/uq_payment_reversal_origin/.test(c)) uqGuard = true;
+    }
+    if (!lastPayment) problems.push("fin_post_payment_annulment ausente del stream (motor de reversas degradado)");
+    else if (FLIP.test(lastPayment.body)) problems.push(`fin_post_payment_annulment (${lastPayment.f}) AHORA marca status='reversed': cambio sobre regla certificada fuera del registro — reconciliar R-14b antes de confiar`);
+    if (!lastDoc) problems.push("fin_post_document_annulment ausente del stream (variante hermana degradada)");
+    else if (!FLIP.test(lastDoc.body)) problems.push(`fin_post_document_annulment (${lastDoc.f}) perdió el flip status='reversed' del asiento original (regresión de la variante hermana)`);
+    if (!statusDomain) problems.push("dominio de fin_entries.status perdió 'reversed' (mecanismo del fix ausente)");
+    if (!uqGuard) problems.push("uq_payment_reversal_origin ausente (idempotencia estructural de reversas perdida)");
+    return {
+      open: problems.length > 0,
+      note: problems.length
+        ? "PROBLEMAS: " + problems.join("; ")
+        : `asimetría R-14b vigente tal como está registrada: fin_post_payment_annulment=${lastPayment.f} SIN flip status='reversed' del asiento original; hermana fin_post_document_annulment=${lastDoc.f} CON flip (última re-emisión del stream); dominio fin_entries.status='posted'/'reversed' intacto (20261113120000); uq_payment_reversal_origin intacto. Cierre real = misión certificada §6 fila 3 (FIN-004) — la sonda NO decide el cierre`,
+    };
+  },
+  "R-13": () => {
+    // DOC-003 — HUMAN: vale de salida directo en 1 paso sin aprobación
+    // (decisión del propietario pendiente desde 2026-12-08: cerrar el flujo
+    // directo o exigir aprobación). PR #1752 corrigió el asiento y PILOT-004
+    // (#1787, 2026-12-04) endureció la confianza de la ruta (withAuth+
+    // withSecurity), pero NINGUNO cambió el control de flujo. Sonda
+    // conservadora (§9): verde mientras la ruta vive con su POST directo y
+    // los endurecimientos vigentes; rojo ante deriva en cualquier dirección —
+    // ruta ausente o POST retirado (cierre del flujo no registrado) o
+    // aparición de aprobación (decisión aplicada fuera del registro).
+    const problems = [];
+    const c = read(path.join(REPO, "src/app/api/vale-salida/route.ts")) ?? "";
+    if (!c) problems.push("src/app/api/vale-salida/route.ts ausente (cierre del flujo directo por decisión del propietario no registrado — reconciliar R-13)");
+    else {
+      if (!/export const POST/.test(c)) problems.push("route.ts sin POST (flujo directo retirado — reconciliar decisión HUMAN R-13)");
+      if (!/withAuth/.test(c)) problems.push("route.ts perdió withAuth (endurecimiento PILOT-004 #1787 regresado)");
+      if (!/withSecurity/.test(c)) problems.push("route.ts perdió withSecurity (CSRF/rate-limit regresado)");
+      if (/\baprobaci[oó]n\b|\bapproval\b/i.test(c)) problems.push("route.ts menciona flujo de aprobación — posible decisión del propietario aplicada fuera del registro — reconciliar R-13");
+    }
+    return {
+      open: problems.length > 0,
+      note: problems.length
+        ? "PROBLEMAS: " + problems.join("; ")
+        : "vale-salida vigente tal como está registrado: POST directo en 1 paso con withAuth+withSecurity (PILOT-004 #1787) y SIN flujo de aprobación; la decisión (cerrar o exigir aprobación) sigue pendiente del propietario",
+    };
+  },
+  "R-28": () => {
+    // SYS-006 — HUMAN: esquema base fuera de migraciones (products/stores/
+    // profiles/transactions/suppliers…) + drift prod documentado en
+    // audit-evidence/T0-DERIVA. Clase de riesgo ya materializada dos veces
+    // (R-34: RLS en vivo sin versión; R-23: guard en vivo sin versión).
+    // Decisión del propietario pendiente (snapshot canónico versionado).
+    // Sonda conservadora (§9): verde mientras el estado documentado persiste
+    // (NINGUNA migración del stream crea las 5 tablas base y el expediente
+    // T0-DERIVA sigue en el repo); un CREATE TABLE de una tabla base dentro
+    // de una migración = intento de snapshot fuera del registro → reconciliar.
+    const problems = [];
+    const BASE = ["products", "stores", "profiles", "transactions", "suppliers"];
+    const claimants = [];
+    const migs = (sh("ls supabase/migrations/*.sql") ?? "").split("\n").filter(Boolean);
+    for (const f of migs) {
+      const c = read(path.join(REPO, f)) ?? "";
+      if (!c) continue;
+      for (const t of BASE) {
+        const re = new RegExp("CREATE\\s+TABLE\\s+(IF\\s+NOT\\s+EXISTS\\s+)?(public\\.)?\\b" + t + "\\b\\s*\\(", "i");
+        if (re.test(c)) claimants.push(`${f.split("/").pop()} crea ${t}`);
+      }
+    }
+    if (claimants.length) problems.push("migraciones que crean tablas base fuera del registro (posible snapshot SYS-006 sin decisión del propietario): " + claimants.join("; "));
+    if (!exists(path.join(REPO, "audit-evidence/T0-DERIVA"))) problems.push("expediente audit-evidence/T0-DERIVA ausente (evidencia del drift documentada perdida)");
+    return {
+      open: problems.length > 0,
+      note: problems.length
+        ? "PROBLEMAS: " + problems.join("; ")
+        : `drift SYS-006 vigente tal como está registrado: 0 migraciones crean las tablas base (${BASE.join("/")}); expediente audit-evidence/T0-DERIVA presente; el snapshot canónico sigue pendiente de decisión del propietario`,
+    };
+  },
 };
 
 // ---------------------------------------------------------------- higiene general
