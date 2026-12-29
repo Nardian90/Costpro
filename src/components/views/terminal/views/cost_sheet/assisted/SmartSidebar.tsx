@@ -160,8 +160,8 @@ const SmartSidebar = React.memo(function SmartSidebar({
   // Health validations sorted by type (CRITICAL first, then WARNING, then SUCCESS)
   const sortedHealthValidations = useMemo(() => {
     return [...validations].sort((a, b) => {
-      const order = { CRITICAL: 0, WARNING: 1, SUCCESS: 2 };
-      return (order[a.type] || 2) - (order[b.type] || 2);
+      const order: Record<string, number> = { CRITICAL: 0, WARNING: 1, SUCCESS: 2, NOT_APPLICABLE: 3 };
+      return (order[a.type] ?? 3) - (order[b.type] ?? 3);
     });
   }, [validations]);
 

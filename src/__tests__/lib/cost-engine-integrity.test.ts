@@ -346,7 +346,7 @@ describe('Lenguaje de fórmulas: lista blanca', () => {
   ];
   it('acepta todas las expresiones legítimas del catálogo de plantillas', () => {
     for (const expr of catalog) {
-      expect(() => parser.parse(expr).evaluate(symbols), expr).not.toThrow();
+      expect(() => parser.parse(expr).evaluate(symbols as unknown as Record<string, never>), expr).not.toThrow();
     }
   });
 
@@ -359,7 +359,7 @@ describe('Lenguaje de fórmulas: lista blanca', () => {
   it('rechaza expresiones hostiles con un código identificable', () => {
     for (const expr of hostile) {
       let code = 'NONE';
-      try { parser.parse(expr).evaluate({ header: {} }); } catch (e) { code = (e as { code?: string }).code ?? 'ERR'; }
+      try { parser.parse(expr).evaluate({ header: {} } as unknown as Record<string, never>); } catch (e) { code = (e as { code?: string }).code ?? 'ERR'; }
       expect(code, expr).not.toBe('NONE');
     }
   });

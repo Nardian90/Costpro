@@ -292,7 +292,12 @@ export const useCostSheetStore = create<CostSheetState>()(
         set(
           produce((draft: CostSheetState) => {
             if (!draft.data?.sections) return;
-            const nextId = (draft.data.sections.length + 1).toString();
+            // MISIÓN 001 (F-20): ID de sección único. Antes era length+1, que choca
+            // tras eliminar secciones (dos secciones con el mismo id).
+            const existing = new Set(draft.data.sections.map((s) => s.id));
+            let n = draft.data.sections.length + 1;
+            while (existing.has(String(n))) n += 1;
+            const nextId = n.toString();
             draft.data.sections.push({
               id: nextId,
               label: `Nueva Sección ${nextId}`,

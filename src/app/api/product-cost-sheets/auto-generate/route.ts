@@ -66,6 +66,13 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
       return NextResponse.json(createApiError('INVALID_DATA', 'Producto sin tienda asignada'), { status: 400 });
     }
 
+    // MISIÓN 001 (F-01): el producto DEBE pertenecer a la tienda resuelta. Antes el
+    // store_id del cliente prevalecía sobre la tienda real del producto y un miembro
+    // de la tienda A podía leer/sobrescribir la ficha de un producto de la tienda B.
+    if (product.store_id && product.store_id !== resolvedStoreId) {
+      return NextResponse.json(createApiError('FC_PRODUCT_STORE_MISMATCH'), { status: 403 });
+    }
+
     // 3. Validate store access
     // CP-ORG-001 ciclo 5: nivel administrativo transversal (admin|superadmin)
     const isAdmin = isAdminLevel(session.user.role);
@@ -91,6 +98,7 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
       .from('product_cost_sheets')
       .select('*')
       .eq('product_id', product_id)
+      .eq('store_id', resolvedStoreId)
       .is('deleted_at', null)
       .maybeSingle();
 
@@ -193,6 +201,7 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
       .from('product_cost_sheets')
       .select('id')
       .eq('product_id', product_id)
+      .eq('store_id', resolvedStoreId)
       .is('deleted_at', null)
       .maybeSingle();
 

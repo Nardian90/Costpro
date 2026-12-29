@@ -104,6 +104,13 @@ async function getHandler(req: NextRequest, session: AuthenticatedSession) {
       return NextResponse.json(createApiError('INVALID_DATA', 'Producto sin tienda asignada'), { status: 400 });
     }
 
+    // MISIÓN 001 (F-01): el producto DEBE pertenecer a la tienda resuelta. Antes el
+    // store_id del cliente prevalecía sobre la tienda real del producto y un miembro
+    // de la tienda A podía leer/sobrescribir la ficha de un producto de la tienda B.
+    if (product.store_id && product.store_id !== resolvedStoreId) {
+      return NextResponse.json(createApiError('FC_PRODUCT_STORE_MISMATCH'), { status: 403 });
+    }
+
     // Validate store access
     // CP-ORG-001 ciclo 5: nivel administrativo transversal (admin|superadmin)
     const isAdmin = isAdminLevel(session.user.role);
@@ -111,12 +118,13 @@ async function getHandler(req: NextRequest, session: AuthenticatedSession) {
     const hasAccess = isAdmin || memberships.some(m => m.store_id === resolvedStoreId && m.status === 'active');
     if (!hasAccess) return NextResponse.json(createApiError('STORE_ACCESS_DENIED'), { status: 403 });
 
-    // If product has a cost_sheet_id, fetch it
+    // If product has a cost_sheet_id, fetch it (acotado a la tienda resuelta)
     if (product.cost_sheet_id) {
       const { data: csData, error: csError } = await admin
         .from('product_cost_sheets')
         .select('*')
         .eq('id', product.cost_sheet_id)
+        .eq('store_id', resolvedStoreId)
         .is('deleted_at', null)
         .single();
 
@@ -216,10 +224,22 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
     // NOTE: Cannot use upsert with onConflict because the unique index is partial
     // (WHERE deleted_at IS NULL). Use check-then-insert/update pattern.
 
+    // MISIÓN 001 (F-01): el producto debe pertenecer a la tienda del payload.
+    const { data: productRow, error: productErr } = await admin
+      .from('products')
+      .select('id, store_id')
+      .eq('id', validated.data.product_id)
+      .single();
+    if (productErr || !productRow) return NextResponse.json(createApiError('PRODUCT_NOT_FOUND'), { status: 404 });
+    if (productRow.store_id && productRow.store_id !== validated.data.store_id) {
+      return NextResponse.json(createApiError('FC_PRODUCT_STORE_MISMATCH'), { status: 403 });
+    }
+
     const { data: existingCS } = await admin
       .from('product_cost_sheets')
       .select('id')
       .eq('product_id', validated.data.product_id)
+      .eq('store_id', validated.data.store_id)
       .is('deleted_at', null)
       .maybeSingle();
 

@@ -13,7 +13,7 @@ import { Trash2, Plus, Database, FunctionSquare, ChevronUp, ChevronDown, Refresh
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { solveCoefficient } from '@/lib/cost-engine/solver';
-import { CostSheetAnnex, CostSheetColumn, CostSheetData } from '@/types/cost-sheet';
+import { CostSheetAnnex, CostSheetColumn, CostSheetData, CostSheetRow } from '@/types/cost-sheet';
 import { ConfirmDialog } from './ConfirmDialog';
 import ProductInventoryPicker from './ProductInventoryPicker';
 import { useAuthStore } from '@/store';
@@ -211,38 +211,29 @@ const CostSheetAnnexEditor: React.FC<CostSheetAnnexEditorProps> = React.memo(({
     }
   };
 
-  // Per-annex classification options — only leaf nodes with 2+ dots (e.g. 1.1.1, 3.1.2)
-  // Parents with a single dot (e.g. 1.1, 3.2) are excluded
-  const ANNEX_CLASSIFICATION_MAP: Record<string, { id: string; label: string }[]> = {
-    'I': [
-      { id: '1.1.1', label: 'De ello - Insumos (MP)' },
-      { id: '1.1.2', label: '- Combustibles y lubricantes' },
-      { id: '1.1.3', label: '- Energía' },
-      { id: '1.1.4', label: '- Agua' },
-    ],
-    'II': [
-      { id: '2.1.1', label: 'De ello: Salarios' },
-      { id: '2.1.2', label: 'Vacaciones' },
-    ],
-    'III': [
-      { id: '3.1.1', label: '- Edificios' },
-      { id: '3.1.2', label: '- Otras Construcciones' },
-      { id: '3.1.3', label: '- Maquinas y eq. energéticos' },
-      { id: '3.1.4', label: '- Maquinas y eq. productivos' },
-      { id: '3.1.5', label: '- Aparatos y eq. técnicos' },
-    ],
-    'IV': [
-      { id: '3.2.1', label: '- Mantenimiento' },
-      { id: '3.3.1', label: '- Servicios contratados' },
-      { id: '3.4.1', label: '- Medios de protección' },
-      { id: '3.5.1', label: '- Alquiler locales' },
-      { id: '3.6.1', label: '- Alimentación' },
-    ],
-    'V': [
-      { id: '3.7.1', label: '- Dietas' },
-    ],
-  };
-  const annexOptions = ANNEX_CLASSIFICATION_MAP[activeAnnexId] ?? [];
+  // Opciones de clasificación del anexo activo, derivadas de LAS FILAS REALES de la
+  // ficha que se alimentan de ese anexo (MISIÓN 001, F3). Antes eran una tabla fija
+  // («3.1.1», «3.2.1»…) que no coincidía con la numeración del motor y las filas del
+  // anexo quedaban sin importar. El valor ofrecido es el ID de la fila, que el motor
+  // resuelve siempre.
+  const annexOptions = React.useMemo<{ id: string; label: string }[]>(() => {
+    const annex = (data?.annexes || []).find((a: CostSheetAnnex) => a.id === activeAnnexId);
+    if (!annex) return [];
+    const romanIdx = (data?.annexes || []).findIndex((a: CostSheetAnnex) => a.id === activeAnnexId);
+    const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][romanIdx];
+    const names = [annex.id, `Anexo${annex.id}`, `ANEXO${annex.id}`, ...(roman ? [`Anexo${roman}`, `ANEXO${roman}`, `TotalAnexo${roman}`] : []), `TotalAnexo${annex.id}`];
+    const re = new RegExp(`\\b(?:${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`, 'i');
+    const out: { id: string; label: string }[] = [];
+    const visit = (rows: CostSheetRow[] | undefined): void => {
+      for (const r of rows || []) {
+        const consumes = r.baseDeCalculoRef === annex.id || re.test(`${r.totalFormula || ''} ${r.formula || ''}`);
+        if (consumes && !(r.children && r.children.length > 0)) out.push({ id: r.id, label: r.label });
+        visit(r.children);
+      }
+    };
+    (data?.sections || []).forEach((s) => visit(s?.rows));
+    return out;
+  }, [data, activeAnnexId]);
 
   const handleExport = () => {
     exportAnnexToExcel(annex);
