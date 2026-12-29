@@ -1,6 +1,6 @@
 {
-  "version": "2.48",
-  "updated": "2026-12-27",
+  "version": "2.49",
+  "updated": "2026-12-29",
   "managed_by": "CICLO-DIARIO-RISK-LOOP",
   "docs": {
     "human_view": "docs/quality/business-rules/RISK-REGISTER.md",
@@ -277,7 +277,8 @@
       "owner": "propietario",
       "last_action": "2026-12-08",
       "evidence": [
-        "20261031120100:15-17"
+        "20261031120100:15-17",
+        "sonda R-13 en scripts/quality/risk-scan.mjs (2026-12-29): verde = route.ts vale-salida vivo con POST directo en 1 paso (withAuth+withSecurity, PILOT-004 #1787) y sin flujo de aprobación; deriva (ruta ausente, POST retirado o aprobación añadida) = señal de reconciliación con la decisión del propietario"
       ],
       "note": "Decision pendiente: cerrar flujo directo o exigir aprobacion. PR #1752 corrigio el asiento contable de vales (fase posting) pero NO el control de flujo. 2026-12-08: PILOT-004 (PR #1787) endureció el límite de confianza de la ruta (withAuth+zod+RPC server-side, store_id/user_id/unit_cost derivados del servidor) pero el flujo directo de 1 paso PERSISTE."
     },
@@ -307,7 +308,8 @@
       "owner": "agente-diario",
       "last_action": "2026-11-30",
       "evidence": [
-        "20261124120000:169-180"
+        "20261124120000:169-180",
+        "sonda R-14b en scripts/quality/risk-scan.mjs (2026-12-29): verde = asimetría vigente tal como está registrada (fin_post_payment_annulment SIN flip status='reversed'; hermana fin_post_document_annulment CON flip; dominio fin_entries.status 'posted'/'reversed' y uq_payment_reversal_origin intactos); deriva en cualquier dirección (incluido el flip fuera de misión certificada) = señal de reconciliación"
       ]
     },
     {
@@ -588,7 +590,8 @@
       "owner": "propietario",
       "last_action": "2026-11-30",
       "evidence": [
-        "audit-evidence/T0-DERIVA"
+        "audit-evidence/T0-DERIVA",
+        "sonda R-28 en scripts/quality/risk-scan.mjs (2026-12-29): verde = 0 migraciones crean las 5 tablas base (products/stores/profiles/transactions/suppliers) y expediente audit-evidence/T0-DERIVA presente; un CREATE TABLE de tabla base en el stream = posible snapshot SYS-006 fuera del registro"
       ],
       "note": "Requiere decision: snapshot canonico versionado"
     },
@@ -928,6 +931,12 @@
       "version": "2.48",
       "riesgo": "R-30 (OPS-001) → VERIFIED",
       "resumen": "Día bookkeeping (sin riesgo AUTO accionable: R-21 residual §6 fila 3, R-33 decisión del propietario, R-14b §6 fila 3 FIN-004). Reconciliación §5.3: R-30 → VERIFIED (#1912 fusionado merge b1f6fd4e1 el 12-26 + sonda fila↔ámbito verde en main el 12-27; escáner 39/0). Contexto: CI recuperado para push/PR (rojo real Security Audit = SEC-003, corregido en #1915 del propietario 8/8 verde); runs programados del 12-27 aún 0 pasos (R-38, cierre en #1915); protección de main RESTAURADA (repo público, protected:true, GET protection 200, enforce_admins true) — R-36 corregida en el mundo real, cierre en #1915. Sin migraciones nuevas; SIN_APLICAR +4. Numeración v2.48 explícita (v2.47 reservada a #1915)."
+    },
+    {
+      "fecha": "2026-12-29",
+      "version": "2.49",
+      "riesgo": "bookkeeping §9: sondas R-14b/R-13/R-28 (cobertura de sondas completa en los 6 OPEN)",
+      "resumen": "Día bookkeeping (FIFO sin accionables: R-33 decisión del propietario, R-21 residual §6 fila 3, R-14b §6 fila 3 FIN-004 ∈ certificadas). Estado real verificado al arrancar (11f): el propietario fusionó los 3 lotes F8 (comisiones-pagos / fichas de costo, ADNEGOCIO-ARCH-GW-F8 lote 1-3: merges a46bbad5c/4c3915f4f/0bf5d2fb6 de #1917/#1918/#1919) SIN tocar docs/quality ni scripts/quality (registro sigue v2.48) y abrió #1920 (motor de Fichas de Costo v2, su misión — sin interferir); CI de main 0bf5d2fb6 8/8 SUCCESS; sin migraciones nuevas desde 20261222120000 (paquete §11g SIN_APLICAR sigue +4: R-20/R-23/R-24/R-34); protección de main re-verificada por API (private: false, protected: true). Bookkeeping §9: añadidas las 3 sondas que faltaban para cobertura completa de los OPEN — R-14b (invariante de la asimetría FIN-004 en el stream), R-13 (ruta vale-salida POST directo sin aprobación), R-28 (tablas base fuera de migraciones + expediente T0-DERIVA); todas verdes = estado documentado vigente, con señal de reconciliación ante deriva en cualquier dirección. Escáner 28 checks / 0 fallos. Registro v2.49 (MD+JSON mismo commit); modelo engineering-control regenerado (proyección del registro)."
     }
   ]
 }

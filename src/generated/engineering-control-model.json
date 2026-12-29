@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-29T02:28:31.387Z",
-    "sourceCommit": "822d3b794773cce2cc33afcd09ef95d3d7b6321f",
+    "generatedAt": "2026-12-29T14:13:09.029Z",
+    "sourceCommit": "0bf5d2fb6dc73180c82b332425b984f18d825d6e",
     "generatorVersion": 3,
     "sources": [
       {
@@ -42,13 +42,13 @@
       },
       {
         "path": "docs/quality/business-rules/risk-register.json",
-        "sha256": "17680b60af7980d91f094832b7b72108c3983a7369571dd09f3280bdbfbf7033",
+        "sha256": "0f499181718b7535b8e1b3012d70b841d410c7a7e49340324d8299b95e14ecbe",
         "parsedOk": true,
         "projection": "derived"
       },
       {
         "path": "docs/quality/business-rules/RISK-REGISTER.md",
-        "sha256": "080c1557fcb0fd4cebf743d3e664078a5edef04791d7828ac0c68ee5e337c63d",
+        "sha256": "8a0de0b41483940a4e259a01e5a63859eaaf1cdcd26fec3854df0cb60f2ff47b",
         "parsedOk": true,
         "projection": "derived"
       },
@@ -1209,7 +1209,8 @@
       "owner": "propietario",
       "lastAction": "2026-12-08",
       "evidence": [
-        "20261031120100:15-17"
+        "20261031120100:15-17",
+        "sonda R-13 en scripts/quality/risk-scan.mjs (2026-12-29): verde = route.ts vale-salida vivo con POST directo en 1 paso (withAuth+withSecurity, PILOT-004 #1787) y sin flujo de aprobación; deriva (ruta ausente, POST retirado o aprobación añadida) = señal de reconciliación con la decisión del propietario"
       ]
     },
     {
@@ -1238,7 +1239,8 @@
       "owner": "agente-diario",
       "lastAction": "2026-11-30",
       "evidence": [
-        "20261124120000:169-180"
+        "20261124120000:169-180",
+        "sonda R-14b en scripts/quality/risk-scan.mjs (2026-12-29): verde = asimetría vigente tal como está registrada (fin_post_payment_annulment SIN flip status='reversed'; hermana fin_post_document_annulment CON flip; dominio fin_entries.status 'posted'/'reversed' y uq_payment_reversal_origin intactos); deriva en cualquier dirección (incluido el flip fuera de misión certificada) = señal de reconciliación"
       ]
     },
     {
@@ -1515,7 +1517,8 @@
       "owner": "propietario",
       "lastAction": "2026-11-30",
       "evidence": [
-        "audit-evidence/T0-DERIVA"
+        "audit-evidence/T0-DERIVA",
+        "sonda R-28 en scripts/quality/risk-scan.mjs (2026-12-29): verde = 0 migraciones crean las 5 tablas base (products/stores/profiles/transactions/suppliers) y expediente audit-evidence/T0-DERIVA presente; un CREATE TABLE de tabla base en el stream = posible snapshot SYS-006 fuera del registro"
       ]
     },
     {
@@ -1705,8 +1708,8 @@
     }
   ],
   "riskSummary": {
-    "version": "2.48",
-    "updated": "2026-12-27",
+    "version": "2.49",
+    "updated": "2026-12-29",
     "total": 39,
     "verified": 28,
     "open": 6,
