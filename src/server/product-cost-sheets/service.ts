@@ -296,15 +296,21 @@ export async function softDeleteSheet(
   // Borrado lógico con cliente de sesión: la política UPDATE de RLS admite
   // exactamente los mismos roles que la comprobación explícita anterior.
   const admin = await adminForLink();
-  const { error: updateError } = await ctx.db
+  // `.select('id')` permite comprobar que RLS aplicó realmente la escritura
+  // (hallazgo Codex #1919): 0 filas sin error = la sesión ya no puede escribir
+  // la FC (p. ej. membresía revocada entre la lectura y este UPDATE). En ese
+  // caso se falla de forma cerrada SIN desenlazar productos con el cliente admin.
+  const { data: updated, error: updateError } = await ctx.db
     .from('product_cost_sheets')
     .update({ deleted_at: new Date().toISOString() })
-    .eq('id', costSheetId);
+    .eq('id', costSheetId)
+    .select('id');
 
   if (updateError) {
     console.error('[product-cost-sheets] Soft-delete error:', updateError.message);
     throw err(500, createApiError('PRODUCT_COST_SHEET_SAVE_FAILED'));
   }
+  if (!updated || updated.length === 0) throw err(403, createApiError('STORE_ACCESS_DENIED'));
 
   // Limpia la referencia en los productos (excepción FK; errores ignorados).
   await admin.from('products').update({ cost_sheet_id: null }).eq('cost_sheet_id', costSheetId);

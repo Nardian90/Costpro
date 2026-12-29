@@ -465,6 +465,16 @@ if (TARGET !== 'old') {
       expect(sheet('e0000000-0000-4000-8000-0000000000a1')?.deleted_at).toBeNull();
     });
 
+    it('desconexión con membresía degradada en BD (sesión desactualizada) → RLS no aplica el UPDATE → 403 y SIN desenlace admin (Codex #1919)', async () => {
+      reset(); activeSession = SESSIONS.encargado;                        // la sesión claims encargado…
+      DB.user_store_memberships = DB.user_store_memberships.map((m: any) => (m.user_id === U.encargado ? { ...m, role: 'clerk' } : m)); // …pero la BD dice clerk
+      const r = await call(PATCH, req('', { cost_sheet_id: 'e0000000-0000-4000-8000-0000000000a1' }));
+      expect(r.status).toBe(403);
+      expect(sheet('e0000000-0000-4000-8000-0000000000a1')?.deleted_at).toBeNull(); // la FC sigue activa
+      expect(product('d0000000-0000-4000-8000-0000000000a1')?.cost_sheet_id).toBe('e0000000-0000-4000-8000-0000000000a1'); // y enlazada
+      expect(adminCalls).toEqual([]);
+    });
+
     it('roles de solo lectura (clerk) · ninguna escritura prospera', async () => {
       reset(); activeSession = SESSIONS.clerk;
       const before = JSON.stringify(DB.product_cost_sheets);

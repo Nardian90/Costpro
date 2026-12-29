@@ -1,12 +1,12 @@
 {
   "meta": {
-    "generatedAt": "2026-12-29T02:14:07.786Z",
-    "sourceCommit": "ded598b60dbb48cbb2f6e925d5f6cc06803047e3",
+    "generatedAt": "2026-12-29T02:28:31.387Z",
+    "sourceCommit": "822d3b794773cce2cc33afcd09ef95d3d7b6321f",
     "generatorVersion": 3,
     "sources": [
       {
         "path": "docs/governance/OPEN-ITEMS.md",
-        "sha256": "44923fde621fd725e50fb07f1801081529a0d3fb0594997531c9bb553d546306",
+        "sha256": "297d5f5019c4c5a495307bc4d79ccf3b342876949839b748437a1d3605003f58",
         "parsedOk": true,
         "projection": "derived"
       },
@@ -36,7 +36,7 @@
       },
       {
         "path": "docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/ROADMAP.md",
-        "sha256": "381c8f6dac835e20f207f08bccf52512731f7d87f2186927ff1f61e35eb7801d",
+        "sha256": "03601303a1bd41edfd135473d92d0777081253815b7bc0392f90f6dcc1372ea2",
         "parsedOk": true,
         "projection": "derived"
       },
