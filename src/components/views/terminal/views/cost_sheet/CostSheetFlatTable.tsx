@@ -781,7 +781,11 @@ const DataRow: React.FC<DataRowProps> = memo(({ item, calculatedValues, annexes,
           ) : (
             <div className="flex items-center justify-end gap-0.5">
               <span className={cn("font-black", (row.formula || row.totalFormula) && "underline decoration-primary/20 decoration-dotted underline-offset-2")}>
-                {formatAccounting(safeCalculated.total)}
+                {safeCalculated.error || safeCalculated.nonConverged ? (
+                  <span className="font-bold text-destructive" title={safeCalculated.error?.message || 'Cálculo no convergido'}>— error</span>
+                ) : (
+                  formatAccounting(safeCalculated.total)
+                )}
               </span>
               {criticalErrors.length > 0 && <XCircle className="w-2.5 h-2.5 text-destructive shrink-0" />}
               {hasEngineWarnings && <Sparkles className="w-2.5 h-2.5 text-primary/70 animate-pulse shrink-0" />}

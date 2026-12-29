@@ -379,7 +379,11 @@ const CostSheetRow: React.FC<CostSheetRowTableProps> = memo(({ row, level, index
                  <span className={cn("font-black",
                     (row.formula || row.totalFormula) ? "underline decoration-primary/30 decoration-dotted underline-offset-4" : ""
                  )}>
-                    {formatAccounting(safeCalculated.total)}
+                    {safeCalculated.error || safeCalculated.nonConverged ? (
+                  <span className="font-bold text-destructive" title={safeCalculated.error?.message || 'Cálculo no convergido'}>— error</span>
+                ) : (
+                  formatAccounting(safeCalculated.total)
+                )}
                  </span>
                  {criticalErrors.length > 0 && <XCircle className="w-3 h-3 text-destructive shrink-0" aria-hidden="true" />}
                  {warningErrors.length > 0 && <AlertTriangle className="w-3 h-3 text-warning shrink-0" aria-hidden="true" />}

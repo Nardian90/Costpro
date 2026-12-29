@@ -171,7 +171,9 @@ async function saveCostSheetHandler(req: NextRequest, session: AuthenticatedSess
         result.rows.forEach(r => {
           calculatedValues[r.id] = {
             total: r.total,
-            valorHistorico: r.valorHistorico || 0,
+            exactTotal: r.exactTotal,
+            error: r.error ?? null,
+            valorHistorico: Number(r.valorHistorico ?? 0) || 0,
             calculatedVH: r.calculatedVH,
             baseTotal: r.baseTotal || 0,
             baseValorHistorico: r.baseHist || 0,
@@ -189,9 +191,21 @@ async function saveCostSheetHandler(req: NextRequest, session: AuthenticatedSess
         ...baseData.metadata,
         generatedBy: isManual ? 'CostSheet Editor' : 'Darian AI',
         generatedAt: new Date().toISOString(),
+        // MISIÓN 001: el snapshot conserva el estado del cálculo, los problemas
+        // detectados y la huella de reproducibilidad (un borrador con errores se
+        // guarda identificado como tal, nunca como resultado válido).
         calculationSnapshot: {
           header: ficha.meta,
-          values: calculatedValues
+          values: calculatedValues,
+          status: result.status,
+          converged: result.converged,
+          engineVersion: result.engineVersion,
+          resultHash: result.resultHash,
+          certification: result.certification,
+          summary: result.summary,
+          summaryExact: result.summaryExact,
+          issues: result.issues,
+          deepValidationErrors: result.deepValidationErrors,
         }
       }
     };

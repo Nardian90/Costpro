@@ -178,6 +178,7 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
       .from('product_cost_sheets')
       .select('id')
       .eq('product_id', product_id)
+      .eq('store_id', resolvedStoreId)
       .is('deleted_at', null)
       .maybeSingle();
 

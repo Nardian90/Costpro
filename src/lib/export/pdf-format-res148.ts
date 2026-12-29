@@ -287,7 +287,7 @@ export function renderRes148(ctx: FormatContext): void {
   let annexY = 20;
 
   for (const annex of annexes) {
-    if (includedAnnexIds && !includedAnnexIds.includes(annex.id)) continue;
+    if (includedAnnexIds && includedAnnexIds.length > 0 && !includedAnnexIds.includes(annex.id)) continue;
     const calcAnnex = calcAnnexMap.get(annex.id);
     const annexData = calcAnnex?.data || annex.data || [];
 

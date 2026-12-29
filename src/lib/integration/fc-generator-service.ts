@@ -15,7 +15,8 @@
  */
 
 import { calculateFicha, validateFicha } from '@/lib/cost-engine';
-import { buildEngineFicha } from '@/lib/cost-engine/build-ficha';
+import { buildEngineFichaDetailed, injectProductIntoSheet } from '@/lib/cost-engine/build-ficha';
+import type { CalculationIssue } from '@/lib/cost-engine/types';
 import type { CalculationResult, FichaJSON } from '@/lib/cost-engine/types';
 import type { CostSheetData } from '@/types/cost-sheet';
 import type { FCModalidad } from '@/contracts/store-cost-template';
@@ -119,47 +120,12 @@ export function injectProductIntoTemplate(
   product: ProductDataForFC,
   modalidad: FCModalidad,
 ): CostSheetData {
-  const data = JSON.parse(JSON.stringify(templateData)) as CostSheetData;
-
-  // Update header with product info
+  // MISIÓN 001: única implementación (build-ficha.injectProductIntoSheet) + destino.
+  const data = injectProductIntoSheet(templateData, product);
   if (data.header) {
-    data.header.name = product.name;
-    data.header.product_code = product.sku || '';
-    data.header.sale_price = product.price;
-    data.header.quantity = product.quantity || 1;
-    if (product.category) {
-      data.header.category = product.category;
-    }
-    // Set destination based on modalidad
     data.header.destination = modalidad;
+    data.header.sale_price = product.price as CostSheetData['header']['sale_price'];
   }
-
-  // Inject product as first row in Anexo I (raw materials)
-  if (data.annexes && data.annexes.length > 0) {
-    const anexoI = data.annexes.find(a => a.id === 'I' || a.id === '1');
-    if (anexoI) {
-      const productRow = {
-        classification: '1.1.1 - De ello: - Insumos (MP)',
-        code: product.sku || '',
-        description: product.name,
-        um: product.unit_of_measure || 'u',
-        consumption_norm: product.quantity || 1,
-        price: product.cost_price,
-        price_total: product.cost_price * (product.quantity || 1),
-        total: product.cost_price * (product.quantity || 1),
-        amount: product.cost_price * (product.quantity || 1),
-      };
-
-      // Replace first row or prepend
-      if (anexoI.data && anexoI.data.length > 0) {
-        // Keep existing rows but add product as first entry
-        anexoI.data = [productRow, ...anexoI.data];
-      } else {
-        anexoI.data = [productRow];
-      }
-    }
-  }
-
   return data;
 }
 
@@ -177,6 +143,9 @@ export interface FCGenerationResult {
   grand_total: number;
   calculated_data: Record<string, unknown>;
   validation_errors: string[];
+  /** Estado del motor: VALID | VALID_WITH_WARNINGS (INVALID/NON_CONVERGED no llegan aquí). */
+  calculation_status: 'VALID' | 'VALID_WITH_WARNINGS' | 'REUSED';
+  certifiable: boolean;
   elapsed_ms: number;
   template_id: string;
   modalidad: FCModalidad;
@@ -204,13 +173,17 @@ async function runGenerationPipeline(
   modalidad: FCModalidad,
   templateId: string,
 ): Promise<FCGenerationResult | FCGenerationError> {
-  // 1. Inject product data into template
+  // 1. Inject product data into template (adaptador canónico compartido con la
+  //    generación masiva — MISIÓN 001 §8: una sola implementación).
   const enrichedTemplate = injectProductIntoTemplate(templateData, product, modalidad);
 
   // 2. Build engine-ready FichaJSON
   let ficha: FichaJSON;
+  let buildWarnings: string[] = [];
   try {
-    ficha = buildEngineFicha(enrichedTemplate);
+    const built = buildEngineFichaDetailed(enrichedTemplate);
+    ficha = built.ficha;
+    buildWarnings = built.warnings;
   } catch (error) {
     const msg = error instanceof Error ? error.message : 'Error construyendo FichaJSON';
     return {
@@ -248,6 +221,18 @@ async function runGenerationPipeline(
     };
   }
 
+  // 4b. MISIÓN 001: una ficha con errores bloqueantes o sin convergencia NO se
+  //     persiste como vigente ni alimenta el precio del producto.
+  if (result.status === 'INVALID' || result.status === 'NON_CONVERGED') {
+    const blocking: CalculationIssue[] = result.issues.filter((i) => i.severity === 'CRITICAL');
+    return {
+      success: false,
+      error: blocking.length > 0 ? blocking.map((i) => i.message).join('; ') : 'La ficha no pudo calcularse.',
+      code: 'CALCULATION_FAILED',
+      details: `Estado del cálculo: ${result.status}. Motor ${result.engineVersion}.`,
+    };
+  }
+
   // 5. Extract and return results
   const { summary } = result;
   const calculatedData = {
@@ -263,7 +248,19 @@ async function runGenerationPipeline(
       type: r.type,
     })),
     summary: result.summary,
+    summaryExact: result.summaryExact,
     audits: result.audits.slice(0, 50), // Limit audit entries
+    // Estado del cálculo y trazabilidad (MISIÓN 001): reproducibilidad y certificación.
+    calculationStatus: {
+      status: result.status,
+      converged: result.converged,
+      iterations: result.iterations,
+      engineVersion: result.engineVersion,
+      resultHash: result.resultHash,
+      certification: result.certification,
+      issues: result.issues,
+      annexWarnings: buildWarnings,
+    },
   };
 
   return {
@@ -276,6 +273,8 @@ async function runGenerationPipeline(
     grand_total: summary.grandTotal,
     calculated_data: calculatedData,
     validation_errors: result.validationErrors || [],
+    calculation_status: result.status,
+    certifiable: result.certification.certifiable,
     elapsed_ms: result.elapsedMs,
     template_id: templateId,
     modalidad,
@@ -424,6 +423,9 @@ export async function autoGenerateFC(
         grand_total: 0,
         calculated_data: existingCostSheet.calculated_data as Record<string, unknown>,
         validation_errors: [],
+        // FC existente reutilizada sin recalcular: su estado es el almacenado (desconocido aquí).
+        calculation_status: 'REUSED',
+        certifiable: false,
         elapsed_ms: 0,
         template_id: existingCostSheet.template_id,
         modalidad: existingCostSheet.modalidad,

@@ -110,6 +110,17 @@ export async function recalculateOnPriceChange(
       };
     }
 
+    // MISIÓN 001 (F-01): el producto debe pertenecer a la tienda del cambio.
+    if (product.store_id && product.store_id !== change.storeId) {
+      return {
+        productId: change.productId,
+        recalculationNeeded: false,
+        success: false,
+        error: 'El producto no pertenece a la tienda indicada',
+        invalidationEvent,
+      };
+    }
+
     // Fetch existing ACTIVE cost sheet if any (la activa es la que porta la
     // asociación producto↔plantilla — índice único parcial la hace única)
     const { data: existingSheet } = await admin

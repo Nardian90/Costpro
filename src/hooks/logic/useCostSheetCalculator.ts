@@ -22,9 +22,9 @@ import type {
   CostSheetAnnex,
 } from '@/types/cost-sheet';
 import { calculateFicha } from '@/lib/cost-engine';
-import type { AuditEntry, CalculationResult, ValidationError } from '@/lib/cost-engine/types';
+import type { AuditEntry, CalculationResult, ValidationError, CalculationIssue, CalculationStatus, Certification } from '@/lib/cost-engine/types';
 import { calculateCostSheetHealth, type ValidationResult } from '@/lib/cost-engine/validations';
-import { buildEngineFichaWithAnnexes, calculateAnnexesPure } from '@/lib/cost-engine/build-ficha';
+import { buildEngineFichaWithAnnexes, calculateAnnexesWithWarnings } from '@/lib/cost-engine/build-ficha';
 import { createSharedParser, evaluateHeaderExpressionShared } from '@/lib/cost-engine/shared-mapping';
 import { useCostSheetStore } from '@/store/cost-sheet-store';
 
@@ -40,6 +40,12 @@ interface CalculatorState {
   error: Error | null;
   isBlocked: boolean;
   deepValidationErrors: ValidationError[];
+  /** MISIÓN 001: estado estructurado del cálculo. */
+  status: CalculationStatus | 'PENDING';
+  issues: CalculationIssue[];
+  certification: Certification | null;
+  annexWarnings: string[];
+  converged: boolean;
 }
 
 /** Annex row type used for total computation. */
@@ -61,6 +67,11 @@ const INITIAL_STATE: CalculatorState = {
   error: null,
   isBlocked: false,
   deepValidationErrors: [],
+  status: 'PENDING',
+  issues: [],
+  certification: null,
+  annexWarnings: [],
+  converged: true,
 };
 
 // ── Pure helpers ─────────────────────────────────────────────────────
@@ -105,10 +116,12 @@ export const useCostSheetCalculator = (template: CostSheetData) => {
   const headerKey = JSON.stringify(template?.header);
   const sectionsKey = JSON.stringify(template?.sections);
 
-  const calculatedAnnexes = useMemo(
-    () => calculateAnnexesPure(template, sharedParser),
+  const annexCalculation = useMemo(
+    () => calculateAnnexesWithWarnings(template, sharedParser),
     [annexesKey, headerKey, sectionsKey],
   );
+  const calculatedAnnexes = annexCalculation.annexes;
+  const annexWarnings = annexCalculation.warnings;
 
   const annexTotals = useMemo(
     () => computeAnnexTotals(calculatedAnnexes as unknown as CostSheetAnnex[]),
@@ -119,12 +132,14 @@ export const useCostSheetCalculator = (template: CostSheetData) => {
   // FIX-RCT-140: prevents 5-6 rapid successive renders (brincos)
   const templateRef = useRef(template);
   const calculatedAnnexesRef = useRef(calculatedAnnexes);
+  const annexWarningsRef = useRef(annexWarnings);
   const hasHydratedRef = useRef(hasHydrated);
   const pendingCalcRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Keep refs in sync without triggering the calculation effect
   templateRef.current = template;
   calculatedAnnexesRef.current = calculatedAnnexes;
+  annexWarningsRef.current = annexWarnings;
   hasHydratedRef.current = hasHydrated;
 
   const runCalculation = useCallback(() => {
@@ -177,7 +192,10 @@ export const useCostSheetCalculator = (template: CostSheetData) => {
 
         newCalculatedValues[r.id] = {
           total: r.total,
-          valorHistorico: r.valorHistorico || 0,
+          exactTotal: r.exactTotal,
+          error: r.error ?? null,
+          nonConverged: r.nonConverged ?? false,
+          valorHistorico: Number(r.valorHistorico ?? 0) || 0,
           calculatedVH: r.calculatedVH,
           baseDeCalculoRef:
             r.baseCalculo?.type === 'FILA'
@@ -188,19 +206,16 @@ export const useCostSheetCalculator = (template: CostSheetData) => {
           coeficiente:
             r.formaCalculo === 'PRORRATEO'
               ? Math.abs(r.baseHist ?? 0) > 0.0001
-                ? (r.valorHistorico || 0) / (r.baseHist ?? 1)
+                ? (Number(r.valorHistorico ?? 0) || 0) / (r.baseHist ?? 1)
                 : 0
-              : (r.coeficiente || 0),
+              : Number(r.coeficiente ?? 0) || 0,
           fuente: r.fuente,
           metadata: { ...(r.metadata || {}), appliedFormula: r.formula },
           audits: r.audit,
           hasWarnings:
-            r.audit.some(
-              (a) =>
-                a.type === 'WARNING' ||
-                a.type === 'ERROR' ||
-                a.type === 'CYCLE_DETECTED',
-            ) || rowValidationErrors.length > 0,
+            !!r.error ||
+            !!r.nonConverged ||
+            rowValidationErrors.some((ve) => ve.type !== 'INFO'),
           validationErrors: rowValidationErrors.map((ve) => ({
             message: ve.message,
             type: ve.type,
@@ -209,9 +224,12 @@ export const useCostSheetCalculator = (template: CostSheetData) => {
         };
       }
 
-      const isBlocked = (result.deepValidationErrors || []).some(
-        (e) => e.type === 'CRITICAL',
-      );
+      // MISIÓN 001: bloquean los errores de cálculo y los problemas CRÍTICOS
+      // (incluida la no convergencia). Antes solo contaban los de pre-validación.
+      const isBlocked =
+        result.status === 'INVALID' ||
+        result.status === 'NON_CONVERGED' ||
+        (result.deepValidationErrors || []).some((e) => e.type === 'CRITICAL');
 
       // --- Late header (sale_price depends on calculated values) ---
       const finalHeader = { ...earlyHeader };
@@ -228,9 +246,24 @@ export const useCostSheetCalculator = (template: CostSheetData) => {
         );
       }
 
+      // Estado del cálculo adjunto a la cabecera: las exportaciones (PDF/Excel)
+      // lo leen para identificar borradores y no certificar fichas inválidas.
+      const calculationStatus = {
+        status: result.status,
+        certifiable: result.certification.certifiable,
+        normativelyVerified: result.certification.normativelyVerified,
+        reasons: result.certification.reasons,
+        methodology: result.certification.methodology,
+        engineVersion: result.engineVersion,
+      };
+      finalHeader.__calculationStatus = calculationStatus;
+      const annexIssues: CalculationIssue[] = annexWarningsRef.current.map((w) => ({
+        code: 'ANNEX_NON_NUMERIC', severity: 'WARNING', message: w,
+      }));
       // Ensure calculation result carries the final header for export
       const finalResult: CalculationResult = {
         ...result,
+        issues: [...result.issues, ...annexIssues],
         metadata: { ...(result.metadata || {}), header: finalHeader },
       };
 
@@ -251,9 +284,16 @@ export const useCostSheetCalculator = (template: CostSheetData) => {
         error: null,
         isBlocked,
         deepValidationErrors: result.deepValidationErrors || [],
+        status: result.status,
+        issues: finalResult.issues,
+        certification: result.certification,
+        annexWarnings: annexWarningsRef.current,
+        converged: result.converged,
       });
     } catch (e) {
-      setResultState((prev) => ({ ...prev, error: e as Error }));
+      // MISIÓN 001 (E-08): nunca conservar resultados anteriores tras un fallo —
+      // se borrarían los totales obsoletos que la interfaz seguiría mostrando.
+      setResultState({ ...INITIAL_STATE, error: e as Error, status: 'INVALID' });
       console.error('[CostCalc] Error in unified cost calculator:', e);
     }
   }, [sharedParser]);
@@ -300,5 +340,10 @@ export const useCostSheetCalculator = (template: CostSheetData) => {
     error: resultState.error,
     isBlocked: resultState.isBlocked,
     deepValidationErrors: resultState.deepValidationErrors,
+    status: resultState.status,
+    issues: resultState.issues,
+    certification: resultState.certification,
+    annexWarnings: resultState.annexWarnings,
+    converged: resultState.converged,
   };
 };

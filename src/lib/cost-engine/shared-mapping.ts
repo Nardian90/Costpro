@@ -12,7 +12,10 @@ import Decimal from 'decimal.js';
 import { produce } from 'immer';
 import { createSafeParser } from './parser-factory';
 import type { Parser } from './safe-parser';
+import { FormulaError } from './formula/evaluator';
 import { isSimpleAnnexRef } from './formula-classifier';
+import { DEFAULT_METHODOLOGY, rowRoleFor, type CostSheetMethodology } from './methodology/registry';
+import { toDecimal, DECIMAL_POLICY } from './money';
 import {
   CostSheetData,
   CostSheetRow,
@@ -61,7 +64,7 @@ export function evaluateAnnexExpressionShared(
   calculatedAnnexes: CalculatedAnnex[],
   parser?: Parser,
   _warnings?: string[], // ISO 9001 §8.5.2 — error logging for corrective actions
-): number {
+  ): number | string {
   const p = parser || createSharedParser();
 
   if (expression === undefined || expression === null || expression === '') return 0;
@@ -110,17 +113,23 @@ export function evaluateAnnexExpressionShared(
       },
     );
 
-    // Row data variable replacements
+    // Row data variable replacements — SOLO valores numéricos (nunca texto: evita
+    // inyectar expresiones desde una celda). Vacío = 0; texto no numérico = error.
+    const numericLiteral = (raw: unknown, what: string): string => {
+      const d = toDecimal(raw === '' ? 0 : raw, what);
+      return d.toFixed();
+    };
     const keys = Object.keys(rowData).sort((a, b) => b.length - a.length);
     for (const key of keys) {
-      expr = expr.replace(new RegExp(`\\b${key}\\b`, 'g'), String(rowData[key] || 0));
+      if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue;
+      expr = expr.replace(new RegExp(`\\b${key}\\b`, 'g'), () => numericLiteral(rowData[key], `columna «${key}»`));
     }
 
     // Header replacements
-    expr = expr.replace(/header\(['"]([^'"]+)['"]\)/g, (_, key) => String(header[key] || 0));
-    expr = expr.replace(/\bcantidad\b/g, String(header.quantity || 0));
-    expr = expr.replace(/\bQUANTITY\b/g, String(header.quantity || 0));
-    expr = expr.replace(/\bquantity\b/g, String(header.quantity || 0));
+    expr = expr.replace(/header\(['"]([^'"]+)['"]\)/g, (_, key) => numericLiteral(header[key], `campo «${key}»`));
+    for (const kw of ['cantidad', 'QUANTITY', 'quantity']) {
+      expr = expr.replace(new RegExp(`\\b${kw}\\b`, 'g'), () => numericLiteral(header.quantity ?? 0, 'cantidad'));
+    }
 
     // Annex replacements (e.g. AnexoI) with Smart Resolve
     // Also handles TotalAnexo[ID] for explicit total access
@@ -158,11 +167,19 @@ export function evaluateAnnexExpressionShared(
       return '0';
     });
 
-    return p.evaluate(expr);
+    const value = p.parse(expr).evaluate();
+    if (value instanceof Decimal) return value.toNumber();
+    if (typeof value === 'string') {
+      // Valor de texto (p. ej. un código): se devuelve tal cual; la celda lo mostrará.
+      const n = Number(value.trim());
+      return value.trim() !== '' && Number.isFinite(n) ? n : value;
+    }
+    if (typeof value === 'boolean') return value ? 1 : 0;
+    return 0;
   } catch (e) {
-    const msg = `[AnnexEval] Failed: "${expression.substring(0, 50)}" — ${e instanceof Error ? e.message : String(e)}`;
+    const msg = `Columna del anexo: «${String(expression).substring(0, 60)}» — ${e instanceof Error ? e.message : String(e)}`;
     if (_warnings) _warnings.push(msg);
-    else console.debug(msg); // Only log in dev, don't pollute production
+    else console.debug(msg);
     return 0;
   }
 }
@@ -297,14 +314,23 @@ const isWorkerCount = (k: string) => k === 'worker_count';
 
 // ─── Pure Annex Calculation ─────────────────────────────────────────────────
 
-export function calculateAnnexesPure(template: CostSheetData, parser?: Parser): CalculatedAnnex[] {
-  if (!template || !template.annexes) return [];
+export interface AnnexCalculation { annexes: CalculatedAnnex[]; warnings: string[] }
+
+/**
+ * Calcula los anexos y DEVUELVE las advertencias (MISIÓN 001 §11: antes se
+ * acumulaban en un array local que nunca llegaba al resultado).
+ */
+export function calculateAnnexesWithWarnings(template: CostSheetData, parser?: Parser): AnnexCalculation {
+  if (!template || !template.annexes) return { annexes: [], warnings: [] };
   const p = parser || createSharedParser();
   const results: CalculatedAnnex[] = [];
-  // Warnings collector — errors are no longer silently swallowed (ISO 9001 §8.5.2)
-  const _annexWarnings: string[] = [];
+  const annexWarnings: string[] = [];
+  let annexIndex = -1;
 
   (template.annexes || []).forEach(annex => {
+    annexIndex += 1;
+    const annexLabel = `${annex.id || ''} ${annex.title || ''}`.trim();
+    const warn = (msg: string): void => { annexWarnings.push(`Anexo ${annexLabel}: ${msg}`); };
     const isAdjActive = !!annex.isAdjustmentActive;
     const coef = isAdjActive ? (annex.coefficient !== undefined ? annex.coefficient : 1) : 1;
     const adjCol = annex.adjustmentColumn || (annex.id === 'II' ? 'HORAS MENSUALES' : 'PRECIO UNITARIO');
@@ -383,7 +409,7 @@ export function calculateAnnexesPure(template: CostSheetData, parser?: Parser): 
               const val = draft[col.key];
               if (typeof val === 'string' && val.length > 0 && val.startsWith('=')) {
                 // BUG-012 FIX: Use draft (post-coefficient) not row (pre-coefficient)
-                draft[col.key] = evaluateAnnexExpressionShared(val, draft as unknown as Record<string, unknown>, template.header, results, p, _annexWarnings);
+                draft[col.key] = evaluateAnnexExpressionShared(val, draft as unknown as Record<string, unknown>, template.header, results, p, annexWarnings);
               }
             }
           }
@@ -392,7 +418,7 @@ export function calculateAnnexesPure(template: CostSheetData, parser?: Parser): 
           let hasTotalFormula = false;
           for (const col of annex.columns) {
             if (col.formula) {
-              draft[col.key] = evaluateAnnexExpressionShared(col.formula, draft, template.header, results, p, _annexWarnings);
+              draft[col.key] = evaluateAnnexExpressionShared(col.formula, draft, template.header, results, p, annexWarnings);
               if (col.key === 'total') hasTotalFormula = true;
             }
           }
@@ -413,9 +439,15 @@ export function calculateAnnexesPure(template: CostSheetData, parser?: Parser): 
       ),
     };
     results.push(calculatedAnnex);
+    void annexIndex; void warn;
   });
 
-  return results;
+  return { annexes: results, warnings: annexWarnings };
+}
+
+/** Compatibilidad: solo los anexos calculados (las advertencias se obtienen con calculateAnnexesWithWarnings). */
+export function calculateAnnexesPure(template: CostSheetData, parser?: Parser): CalculatedAnnex[] {
+  return calculateAnnexesWithWarnings(template, parser).annexes;
 }
 
 // ─── Valor Histórico Recursive Calculation ────────────────────────────────────
@@ -477,6 +509,7 @@ export function evaluateEarlyHeader(
 export function buildEngineRows(
   template: CostSheetData,
   vhSums: Record<string, number>,
+  methodology: CostSheetMethodology = DEFAULT_METHODOLOGY,
 ): CostRow[] {
   const engineRows: CostRow[] = [];
 
@@ -493,11 +526,13 @@ export function buildEngineRows(
         ? `${parentNumbering}.${rowIdx + 1}`
         : `${sectionIdx + 1}.${rowIdx + 1}`;
 
-      // Infer semantic type
-      let type: RowSemanticType = 'COST';
-      if (['13', '13.1', '13.2'].includes(r.id)) type = 'MARGIN';
-      if (r.id === '13.2' || r.id === '13.3') type = 'TAX';
-      if (['14', '14.1', '12', '12.1', '5'].includes(r.id)) type = 'TOTAL';
+      // Rol contable: explícito en la fila (type) > metodología aplicada (registro
+      // versionado, por ID de fila oficial) > COST. MISIÓN 001: elimina las listas
+      // cableadas de IDs y la doble contabilización de subtotales/unitarios.
+      const explicitType = r.type as RowSemanticType | undefined;
+      const type: RowSemanticType = explicitType && ['COST', 'MARGIN', 'TAX', 'TOTAL', 'INFO'].includes(explicitType)
+        ? explicitType
+        : rowRoleFor(methodology, r.id);
 
       // Map calculation method
       // Prefer totalFormula (row total calculation) over formula (often VH-specific or legacy)
@@ -637,6 +672,7 @@ export function assembleFichaJSON(
   earlyHeader: CostSheetHeader,
   calculatedAnnexes: CalculatedAnnex[],
   engineRows: CostRow[],
+  methodology: CostSheetMethodology = DEFAULT_METHODOLOGY,
 ): FichaJSON {
   return {
     meta: {
@@ -644,8 +680,13 @@ export function assembleFichaJSON(
       id: earlyHeader?.code || 'default',
       name: earlyHeader?.name || 'Ficha',
       currency: earlyHeader?.currency || 'CUP',
-      decimals: 2,
+      // Escala de importes: la del encabezado si es válida; por defecto la política (2).
+      decimals: Number.isInteger(Number(earlyHeader?.decimals)) && Number(earlyHeader?.decimals) >= 0 && Number(earlyHeader?.decimals) <= 6
+        ? Number(earlyHeader.decimals)
+        : DECIMAL_POLICY.moneyScale,
       quantity: earlyHeader?.quantity || 0,
+      methodology: methodology.code,
+      methodologyVersion: methodology.version,
       settings: { allowFormulas: true },
     },
     anexos: (calculatedAnnexes || [])
@@ -661,9 +702,14 @@ export function assembleFichaJSON(
             classification: String(d.classification || d.label || '').split(' - ')[0].trim(),
             importe: (() => {
               const val = [d.total, d.amount, d.depreciation_cost, d.price_total, d.importe].find(
-                (v: string | number | boolean | undefined) => v !== undefined && v !== null,
+                (v: string | number | boolean | undefined) => v !== undefined && v !== null && v !== '',
               );
-              return parseFloat(String(val ?? 0)) || 0;
+              try {
+                return toDecimal(val ?? 0, `importe del anexo ${a.id}`).toNumber();
+              } catch {
+                // Valor no numérico: se preserva como texto para que el motor lo reporte (ANNEX_NON_NUMERIC).
+                return String(val);
+              }
             })(),
           })),
       })),

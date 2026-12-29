@@ -11,6 +11,7 @@ import {
 import { useUIStore } from '@/store';
 import { useCostSheetStore } from '@/store/cost-sheet-store';
 import { useCostSheetCalculator } from '@/hooks/logic/useCostSheetCalculator';
+import { CostCalculationStatusBar } from './CostCalculationStatusBar';
 import { useCostSheetActions } from '@/hooks/logic/useCostSheetActions';
 import { useCostSheetViewState } from '@/hooks/logic/useCostSheetViewState';
 import { useExpertModeState } from '@/hooks/ui/useExpertModeState';
@@ -289,7 +290,10 @@ const CostSheetView = () => {
     isBlocked,
     deepValidationErrors,
     healthPercent,
-    error: calcError
+    error: calcError,
+    status: calcStatus,
+    issues: calcIssues,
+    certification: calcCertification,
   } = useCostSheetCalculator(data);
 
   // ── Diagnostic state ────────────────────────────────────────────────
@@ -527,8 +531,15 @@ const CostSheetView = () => {
         </div>
       </div>
 
+      {/* ── Estado del cálculo (MISIÓN 001 §12): siempre visible, en lenguaje claro ── */}
+      <CostCalculationStatusBar
+        status={calcStatus}
+        issues={calcIssues}
+        certification={calcCertification}
+      />
+
       {/* ── Diagnostic Banner (visible when calculation has issues) ── */}
-      {(isCalcEmpty || calcError) && totalRows > 0 && (
+      {(isCalcEmpty || calcError) && totalRows > 0 && process.env.NODE_ENV !== 'production' && (
         <div className={cn(
           "mx-2 mt-2 px-3 py-2 rounded-xl border text-xs font-mono space-y-0.5",
           calcError

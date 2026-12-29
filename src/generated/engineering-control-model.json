@@ -1,7 +1,7 @@
 {
   "meta": {
-    "generatedAt": "2026-12-29T02:28:31.387Z",
-    "sourceCommit": "822d3b794773cce2cc33afcd09ef95d3d7b6321f",
+    "generatedAt": "2026-12-29T04:38:16.335Z",
+    "sourceCommit": "2b2ee4bc1a357c3089fe0765fdbe3386b81398eb",
     "generatorVersion": 3,
     "sources": [
       {
@@ -42,13 +42,13 @@
       },
       {
         "path": "docs/quality/business-rules/risk-register.json",
-        "sha256": "17680b60af7980d91f094832b7b72108c3983a7369571dd09f3280bdbfbf7033",
+        "sha256": "46cc3f322c63df0aaa4744c7102c568370928974dc90082bd988564848a9a973",
         "parsedOk": true,
         "projection": "derived"
       },
       {
         "path": "docs/quality/business-rules/RISK-REGISTER.md",
-        "sha256": "080c1557fcb0fd4cebf743d3e664078a5edef04791d7828ac0c68ee5e337c63d",
+        "sha256": "38fa6f5542cd2746afb0a1e96e6942a0dc55f6b7cff28d36da64e7e9b4a94c28",
         "parsedOk": true,
         "projection": "derived"
       },
@@ -1702,19 +1702,71 @@
         "2026-12-26: la firma persiste (6.º día) — main `6ccdc3dfb` CI run `51954221958` + Test Coverage + Security CI Gate (13:26Z, 2 jobs, 0 pasos ejecutados — jobs API); syncs de fusión 13:19-13:24Z (fix/risk-29 y fix/risk-27) con la misma firma",
         "2026-12-27 (ADNEGOCIO-CI-R38-CLOSEOUT-001): RECUPERACIÓN VERIFICADA — el propietario restableció Actions y los re-runs de verificación sobre el HEAD vigente de main `b1f6fd4e18` ejecutaron pasos REALES con runner propio y resultado success: Security CI Gate attempt 2 (run 51965650163, 13:01:38Z→13:02:14Z): Allowlist Review job 161138276301 (5 pasos), TypeScript Security Checks job 161138276419 (7 pasos) y UI Supabase Direct Access Gate job 161138276114 (11 pasos) — 3/3 SUCCESS; Test Coverage attempt 2 (run 51965650268, 13:01:45Z→13:09:24Z): Unit & Integration Tests job 161138273368 (11 pasos) SUCCESS; CI attempt 2 (run 51965650132, 13:01:36Z→13:09:08Z): TypeCheck+Lint+Unit+Build job 161138269396 (18/18 pasos) SUCCESS y Security Audit job 161138269705 con 15/15 pasos EJECUTADOS — el único fallo fue REAL (no de plataforma): SEC-003 '/api/billing/webhook' SIN CLASE desde la retirada del SDK Stripe (60abc24b9, decisión del propietario 2026-12-25), enmascarado 7 días por el fallo de arranque — corregido con la clase DISABLED de doble condición fail-closed + batería adversarial 9/9 (PR #1915); Daily AI System Audit verificado con dispatch manual SEGURO (análisis read-only del repo, sin push, sin BD, sin red): run 52114140113 (13:15:52Z), job 161143721979, 8 pasos success; Exchange rates capture (BCC + Diviza) verificado en su EJECUCIÓN NATURAL del slot 12:00 UTC (retraso de cola 5h48m, dentro del patrón normal del repo de 4,5-6,5h): run 52147530206 (17:48:08Z→17:48:58Z, event=schedule, head b1f6fd4e18), job capture 161250573820 con 8 pasos y el paso 'Capture exchange rates (BCC + Diviza)' SUCCESS — conclusión SUCCESS (sin dispatch manual: el encargo prohíbe provocar escrituras productivas). Frontera de la recuperación fechada: último run con pasos reales 2026-12-20 22:57Z → primer rojo 23:59Z (firma startup_failure 0 pasos) → último fallo de arranque 2026-12-27 05:05Z (run programado 52060531416) → primer run con pasos reales tras la recuperación 2026-12-27 13:01Z."
       ]
+    },
+    {
+      "id": "R-39",
+      "title": "Aislamiento multitienda de Fichas de Costo: residual tras corregir F-01/F-02/F-14 (RPC save_product_cost_sheet sin validar tienda del producto; cost_price del cliente sin recomputar)",
+      "rule": "TEN-001/TEN-002",
+      "severity": "ALTO",
+      "klass": "HYBRID",
+      "status": "OPEN",
+      "priority": "P2",
+      "owner": "propietario",
+      "lastAction": "2026-12-29",
+      "evidence": [
+        "Corregido en dos frentes: (1) main PR #1919 (F8 lote 3) — POST y GET /api/product-cost-sheets tras la puerta src/server/product-cost-sheets (cliente de sesión + RLS, canReadStore/canWriteStore, product.store_id === store_id); (2) misión 001 (rama fix/cost-sheets-engine-integrity-001) — auto-generate, quick-pdf, generate-from-template y recalculate rechazan con FC_PRODUCT_STORE_MISMATCH cuando product.store_id ≠ tienda resuelta y acotan sus lecturas por store_id; DELETE /api/store-cost-templates exige hasStoreMembership admin; la atribución changedBy del recálculo ya no proviene del cliente. Sonda estática permanente: src/__tests__/api/fc-isolation-invariants.test.ts (14 pruebas: rutas con cliente de servicio y puerta de dominio)",
+        "Residual (a): el RPC public.save_product_cost_sheet es SECURITY DEFINER, mantiene EXECUTE para authenticated (certificado en 20260916000002_rem_inv_6_reconcile_function_acl.sql:2369-2371) y su cuerpo (20260615000002_create_product_cost_sheets_and_alter_products.sql) comprueba is_global_admin()/has_store_role(p_store_id) pero NO que p_product_id pertenezca a p_store_id; después ejecuta UPDATE products SET cost_sheet_id = v_cs_id WHERE id = p_product_id sobre cualquier producto",
+        "Residual (b): POST /api/product-cost-sheets persiste cost_price: input.cost_price (src/server/product-cost-sheets/service.ts:239,247,256) tomado del cuerpo del cliente, sin recomputarlo con el motor ni contrastarlo con el total calculado",
+        "Propuesta lista para decisión: (a) migración aditiva REVOKE EXECUTE ... FROM authenticated para save_product_cost_sheet (las rutas de la app ya escriben en directo con el cliente de servicio: FIX-FC-PERSIST-V3) + actualización de la lista certificada del reconciliador; (b) derivar cost_price en servidor a partir de calculateFicha(...).summary o rechazar (409) si difiere del enviado más allá de 0,01",
+        "No se aplicó ninguna migración en producción durante la misión (restricción expresa del encargo)"
+      ]
+    },
+    {
+      "id": "R-40",
+      "title": "Escrituras de Fichas de Costo no atómicas (products → product_cost_sheets → products.cost_sheet_id sin transacción)",
+      "rule": "TEN-002",
+      "severity": "MEDIO",
+      "klass": "HYBRID",
+      "status": "OPEN",
+      "priority": "P3",
+      "owner": "propietario",
+      "lastAction": "2026-12-29",
+      "evidence": [
+        "auto-generate: src/app/api/product-cost-sheets/auto-generate/route.ts:214 (UPDATE products) → :236 (INSERT product_cost_sheets) → :260 (UPDATE products.cost_sheet_id), tres sentencias independientes con el cliente de servicio (FIX-FC-PERSIST-V3: sustituyó la llamada al RPC save_product_cost_sheet, que fallaba con la clave de servicio — ver recalculate-on-price-change.ts:185)",
+        "POST /api/product-cost-sheets (puerta de dominio, main 0bf5d2fb6): src/server/product-cost-sheets/service.ts:247|256 (update|insert) → :266 (UPDATE products.cost_sheet_id); DELETE: :305 → :316",
+        "Un fallo entre sentencias deja un producto con fc_status actualizado pero sin ficha, o una ficha activa que ningún producto referencia; no hay bitácora de compensación",
+        "Propuesta: RPC transaccional único (service_role only) que realice las tres escrituras y registre en auditoría; requiere migración aditiva con reversión — pendiente de decisión"
+      ]
+    },
+    {
+      "id": "R-41",
+      "title": "Fichas de Costo: 4 tasas de la metodología FC-RES148-2023 pendientes de validación normativa y plantillas del sistema con referencias sin fila destino",
+      "rule": "— (el catálogo CP-BRA-001 no tiene regla de fichas de costo; propuesta: FC-001 «costo unitario reproducible y trazable a metodología versionada»)",
+      "severity": "MEDIO",
+      "klass": "HUMAN",
+      "status": "OPEN",
+      "priority": "P2",
+      "owner": "propietario",
+      "lastAction": "2026-12-29",
+      "evidence": [
+        "src/lib/cost-engine/methodology/registry.ts: SEGURIDAD_SOCIAL 14 %, IMPUESTO_FUERZA_TRABAJO 5 %, VACACIONES 9,0909 % e IMPUESTO_VENTAS 10 % con status 'pending_validation' (la Resolución 148/2023 remite a la legislación tributaria y al MTSS; no se inventaron citas). CIF 1,5/1,0 (Art. 9), utilidad máxima del Anexo II y estructura del Anexo I sí están verificadas contra el texto oficial",
+        "Mientras existan tasas pendientes, certification.normativelyVerified = false y el PDF no emite bloque de certificación (src/lib/export/pdf-format-bilingual.ts); el motor etiqueta el resultado «pendiente de validación», nunca «certificado»",
+        "Plantillas del sistema: referencias vh('4.1.1'), vh('6.1.1') y vh('9.1') sin fila destino (se reportan como MISSING_REF) y la fila 4.2 repite el tratamiento de coeficiente de la fila 4.1; no se modificaron (restricción: no cambiar valores arbitrariamente)",
+        "Prueba: src/__tests__/lib/cost-engine-integrity.test.ts (bloque «metodología/reproducibilidad»)"
+      ]
     }
   ],
   "riskSummary": {
-    "version": "2.48",
-    "updated": "2026-12-27",
-    "total": 39,
+    "version": "2.49",
+    "updated": "2026-12-29",
+    "total": 42,
     "verified": 28,
-    "open": 6,
+    "open": 9,
     "solved": 4,
     "accepted": 1,
     "openAuto": 3,
-    "openHuman": 2,
-    "openHybrid": 1,
+    "openHuman": 3,
+    "openHybrid": 3,
     "probes": 21
   },
   "dimensions": [

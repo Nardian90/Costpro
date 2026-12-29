@@ -77,7 +77,7 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
         storeId: c.storeId,
         oldCostPrice: c.oldCostPrice,
         newCostPrice: c.newCostPrice,
-        changedBy: c.changedBy || session.user.id,
+        changedBy: session.user.id, // MISIÓN 001 (F-14): la atribución de auditoría no es suministrada por el cliente
         forceRecalculation: c.forceRecalculation,
       }));
 
@@ -91,7 +91,7 @@ async function postHandler(req: NextRequest, session: AuthenticatedSession) {
       storeId: body.storeId,
       oldCostPrice: body.oldCostPrice,
       newCostPrice: body.newCostPrice,
-      changedBy: body.changedBy || session.user.id,
+      changedBy: session.user.id,
       forceRecalculation: body.forceRecalculation,
     };
 

@@ -1,0 +1,41 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "skipLibCheck": true,
+    "incremental": false
+  },
+  "include": [
+    "next-env.d.ts",
+    "src/lib/cost-engine/**/*.ts",
+    "src/lib/export/**/*.ts",
+    "src/lib/integration/fc-*.ts",
+    "src/lib/integration/recalculate-on-price-change.ts",
+    "src/app/api/product-cost-sheets/**/*.ts",
+    "src/app/api/cost-sheets/**/*.ts",
+    "src/app/api/store-cost-templates/**/*.ts",
+    "src/app/api/cost-sheet-templates/**/*.ts",
+    "src/server/cost-sheet-templates/**/*.ts",
+    "src/components/views/terminal/views/cost_sheet/CostSheetView.tsx",
+    "src/components/views/terminal/views/cost_sheet/CostSheetAnnexEditor.tsx",
+    "src/components/views/terminal/views/cost_sheet/CostSheetFlatTable.tsx",
+    "src/components/views/terminal/views/cost_sheet/CostSheetInteractiveTable.tsx",
+    "src/components/views/terminal/views/cost_sheet/CostSheetCardView.tsx",
+    "src/components/views/terminal/views/cost_sheet/CostCalculationStatusBar.tsx",
+    "src/components/views/terminal/views/cost_sheet/MassiveGenerator.utils.ts",
+    "src/components/views/terminal/views/cost_sheet/MassiveGenerator.types.ts",
+    "src/hooks/logic/useCostSheet*.ts",
+    "src/hooks/logic/useCellEditor.ts",
+    "src/hooks/api/useProductCostSheet.ts",
+    "src/hooks/api/useCostSheets.ts",
+    "src/store/cost-sheet-store.ts",
+    "src/services/cost-sheet-template-service.ts",
+    "src/types/cost-sheet.ts",
+    "src/contracts/cost-sheet.ts",
+    "src/contracts/product-cost-sheet.ts",
+    "src/__tests__/lib/cost-engine-formulas.test.ts",
+    "src/__tests__/lib/cost-engine-integrity.test.ts",
+    "src/__tests__/api/fc-isolation-invariants.test.ts"
+  ],
+  "exclude": ["node_modules", ".next"]
+}

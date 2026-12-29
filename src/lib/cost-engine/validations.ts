@@ -1,40 +1,37 @@
+/**
+ * validations.ts — Reglas de salud y certificación de una ficha calculada (MISIÓN 001 §9).
+ *
+ * Cambios frente a la versión anterior:
+ *  • Las tasas ya NO viven cableadas aquí: se leen del registro de metodología
+ *    versionado (`methodology/registry.ts`), con procedencia y vigencia.
+ *  • La utilidad se comprueba contra el Anexo II de la Res. 148/2023 (tasa máxima
+ *    por actividad, sobre la base que la propia norma define), en lugar de la
+ *    regla «≤ 30 % del costo» que no correspondía a ninguna fuente.
+ *  • Los tipos 14 %, 5 %, 9,09 % y 10 % están marcados `pending_validation` en el
+ *    registro: se comprueba la coherencia de la ficha con la PLANTILLA, pero el
+ *    resultado se etiqueta como «pendiente de validación normativa», nunca como
+ *    certificado.
+ *  • Si las filas oficiales no existen, la regla es «no evaluable», no «validada».
+ */
 import Decimal from 'decimal.js';
-import { CostSheetData, CostSheetRow, CostSheetSection, CostSheetAnnex, CalculatedRowValue, CostSheetHeader } from '@/types/cost-sheet';
+import { CostSheetData, CostSheetRow, CostSheetAnnex, CalculatedRowValue, CostSheetHeader } from '@/types/cost-sheet';
+import { DEFAULT_METHODOLOGY, methodologyValidationStatus, utilityLimitForModalidad, utilityBaseUsesTotal, type CostSheetMethodology } from './methodology/registry';
 
-// ═══════════════════════════════════════════════════════════════
-// ISO-configurable materiality thresholds (ISA 540)
-// ═══════════════════════════════════════════════════════════════
-
-/** Materiality threshold for structural integrity checks (parent vs children sum) */
+/** Umbral de materialidad para integridad estructural (padre vs. suma de hijos). */
 const MATERIALITY_THRESHOLD = 0.001;
-
-/** Materiality threshold for certification rule checks */
+/** Umbral de materialidad para reglas de certificación (importe absoluto). */
 const CERT_MATERIALITY_THRESHOLD = 0.05;
 
-/** Cuban tax coefficients for standard format certification */
-const CERT_COEFFICIENTS = {
-  /** Row 2.1.1 — 9.09% of row 2.1 (social security contribution) */
-  SECURITY_CONTRIBUTION: 1 / 11,   // ≈ 0.090909...
-  /** Row 10.1 — 14% of base salary */
-  SOCIAL_SECURITY_RATE: 0.14,
-  /** Row 10.2 — 5% of base salary */
-  SOCIAL_ASSISTANCE_RATE: 0.05,
-  /** Row 13.3 — Tax: 13.2 / 0.9 * 0.1 */
-  TAX_CALCULATION: { divisor: 0.9, rate: 0.1 },
-  /** Profit ratio prudential limit */
-  MAX_PROFIT_RATIO: 0.3,
-  /** Indirect expense coefficient limits */
-  INDIRECT_COEF_SERVICES: 1.0,
-  INDIRECT_COEF_PRODUCTION: 1.5,
-} as const;
-
 export interface ValidationResult {
-    type: 'SUCCESS' | 'WARNING' | 'CRITICAL';
+    type: 'SUCCESS' | 'WARNING' | 'CRITICAL' | 'NOT_APPLICABLE';
     category: string;
     title: string;
     message: string;
     rowId?: string;
     value?: number;
+    /** Regla del registro que originó el resultado (trazabilidad). */
+    ruleKey?: string;
+    source?: string;
 }
 
 export interface HealthSummary {
@@ -42,465 +39,187 @@ export interface HealthSummary {
     healthPercent: number;
     passedCount: number;
     totalCount: number;
+    /** Las tasas usadas por la certificación están verificadas documentalmente. */
+    normativelyVerified: boolean;
 }
+
+const dec = (v: unknown): Decimal => new Decimal(Number.isFinite(Number(v)) ? String(v) : '0');
+const money = (d: Decimal): string => d.toDecimalPlaces(2).toFixed(2);
+
+const val = (cv: Record<string, CalculatedRowValue>, id: string): Decimal | null => {
+    const r = cv[id];
+    if (!r || r.error) return null;
+    const n = Number(r.total);
+    return Number.isFinite(n) ? dec(r.total) : null;
+};
 
 export const calculateCostSheetHealth = (
     data: CostSheetData,
     calculatedValues: Record<string, CalculatedRowValue>,
-    calculatedHeader: CostSheetHeader
+    calculatedHeader: CostSheetHeader,
+    methodology: CostSheetMethodology = DEFAULT_METHODOLOGY,
 ): HealthSummary => {
     const results: ValidationResult[] = [];
     if (!data || !calculatedValues) {
-        return { validations: [], healthPercent: 0, passedCount: 0, totalCount: 0 };
+        return { validations: [], healthPercent: 0, passedCount: 0, totalCount: 0, normativelyVerified: false };
     }
+    const mv = methodologyValidationStatus(methodology);
+    const pendingNote = mv.status === 'verified' ? '' : ' Tasas pendientes de validación normativa: ' + mv.pending.join(', ') + '.';
+    const source = `${methodology.code} v${methodology.version}`;
 
-    // 1. Parent Sum Validation
-    const checkRowIntegrity = (rows: CostSheetRow[]) => {
+    // 1. Integridad estructural: padre = suma de hijos
+    const checkRowIntegrity = (rows: CostSheetRow[]): void => {
         rows.forEach(row => {
             if (row.children && row.children.length > 0) {
-                const parentVal = calculatedValues[row.id]?.total || 0;
-                const childrenSum = row.children.reduce((acc: number, child: CostSheetRow) => {
-                    return acc + (calculatedValues[child.id]?.total || 0);
-                }, 0);
-
-                const diff = new Decimal(childrenSum ?? 0).minus(parentVal ?? 0).toNumber();
-                if (new Decimal(diff ?? 0).abs().gt(MATERIALITY_THRESHOLD)) {
-                    results.push({
-                        type: 'CRITICAL',
-                        category: 'Integridad Estructural',
-                        title: `Desfase en ${row.label}`,
-                        message: `La suma de los hijos (${new Decimal(childrenSum ?? 0).toDecimalPlaces(2).toFixed(2)}) no coincide con el total del padre (${new Decimal(parentVal ?? 0).toDecimalPlaces(2).toFixed(2)}). Diferencia: ${new Decimal(diff ?? 0).toDecimalPlaces(2).toFixed(2)}.`,
-                        rowId: row.id
-                    });
+                const parent = val(calculatedValues, row.id);
+                const childVals = row.children.map(c => val(calculatedValues, c.id));
+                if (parent === null || childVals.some(c => c === null)) {
+                    results.push({ type: 'NOT_APPLICABLE', category: 'Integridad Estructural', title: `Sin verificar: ${row.label}`, message: `No se puede comprobar la integridad de «${row.label}» porque alguna fila implicada no pudo calcularse.`, rowId: row.id });
                 } else {
-                    results.push({
-                        type: 'SUCCESS',
-                        category: 'Integridad Estructural',
-                        title: `Integridad OK: ${row.label}`,
-                        message: `La suma de los elementos hijos coincide correctamente con el total del padre (${new Decimal(parentVal ?? 0).toDecimalPlaces(2).toFixed(2)}).`,
-                        rowId: row.id
-                    });
+                    const childrenSum = childVals.reduce<Decimal>((acc, c) => acc.plus(c as Decimal), new Decimal(0));
+                    const diff = childrenSum.minus(parent).abs();
+                    if (diff.gt(MATERIALITY_THRESHOLD)) {
+                        results.push({ type: 'CRITICAL', category: 'Integridad Estructural', title: `Desfase en ${row.label}`, message: `La suma de los hijos (${money(childrenSum)}) no coincide con el total del padre (${money(parent)}). Diferencia: ${money(diff)}.`, rowId: row.id });
+                    } else {
+                        results.push({ type: 'SUCCESS', category: 'Integridad Estructural', title: `Integridad OK: ${row.label}`, message: `La suma de los hijos coincide con el total del padre (${money(parent)}).`, rowId: row.id });
+                    }
                 }
                 checkRowIntegrity(row.children);
             }
         });
     };
+    (data.sections || []).forEach((s) => checkRowIntegrity(s?.rows || []));
 
-    if (data.sections) {
-        data.sections.forEach((s: CostSheetSection) => checkRowIntegrity(s.rows));
-    }
-
-    // 2. Utility / Cost Validation (13.1 / 12.1 or 13 / 12)
-    const utilId = calculatedValues['13'] ? '13' : (calculatedValues['13.1'] ? '13.1' : null);
-    const costId = calculatedValues['12.1'] ? '12.1' : (calculatedValues['12'] ? '12' : null);
-
-    if (utilId && costId) {
-        let utilVal = calculatedValues[utilId]?.total || 0;
-        const costVal = calculatedValues[costId]?.total || 0;
-
-        // Detect if 13.1 is Price instead of Utility
-        if (utilId === '13.1' && utilVal > costVal) {
-            utilVal = new Decimal(utilVal ?? 0).minus(costVal ?? 0).toNumber();
-        }
-
-        if (costVal > 0) {
-            const ratioD = new Decimal(utilVal ?? 0).div(costVal ?? 1);
-            const ratio = ratioD.toNumber();
-            if (ratioD.gt(new Decimal(CERT_COEFFICIENTS.MAX_PROFIT_RATIO))) {
-                results.push({
-                    type: 'WARNING',
-                    category: 'Rentabilidad',
-                    title: 'Utilidad Excesiva',
-                    message: `La relación utilidad/costo (${new Decimal(ratio ?? 0).mul(100).toDecimalPlaces(2).toFixed(2)}%) supera el límite prudencial del 30%.`,
-                    value: ratio
-                });
-            } else {
-                results.push({
-                    type: 'SUCCESS',
-                    category: 'Rentabilidad',
-                    title: 'Rentabilidad Validada',
-                    message: `La relación utilidad/costo (${new Decimal(ratio ?? 0).mul(100).toDecimalPlaces(2).toFixed(2)}%) está dentro del rango prudencial.`,
-                    value: ratio
-                });
-            }
+    // 2. Utilidad máxima (Anexo II de la Res. 148/2023): tasa por actividad sobre la base que define la norma.
+    const utilidad = val(calculatedValues, '13.1') ?? val(calculatedValues, '13');
+    const total = val(calculatedValues, '12.1') ?? val(calculatedValues, '12');
+    const limit = utilityLimitForModalidad(methodology, `${calculatedHeader?.destination || ''} ${calculatedHeader?.destino || ''} ${calculatedHeader?.type || ''}`);
+    if (utilidad === null || total === null || limit === null) {
+        results.push({ type: 'NOT_APPLICABLE', category: 'Rentabilidad', title: 'Utilidad no evaluable', message: limit === null ? 'No se indicó la actividad (producción, servicios, agropecuaria…) para aplicar la tasa máxima de utilidad del Anexo II.' : 'Las filas de utilidad (13/13.1) o total (12/12.1) no existen o no pudieron calcularse.', source });
+    } else {
+        const baseParts = utilityBaseUsesTotal(limit.key)
+            ? [total]
+            : [val(calculatedValues, '2'), val(calculatedValues, '3'), val(calculatedValues, '4')];
+        const base = baseParts.every((b): b is Decimal => b !== null)
+            ? (baseParts as Decimal[]).reduce((acc, b) => acc.plus(b), new Decimal(0))
+            : null;
+        if (base === null) {
+            results.push({ type: 'NOT_APPLICABLE', category: 'Rentabilidad', title: 'Utilidad no evaluable', message: 'Faltan las filas 2, 3 o 4 para aplicar la base de la tasa máxima de utilidad.', source });
+        } else if (base.gt(0)) {
+            const rate = utilidad.div(base).times(100);
+            const max = dec(limit.percent);
+            const ok = rate.lte(max);
+            results.push({
+                type: ok ? 'SUCCESS' : 'WARNING', category: 'Rentabilidad', ruleKey: limit.key, value: rate.toNumber(), source,
+                title: ok ? 'Utilidad dentro del límite' : 'Utilidad por encima del máximo',
+                message: `La utilidad (${money(utilidad)}) representa ${rate.toDecimalPlaces(2).toFixed(2)} % de su base (${money(base)}); el máximo para esta actividad es ${max.toFixed(0)} %.${pendingNote}`,
+            });
         }
     }
 
-    // 3. Indirect Expenses Coefficient
-    // (4 + 6 + 7) / 2
-    const g4 = calculatedValues['4']?.total || 0;
-    const g6 = calculatedValues['6']?.total || 0;
-    const g7 = calculatedValues['7']?.total || 0;
-    const s2 = calculatedValues['2']?.total || 0;
-
-    if (s2 > 0) {
-        const indirectTotal = new Decimal(g4 ?? 0).plus(g6 ?? 0).plus(g7 ?? 0).toNumber();
-        const coef = new Decimal(indirectTotal ?? 0).div(s2 ?? 1).toNumber();
+    // 3. Coeficiente de gastos indirectos (Art. 9): (4 + 6 + 7) / salario directo (fila 2)
+    const g4 = val(calculatedValues, '4'); const g6 = val(calculatedValues, '6'); const g7 = val(calculatedValues, '7'); const s2 = val(calculatedValues, '2');
+    if (s2 !== null && s2.gt(0) && g4 !== null && g6 !== null && g7 !== null) {
+        const coef = g4.plus(g6).plus(g7).div(s2);
         const destination = String(calculatedHeader?.destination || calculatedHeader?.destino || '').toLowerCase();
-        const limit = (destination === 'servicios' || destination === 'servicio') ? CERT_COEFFICIENTS.INDIRECT_COEF_SERVICES : CERT_COEFFICIENTS.INDIRECT_COEF_PRODUCTION;
-
-        if (coef > limit) {
-            results.push({
-                type: 'WARNING',
-                category: 'Gastos Indirectos',
-                title: 'Coeficiente de Gastos Indirectos Elevado',
-                message: `El coeficiente (${new Decimal(coef ?? 0).toDecimalPlaces(2).toFixed(2)}) supera el máximo permitido para ${destination || 'producción'} (${new Decimal(limit).toDecimalPlaces(2).toFixed(2)}).`,
-                value: coef
-            });
-        } else {
-            results.push({
-                type: 'SUCCESS',
-                category: 'Gastos Indirectos',
-                title: 'Coeficiente de Gastos Indirectos Validado',
-                message: `El coeficiente (${new Decimal(coef ?? 0).toDecimalPlaces(2).toFixed(2)}) está dentro de los límites permitidos para ${destination || 'producción'} (${new Decimal(limit).toDecimalPlaces(2).toFixed(2)}).`,
-                value: coef
-            });
-        }
+        const services = destination.includes('servic') || destination.includes('servicio');
+        const max = dec(methodology.rates[services ? 'CIF_MAX_SERVICES' : 'CIF_MAX_PRODUCTION'].value);
+        const rateKey = services ? 'CIF_MAX_SERVICES' : 'CIF_MAX_PRODUCTION';
+        const ok = coef.lte(max);
+        results.push({
+            type: ok ? 'SUCCESS' : 'WARNING', category: 'Gastos Indirectos', value: coef.toNumber(), ruleKey: rateKey, source: `${methodology.rates[rateKey].source.reference}`,
+            title: ok ? 'Coeficiente de Gastos Indirectos dentro del límite' : 'Coeficiente de Gastos Indirectos elevado',
+            message: `El coeficiente (filas 4 + 6 + 7 sobre salario directo) es ${coef.toDecimalPlaces(2).toFixed(2)}; el máximo es ${max.toFixed(2)} para ${services ? 'servicios' : 'producción'} (Res. 148/2023, Art. 9).`,
+        });
     }
 
-    // 4. Global Negativity Check
-    Object.entries(calculatedValues).forEach(([id, val]) => {
-        if (val.total < 0) {
-            results.push({
-                type: 'CRITICAL',
-                category: 'Integridad Matemática',
-                title: 'Valor Negativo Detectado',
-                message: `El concepto con ID ${id} tiene un valor negativo (${new Decimal(val.total ?? 0).toDecimalPlaces(2).toFixed(2)}), lo cual es inconsistente para una ficha de costo.`,
-                rowId: id
-            });
+    // 4. Negatividad
+    Object.entries(calculatedValues).forEach(([id, v]) => {
+        if (!v.error && Number.isFinite(Number(v.total)) && Number(v.total) < 0) {
+            results.push({ type: 'CRITICAL', category: 'Integridad Matemática', title: 'Valor Negativo Detectado', message: `El concepto con ID ${id} tiene un valor negativo (${money(dec(v.total))}), lo cual es inconsistente para una ficha de costo.`, rowId: id });
         }
     });
 
-    // 5. Quantity vs Cost Validation
-    const quantity = new Decimal(String(calculatedHeader?.quantity || 0) || '0').toNumber();
-    const totalCost = calculatedValues['12']?.total || calculatedValues['12.1']?.total || 0;
-    if (quantity === 0 && totalCost > 0) {
-        results.push({
-            type: 'WARNING',
-            category: 'Consistencia de Datos',
-            title: 'Cantidad es Cero',
-            message: 'La cantidad a producir es 0, pero se han detectado costos asociados. Esto afectará el costo unitario.',
-        });
+    // 5. Cantidad
+    const quantity = Number(calculatedHeader?.quantity || 0);
+    if (!Number.isFinite(quantity) || quantity === 0) {
+        if (total !== null && total.gt(0)) {
+            results.push({ type: 'WARNING', category: 'Consistencia de Datos', title: 'Cantidad es Cero', message: 'La cantidad a producir es 0, pero se han detectado costos asociados. Esto afectará el costo unitario.' });
+        }
     }
 
-    // 6. Annex Reference Integrity
-    if (data.annexes && data.sections) {
-        const checkAnnexRefs = (rows: CostSheetRow[]) => {
-            rows.forEach(row => {
-                const formula = row.formula || row.totalFormula || '';
-                const annexMatches = formula.match(/Anexo\s*['"]?([^'"]+)['"]?/g);
-                if (annexMatches) {
-                    annexMatches.forEach((m: string) => {
-                        const id = m.replace(/Anexo\s*['"]?/, '').replace(/['"]?$/, '');
-                        if (!data.annexes.find((a: CostSheetAnnex) => a.id === id)) {
-                            results.push({
-                                type: 'CRITICAL',
-                                category: 'Integridad Matemática',
-                                title: 'Referencia a Anexo Inexistente',
-                                message: `La fórmula de '${row.label}' referencia al Anexo '${id}', que no existe en esta ficha.`,
-                                rowId: row.id
-                            });
-                        }
-                    });
-                }
-                if (row.children) checkAnnexRefs(row.children);
-            });
-        };
-        data.sections.forEach((s: CostSheetSection) => checkAnnexRefs(s.rows));
-    }
-
-    // 7. Standard Format Certification (New)
-    const checkStandardFormat = () => {
-        const standardResults: ValidationResult[] = [];
-        const category = 'Formato Estándar Recomendado';
-
-        const findRow = (rows: CostSheetRow[], id: string): CostSheetRow | null => {
-            for (const r of rows) {
-                if (r.id === id) return r;
-                if (r.children) {
-                    const found = findRow(r.children, id);
-                    if (found) return found;
-                }
-            }
-            return null;
-        };
-
-        const allRows: CostSheetRow[] = data.sections.flatMap(s => s.rows);
-
-        // Rule 1: Section 1 children -> Anexo I
-        const sec1 = data.sections.find(s => s.id === '1' || s.label?.startsWith('1.'));
-        if (sec1) {
-            sec1.rows.forEach(r => {
-                if (r.children) {
-                    r.children.forEach(child => {
-                        const formula = child.formula || child.totalFormula || '';
-                        if (!formula.includes('Anexo I')) {
-                            standardResults.push({
-                                type: 'WARNING',
-                                category,
-                                title: 'Certificación: Referencia Anexo I',
-                                message: `El hijo '${child.label}' de la Sección 1 debe referenciar al Anexo I.`,
-                                rowId: child.id
-                            });
-                        }
-                    });
+    // 6. Anexos referenciados
+    const checkAnnexRefs = (rows: CostSheetRow[]): void => {
+        rows.forEach(row => {
+            const formula = `${row.formula || ''} ${row.totalFormula || ''}`;
+            const ids = Array.from(formula.matchAll(/Anexo\s*['"]?([IVXLC]+)/gi)).map(m => m[1]);
+            ids.forEach((id) => {
+                if (!(data.annexes || []).find((a: CostSheetAnnex) => a.id === id)) {
+                    results.push({ type: 'CRITICAL', category: 'Integridad Matemática', title: 'Referencia a Anexo Inexistente', message: `La fórmula de '${row.label}' referencia al Anexo '${id}', que no existe en esta ficha.`, rowId: row.id });
                 }
             });
-        }
-
-        // Rule 2: 2.1.1 -> Anexo II & Value = 2.1 * 0.0909
-        const row211 = findRow(allRows, '2.1.1');
-        if (row211) {
-            const formula = row211.formula || row211.totalFormula || '';
-            if (!formula.includes('Anexo II')) {
-                standardResults.push({
-                    type: 'WARNING',
-                    category,
-                    title: 'Certificación: Referencia Anexo II',
-                    message: `La fila 2.1.1 debe referenciar al Anexo II.`,
-                    rowId: '2.1.1'
-                });
-            }
-            const v21 = calculatedValues['2.1']?.total || 0;
-            const v211 = calculatedValues['2.1.1']?.total || 0;
-            const expected211 = new Decimal(v21 ?? 0).mul(CERT_COEFFICIENTS.SECURITY_CONTRIBUTION).toDecimalPlaces(2).toNumber();
-            if (new Decimal(v211 ?? 0).minus(expected211 ?? 0).abs().gt(CERT_MATERIALITY_THRESHOLD)) {
-                standardResults.push({
-                    type: 'WARNING',
-                    category,
-                    title: 'Certificación: Cálculo 2.1.1 (9.09%)',
-                    message: `El valor de 2.1.1 (${v211}) no coincide con el 9.09% de 2.1 (${expected211}).`,
-                    rowId: '2.1.1'
-                });
-            }
-        }
-
-        // Rule 3: Section 3 -> Anexo III to V
-        const sec3 = data.sections.find(s => s.id === '3' || s.label?.startsWith('3.'));
-        if (sec3) {
-            sec3.rows.forEach(r => {
-                const formula = r.formula || r.totalFormula || '';
-                if (!/Anexo\s*(III|IV|V)/.test(formula)) {
-                    standardResults.push({
-                        type: 'WARNING',
-                        category,
-                        title: 'Certificación: Referencia Anexo III-V',
-                        message: `La fila '${r.label}' debe referenciar a los Anexos III, IV o V.`,
-                        rowId: r.id
-                    });
-                }
-            });
-        }
-
-        // Rule 4: Sections 4, 6, 7 children -> pror(vh("1.1.1")) or pror(vh("2.1.1"))
-        // Also accept the expanded form: vh(X)/vh('1.1.1')*ref('1.1.1') (equivalent to pror(vh('1.1.1')))
-        const q = `['"]`; // matches single or double quote
-        const isProrPattern = (formula: string): boolean => {
-            // Shorthand: pror(vh('1.1.1')) or pror(vh("1.1.1")) — with optional whitespace
-            const shorthandRe = new RegExp(`pror\\s*\\(\\s*vh\\s*\\(\\s*${q}1\\.1\\.1${q}\\s*\\)\\s*\\)`, 'i');
-            // Shorthand: pror(vh('2.1.1'))
-            const shorthandRe2 = new RegExp(`pror\\s*\\(\\s*vh\\s*\\(\\s*${q}2\\.1\\.1${q}\\s*\\)\\s*\\)`, 'i');
-            // Expanded: vh(X)/vh('1.1.1')*ref('1.1.1') — the macro-expanded form of pror(vh('1.1.1'))
-            const expandedRe1 = new RegExp(`vh\\s*\\(\\s*${q}[^)]+${q}\\s*\\)\\s*/\\s*vh\\s*\\(\\s*${q}1\\.1\\.1${q}\\s*\\)\\s*\\*\\s*ref\\s*\\(\\s*${q}1\\.1\\.1${q}\\s*\\)`, 'i');
-            // Expanded: vh(X)/vh('2.1.1')*ref('2.1.1')
-            const expandedRe2 = new RegExp(`vh\\s*\\(\\s*${q}[^)]+${q}\\s*\\)\\s*/\\s*vh\\s*\\(\\s*${q}2\\.1\\.1${q}\\s*\\)\\s*\\*\\s*ref\\s*\\(\\s*${q}2\\.1\\.1${q}\\s*\\)`, 'i');
-            return shorthandRe.test(formula) || shorthandRe2.test(formula) || expandedRe1.test(formula) || expandedRe2.test(formula);
-        };
-        ['4', '6', '7'].forEach(id => {
-            const sec = data.sections.find(s => s.id === id || s.label?.startsWith(id + '.'));
-            if (sec) {
-                const checkPror = (rows: CostSheetRow[]) => {
-                    rows.forEach(r => {
-                        if (r.children && r.children.length > 0) {
-                            checkPror(r.children);
-                        } else {
-                            const formula = r.formula || r.totalFormula || '';
-                            if (formula && !isProrPattern(formula)) {
-                                standardResults.push({
-                                    type: 'WARNING',
-                                    category,
-                                    title: 'Certificación: Prorrateo V.H.',
-                                    message: `La fila '${r.label}' debe usar pror(vh("1.1.1")) o pror(vh("2.1.1")).`,
-                                    rowId: r.id
-                                });
-                            }
-                        }
-                    });
-                };
-                checkPror(sec.rows);
-            }
+            if (row.children) checkAnnexRefs(row.children);
         });
-
-        // Rule 5: 10.1 (14%) & 10.2 (5%) of (2.1 + 4.1.1 + 6.1.1 + 7.1.1)
-        const v21 = calculatedValues['2.1']?.total || 0;
-        const v411 = calculatedValues['4.1.1']?.total || 0;
-        const v611 = calculatedValues['6.1.1']?.total || 0;
-        const v711 = calculatedValues['7.1.1']?.total || 0;
-        const baseSalario = new Decimal(v21 ?? 0).plus(v411 ?? 0).plus(v611 ?? 0).plus(v711 ?? 0).toNumber();
-
-        const v101 = calculatedValues['10.1']?.total || 0;
-        const expected101 = new Decimal(baseSalario ?? 0).mul(CERT_COEFFICIENTS.SOCIAL_SECURITY_RATE).toDecimalPlaces(2).toNumber();
-        if (new Decimal(v101 ?? 0).minus(expected101 ?? 0).abs().gt(CERT_MATERIALITY_THRESHOLD)) {
-            standardResults.push({
-                type: 'WARNING',
-                category,
-                title: 'Certificación: Cálculo 10.1 (14%)',
-                message: `10.1 (${v101}) debe ser el 14% de la suma de salarios (${expected101}).`,
-                rowId: '10.1'
-            });
-        }
-
-        const v102 = calculatedValues['10.2']?.total || 0;
-        const expected102 = new Decimal(baseSalario ?? 0).mul(CERT_COEFFICIENTS.SOCIAL_ASSISTANCE_RATE).toDecimalPlaces(2).toNumber();
-        if (new Decimal(v102 ?? 0).minus(expected102 ?? 0).abs().gt(CERT_MATERIALITY_THRESHOLD)) {
-            standardResults.push({
-                type: 'WARNING',
-                category,
-                title: 'Certificación: Cálculo 10.2 (5%)',
-                message: `10.2 (${v102}) debe ser el 5% de la suma de salarios (${expected102}).`,
-                rowId: '10.2'
-            });
-        }
-
-        // Rule 6: 5.1 = 1+2+3+4
-        const v1 = calculatedValues['1']?.total || 0;
-        const v2 = calculatedValues['2']?.total || 0;
-        const v3 = calculatedValues['3']?.total || 0;
-        const v4 = calculatedValues['4']?.total || 0;
-        const v51 = calculatedValues['5.1']?.total || calculatedValues['5']?.total || 0;
-        const expected51 = new Decimal(v1 ?? 0).plus(v2 ?? 0).plus(v3 ?? 0).plus(v4 ?? 0).toNumber();
-        if (new Decimal(v51 ?? 0).minus(expected51 ?? 0).abs().gt(CERT_MATERIALITY_THRESHOLD)) {
-            standardResults.push({
-                type: 'WARNING',
-                category,
-                title: 'Certificación: Suma 5.1',
-                message: `5.1 (${v51}) debe ser la suma de 1, 2, 3 y 4 (${expected51}).`,
-                rowId: '5.1'
-            });
-        }
-
-        // Rule 7: 11.1 = 6+7+8+9+10
-        const v6 = calculatedValues['6']?.total || 0;
-        const v7 = calculatedValues['7']?.total || 0;
-        const v8 = calculatedValues['8']?.total || 0;
-        const v9 = calculatedValues['9']?.total || 0;
-        const v10 = calculatedValues['10']?.total || 0;
-        const v111 = calculatedValues['11.1']?.total || calculatedValues['11']?.total || 0;
-        const expected111 = new Decimal(v6 ?? 0).plus(v7 ?? 0).plus(v8 ?? 0).plus(v9 ?? 0).plus(v10 ?? 0).toNumber();
-        if (new Decimal(v111 ?? 0).minus(expected111 ?? 0).abs().gt(CERT_MATERIALITY_THRESHOLD)) {
-            standardResults.push({
-                type: 'WARNING',
-                category,
-                title: 'Certificación: Suma 11.1',
-                message: `11.1 (${v111}) debe ser la suma de 6, 7, 8, 9 y 10 (${expected111}).`,
-                rowId: '11.1'
-            });
-        }
-
-        // Rule 8: 12.1 = 5.1 + 11.1
-        const v121 = calculatedValues['12.1']?.total || 0;
-        const expected121 = new Decimal(v51 ?? 0).plus(v111 ?? 0).toNumber();
-        if (new Decimal(v121 ?? 0).minus(expected121 ?? 0).abs().gt(CERT_MATERIALITY_THRESHOLD)) {
-            standardResults.push({
-                type: 'WARNING',
-                category,
-                title: 'Certificación: Costo Total 12.1',
-                message: `12.1 (${v121}) debe ser la suma de 5.1 y 11.1 (${expected121}).`,
-                rowId: '12.1'
-            });
-        }
-
-        // Rule 9: 13.2 = 12.1 + 13.1
-        const v131 = calculatedValues['13.1']?.total || 0;
-        const v132 = calculatedValues['13.2']?.total || 0;
-        const expected132 = new Decimal(v121 ?? 0).plus(v131 ?? 0).toNumber();
-        if (new Decimal(v132 ?? 0).minus(expected132 ?? 0).abs().gt(CERT_MATERIALITY_THRESHOLD)) {
-            standardResults.push({
-                type: 'WARNING',
-                category,
-                title: 'Certificación: Precio 13.2',
-                message: `13.2 (${v132}) debe ser 12.1 + 13.1 (${expected132}).`,
-                rowId: '13.2'
-            });
-        }
-
-        // Rule 10: 13.3 = 13.2 / 0.9 * 0.1
-        const v133 = calculatedValues['13.3']?.total || 0;
-        const expected133 = new Decimal(v132 ?? 0).div(CERT_COEFFICIENTS.TAX_CALCULATION.divisor).mul(CERT_COEFFICIENTS.TAX_CALCULATION.rate).toDecimalPlaces(2).toNumber();
-        if (new Decimal(v133 ?? 0).minus(expected133 ?? 0).abs().gt(CERT_MATERIALITY_THRESHOLD)) {
-            standardResults.push({
-                type: 'WARNING',
-                category,
-                title: 'Certificación: Impuesto 13.3',
-                message: `13.3 (${v133}) debe ser 13.2/0.9*0.1 (${expected133}).`,
-                rowId: '13.3'
-            });
-        }
-
-        // Rule 11: 14.1 = 13.2 + 13.3
-        const v141 = calculatedValues['14.1']?.total || 0;
-        const expected141 = new Decimal(v132 ?? 0).plus(v133 ?? 0).toNumber();
-        if (new Decimal(v141 ?? 0).minus(expected141 ?? 0).abs().gt(CERT_MATERIALITY_THRESHOLD)) {
-            standardResults.push({
-                type: 'WARNING',
-                category,
-                title: 'Certificación: Precio Final 14.1',
-                message: `14.1 (${v141}) debe ser 13.2 + 13.3 (${expected141}).`,
-                rowId: '14.1'
-            });
-        }
-
-        // Rule 12: 15.1 = 12.1 / cantidad
-        const qty = new Decimal(String(data.header?.quantity || 1) || '0').toNumber();
-        const v151 = calculatedValues['15.1']?.total || 0;
-        const expected151 = qty !== 0 ? new Decimal(v121 ?? 0).div(qty).toDecimalPlaces(2).toNumber() : 0;
-        if (new Decimal(v151 ?? 0).minus(expected151 ?? 0).abs().gt(CERT_MATERIALITY_THRESHOLD)) {
-            standardResults.push({
-                type: 'WARNING',
-                category,
-                title: 'Certificación: Costo Unitario 15.1',
-                message: `15.1 (${v151}) debe ser 12.1 / cantidad (${expected151}).`,
-                rowId: '15.1'
-            });
-        }
-
-        // Rule 13: 16.1 = 14.1 / cantidad
-        const v161 = calculatedValues['16.1']?.total || 0;
-        const expected161 = qty !== 0 ? new Decimal(v141 ?? 0).div(qty).toDecimalPlaces(2).toNumber() : 0;
-        if (new Decimal(v161 ?? 0).minus(expected161 ?? 0).abs().gt(CERT_MATERIALITY_THRESHOLD)) {
-            standardResults.push({
-                type: 'WARNING',
-                category,
-                title: 'Certificación: Precio Unitario 16.1',
-                message: `16.1 (${v161}) debe ser 14.1 / cantidad (${expected161}).`,
-                rowId: '16.1'
-            });
-        }
-
-        if (standardResults.length === 0) {
-            standardResults.push({
-                type: 'SUCCESS',
-                category,
-                title: 'Formato Estándar Validado',
-                message: 'La ficha cumple con todos los requisitos del formato estándar recomendado.'
-            });
-        }
-
-        return standardResults;
     };
+    (data.sections || []).forEach((s) => checkAnnexRefs(s?.rows || []));
 
-    results.push(...checkStandardFormat());
+    // 7. Estructura de la metodología (modelo oficial) — solo si las filas existen.
+    const checkStructure = (): ValidationResult[] => {
+        const out: ValidationResult[] = [];
+        const category = 'Estructura de la metodología';
+        const v21 = val(calculatedValues, '2.1');
+        const v101 = val(calculatedValues, '10.1');
+        const v102 = val(calculatedValues, '10.2');
+        if (v21 !== null && v101 !== null) {
+            const expected = v21.times(dec(methodology.rates.SEGURIDAD_SOCIAL.value).div(100)).toDecimalPlaces(2);
+            if (v101.minus(expected).abs().gt(CERT_MATERIALITY_THRESHOLD)) {
+                out.push({ type: 'WARNING', category, ruleKey: 'SEGURIDAD_SOCIAL', source: methodology.rates.SEGURIDAD_SOCIAL.source.reference, title: `Tasa ${methodology.rates.SEGURIDAD_SOCIAL.value} % sobre salarios directos`, message: `La fila 10.1 (${money(v101)}) no coincide con el ${methodology.rates.SEGURIDAD_SOCIAL.value} % de los salarios directos (${money(expected)}).${pendingNote}`, rowId: '10.1' });
+            }
+        }
+        if (v21 !== null && v102 !== null) {
+            const expected = v21.times(dec(methodology.rates.IMPUESTO_FUERZA_TRABAJO.value).div(100)).toDecimalPlaces(2);
+            if (v102.minus(expected).abs().gt(CERT_MATERIALITY_THRESHOLD)) {
+                out.push({ type: 'WARNING', category, ruleKey: 'IMPUESTO_FUERZA_TRABAJO', source: methodology.rates.IMPUESTO_FUERZA_TRABAJO.source.reference, title: `Tasa ${methodology.rates.IMPUESTO_FUERZA_TRABAJO.value} % sobre salarios directos`, message: `La fila 10.2 (${money(v102)}) no coincide con el ${methodology.rates.IMPUESTO_FUERZA_TRABAJO.value} % de los salarios directos (${money(expected)}).${pendingNote}`, rowId: '10.2' });
+            }
+        }
+        const structural: Array<[string, string, string[]]> = [
+            ['F05_COSTO_TOTAL', '5', ['1', '2', '3', '4']],
+            ['F11_TOTAL_GASTOS', '11', ['6', '7', '8', '9', '10']],
+            ['F12_TOTAL_COSTOS_GASTOS', '12.1', ['5', '11']],
+        ];
+        for (const [key, totalId, parts] of structural) {
+            const rule = methodology.rules.find(r => r.key === key);
+            const t = val(calculatedValues, totalId);
+            const ps = parts.map(p => val(calculatedValues, p));
+            if (!rule || t === null || ps.some(p => p === null)) continue;
+            const expected = (ps as Decimal[]).reduce((acc, p) => acc.plus(p), new Decimal(0));
+            if (t.minus(expected).abs().gt(CERT_MATERIALITY_THRESHOLD)) {
+                out.push({ type: 'WARNING', category, ruleKey: key, source: rule.source.reference, title: `No conforme: ${rule.label}`, message: `La fila ${totalId} (${money(t)}) no coincide con ${rule.label} (${money(expected)}).`, rowId: totalId });
+            }
+        }
+        return out;
+    };
+    const structure = checkStructure();
+    if (structure.length > 0) {
+        results.push(...structure);
+    } else {
+        const anyStandardRow = ['5', '11', '12.1', '10.1'].some(id => calculatedValues[id]);
+        results.push({
+            type: anyStandardRow ? (mv.status === 'verified' ? 'SUCCESS' : 'WARNING') : 'NOT_APPLICABLE',
+            category: 'Estructura de la metodología',
+            title: anyStandardRow ? (mv.status === 'verified' ? 'Estructura verificada' : 'Estructura coherente — metodología pendiente de validación') : 'Estructura no evaluable',
+            message: anyStandardRow
+                ? `Las filas comprobadas coinciden con ${source}.${pendingNote}`
+                : 'Esta ficha no contiene las filas del modelo oficial; no se puede evaluar su conformidad estructural.',
+            source,
+        });
+    }
 
     const passedCount = results.filter(v => v.type === 'SUCCESS').length;
-    const totalCount = results.length;
-    const healthPercent = totalCount > 0 ? (passedCount / totalCount) * 100 : 100;
+    const evaluable = results.filter(v => v.type !== 'NOT_APPLICABLE');
+    const healthPercent = evaluable.length > 0 ? (passedCount / evaluable.length) * 100 : 0;
 
-    return {
-        validations: results,
-        healthPercent,
-        passedCount,
-        totalCount
-    };
+    return { validations: results, healthPercent, passedCount, totalCount: results.length, normativelyVerified: mv.status === 'verified' && results.every(v => v.type !== 'CRITICAL') };
 };
 
-export { MATERIALITY_THRESHOLD, CERT_MATERIALITY_THRESHOLD, CERT_COEFFICIENTS };
+export { MATERIALITY_THRESHOLD, CERT_MATERIALITY_THRESHOLD };

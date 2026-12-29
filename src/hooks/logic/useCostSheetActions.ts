@@ -155,6 +155,19 @@ export const useCostSheetActions = ({
           return;
         }
 
+        // MISIÓN 001 (E-02): una ficha con errores bloqueantes o sin convergencia no se
+        // exporta como resultado válido. El usuario la corriga primero; el JSON puede
+        // guardarse como borrador.
+        if (calculationResult.status === 'INVALID' || calculationResult.status === 'NON_CONVERGED') {
+          const first = calculationResult.issues.find((i) => i.severity === 'CRITICAL');
+          toast.error(
+            `No se puede exportar: la ficha tiene errores de cálculo${first ? ` (${first.message})` : '.'} Corrija los errores indicados en la tabla y vuelva a intentarlo.`,
+            { id: toastId, duration: 9000 },
+          );
+          setIsPdfGenerating(false);
+          return;
+        }
+
         // Small delay so the overlay renders before heavy work blocks the main thread
         await new Promise(r => setTimeout(r, 100));
 
@@ -192,8 +205,10 @@ export const useCostSheetActions = ({
   );
 
   const handleExportExcel = useCallback(() => {
+    // MISIÓN 001 (E-02/E-26): no exportar fichas inválidas como si fueran válidas.
     if (isBlocked) {
-      toast.warning('Exportando con advertencias: La ficha contiene errores críticos.');
+      toast.error('No se puede exportar: la ficha tiene errores de cálculo. Corrija los errores indicados en la tabla y vuelva a intentarlo.', { duration: 9000 });
+      return;
     }
     const currentData = dataRef.current;
     const fileName = currentData?.header?.name

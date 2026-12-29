@@ -28,17 +28,17 @@ export const CostRowSchema = z.object({
   classification: z.string(),
   type: RowSemanticTypeSchema,
   label: z.string(),
-  valorHistorico: z.number().nullable().optional(),
+  valorHistorico: z.union([z.number(), z.string()]).nullable().optional(),
   formaCalculo: FormaCalculoSchema,
   baseCalculo: BaseRefSchema.nullable().optional(),
-  coeficiente: z.number().nullable().optional(),
+  coeficiente: z.union([z.number(), z.string()]).nullable().optional(),
   formula: z.string().nullable().optional(),
   fuente: z.string().optional(),
 });
 
 export const AnexoRowSchema = z.object({
   classification: z.string(),
-  importe: z.number(),
+  importe: z.union([z.number(), z.string()]),
 });
 
 export const AnexoSchema = z.object({

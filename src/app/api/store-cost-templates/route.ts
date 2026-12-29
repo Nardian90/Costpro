@@ -8,6 +8,7 @@ import { createApiError } from '@/lib/api-errors';
 import { upsertStoreCostTemplateSchema, getStoreCostTemplateSchema } from '@/validation/api-schemas';
 import { mapStoreCostTemplateToContract } from '@/contracts/store-cost-template';
 import { getAdminClient } from '@/lib/supabase-admin';
+import { hasStoreMembership } from '@/lib/integration/fc-template-resolution';
 // PILOT-008: auditoría server-side canónica (src/server/audit) — actor = sesión.
 import { logFCTemplateUpdated } from '@/server/audit/service';
 
@@ -153,6 +154,12 @@ async function deleteHandler(req: NextRequest, session: AuthenticatedSession) {
     const validated = getStoreCostTemplateSchema.safeParse({ store_id: storeId });
     if (!validated.success) {
       return NextResponse.json({ ...createApiError('INVALID_DATA'), details: validated.error.format() }, { status: 400 });
+    }
+
+    // MISIÓN 001 (F-02): membresía en la tienda del query param. Antes bastaba con
+    // ser admin en CUALQUIER tienda para borrar la plantilla predeterminada de otra.
+    if (!hasStoreMembership(session.user, validated.data.store_id, ['admin'])) {
+      return NextResponse.json(createApiError('STORE_ACCESS_DENIED'), { status: 403 });
     }
 
     const admin = await getAdminClient();
