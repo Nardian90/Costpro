@@ -39,9 +39,12 @@ function makeChain(result: { data: any; error: any }): any {
   chain.eq = vi.fn().mockReturnThis();
   chain.is = vi.fn().mockReturnThis();
   chain.update = vi.fn(() => {
-    writeResult = { data: null, error: null };
+    // F8 lote 3: PATCH comprueba con .select('id') que RLS aplicó el UPDATE
+    // (PostgREST devuelve las filas actualizadas); el mock refleja 1 fila.
+    writeResult = { data: [{ id: 'cs-1' }], error: null };
     return chain;
   });
+  chain.then = (resolve: any) => resolve(writeResult ?? result);
   chain.single = vi.fn().mockImplementation(async () => writeResult ?? result);
   chain.maybeSingle = vi.fn().mockImplementation(async () => writeResult ?? result);
   return chain;
