@@ -31,7 +31,11 @@
     "src/hooks/api/useCommissionRules.ts",
     "src/app/api/commissions/payments/**/*.ts",
     "src/__tests__/server/f8-comisiones-pagos-parity.test.ts",
-    "src/__tests__/server/f8-comisiones-pagos-security.test.ts"
+    "src/__tests__/server/f8-comisiones-pagos-security.test.ts",
+    "src/server/product-cost-sheets/**/*.ts",
+    "src/app/api/product-cost-sheets/route.ts",
+    "src/app/api/product-cost-sheets/invalidate/route.ts",
+    "src/__tests__/server/f8-product-cost-sheets-*.test.ts"
   ],
   "exclude": [
     "node_modules",

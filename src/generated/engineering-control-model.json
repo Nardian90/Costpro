@@ -1,12 +1,12 @@
 {
   "meta": {
-    "generatedAt": "2026-12-28T23:04:20.411Z",
-    "sourceCommit": "04d0454eccb6b8ab19f8baf2707beaa68f945377",
+    "generatedAt": "2026-12-29T02:28:31.387Z",
+    "sourceCommit": "822d3b794773cce2cc33afcd09ef95d3d7b6321f",
     "generatorVersion": 3,
     "sources": [
       {
         "path": "docs/governance/OPEN-ITEMS.md",
-        "sha256": "5a05f797695c493e6f83c00a4b8a854372d647ca09eacd54a006116ee2ffc051",
+        "sha256": "297d5f5019c4c5a495307bc4d79ccf3b342876949839b748437a1d3605003f58",
         "parsedOk": true,
         "projection": "derived"
       },
@@ -36,7 +36,7 @@
       },
       {
         "path": "docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/ROADMAP.md",
-        "sha256": "2e12ed7be8a0bdd21106fca11e22aa2302924d27dfb33b0756d3a9ae8f6a3425",
+        "sha256": "03601303a1bd41edfd135473d92d0777081253815b7bc0392f90f6dcc1372ea2",
         "parsedOk": true,
         "projection": "derived"
       },
@@ -60,7 +60,7 @@
       },
       {
         "path": "docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/DATA-ACCESS-MAP.md",
-        "sha256": "3b109b54c0b965d0705a924c45900019e22abdddf21da66dba3fa12180fd1e95",
+        "sha256": "ecda538a5abd17bda1985aff18165c0d725ee9624ca95d06143b7699f4cff71e",
         "parsedOk": false,
         "projection": "hashOnly"
       },
@@ -77,11 +77,11 @@
     }
   },
   "executive": {
-    "totalActive": 32,
+    "totalActive": 34,
     "p0": 0,
     "p1": 1,
-    "p2": 13,
-    "p3": 18,
+    "p2": 14,
+    "p3": 19,
     "blocked": 1,
     "waitingOwner": 10,
     "resolvedPendingVerification": 1
@@ -931,6 +931,50 @@
       "source": {
         "doc": "docs/governance/OPEN-ITEMS.md",
         "section": "OI-033"
+      }
+    },
+    {
+      "id": "OI-034",
+      "title": "Productos con tenant_id NULL no son actualizables con el cliente de sesión (products_tenant_update exige igualdad de tenant) → la puerta de fichas de costo conserva una excepción admin acotada para el enlace FK products.cost_sheet_id",
+      "type": "SEGURIDAD",
+      "priority": "P2",
+      "status": "OPEN",
+      "domainRaw": "SEGURIDAD",
+      "category": "security",
+      "impact": "Escritura privilegiada mínima en una puerta de dominio",
+      "nextAction": "Propietario: decidir backfill de tenant_id o RPC de enlace; retirar la excepción",
+      "dependencies": "Autorización para migración en producción; revisión de productos y otras puertas que escriben products con sesión.",
+      "evidence": "Catálogo de CostproE2E (políticas, grants, triggers) consultado en solo lectura durante F8 lote 3; src/__tests__/server/f8-product-cost-sheets-parity.test.ts («excepción admin acotada», «tras un lote mixto…»); worklog/29122026-gw-f8-fichas-costo-001.md.",
+      "acceptanceCriteria": "La puerta de fichas de costo no importa @/lib/supabase-admin; inventario-h06-f8.mjs deja de atribuir privilegio a la familia; E2E de FC en verde con net delta 0.",
+      "referencedRisks": [],
+      "affectedDimensions": [],
+      "mapComponents": [],
+      "active": true,
+      "source": {
+        "doc": "docs/governance/OPEN-ITEMS.md",
+        "section": "OI-034"
+      }
+    },
+    {
+      "id": "OI-035",
+      "title": "@codex security review no se inicia en el repositorio (solicitado dos veces en #1918, sin reacción ni estado)",
+      "type": "CALIDAD",
+      "priority": "P3",
+      "status": "OPEN",
+      "domainRaw": "CALIDAD",
+      "category": "quality_testing",
+      "impact": "Revisión de seguridad automatizada indisponible; se sustituye por revisión manual",
+      "nextAction": "Propietario: revisar configuración de Codex; repetir solicitud en la siguiente PR de accesos privilegiados",
+      "dependencies": "Configuración externa del propietario.",
+      "evidence": "Estado de comentarios de #1918 consultado vía API el 2026-12-29 (security_review.status ausente).",
+      "acceptanceCriteria": "Una PR con cambios de autorización recibe security_review completada de Codex.",
+      "referencedRisks": [],
+      "affectedDimensions": [],
+      "mapComponents": [],
+      "active": true,
+      "source": {
+        "doc": "docs/governance/OPEN-ITEMS.md",
+        "section": "OI-035"
       }
     }
   ],
@@ -2097,7 +2141,7 @@
       "title": "ARCH-GW-F8 — normalizar los accesos service_role y centralizar rutas API mediante puertas de dominio",
       "area": "Gateways",
       "state": "PARCIAL",
-      "stateRaw": "PARCIAL — inventario H-06 reconciliado + lote 1 (Comisiones · reglas) COMPLETADO EN CÓDIGO (2026-12-28) + lote 2 (Comisiones · pagos) COMPLETADO EN CÓDIGO (2026-12-29)",
+      "stateRaw": "PARCIAL — inventario H-06 reconciliado + lote 1 (Comisiones · reglas) COMPLETADO EN CÓDIGO (2026-12-28) + lote 2 (Comisiones · pagos) COMPLETADO EN CÓDIGO (2026-12-29) + lote 3 (Fichas de costo · CRUD + invalidate) COMPLETADO EN CÓDIGO (2026-12-29)",
       "priority": "P3",
       "evidence": "ADNEGOCIO-ARCH-GW-F8-SERVICEROLE-NORMALIZATION-001: inventario reproducible (evidence/inventario-h06-f8.mjs → .json/.md) que reproduce EXACTO el histórico sobre e11b5257e (67/50) y mide main@8b84c2e0 = 68 rutas con escritura directa (52 service_role · 16 sesión) · 221 con service_role por cualquier vía · 5 createClient inline estáticos + 13 dinámicos · 6 singleton anon (+3 createServerClient sin token) · 95 puertas de dominio; reconciliación: −3 (billing ×2, cash-report/adjustments por F7) +4 (F6c/F6d movieron escrituras de la UI al servidor); lote 1: puerta src/server/comisiones (contracts/http/service) absorbe /api/commissions/rules + /rules/[id] (456 → 128 líneas de adaptadores; 0 service_role; membresía explícita 0/4 → 4/4; 0 endpoints nuevos; 0 migraciones); worklog 28122026-gw-f8-comisiones-lote1-001.md Lote 2 (2026-12-29, ADNEGOCIO-ARCH-GW-F8-SERVICEROLE-NORMALIZATION-002): /api/commissions/payments + /payments/[id] tras la MISMA puerta (586 → 136 líneas de adaptadores); FIN-014 intacta (RPC pay_commission con argumentos idénticos; paridad byte a byte 65/65 con fixtures dorados capturados de la implementación anterior); membresía explícita en las 5 operaciones; 15 pruebas adversariales; E2E commissions-payments en verde; 0 migraciones; worklog 29122026-gw-f8-comisiones-pagos-001.md",
       "remainingWork": "64 rutas con escritura directa en el handler (52 service_role) pendientes; población service_role sin cambio (221 por cualquier vía; 18 clientes admin inline). Próximo lote: product-cost-sheets (4 rutas con cliente admin dinámico y autorización solo por rol global — exige documentar la clasificación de product_cost_sheets antes de migrar); después stores y fin/config",
@@ -4396,6 +4440,7 @@
         "inventario",
         "parties",
         "pos-undo",
+        "product-cost-sheets",
         "productos",
         "recepciones",
         "roles",
