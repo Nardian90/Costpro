@@ -51,6 +51,13 @@
  *    fallaría en silencio. La escritura se limita a la columna `cost_sheet_id`
  *    de filas ya validadas por sesión. Ver OPEN-ITEMS (OI-034) para su
  *    retirada futura (requiere decisión sobre datos/RLS).
+ *  - Segunda escritura privilegiada, misma lógica de acotación (hallazgo Codex
+ *    #1919): una FC activa del producto registrada bajo OTRA tienda (dato
+ *    huérfano que el viejo POST cross-tienda podía crear) queda oculta por RLS
+ *    y haría fallar el insert con el índice único parcial. La puerta la retira
+ *    lógicamente (`deleted_at`) con el cliente admin antes de insertar la FC en
+ *    la tienda real del producto — únicamente cuando la sesión ya acreditó rol
+ *    de escritura en esa tienda y que el producto pertenece a ella.
  *  - El RPC `save_product_cost_sheet` (SECURITY DEFINER) NO se usa: aunque
  *    autoriza igual, en la rama UPDATE reescribe `cost_price_updated_at`
  *    (consumido por fc-automation / useProductFCStatus) y no comprueba la

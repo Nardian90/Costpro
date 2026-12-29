@@ -1,12 +1,12 @@
 {
   "meta": {
-    "generatedAt": "2026-12-29T01:24:56.793Z",
-    "sourceCommit": "4c3915f4fca4356610b0c2433ff3d140677dc191",
+    "generatedAt": "2026-12-29T02:02:59.880Z",
+    "sourceCommit": "d4fdc92663db0d55ab009a76a708383ca0078873",
     "generatorVersion": 3,
     "sources": [
       {
         "path": "docs/governance/OPEN-ITEMS.md",
-        "sha256": "773697a6d01bb0e37f2df18f0344aabba6b7816aaf27948cc4b3e8544a2d0b13",
+        "sha256": "7431eb30839f608e1752f74f33655eafa3da8436b0932a5a5cce0454d589de43",
         "parsedOk": true,
         "projection": "derived"
       },
@@ -36,7 +36,7 @@
       },
       {
         "path": "docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/ROADMAP.md",
-        "sha256": "7ba1a68941876e685427fdacc95d07a446853a1ae151a7b60a3fb5b775fb7390",
+        "sha256": "a883a80cfba2eeb02a2a46785ef05145ce105d1b48bf6a1f313d837454c2cfd7",
         "parsedOk": true,
         "projection": "derived"
       },
@@ -60,7 +60,7 @@
       },
       {
         "path": "docs/audits/ADNEGOCIO-ARCH-GLOBAL-001/DATA-ACCESS-MAP.md",
-        "sha256": "26d71b919e626faf6f74fbdaf9885668f9f09d126052a1f8b03435781e4b41a8",
+        "sha256": "ecda538a5abd17bda1985aff18165c0d725ee9624ca95d06143b7699f4cff71e",
         "parsedOk": false,
         "projection": "hashOnly"
       },

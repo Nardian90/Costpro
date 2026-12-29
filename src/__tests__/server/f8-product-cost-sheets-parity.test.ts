@@ -363,13 +363,12 @@ const saveBody = (product_id: string, store_id: string) => ({ product_id, store_
 const sheetCount = () => DB.product_cost_sheets.length;
 const product = (id: string) => DB.products.find((p) => p.id === id);
 const sheet = (id: string) => DB.product_cost_sheets.find((c) => c.id === id);
-const ONLY_LINK = (calls: typeof adminCalls) => {
+type AdminCall = { op: string; table: string; keys: string[] };
+const isLink = (c: AdminCall) => c.op === 'update' && c.table === 'products' && [...c.keys].sort().join() === 'cost_sheet_id';
+const isOrphanRepair = (c: AdminCall) => c.op === 'update' && c.table === 'product_cost_sheets' && c.keys.join() === 'deleted_at';
+const ONLY_LINK = (calls: AdminCall[]) => {
   expect(calls.length).toBeGreaterThan(0);
-  for (const c of calls) {
-    expect(c.op).toBe('update');
-    expect(c.table).toBe('products');
-    expect([...c.keys].sort()).toEqual(['cost_sheet_id']);
-  }
+  for (const c of calls) expect(isLink(c)).toBe(true);
 };
 
 if (TARGET !== 'old') {
@@ -381,7 +380,7 @@ if (TARGET !== 'old') {
       expect(r.status).toBe(404);
       expect(r.body.key).toBe('apiErrors.productNotFound');
       expect(sheetCount()).toBe(before);
-      expect(product('d0000000-0000-4000-8000-0000000000b1').cost_sheet_id).toBe('e0000000-0000-4000-8000-0000000000b1'); // intacto
+      expect(product('d')?.cost_sheet_id).toBe('e0000000-0000-4000-8000-0000000000b1'); // intacto
       expect(adminCalls).toEqual([]); // ni siquiera se llegó a enlazar
     });
 
@@ -397,7 +396,7 @@ if (TARGET !== 'old') {
       const r = await call(POST, req('', saveBody('d0000000-0000-4000-8000-0000000000b1', A)));
       expect(r.status).toBe(404);
       expect(sheetCount()).toBe(3);
-      expect(product('d0000000-0000-4000-8000-0000000000b1').cost_sheet_id).toBe('e0000000-0000-4000-8000-0000000000b1');
+      expect(product('d')?.cost_sheet_id).toBe('e0000000-0000-4000-8000-0000000000b1');
     });
 
     it('GET producto · producto de otra tienda con store_id propio → 404 (antes devolvía la FC ajena leída con service_role)', async () => {
@@ -411,7 +410,7 @@ if (TARGET !== 'old') {
       reset(); activeSession = SESSIONS.manager;
       const r = await call(PATCH, req('', { cost_sheet_id: 'e0000000-0000-4000-8000-0000000000b1' }));
       expect(r.status).toBe(404);
-      expect(sheet('e0000000-0000-4000-8000-0000000000b1').deleted_at).toBeNull();
+      expect(sheet('e')?.deleted_at).toBeNull();
       expect(adminCalls).toEqual([]);
     });
 
@@ -419,7 +418,7 @@ if (TARGET !== 'old') {
       reset(); activeSession = SESSIONS.manager;
       const r = await call(POST, req('', saveBody('d0000000-0000-4000-8000-0000000000a4', A)));
       expect(r.status).toBe(201);
-      expect(product('d0000000-0000-4000-8000-0000000000a4').cost_sheet_id).toBe(r.body.data.id);
+      expect(product('d')?.cost_sheet_id).toBe(r.body.data.id);
       ONLY_LINK(adminCalls);
     });
 
@@ -429,7 +428,7 @@ if (TARGET !== 'old') {
       adminCalls.length = 0;
       const r = await call(PATCH, req('', { cost_sheet_id: saved.body.data.id }));
       expect(r.status).toBe(200);
-      expect(product('d0000000-0000-4000-8000-0000000000a4').cost_sheet_id).toBeNull();
+      expect(product('d')?.cost_sheet_id).toBeNull();
       ONLY_LINK(adminCalls);
     });
 
@@ -450,7 +449,7 @@ if (TARGET !== 'old') {
       const r = await call(INVALIDATE, req('', { storeId: A }));
       expect(r.status).toBe(200);
       expect(r.body.affected).toBe(0);
-      expect(sheet('e0000000-0000-4000-8000-0000000000a1').sync_status).toBe('synced');
+      expect(sheet('e')?.sync_status).toBe('synced');
     });
 
     it('RLS como barrera · PATCH con membresía revocada: la FC no es visible → 404', async () => {
@@ -458,7 +457,7 @@ if (TARGET !== 'old') {
       DB.user_store_memberships = DB.user_store_memberships.filter((m: any) => m.user_id !== U.manager);
       const r = await call(PATCH, req('', { cost_sheet_id: 'e0000000-0000-4000-8000-0000000000a1' }));
       expect(r.status).toBe(404);
-      expect(sheet('e0000000-0000-4000-8000-0000000000a1').deleted_at).toBeNull();
+      expect(sheet('e0000000-0000-4000-8000-0000000000a1')?.deleted_at).toBeNull();
     });
 
     it('roles de solo lectura (clerk) · ninguna escritura prospera', async () => {
@@ -505,7 +504,34 @@ if (TARGET !== 'old') {
       expect(svc.match(/getSupabaseAdminClient\(/g)?.length).toBe(1);
       expect(svc).toMatch(/admin\.from\('products'\)\.update\(\{ cost_sheet_id: csData\.id \}\)/);
       expect(svc).toMatch(/admin\.from\('products'\)\.update\(\{ cost_sheet_id: null \}\)/);
-      expect(svc.match(/admin\.from\(/g)?.length).toBe(2);
+      // Enlace FK en guardar/desconectar (2) + lectura y retirada de la FC huérfana (2) — hallazgo Codex #1919.
+      expect(svc.match(/admin\s*\.from\(/g)?.length).toBe(4);
+    });
+
+    it('reparación (Codex #1919) · FC activa del producto registrada en OTRA tienda se retira y el producto vuelve a ser editable', async () => {
+      reset(); activeSession = SESSIONS.manager;
+      const orphanId = 'e0000000-0000-4000-8000-0000000000b9';
+      // FC huérfana: producto de A registrada bajo la tienda B (la fixture `sheet` vive dentro de baseDB).
+      const anySheet = DB.product_cost_sheets[0];
+      DB.product_cost_sheets.push({ ...anySheet, id: orphanId, product_id: 'd0000000-0000-4000-8000-0000000000a3', store_id: B, deleted_at: null });
+      const r = await call(POST, req('', saveBody('d0000000-0000-4000-8000-0000000000a3', A)));
+      expect(r.status).toBe(201);
+      expect(r.body.data.id).not.toBe(orphanId);
+      const orphan = sheet(orphanId)!;
+      expect(orphan.deleted_at).toBe(NOW);                 // retirada lógicamente
+      expect(DB.product_cost_sheets.find((c) => c.id === r.body.data.id)?.store_id).toBe(A);
+      expect(product('d0000000-0000-4000-8000-0000000000a3')?.cost_sheet_id).toBe(r.body.data.id);
+      // Solo se usó el cliente admin para: leer la huérfana, marcar deleted_at y enlazar el producto.
+      const writes = adminCalls;
+      expect(writes.filter(isOrphanRepair).length).toBe(1);
+      expect(writes.filter(isLink).length).toBe(1);
+      expect(writes.length).toBe(2);
+    });
+
+    it('sin FC huérfana no hay escritura admin sobre product_cost_sheets', async () => {
+      reset(); activeSession = SESSIONS.manager;
+      await call(POST, req('', saveBody('d0000000-0000-4000-8000-0000000000a3', A)));
+      expect(adminCalls.filter(isOrphanRepair)).toHaveLength(0);
     });
   });
 }

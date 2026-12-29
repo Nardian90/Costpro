@@ -11,8 +11,10 @@
  *  1. Ninguna operación toca la BD antes de verificar la membresía/rol global.
  *  2. Ningún `store_id` del cliente se usa sin validar contra la sesión.
  *  3. El producto debe pertenecer a la tienda declarada (cierre de brecha F8).
- *  4. El cliente admin se obtiene SOLO para el enlace FK y SOLO después de
- *     que las filas implicadas fueron acreditadas por el cliente de sesión.
+ *  4. El cliente admin se obtiene SOLO para (a) el enlace FK en
+ *     `products.cost_sheet_id` y (b) retirar una FC huérfana de otra tienda que
+ *     impida guardar la FC del producto en su tienda real; en ambos casos SOLO
+ *     después de que las filas implicadas fueron acreditadas por la sesión.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AuthenticatedSession } from '@/lib/auth-middleware';
@@ -202,6 +204,30 @@ export async function saveSheet(ctx: ProductCostSheetsCtx, input: SaveSheetInput
     .eq('product_id', input.product_id)
     .is('deleted_at', null)
     .maybeSingle();
+
+  // 4b. Reparación de datos huérfanos (hallazgo Codex #1919, P2): el POST antiguo
+  //     podía registrar la FC de un producto de la tienda A bajo la tienda B. Esa
+  //     fila queda OCULTA por RLS para la sesión de A y el insert chocaría con el
+  //     índice único parcial (product_id WHERE deleted_at IS NULL) → 500 y el
+  //     producto dejaría de ser editable. Si existe una FC activa del producto que
+  //     la sesión no ve, pertenece a otra tienda: se retira lógicamente (solo
+  //     deleted_at; es un dato inconsistente del bug ya cerrado) antes de crear
+  //     la FC en la tienda real del producto. El llamador ya acreditó rol de
+  //     escritura en esa tienda y que el producto pertenece a ella.
+  if (!existingCS) {
+    const { data: hidden } = await admin
+      .from('product_cost_sheets')
+      .select('id')
+      .eq('product_id', input.product_id)
+      .is('deleted_at', null)
+      .maybeSingle();
+    if (hidden) {
+      await admin
+        .from('product_cost_sheets')
+        .update({ deleted_at: new Date().toISOString() })
+        .eq('id', hidden.id);
+    }
+  }
 
   const fields = {
     template_id: input.template_id,
