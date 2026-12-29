@@ -7,6 +7,12 @@
  * quick-pdf y recalculate. Cada ruta DEBE rechazar (FC_PRODUCT_STORE_MISMATCH)
  * cuando product.store_id ≠ tienda resuelta, antes de cualquier escritura, y
  * acotar las lecturas de product_cost_sheets por store_id.
+ *
+ * Desde la fusión de main 0bf5d2fb6 (PR #1919, F8 lote 3), POST y GET
+ * /api/product-cost-sheets viven tras la puerta de dominio
+ * `src/server/product-cost-sheets` (cliente de sesión + RLS): sus invariantes se
+ * verifican sobre `service.ts`. Las rutas restantes conservan la guarda F-01 en
+ * el propio handler.
  * F-02: DELETE /api/store-cost-templates debe comprobar membresía admin en la
  * tienda del query param antes de usar el cliente de servicio.
  */
@@ -18,11 +24,11 @@ import { calculateFicha, validateFicha } from '@/lib/cost-engine';
 
 const read = (rel: string): string => readFileSync(path.join(process.cwd(), rel), 'utf8');
 const ROUTES = [
-  'src/app/api/product-cost-sheets/route.ts',
   'src/app/api/product-cost-sheets/auto-generate/route.ts',
   'src/app/api/product-cost-sheets/quick-pdf/route.ts',
   'src/app/api/product-cost-sheets/generate-from-template/route.ts',
 ];
+const GATEWAY = 'src/server/product-cost-sheets/service.ts';
 
 describe('Aislamiento multitienda — invariantes estáticos de rutas FC', () => {
   it.each(ROUTES)('%s contiene la guarda producto↔tienda', (file) => {
@@ -45,14 +51,37 @@ describe('Aislamiento multitienda — invariantes estáticos de rutas FC', () =>
     }
   });
 
-  it('la guarda precede a cualquier escritura en auto-generate y POST', () => {
-    for (const file of ['src/app/api/product-cost-sheets/auto-generate/route.ts', 'src/app/api/product-cost-sheets/route.ts']) {
-      const src = read(file);
-      const guard = src.indexOf('FC_PRODUCT_STORE_MISMATCH');
-      const firstWrite = Math.min(...['.insert(', '.update('].map((k) => src.indexOf(k)).filter((i) => i >= 0));
-      expect(guard, file).toBeGreaterThan(0);
-      expect(guard, file).toBeLessThan(firstWrite);
-    }
+  it('la guarda precede a cualquier escritura en auto-generate', () => {
+    const file = 'src/app/api/product-cost-sheets/auto-generate/route.ts';
+    const src = read(file);
+    const guard = src.indexOf('FC_PRODUCT_STORE_MISMATCH');
+    const firstWrite = Math.min(...['.insert(', '.update('].map((k) => src.indexOf(k)).filter((i) => i >= 0));
+    expect(guard, file).toBeGreaterThan(0);
+    expect(guard, file).toBeLessThan(firstWrite);
+  });
+
+  it('puerta de dominio (POST): el producto debe pertenecer a la tienda de guardado antes de escribir', () => {
+    const src = read(GATEWAY);
+    const body = src.slice(src.indexOf('export async function saveSheet'));
+    const end = body.indexOf('\nexport async function');
+    const fn = end === -1 ? body : body.slice(0, end);
+    expect(fn).toMatch(/product\.store_id !== input\.store_id/);
+    expect(fn).toMatch(/canWriteStore\(userOf\(ctx\), input\.store_id\)/);
+    const check = fn.indexOf("if (productError || !product || product.store_id !== input.store_id)");
+    const firstWrite = Math.min(...['.insert(', '.update('].map((k) => fn.indexOf(k)).filter((i) => i >= 0));
+    expect(check).toBeGreaterThan(0);
+    expect(check).toBeLessThan(firstWrite);
+  });
+
+  it('puerta de dominio (GET por producto): membresía de la tienda resuelta antes de leer fichas o plantillas', () => {
+    const src = read(GATEWAY);
+    const body = src.slice(src.indexOf('export async function resolveProductSheet'));
+    const end = body.indexOf('\nexport async function');
+    const fn = end === -1 ? body : body.slice(0, end);
+    const check = fn.indexOf('canReadStore(userOf(ctx), resolvedStoreId)');
+    const firstRead = fn.indexOf("from('product_cost_sheets')");
+    expect(check).toBeGreaterThan(0);
+    expect(firstRead).toBeGreaterThan(check);
   });
 
   it('recalculate-on-price-change rechaza un producto de otra tienda', () => {
