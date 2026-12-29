@@ -1,210 +1,156 @@
+/**
+ * MassiveGenerator.utils.ts — Generación masiva de Fichas de Costo (MISIÓN 001 §8).
+ *
+ * Cambio clave: la generación masiva usa el MISMO adaptador canónico y el MISMO
+ * motor que el editor (`injectProductIntoSheet` + `buildEngineFichaDetailed` +
+ * `calculateFicha`). Antes existía un segundo mapeo (`prepareFichaForProduct`)
+ * con reglas distintas (clasificación por ID, tipos semánticos diferentes,
+ * prioridad formula/totalFormula invertida, sin vhFormula ni indirectConfig).
+ *
+ * Reglas de integridad:
+ *  • Una ficha INVALID o NON_CONVERGED NO recibe precio de venta ni se exporta;
+ *    el resultado muestra el motivo en lenguaje comprensible.
+ *  • El PDF recibe `calculatedValues` (mapa), cabecera calculada con el estado
+ *    del cálculo y los anexos — antes enviaba `rows[]` y todos los totales
+ *    salían 0.00.
+ */
 import JSZip from 'jszip';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/store';
 import { calculateFicha } from '@/lib/cost-engine';
-import { FichaJSON, CostRow, RowSemanticType, FormaCalculo, BaseRef } from '@/lib/cost-engine/types';
+import type { FichaJSON, CalculationResult } from '@/lib/cost-engine/types';
+import { buildEngineFichaDetailed, injectProductIntoSheet, type BuiltFicha } from '@/lib/cost-engine/build-ficha';
+import type { CostSheetData } from '@/types/cost-sheet';
 import { MassiveResult, ProductItem, RunMassiveGenerationParams } from './MassiveGenerator.types';
 
-// --- prepareFichaForProduct (pure function, no React hooks) ---
+export interface PreparedFicha extends BuiltFicha {
+  ficha: FichaJSON;
+}
 
+/** Mapeo canónico ficha base + producto → FichaJSON (misma ruta que el editor). */
 export function prepareFichaForProduct(
   baseSheet: Record<string, unknown>,
-  product: ProductItem
-): FichaJSON {
-  const engineRows: CostRow[] = [];
+  product: ProductItem,
+): PreparedFicha {
+  const sheet = injectProductIntoSheet(baseSheet as unknown as CostSheetData, {
+    name: product.name || product.sku || 'Producto',
+    sku: product.sku || '',
+    cost_price: (product.cost as number | string | undefined) ?? (product.price as number | string | undefined) ?? 0,
+    price: (product.salePrice as number | string | undefined) ?? (product.sale_price as number | string | undefined) ?? null,
+    unit_of_measure: (product.um as string | undefined) || (product.unit_of_measure as string | undefined) || 'u',
+    quantity: (product.quantity as number | string | undefined) ?? null,
+  });
+  return buildEngineFichaDetailed(sheet);
+}
 
-  // Helper for VH sums (from useCostSheetCalculator)
-  const vhSums: Record<string, number> = {};
-  const calculateVH = (rows: Record<string, unknown>[]) => {
-    (rows || []).forEach((r) => {
-      const children = r.children as Record<string, unknown>[] | undefined;
-      if (children && children.length > 0) {
-        calculateVH(children);
-        vhSums[r.id as string] = children.reduce(
-          (sum: number, child: Record<string, unknown>) => {
-            const val =
-              vhSums[child.id as string] ??
-              (child.valorHistorico as number | undefined) ??
-              (child.value as number | undefined) ??
-              0;
-            return sum + val;
-          },
-          0
-        );
-      } else {
-        vhSums[r.id as string] =
-          (r.valorHistorico as number | undefined) ??
-          (r.value as number | undefined) ??
-          0;
-      }
-    });
-  };
-  const sections = baseSheet?.sections as Record<string, unknown>[] | undefined;
-  (sections || []).forEach((s: Record<string, unknown>) =>
-    calculateVH(s?.rows as Record<string, unknown>[] ?? [])
-  );
+const CRITICAL_LABEL: Record<string, string> = {
+  DIVISION_BY_ZERO: 'División entre cero (revise la cantidad a producir o los valores históricos).',
+  INVALID_FORMULA: 'Una fórmula no puede interpretarse.',
+  UNDEFINED_SYMBOL: 'Una fórmula usa una variable que no existe.',
+  NON_NUMERIC_INPUT: 'Hay un valor que no es un número válido.',
+  MISSING_ANNEX: 'Falta un anexo referenciado.',
+  MISSING_BASE: 'Falta la base de cálculo de un prorrateo.',
+  CYCLE: 'Existe una referencia circular.',
+  NON_CONVERGENCE: 'El cálculo no converge (bucle entre filas).',
+  DEPENDENCY_ERROR: 'Una fila depende de otra que no pudo calcularse.',
+  FORMULAS_DISABLED: 'Las fórmulas están deshabilitadas en esta ficha.',
+  DUPLICATE_ID: 'Hay filas con identificador duplicado.',
+};
 
-  const flatten = (uiRows: Record<string, unknown>[], parentId?: string) => {
-    (uiRows || []).forEach((r) => {
-      let type: RowSemanticType = 'COST';
-      const rId = r.id as string;
-      if (['13', '13.1'].includes(rId)) type = 'MARGIN';
-      if (rId === '13.2') type = 'TAX';
-      if (['14', '12', '5', '11'].includes(rId)) type = 'TOTAL';
+/** Mensaje comprensible del primer problema bloqueante. */
+export function describeBlockingIssues(result: CalculationResult): string {
+  const critical = result.issues.filter((i) => i.severity === 'CRITICAL');
+  if (critical.length === 0) return 'La ficha no pudo calcularse.';
+  const first = critical[0];
+  const label = CRITICAL_LABEL[first.code] ?? first.message;
+  const where = first.rowId ? ` (fila ${first.rowId})` : '';
+  return `${label}${where}`;
+}
 
-      let formula = (r.formula as string | undefined) || (r.totalFormula as string | undefined);
-      const children = r.children as Record<string, unknown>[] | undefined;
-      const hasChildren = !!(children && children.length > 0);
-      const isPercent = (r.isPercent as boolean | undefined) ?? (r.is_percent as boolean | undefined);
+export interface ProductCalculation {
+  result: CalculationResult;
+  /** Ajuste aplicado para alcanzar el precio objetivo (transparente para el usuario). */
+  adjustment?: { rowId: string; field: 'valorHistorico' | 'coeficiente'; from: number; to: number };
+  sheet: CostSheetData;
+}
 
-      if (!formula && hasChildren && r.calculationMethod !== 'ValorFijo') {
-        formula = '=sum(children)';
-      }
+/**
+ * Calcula la ficha de un producto. Opcionalmente ajusta la fila indicada para
+ * alcanzar un precio objetivo; el ajuste solo se acepta si la ficha resultante
+ * es VÁLIDA (o con advertencias) y se registra en el resultado.
+ */
+export function calculateProductSheet(
+  baseSheet: Record<string, unknown>,
+  product: ProductItem,
+  options: { targetPrice?: number | null; adjustRowId?: string | null } = {},
+): ProductCalculation {
+  const prepared = prepareFichaForProduct(baseSheet, product);
+  let result = calculateFicha(prepared.ficha, { actor: 'massive-generation' });
+  let adjustment: ProductCalculation['adjustment'];
 
-      let formaCalculo: FormaCalculo = 'FIJO';
-      if (r.calculationMethod === 'Prorrateo') formaCalculo = 'PRORRATEO';
-      if (isPercent) formaCalculo = 'COEFICIENTE';
-      if (formula) formaCalculo = 'FORMULA';
-
-      let baseCalculo: BaseRef | null = null;
-      const baseRefId = (r.baseDeCalculoRef as string | undefined) || (r.base_ref as string | undefined);
-      if (baseRefId) {
-        const annexes = (baseSheet?.annexes || []) as Record<string, unknown>[];
-        const isAnnex =
-          annexes.some((a: Record<string, unknown>) => a.id === baseRefId) ||
-          /^[IVXLC]+$/.test(baseRefId);
-        if (isAnnex) {
-          baseCalculo = { type: 'ANEXO', anexoId: baseRefId };
-          if (
-            r.calculationMethod !== 'Prorrateo' &&
-            !r.formula &&
-            !r.totalFormula
-          ) {
-            formaCalculo = 'IMPORTAR_ANEXO';
-          }
-        } else {
-          baseCalculo = { type: 'FILA', classification: baseRefId };
+  const targetPrice = options.targetPrice;
+  const rowId = options.adjustRowId;
+  if (targetPrice && targetPrice > 0 && rowId && (result.status === 'VALID' || result.status === 'VALID_WITH_WARNINGS')) {
+    const rowIndex = prepared.ficha.rows.findIndex((r) => r.id === rowId || r.classification === rowId);
+    if (rowIndex !== -1 && Math.abs(result.summary.grandTotal - targetPrice) > 0.01) {
+      const row = prepared.ficha.rows[rowIndex];
+      const field: 'valorHistorico' | 'coeficiente' = row.formaCalculo === 'COEFICIENTE' ? 'coeficiente' : 'valorHistorico';
+      const original = Number(row[field] ?? 0);
+      const simulate = (v: number): number => {
+        const probe = structuredClone(prepared.ficha);
+        probe.rows[rowIndex][field] = v;
+        const r = calculateFicha(probe, { actor: 'massive-generation' });
+        return r.status === 'INVALID' || r.status === 'NON_CONVERGED' ? NaN : r.summary.grandTotal;
+      };
+      const base = simulate(original);
+      const delta = 10;
+      const probe = simulate(original + delta);
+      const sensitivity = (probe - base) / delta;
+      if (Number.isFinite(sensitivity) && Math.abs(sensitivity) > 1e-6) {
+        const candidate = original + (targetPrice - base) / sensitivity;
+        const finalResult = calculateFicha({ ...prepared.ficha, rows: prepared.ficha.rows.map((r, i) => (i === rowIndex ? { ...r, [field]: candidate } : r)) }, { actor: 'massive-generation' });
+        if (finalResult.status === 'VALID' || finalResult.status === 'VALID_WITH_WARNINGS') {
+          adjustment = { rowId: row.id, field, from: original, to: candidate };
+          result = finalResult;
         }
       }
-
-      // Standardize formula for engine
-      let finalFormula = formula;
-      if (finalFormula?.trim() === '=sum(children)' && children) {
-        const childRefs = children
-          .map((c: Record<string, unknown>) => `ref('${c.id}')`)
-          .join(', ');
-        finalFormula = `sum(${childRefs})`;
-      }
-
-      engineRows.push({
-        id: rId,
-        parentId,
-        classification: rId,
-        label: r.label as string,
-        type,
-        formaCalculo,
-        valorHistorico:
-          vhSums[rId] ??
-          (r.valorHistorico as number | undefined) ??
-          (r.value as number | undefined) ??
-          0,
-        baseCalculo,
-        coeficiente: isPercent
-          ? ((r.value as number | undefined) ?? (r.valorHistorico as number | undefined) ?? 0)
-          : ((r.coeficiente as number | undefined) ?? 0),
-        formula: finalFormula,
-      });
-
-      if (hasChildren) flatten(children, rId);
-    });
-  };
-  (sections || []).forEach((s: Record<string, unknown>) =>
-    flatten(s?.rows as Record<string, unknown>[] ?? [])
-  );
-
-  // Prepare Anexo I for this product
-  const baseAnnexes = (baseSheet?.annexes || []) as Record<string, unknown>[];
-  const annexes = baseAnnexes.map((a: Record<string, unknown>) => {
-    const aId = a.id as string;
-    if (aId === 'I' || aId === '1') {
-      const aData = (a.data || []) as Record<string, unknown>[];
-      const existingRows = aData.map((d: Record<string, unknown>) => ({
-        ...d,
-        classification: String(
-          d.classification || d.label || ''
-        )
-          .split(' - ')[0]
-          .trim(),
-        importe:
-          (d.total as number | undefined) ||
-          (d.amount as number | undefined) ||
-          (d.depreciation_cost as number | undefined) ||
-          (d.price_total as number | undefined) ||
-          0,
-      }));
-
-      const basePrice = (product.cost as number | undefined) || (product.price as number | undefined) || 0;
-      const prodQty = (product.quantity as number | undefined) || 1;
-      const prodUm =
-        (product.um as string | undefined) ||
-        (product.unit_of_measure as string | undefined) ||
-        'u';
-
-      return {
-        ...a,
-        rows: [
-          ...existingRows,
-          {
-            classification: '1.1',
-            code: product.sku || '',
-            description: product.name || '',
-            um: prodUm,
-            consumption_norm: prodQty,
-            price: basePrice,
-            importe: basePrice * prodQty,
-            total: basePrice * prodQty,
-          },
-        ],
-      };
     }
+  }
+  return { result, adjustment, sheet: prepared.sheet };
+}
 
-    const aData = (a.data || []) as Record<string, unknown>[];
-    return {
-      ...a,
-      rows: aData.map((d: Record<string, unknown>) => ({
-        classification: String(
-          d.classification || d.label || ''
-        )
-          .split(' - ')[0]
-          .trim(),
-        importe:
-          (d.total as number | undefined) ||
-          (d.amount as number | undefined) ||
-          (d.depreciation_cost as number | undefined) ||
-          (d.price_total as number | undefined) ||
-          0,
-      })),
-    };
-  });
-
-  const header = (baseSheet?.header || {}) as Record<string, unknown>;
-
+/** Cuerpo correcto para /api/cost-sheets/export-pdf (lo que esperan los renderizadores). */
+export function buildMassiveExportBody(calc: ProductCalculation, exportOptions: Record<string, unknown>): Record<string, unknown> {
+  const { result, sheet } = calc;
+  const calculatedValues: Record<string, unknown> = {};
+  for (const r of result.rows) {
+    calculatedValues[r.id] = r;
+  }
+  const firstIssue = result.issues.find((i) => i.severity !== 'INFO');
   return {
-    meta: {
-      ...header,
-      id: product.sku || 'export',
-      name: `Ficha: ${product.name}`,
-      currency: (header.currency as string) || 'CUP',
-      decimals: 2,
-      quantity: 1,
-      settings: { allowFormulas: true },
+    data: {
+      header: sheet.header ?? {},
+      sections: sheet.sections ?? [],
+      annexes: sheet.annexes ?? [],
     },
-    anexos: annexes.map((a: Record<string, unknown>) => ({
-      id: a.id as string,
-      name: a.title as string,
-      rows: (a.rows as Record<string, unknown>[]) ?? [],
-    })) as any,
-    rows: engineRows,
+    options: exportOptions,
+    calculatedValues,
+    calculatedHeader: {
+      ...(sheet.header ?? {}),
+      __calculationStatus: {
+        status: result.status,
+        certifiable: result.certification.certifiable,
+        normativelyVerified: result.certification.normativelyVerified,
+        reasons: [...result.certification.reasons, ...(calc.adjustment ? [`Precio ajustado a objetivo modificando la fila ${calc.adjustment.rowId} (${calc.adjustment.from} → ${calc.adjustment.to}).`] : []), ...(firstIssue ? [`Advertencia: ${firstIssue.message}`] : [])],
+        methodology: result.certification.methodology,
+        engineVersion: result.engineVersion,
+      },
+      totalCost: result.summary.totalCost,
+      costoTotal: result.summary.totalCost,
+      salePrice: result.summary.grandTotal,
+      precioVenta: result.summary.grandTotal,
+    },
+    calculatedAnnexes: result.anexos ?? [],
   };
 }
 
@@ -247,6 +193,7 @@ export async function runMassiveGeneration(params: RunMassiveGenerationParams): 
   const blobs: { name: string; blob: Blob }[] = [];
 
   const itemsToProcess = products.filter((p) => selectedIds.has(p.sku || ''));
+  let blockedCount = 0;
 
   for (let i = 0; i < itemsToProcess.length; i++) {
     if (!isProcessingRef.current) {
@@ -256,110 +203,53 @@ export async function runMassiveGeneration(params: RunMassiveGenerationParams): 
 
     setCurrentIndex(i);
     const product = itemsToProcess[i];
+    const sku = product.sku || '';
 
     try {
-      setResults((prev) =>
-        prev.map((r) =>
-          r.sku === (product.sku || '')
-            ? { ...r, status: 'processing' as const }
-            : r
-        )
-      );
+      setResults((prev) => prev.map((r) => (r.sku === sku ? { ...r, status: 'processing' as const } : r)));
 
-      // 1. Prepare
-      const ficha = prepareFichaForProduct(currentSheet, product);
+      // 1 + 2. Mapeo canónico y cálculo (mismo motor que el editor)
+      const wantsTargetPrice = ['price', 'sale_price'].includes(mappingConfig.targetColumn);
+      const targetPrice = wantsTargetPrice
+        ? ((product.salePrice as number | undefined) ?? (product.sale_price as number | undefined) ?? null)
+        : null;
+      const calc = calculateProductSheet(currentSheet, product, {
+        targetPrice,
+        adjustRowId: wantsTargetPrice ? mappingConfig.modificationRow || '13.1' : null,
+      });
+      const { result } = calc;
 
-      // 2. Calculate
-      let result = calculateFicha(ficha);
-
-      // 3. Smart Adjustment if Target Price is set
-      const targetPrice =
-        (product.salePrice as number | undefined) ||
-        (product.sale_price as number | undefined);
-      if (
-        (mappingConfig.targetColumn === 'price' ||
-          mappingConfig.targetColumn === 'sale_price') &&
-        targetPrice &&
-        targetPrice > 0
-      ) {
-        const modRowId = mappingConfig.modificationRow || '13.1';
-        let currentPrice = result.summary.grandTotal;
-
-        if (Math.abs(currentPrice - targetPrice) > 0.01) {
-          const rowIndex = ficha.rows.findIndex(
-            (r) => r.id === modRowId || r.classification === modRowId
-          );
-          if (rowIndex !== -1) {
-            // Try sensitivity via valorHistorico
-            const originalVal = ficha.rows[rowIndex].valorHistorico;
-            ficha.rows[rowIndex].valorHistorico = (originalVal || 0) + 10;
-            const result2 = calculateFicha(ficha);
-            const price2 = result2.summary.grandTotal;
-            const sensitivity = (price2 - currentPrice) / 10;
-
-            if (Math.abs(sensitivity) > 0.0001) {
-              const adjustment = (targetPrice - currentPrice) / sensitivity;
-              ficha.rows[rowIndex].valorHistorico = (originalVal || 0) + adjustment;
-              result = calculateFicha(ficha);
-            } else {
-              // Try sensitivity via coefficient
-              const originalCoef = ficha.rows[rowIndex].coeficiente;
-              ficha.rows[rowIndex].coeficiente = (originalCoef || 0) + 0.1;
-              const result3 = calculateFicha(ficha);
-              const price3 = result3.summary.grandTotal;
-              const sensitivityCoef = (price3 - currentPrice) / 0.1;
-
-              if (Math.abs(sensitivityCoef) > 0.0001) {
-                const adjustment = (targetPrice - currentPrice) / sensitivityCoef;
-                ficha.rows[rowIndex].coeficiente = (originalCoef || 0) + adjustment;
-                result = calculateFicha(ficha);
-              }
-            }
-          }
-        }
+      // 3. Una ficha que no pudo calcularse NO recibe precio ni se exporta.
+      if (result.status === 'INVALID' || result.status === 'NON_CONVERGED') {
+        blockedCount += 1;
+        const message = `No se calculó: ${describeBlockingIssues(result)}`;
+        setResults((prev) => prev.map((r) => (r.sku === sku ? { ...r, status: 'error' as const, error: message } : r)));
+        setProgress(((i + 1) / itemsToProcess.length) * 100);
+        continue;
       }
 
-      // Sanity check
-      const isInvalid =
-        isNaN(result.summary.grandTotal) || result.summary.grandTotal === 0;
-      if (isInvalid && result.validationErrors && result.validationErrors.length > 0) {
-        throw new Error(`Error de cálculo: ${result.validationErrors[0]}`);
-      }
-
-      // 4. Export PDF
+      // 4. Export PDF con el cuerpo correcto
       const response = await fetch('/api/cost-sheets/export-pdf', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${useAuthStore.getState().token}`,
         },
-        body: JSON.stringify({
-          ...result,
-          sections: (currentSheet as Record<string, unknown>).sections,
-          exportOptions: isQuickAction
-            ? {
-                ...exportOptions,
-                pdfFormat: 'standard',
-                includeAudit: false,
-                includeFC: true,
-                alwaysZip: false,
-              }
-            : exportOptions,
-        }),
+        body: JSON.stringify(buildMassiveExportBody(calc, isQuickAction
+          ? { ...exportOptions, pdfFormat: 'standard', includeAudit: false, includeFC: true, alwaysZip: false }
+          : exportOptions)),
       });
 
-      if (response.ok) {
-        const blob = await response.blob();
-        const fileName = `${product.sku || product.name || 'ficha'}.pdf`;
-        blobs.push({ name: fileName, blob });
-      } else {
-        throw new Error('Failed to generate PDF');
+      if (!response.ok) {
+        throw new Error('No se pudo generar el PDF');
       }
+      const blob = await response.blob();
+      blobs.push({ name: `${product.sku || product.name || 'ficha'}.pdf`, blob });
 
-      // 5. Update Result
+      // 5. Resultado: importes del motor validado
       setResults((prev) =>
         prev.map((r) =>
-          r.sku === (product.sku || '')
+          r.sku === sku
             ? {
                 ...r,
                 status: 'completed' as const,
@@ -367,59 +257,45 @@ export async function runMassiveGeneration(params: RunMassiveGenerationParams): 
                 salePrice: result.summary.grandTotal,
                 utility: result.summary.totalMargin,
               }
-            : r
-        )
+            : r,
+        ),
       );
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
+      const message = error instanceof Error ? error.message : 'Error desconocido';
       console.error(`Error processing ${product.name}:`, error);
-      setResults((prev) =>
-        prev.map((r) =>
-          r.sku === (product.sku || '')
-            ? { ...r, status: 'error' as const, error: message }
-            : r
-        )
-      );
+      setResults((prev) => prev.map((r) => (r.sku === sku ? { ...r, status: 'error' as const, error: message } : r)));
     }
 
     setProgress(((i + 1) / itemsToProcess.length) * 100);
-
-    // Small delay to prevent blocking the UI thread
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, 50));
   }
 
-  // Process Downloads
   const shouldZip = (isQuickAction ? true : exportOptions.alwaysZip) || blobs.length > 2;
 
   if (shouldZip && blobs.length > 0) {
-    toast.info('Comprimiendo fichas en un archivo ZIP...');
-    blobs.forEach((item) => {
-      zip.file(item.name, item.blob);
-    });
+    blobs.forEach((item) => { zip.file(item.name, item.blob); });
     const zipBlob = await zip.generateAsync({ type: 'blob' });
-    const url = window.URL.createObjectURL(zipBlob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Fichas_Costo_Masivas_${new Date().toISOString().split('T')[0]}.zip`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.URL.revokeObjectURL(url);
-    toast.success('Archivo ZIP descargado con éxito');
+    downloadBlob(zipBlob, `Fichas_Costo_Masivas_${new Date().toISOString().split('T')[0]}.zip`);
   } else {
-    blobs.forEach((item) => {
-      const url = window.URL.createObjectURL(item.blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = item.name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
-    });
+    blobs.forEach((item) => downloadBlob(item.blob, item.name));
   }
 
   setIsProcessing(false);
   isProcessingRef.current = false;
-  toast.success('Generación masiva finalizada');
+  if (blockedCount > 0) {
+    toast.warning(`Generación finalizada: ${blobs.length} ficha(s) exportada(s); ${blockedCount} no se pudo calcular (revise los errores indicados).`);
+  } else {
+    toast.success('Generación masiva finalizada');
+  }
+}
+
+function downloadBlob(blob: Blob, filename: string): void {
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.URL.revokeObjectURL(url);
 }

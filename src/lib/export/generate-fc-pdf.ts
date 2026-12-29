@@ -8,6 +8,7 @@
 
 import autoTable from 'jspdf-autotable';
 import { createPDFDocument } from '@/lib/export/lazy-pdf';
+import { addCalculationStatusBanner } from '@/lib/export/pdf-shared';
 
 const MAX_SECTIONS = 50;
 const MAX_ROWS_PER_SECTION = 200;
@@ -133,6 +134,9 @@ export async function generateFCPdf(input: GenerateFCPdfInput): Promise<Uint8Arr
 
     // --- FICHA HEADER ---
     let currentY = addHeader(doc, 'FICHA DE COSTO');
+    // MISIÓN 001: el documento muestra el estado real del cálculo (nunca un
+    // «certificado» implícito). Cabecera = ficha + valores calculados.
+    currentY = addCalculationStatusBanner(doc, 14, currentY, (doc.internal.pageSize.getWidth() - 28), { ...(header || {}), ...(calculatedHeader || {}) });
 
     doc.setFontSize(9);
     doc.setFont('helvetica', 'bold');
@@ -158,8 +162,8 @@ export async function generateFCPdf(input: GenerateFCPdfInput): Promise<Uint8Arr
           `${indent}${row.id || ''}`,
           `${indent}${(row.label || '').replace(/,/g, '')}`,
           row.um || row.unit || '-',
-          safeLocale(calc.calculatedVH ?? calc.valorHistorico ?? row.valorHistorico ?? 0),
-          safeLocale(calc.total || row.total || 0),
+          calc.error ? '—' : safeLocale(calc.calculatedVH ?? calc.valorHistorico ?? row.valorHistorico ?? 0),
+          calc.error ? '—' : safeLocale(calc.total ?? row.total ?? 0),
         ]);
         if (row.children) {
           tblBody.push(...processRows(row.children, depth + 1));

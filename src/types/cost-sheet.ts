@@ -157,4 +157,9 @@ export interface CalculatedRowValue {
   audits?: any[];
   hasWarnings?: boolean;
   validationErrors?: { message: string, type: 'CRITICAL' | 'WARNING' | 'INFO', code: string }[];
+  /** MISIÓN 001: presente cuando la fila NO pudo calcularse (el total no es un resultado). */
+  error?: { code: string; message: string; reference?: string } | null;
+  /** Importe exacto (literal decimal) cuando el cálculo fue correcto. */
+  exactTotal?: string;
+  nonConverged?: boolean;
 }

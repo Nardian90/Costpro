@@ -338,6 +338,65 @@ export function calcUtilidadPercent(calculatedValues: Record<string, any>, calcu
   return pv > 0 ? (util / pv) * 100 : 0;
 }
 
+// ── Estado del cálculo (MISIÓN 001) ──────────────────────────────────────────
+// El motor adjunta el estado en la cabecera calculada (`__calculationStatus`).
+// Ningún formato puede imprimir «certificado» sin que el motor lo respalde.
+export interface CalculationStatusInfo {
+  status: 'VALID' | 'VALID_WITH_WARNINGS' | 'INVALID' | 'NON_CONVERGED' | 'unknown';
+  certifiable: boolean;
+  normativelyVerified: boolean;
+  reasons: string[];
+  methodology?: { code: string; version: string; validationStatus: string };
+}
+
+export function getCalculationStatus(header: any): CalculationStatusInfo {
+  const raw = header?.__calculationStatus;
+  const known = ['VALID', 'VALID_WITH_WARNINGS', 'INVALID', 'NON_CONVERGED'];
+  const status = raw && known.includes(raw.status) ? raw.status : 'unknown';
+  return {
+    status,
+    certifiable: raw?.certifiable === true && status === 'VALID',
+    normativelyVerified: raw?.normativelyVerified === true && status === 'VALID',
+    reasons: Array.isArray(raw?.reasons) ? raw.reasons.map(String) : [],
+    methodology: raw?.methodology,
+  };
+}
+
+export function calculationStatusLabel(status: CalculationStatusInfo['status']): string {
+  switch (status) {
+    case 'VALID': return 'CÁLCULO VÁLIDO';
+    case 'VALID_WITH_WARNINGS': return 'CÁLCULO CON ADVERTENCIAS';
+    case 'INVALID': return 'FICHA CON ERRORES — NO CERTIFICABLE';
+    case 'NON_CONVERGED': return 'CÁLCULO NO CONVERGIDO — NO CERTIFICABLE';
+    default: return 'ESTADO DE CÁLCULO NO VERIFICADO';
+  }
+}
+
+/** Dibuja una banda con el estado del cálculo. Devuelve la nueva posición Y. */
+export function addCalculationStatusBanner(doc: any, x: number, y: number, w: number, header: any): number {
+  const st = getCalculationStatus(header);
+  const color = st.status === 'VALID' ? [22, 130, 70] : st.status === 'VALID_WITH_WARNINGS' ? [200, 120, 20] : [190, 40, 40];
+  doc.setFillColor(...color);
+  doc.roundedRect(x, y, w, 9, 1.5, 1.5, 'F');
+  doc.setFontSize(7.5);
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(255, 255, 255);
+  doc.text(calculationStatusLabel(st.status), x + 3, y + 6);
+  let next = y + 11;
+  if (st.status !== 'VALID') {
+    doc.setFontSize(6.5);
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(60);
+    const reason = st.reasons.length > 0 ? st.reasons.join(' ') : '';
+    if (reason) {
+      const lines = doc.splitTextToSize(reason, w - 6);
+      doc.text(lines.slice(0, 3), x + 3, next);
+      next += 3.5 * Math.min(lines.length, 3);
+    }
+  }
+  return next;
+}
+
 // ── Get cost base from Section 12 (TOTAL COSTOS Y GASTOS) ──
 // Section 12 is the definitive total of all cost sections. It should be used as
 // the denominator for % Costo calculations, NOT the sum of all sections

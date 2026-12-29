@@ -1,43 +1,96 @@
-import { logger } from '@/lib/logger';
-import { Parser, type Expression } from './safe-parser';
+/**
+ * parser-factory.ts — Parser seguro con las funciones básicas del lenguaje.
+ * MISIÓN 001: todas las funciones son nativas en Decimal y fallan de forma
+ * explícita (FormulaError) ante argumentos no numéricos.
+ */
 import Decimal from 'decimal.js';
+import { Parser } from './safe-parser';
+import { FormulaError, type FormulaValue } from './formula/evaluator';
+import { DECIMAL_POLICY, roundTo } from './money';
 
-type ExprValue = string | number | boolean | null | undefined;
+/** Convierte un argumento a Decimal o lanza un error identificable. */
+export function argToDecimal(fn: string, v: FormulaValue | undefined, idx: number): Decimal {
+  if (v instanceof Decimal) return v;
+  if (v === undefined) {
+    throw new FormulaError('ARGUMENT_COUNT', `${fn}(): falta el argumento ${idx + 1}.`);
+  }
+  if (Array.isArray(v)) {
+    throw new FormulaError('ARGUMENT_TYPE', `${fn}(): el argumento ${idx + 1} es una lista; se esperaba un número.`);
+  }
+  throw new FormulaError(
+    'ARGUMENT_TYPE',
+    `${fn}(): el argumento ${idx + 1} debe ser numérico (se recibió ${typeof v === 'string' ? `texto «${v}»` : String(v)}).`,
+  );
+}
+
+/** Aplana listas y exige que todo elemento sea numérico. */
+export function numericArgs(fn: string, args: FormulaValue[]): Decimal[] {
+  const out: Decimal[] = [];
+  args.forEach((a, i) => {
+    if (Array.isArray(a)) {
+      a.forEach((x, j) => {
+        if (!(x instanceof Decimal)) {
+          throw new FormulaError('ARGUMENT_TYPE', `${fn}(): la lista del argumento ${i + 1} contiene un valor no numérico (posición ${j + 1}).`);
+        }
+        out.push(x);
+      });
+    } else {
+      out.push(argToDecimal(fn, a, i));
+    }
+  });
+  return out;
+}
 
 export function createSafeParser(): Parser {
   const parser = new Parser();
 
-  // Register safe math functions
-  parser.functions.REDONDEO = (val: number, decimals: number = 2) =>
-    new Decimal(val || 0).toDecimalPlaces(decimals).toNumber();
+  parser.functions.REDONDEO = (args) => {
+    const value = argToDecimal('REDONDEO', args[0], 0);
+    const decimals = args.length > 1 ? argToDecimal('REDONDEO', args[1], 1).toNumber() : DECIMAL_POLICY.moneyScale;
+    if (!Number.isInteger(decimals) || decimals < 0 || decimals > 10) {
+      throw new FormulaError('ARGUMENT_TYPE', 'REDONDEO(x, n): n debe ser un entero entre 0 y 10.');
+    }
+    return roundTo(value, decimals);
+  };
   parser.functions.round = parser.functions.REDONDEO;
-  parser.functions.ROUND2 = (val: number) => new Decimal(val || 0).toDecimalPlaces(2).toNumber();
-  parser.functions.SUMA = (...args: number[]) => args.reduce((a, b) => new Decimal(a || 0).add(b || 0).toNumber(), 0);
+  parser.functions.ROUND2 = (args) => roundTo(argToDecimal('ROUND2', args[0], 0), 2);
+  parser.functions.round2 = parser.functions.ROUND2;
+
+  const sumAll = (fn: string) => (args: FormulaValue[]) =>
+    numericArgs(fn, args).reduce((acc: Decimal, v: Decimal) => acc.plus(v), new Decimal(0));
+  parser.functions.SUMA = sumAll('SUMA');
   parser.functions.SUM = parser.functions.SUMA;
-  parser.functions.SI = (cond: unknown, t: unknown, f: unknown) => cond ? t : f;
+  parser.functions.sum = parser.functions.SUMA;
+
+  parser.functions.average = (args) => {
+    const nums = numericArgs('average', args);
+    if (nums.length === 0) throw new FormulaError('ARGUMENT_COUNT', 'average(): no recibió valores.');
+    return nums.reduce((acc: Decimal, v: Decimal) => acc.plus(v), new Decimal(0)).div(nums.length);
+  };
+  parser.functions.PROMEDIO = parser.functions.average;
+
+  parser.functions.SI = (args) => {
+    if (args.length < 3) throw new FormulaError('ARGUMENT_COUNT', 'SI(condición, verdadero, falso): faltan argumentos.');
+    const cond = args[0];
+    if (typeof cond !== 'boolean') {
+      throw new FormulaError('ARGUMENT_TYPE', 'SI(condición, …): la condición debe ser una comparación verdadera/falsa.');
+    }
+    return cond ? args[1] : args[2];
+  };
   parser.functions.IF = parser.functions.SI;
 
+  parser.functions.pct = (args) => {
+    const value = argToDecimal('pct', args[0], 0);
+    const pct = argToDecimal('pct', args[1], 1);
+    return value.times(pct).div(100);
+  };
+  parser.functions.PCT = parser.functions.pct;
+
+  parser.functions.valor = (args) => {
+    if (args.length !== 1) throw new FormulaError('ARGUMENT_COUNT', 'valor(x): espera exactamente un argumento.');
+    return args[0];
+  };
+  parser.functions.VALOR = parser.functions.valor;
+
   return parser;
-}
-
-export function safeEvaluate(parser: Parser, expression: string, context?: Record<string, ExprValue>, timeoutMs: number = 5000): { result: number; error?: string } {
-  try {
-    const compiled = parser.parse(expression);
-    const start = Date.now();
-    // expr-eval Expression.evaluate expects { [key: string]: Value }
-    const result = (compiled as { evaluate(ctx?: Record<string, ExprValue>): ExprValue }).evaluate(context);
-    if (Date.now() - start > timeoutMs) {
-      logger.warn('COST_SHEET', `[Parser] Expression evaluation exceeded ${timeoutMs}ms: "${expression.substring(0, 50)}"`);
-    }
-
-    if (typeof result === 'number') return { result };
-    if (typeof result === 'string') {
-        const num = parseFloat(result);
-        return { result: isNaN(num) ? parseFloat(String(result)) || 0 : num };
-    }
-    return { result: 0 };
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e);
-    return { result: 0, error: msg };
-  }
 }

@@ -218,7 +218,11 @@ const RowCard: React.FC<CostSheetRowCardProps> = memo(({
               ) : (
                 <div className="flex items-center justify-end gap-1.5">
                   <span className="text-2xl font-black font-mono tracking-tighter text-primary drop-shadow-sm">
-                    {formatAccounting(safeCalculated.total)}
+                    {safeCalculated.error || safeCalculated.nonConverged ? (
+                  <span className="font-bold text-destructive" title={safeCalculated.error?.message || 'Cálculo no convergido'}>— error</span>
+                ) : (
+                  formatAccounting(safeCalculated.total)
+                )}
                   </span>
                   {(row.formula || row.totalFormula) && <FunctionSquare className="w-3 h-3 text-primary/70" />}
                 </div>
