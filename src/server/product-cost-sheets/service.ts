@@ -198,7 +198,7 @@ export async function saveSheet(ctx: ProductCostSheetsCtx, input: SaveSheetInput
   const admin = await adminForLink();
 
   // 4. FC activa existente del producto (histórico: error de lectura → insert).
-  const { data: existingCS } = await ctx.db
+  const { data: existingCS, error: existingErr } = await ctx.db
     .from('product_cost_sheets')
     .select('id')
     .eq('product_id', input.product_id)
@@ -214,14 +214,17 @@ export async function saveSheet(ctx: ProductCostSheetsCtx, input: SaveSheetInput
   //     deleted_at; es un dato inconsistente del bug ya cerrado) antes de crear
   //     la FC en la tienda real del producto. El llamador ya acreditó rol de
   //     escritura en esa tienda y que el producto pertenece a ella.
-  if (!existingCS) {
+  //     Solo si la consulta de sesión terminó SIN error (hallazgo Codex #1919):
+  //     un fallo transitorio de lectura no debe interpretarse como «FC oculta».
+  if (!existingCS && !existingErr) {
     const { data: hidden } = await admin
       .from('product_cost_sheets')
-      .select('id')
+      .select('id, store_id')
       .eq('product_id', input.product_id)
       .is('deleted_at', null)
       .maybeSingle();
-    if (hidden) {
+    // Doble comprobación: únicamente se retira si pertenece a OTRA tienda.
+    if (hidden && hidden.store_id !== input.store_id) {
       await admin
         .from('product_cost_sheets')
         .update({ deleted_at: new Date().toISOString() })

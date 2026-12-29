@@ -173,6 +173,11 @@ function makeClient(kind: 'admin' | 'session') {
             lastError = { code: '42501', message: 'new row violates row-level security policy' };
             return;
           }
+          // Índice único parcial real: idx_product_cost_sheets_unique_active (product_id) WHERE deleted_at IS NULL
+          if (table === 'product_cost_sheets' && DB[table].some((r: Row) => r.product_id === pending!.vals.product_id && r.deleted_at == null)) {
+            lastError = { code: '23505', message: 'duplicate key value violates unique constraint "idx_product_cost_sheets_unique_active"' };
+            return;
+          }
           const row = {
             id: `e0000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`, created_at: NOW, updated_at: NOW, cost_price_updated_at: NOW, ...pending.vals,
           };
@@ -380,7 +385,7 @@ if (TARGET !== 'old') {
       expect(r.status).toBe(404);
       expect(r.body.key).toBe('apiErrors.productNotFound');
       expect(sheetCount()).toBe(before);
-      expect(product('d')?.cost_sheet_id).toBe('e0000000-0000-4000-8000-0000000000b1'); // intacto
+      expect(product('d0000000-0000-4000-8000-0000000000b1')?.cost_sheet_id).toBe('e0000000-0000-4000-8000-0000000000b1'); // intacto
       expect(adminCalls).toEqual([]); // ni siquiera se llegó a enlazar
     });
 
@@ -396,7 +401,7 @@ if (TARGET !== 'old') {
       const r = await call(POST, req('', saveBody('d0000000-0000-4000-8000-0000000000b1', A)));
       expect(r.status).toBe(404);
       expect(sheetCount()).toBe(3);
-      expect(product('d')?.cost_sheet_id).toBe('e0000000-0000-4000-8000-0000000000b1');
+      expect(product('d0000000-0000-4000-8000-0000000000b1')?.cost_sheet_id).toBe('e0000000-0000-4000-8000-0000000000b1');
     });
 
     it('GET producto · producto de otra tienda con store_id propio → 404 (antes devolvía la FC ajena leída con service_role)', async () => {
@@ -410,7 +415,7 @@ if (TARGET !== 'old') {
       reset(); activeSession = SESSIONS.manager;
       const r = await call(PATCH, req('', { cost_sheet_id: 'e0000000-0000-4000-8000-0000000000b1' }));
       expect(r.status).toBe(404);
-      expect(sheet('e')?.deleted_at).toBeNull();
+      expect(sheet('e0000000-0000-4000-8000-0000000000b1')?.deleted_at).toBeNull();
       expect(adminCalls).toEqual([]);
     });
 
@@ -418,7 +423,7 @@ if (TARGET !== 'old') {
       reset(); activeSession = SESSIONS.manager;
       const r = await call(POST, req('', saveBody('d0000000-0000-4000-8000-0000000000a4', A)));
       expect(r.status).toBe(201);
-      expect(product('d')?.cost_sheet_id).toBe(r.body.data.id);
+      expect(product('d0000000-0000-4000-8000-0000000000a4')?.cost_sheet_id).toBe(r.body.data.id);
       ONLY_LINK(adminCalls);
     });
 
@@ -428,7 +433,7 @@ if (TARGET !== 'old') {
       adminCalls.length = 0;
       const r = await call(PATCH, req('', { cost_sheet_id: saved.body.data.id }));
       expect(r.status).toBe(200);
-      expect(product('d')?.cost_sheet_id).toBeNull();
+      expect(product('d0000000-0000-4000-8000-0000000000a4')?.cost_sheet_id).toBeNull();
       ONLY_LINK(adminCalls);
     });
 
@@ -449,7 +454,7 @@ if (TARGET !== 'old') {
       const r = await call(INVALIDATE, req('', { storeId: A }));
       expect(r.status).toBe(200);
       expect(r.body.affected).toBe(0);
-      expect(sheet('e')?.sync_status).toBe('synced');
+      expect(sheet('e0000000-0000-4000-8000-0000000000a1')?.sync_status).toBe('synced');
     });
 
     it('RLS como barrera · PATCH con membresía revocada: la FC no es visible → 404', async () => {
@@ -526,6 +531,28 @@ if (TARGET !== 'old') {
       expect(writes.filter(isOrphanRepair).length).toBe(1);
       expect(writes.filter(isLink).length).toBe(1);
       expect(writes.length).toBe(2);
+    });
+
+    it('reparación (Codex #1919) · si la lectura de sesión falla NO se retira nada con admin (comportamiento histórico)', async () => {
+      reset(); activeSession = SESSIONS.manager;
+      const orphanId = 'e0000000-0000-4000-8000-0000000000b9';
+      DB.product_cost_sheets.push({ ...DB.product_cost_sheets[0], id: orphanId, product_id: 'd0000000-0000-4000-8000-0000000000a3', store_id: B, deleted_at: null });
+      FAIL = { table: 'product_cost_sheets', op: 'read', message: 'read-boom' }; // la consulta de sesión (sin escritura pendiente) falla
+      const r = await call(POST, req('', saveBody('d0000000-0000-4000-8000-0000000000a3', A)));
+      expect(r.status).toBe(500); // insert → índice único parcial (histórico)
+      expect(sheet(orphanId)?.deleted_at).toBeNull(); // la huérfana NO se tocó
+      expect(adminCalls.filter(isOrphanRepair)).toHaveLength(0);
+      expect(adminCalls.filter(isLink)).toHaveLength(0);
+    });
+
+    it('reparación (Codex #1919) · una FC activa en la MISMA tienda nunca se retira con admin', async () => {
+      reset(); activeSession = SESSIONS.manager;
+      await call(POST, req('', saveBody('d0000000-0000-4000-8000-0000000000a3', A)));   // crea la FC en A
+      reset(); activeSession = SESSIONS.manager;
+      DB.product_cost_sheets.push({ ...DB.product_cost_sheets[0], id: 'e0000000-0000-4000-8000-0000000000c9', product_id: 'd0000000-0000-4000-8000-0000000000a3', store_id: A, deleted_at: null });
+      const r = await call(POST, req('', saveBody('d0000000-0000-4000-8000-0000000000a3', A)));
+      expect(r.status).toBe(201); // actualiza la visible; no hay escritura admin sobre product_cost_sheets
+      expect(adminCalls.filter(isOrphanRepair)).toHaveLength(0);
     });
 
     it('sin FC huérfana no hay escritura admin sobre product_cost_sheets', async () => {

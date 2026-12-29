@@ -43,7 +43,7 @@ vi.mock('@/lib/supabase-admin', () => ({
 // fábrica admin ya no interviene en /invalidate.
 const mockSessionClient = vi.fn(() => ({ from: vi.fn(() => mockChain) }));
 vi.mock('@/lib/supabase-session', () => ({
-  getSupabaseForSession: (...args: any[]) => mockSessionClient(...args),
+  getSupabaseForSession: () => mockSessionClient(),
 }));
 
 function makeRequest(body: any): Request {
